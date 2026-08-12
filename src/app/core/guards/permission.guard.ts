@@ -27,18 +27,18 @@ export const permissionGuard: CanActivateFn = (route) => {
   }
 
   // The fallback must be based on an actual permission the user holds, not a
-  // role special-case: picking a fixed route (e.g. always /dashboard) loops
+  // role special-case: picking a fixed route (e.g. always /vehicles) loops
   // forever for any account that fails that same permission check too —
   // which includes every legacy JCI-activity role (super_admin included),
-  // since they were deliberately given zero AutoSuivi permissions.
-  // TODO: '/dashboard' had no dedicated permission of its own historically (gated by
-  // DashboardRead) — the dashboard feature and '/portal' were both removed with the
-  // immatriculation domain (see plan step 1). This fallback chain will need rebuilding
-  // once the new domain's roles/permissions land (plan step 3) — '/vehicles' is a
-  // placeholder landing route in the meantime.
-  if (authService.hasPermission(Permission.DashboardRead) || authService.hasPermission(Permission.VehiclesRead)) {
-    router.navigate(['/vehicles']);
-  } else if (authService.hasPermission(Permission.PortalRead)) {
+  // since they were deliberately given zero Suivi Carburant permissions.
+  // TODO: '/vehicles' is a placeholder landing route — repoint to '/saisie' once the
+  // ravitaillement feature exists (see plan §4/§5/§11).
+  if (
+    authService.hasPermission(Permission.RavitaillementRead) ||
+    authService.hasPermission(Permission.RavitaillementValidate) ||
+    authService.hasPermission(Permission.AnomaliesRead) ||
+    authService.hasPermission(Permission.VehiclesRead)
+  ) {
     router.navigate(['/vehicles']);
   } else {
     // No AutoSuivi permission at all (e.g. a legacy-only account): there is

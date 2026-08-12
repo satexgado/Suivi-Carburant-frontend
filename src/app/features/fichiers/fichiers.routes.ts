@@ -7,6 +7,6 @@ export const FICHIERS_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./list/fichier-list.component').then((m) => m.FichierListComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Bibliothèque de fichiers', permissions: [Permission.DossiersRead] },
+    data: { title: 'Bibliothèque de fichiers', permissions: [Permission.RavitaillementRead] },
   },
 ];

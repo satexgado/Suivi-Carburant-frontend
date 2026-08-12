@@ -35,7 +35,14 @@ export interface DashboardWidgetMeta {
   defaultEnabled?: boolean;
 }
 
-/** Every widget the dashboard's widget builder can show — see DashboardComponent. */
+/**
+ * Every widget the dashboard's widget builder can show. DashboardComponent itself
+ * was removed with the immatriculation domain (see plan step 1) — this catalog and
+ * the "pin to dashboard" toggle on the Statistics page (still using this service)
+ * are legacy Dossier/Client-typed content with no dashboard left to render them.
+ * TODO: rebuild for the ravitaillement domain, or drop entirely, alongside the
+ * Statistics module rebuild (plan §10).
+ */
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
   {
     key: 'kpi-dossiers',
@@ -105,14 +112,6 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     group: 'autres',
     description: 'Compare le nombre de dossiers en cours géré par chaque agent.',
     requiresFullAccess: true,
-  },
-  {
-    key: 'kpi-marge',
-    label: 'Marge ce mois-ci',
-    category: 'kpi',
-    group: 'indicateurs',
-    description: "Affiche la marge (chiffre d'affaires moins dépenses) réalisée ce mois-ci.",
-    requiredPermission: Permission.DossiersRead,
   },
 ];
 

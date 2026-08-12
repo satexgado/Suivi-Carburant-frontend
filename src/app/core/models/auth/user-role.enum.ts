@@ -1,9 +1,8 @@
-/** Application roles for back-office and client portal. */
+/** Application roles for Suivi Carburant. */
 export enum AppUserRole {
   Admin = 'admin',
-  Agent = 'agent',
-  Viewer = 'viewer',
-  Client = 'client',
+  Technicien = 'technicien',
+  Responsable = 'responsable',
 }
 
 /** Legacy roles kept during backend migration. */
@@ -18,8 +17,8 @@ export type UserRole = AppUserRole | LegacyUserRole;
 
 export const BACKOFFICE_ROLES: UserRole[] = [
   AppUserRole.Admin,
-  AppUserRole.Agent,
-  AppUserRole.Viewer,
+  AppUserRole.Technicien,
+  AppUserRole.Responsable,
   'super_admin',
   'admin_branche',
   'formateur',

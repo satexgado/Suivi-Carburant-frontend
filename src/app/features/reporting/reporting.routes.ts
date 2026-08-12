@@ -3,12 +3,15 @@ import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
 
 /**
- * Statistiques et Analyse — absorbs the old dossiers/analyses chart-builder (see
- * dossiers.routes.ts's redirect). Gated by the union of every entity READ permission
- * the module can touch (OR semantics, matching permissionGuard's hasAnyPermission) —
- * anyone who can already see at least one of Clients/Vehicles/Dossiers can open the
- * module; per-card/per-metric AND-gating for combined metrics happens component-side
- * (hide, don't rely on) and is re-enforced authoritatively server-side.
+ * Statistiques et Analyse — gated by the union of every entity READ permission the
+ * module can touch (OR semantics, matching permissionGuard's hasAnyPermission);
+ * per-card/per-metric AND-gating for combined metrics happens component-side (hide,
+ * don't rely on) and is re-enforced authoritatively server-side.
+ *
+ * TODO: this module's metric/dimension catalog is still Dossier/Client-typed (see
+ * plan §1/§10) — permissions here are a minimal placeholder (Vehicles only) until
+ * the catalog is rebuilt for demande_carburant/anomalie, at which point
+ * Ravitaillement/Anomalies permissions belong here too.
  */
 export const REPORTING_ROUTES: Routes = [
   {
@@ -17,7 +20,7 @@ export const REPORTING_ROUTES: Routes = [
     canActivate: [permissionGuard],
     data: {
       title: 'Statistiques et Analyse',
-      permissions: [Permission.ClientsRead, Permission.VehiclesRead, Permission.DossiersRead],
+      permissions: [Permission.VehiclesRead],
     },
   },
 ];

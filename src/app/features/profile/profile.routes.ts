@@ -1,12 +1,14 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
-import { Permission } from '../../core/models/auth/permission.enum';
 
+// No permission gate here on purpose — open to any authenticated user regardless
+// of role (was gated by the now-removed DashboardRead, whose only role was "you're
+// logged in"; AuthGuard at the shell level already enforces that).
 export const PROFILE_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () => import('./profile.component').then((m) => m.ProfileComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Mon profil', permissions: [Permission.DashboardRead] },
+    data: { title: 'Mon profil' },
   },
 ];
