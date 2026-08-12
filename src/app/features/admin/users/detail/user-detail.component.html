@@ -1,0 +1,245 @@
+@if (loading()) {
+  <a routerLink="/admin/users" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Utilisateurs / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--avatar"></span>
+      <div class="title-block__meta">
+        <span class="skeleton skeleton--text skeleton--name"></span>
+        <span class="skeleton skeleton--text skeleton--email"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+    </div>
+  </div>
+
+  <ds-card class="section-card summary-strip">
+    <div class="stat-tiles summary-strip__tiles">
+      @for (i of [1, 2]; track i) {
+        <div class="stat-tile">
+          <span class="skeleton skeleton--text skeleton--stat-value"></span>
+          <span class="skeleton skeleton--text skeleton--stat-label"></span>
+        </div>
+      }
+    </div>
+  </ds-card>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <dl class="info-list">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="info-list__row">
+              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
+              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="rule-list">
+          @for (i of [1, 2]; track i) {
+            <li class="rule-row">
+              <span class="skeleton skeleton--icon-lg"></span>
+              <div class="rule-row__body">
+                <span class="skeleton skeleton--text skeleton--dd"></span>
+                <span class="skeleton skeleton--text skeleton--email"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+  </div>
+} @else if (user(); as u) {
+  <a routerLink="/admin/users" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Utilisateurs / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <ds-avatar [name]="u.name" size="lg" />
+      <div class="title-block__meta">
+        <h1 class="text-2xl">{{ u.name }}</h1>
+        <p class="text-sm title-block__email">{{ u.email }}</p>
+      </div>
+      <ds-badge [variant]="u.isActive ? 'success' : 'neutral'">{{ u.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
+    </div>
+    <div class="header-actions">
+      <a [routerLink]="['/admin/users', u.id, 'edit']" class="btn btn--secondary">
+        <i class="fas fa-pen"></i> Modifier
+      </a>
+    </div>
+  </div>
+
+  <ds-card class="section-card summary-strip">
+    <div class="stat-tiles summary-strip__tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ dossiers().length }}</span>
+        <span class="text-xs stat-tile__label">{{ dossiers().length === 1 ? 'Dossier assigné' : 'Dossiers assignés' }}</span>
+      </div>
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ u.roleLabel }}</span>
+        <span class="text-xs stat-tile__label">Rôle</span>
+      </div>
+    </div>
+  </ds-card>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Informations</h2>
+        <dl class="info-list">
+          <div class="info-list__row">
+            <dt class="text-xs">Rôle</dt>
+            <dd class="text-sm">{{ u.roleLabel }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Statut</dt>
+            <dd class="text-sm"><ds-badge [variant]="u.isActive ? 'success' : 'neutral'">{{ u.isActive ? 'Actif' : 'Désactivé' }}</ds-badge></dd>
+          </div>
+          @if (u.clientId) {
+            <div class="info-list__row">
+              <dt class="text-xs">Client rattaché</dt>
+              <dd class="text-sm">
+                <a [routerLink]="['/clients', u.clientId]" class="section-card__link">Voir la fiche client</a>
+              </dd>
+            </div>
+          }
+          <div class="info-list__row">
+            <dt class="text-xs">Créé le</dt>
+            <dd class="text-sm">{{ u.createdAt | date: 'd MMMM y' }}</dd>
+          </div>
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Dossiers assignés</h2>
+
+        @if (!dossiersLoading() && dossiers().length === 0) {
+          <app-empty-state icon="fas fa-folder-open" title="Aucun dossier" message="Aucun dossier n'est actuellement assigné à cet utilisateur." />
+        } @else {
+          <ul class="rule-list">
+            @for (dossier of dossiers(); track dossier.id) {
+              <li class="rule-row">
+                <span class="rule-row__icon"><i class="fas fa-folder-open"></i></span>
+                <div class="rule-row__body">
+                  <span class="text-base rule-row__label">{{ dossier.processTemplate?.label ?? 'Dossier' }}</span>
+                  <span class="text-xs mono rule-row__meta">{{ dossier.reference }}</span>
+                </div>
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                @if (dossier.statutFinancier !== 'paye') {
+                  <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
+                }
+                <div class="rule-row__actions">
+                  <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide du dossier" (click)="openDossierPreview(dossier)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </ds-card>
+
+      <ds-card class="section-card">
+        <div class="section-card__header">
+          <h2 class="text-xl section-card__title">Activité effectuée</h2>
+          <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
+        </div>
+
+        @if (activity().length === 0) {
+          <app-empty-state icon="fas fa-clipboard-list" title="Aucune activité" message="Aucune action enregistrée par cet utilisateur." />
+        } @else {
+          <ul class="history-list">
+            @for (log of activity(); track log.id) {
+              <li class="history-item">
+                <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                <span class="text-sm history-item__label">
+                  <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                  {{ log.description }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </ds-card>
+
+      <ds-card class="section-card">
+        <div class="section-card__header">
+          <h2 class="text-xl section-card__title">Activité sur ce compte</h2>
+          <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
+        </div>
+
+        @if (accountActivity().length === 0) {
+          <app-empty-state icon="fas fa-user-clock" title="Aucune activité" message="Aucune action administrative enregistrée sur ce compte." />
+        } @else {
+          <ul class="history-list">
+            @for (log of accountActivity(); track log.id) {
+              <li class="history-item">
+                <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                <span class="text-sm history-item__label">
+                  <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                  {{ log.description }}
+                </span>
+                <span class="text-xs history-item__author">{{ log.actorName }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </ds-card>
+    </div>
+  </div>
+
+  <app-preview-drawer [open]="previewDossier() !== null" title="Aperçu du dossier" (closed)="closeDossierPreview()">
+    @if (previewDossier(); as d) {
+      <dl class="info-list">
+        <div class="info-list__row">
+          <dt class="text-xs">Référence</dt>
+          <dd class="text-sm mono">{{ d.reference }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Procédure</dt>
+          <dd class="text-sm">{{ d.processTemplate?.label ?? '—' }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Statut</dt>
+          <dd class="text-sm"><ds-badge [variant]="statusVariant(d.statut)">{{ statusLabel(d.statut) }}</ds-badge></dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Étape courante</dt>
+          <dd class="text-sm">{{ d.etapeCourante || '—' }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Créé le</dt>
+          <dd class="text-sm">{{ d.dateCreation | date: 'd MMMM y' }}</dd>
+        </div>
+        @if (d.dateCloture) {
+          <div class="info-list__row">
+            <dt class="text-xs">Clôturé le</dt>
+            <dd class="text-sm">{{ d.dateCloture | date: 'd MMMM y' }}</dd>
+          </div>
+        }
+      </dl>
+      <a [routerLink]="['/dossiers', d.id]" class="preview-full-link" (click)="closeDossierPreview()">
+        Voir le dossier complet <i class="fas fa-arrow-right"></i>
+      </a>
+    }
+  </app-preview-drawer>
+
+  @if (remoteUpdateAvailable()) {
+    <app-refresh-toast
+      message="Cet utilisateur a été modifié par quelqu'un d'autre."
+      (refresh)="reloadAfterRemoteUpdate()"
+      (dismiss)="dismissRemoteUpdate()"
+    />
+  }
+} @else {
+  <p>Utilisateur introuvable.</p>
+}

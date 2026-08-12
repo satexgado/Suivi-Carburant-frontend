@@ -1,0 +1,34 @@
+// .icon-btn, .rule-list, .rule-row(*), .list-toolbar, .toolbar/.toolbar__input
+// all live in styles/_primitives.scss — same shared classes as document-type-list.
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+ds-card.list-card {
+  display: block;
+}
+
+// ---- Loading skeleton ----
+.skeleton--icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.skeleton--label {
+  width: 140px;
+}

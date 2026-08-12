@@ -1,0 +1,234 @@
+<div class="page-container">
+  <a routerLink="/vehicles" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Véhicules
+  </a>
+  <div class="page-header">
+    <h1 class="text-3xl">{{ editingId() ? 'Modifier le véhicule' : 'Nouveau véhicule' }}</h1>
+  </div>
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="restoreDraft()"
+    (discard)="draft.discard()"
+  />
+  <form [formGroup]="form" (ngSubmit)="submit()" class="vehicle-form">
+    <div class="form-sections">
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-user"></i>
+          <h2>Gestion</h2>
+        </div>
+
+        <ds-searchable-select
+          id="clientId"
+          label="Client"
+          formControlName="clientId"
+          [required]="true"
+          placeholder="Rechercher un client…"
+          [search]="clientSearch"
+          [getSuggestions]="clientSuggestions"
+          [loadPage]="clientLoadAll"
+          [initialOption]="clientInitialOption()"
+          [errorMessage]="form.controls.clientId.invalid && form.controls.clientId.touched ? 'Client requis.' : null"
+        />
+
+        <div class="toggle-row">
+          <div class="toggle-row__body">
+            <span class="toggle-row__title">Le client est le titulaire de ce véhicule</span>
+            <span class="toggle-row__subtitle">Décochez si le véhicule appartient légalement à quelqu'un d'autre (tiers géré par ce client)</span>
+          </div>
+          <div class="toggle-switch" (click)="toggleEstTitulaire()">
+            <input type="checkbox" formControlName="estTitulaire" aria-label="Le client est le titulaire de ce véhicule" />
+            <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+          </div>
+        </div>
+
+        @if (!form.controls.estTitulaire.value) {
+          <div class="titulaire-block">
+            <ds-searchable-select
+              id="titulaireId"
+              label="Titulaire existant"
+              formControlName="titulaireId"
+              placeholder="Rechercher un titulaire déjà connu…"
+              [search]="titulaireSearch"
+              [getSuggestions]="titulaireSuggestions"
+              [loadPage]="titulaireLoadAll"
+              [initialOption]="titulaireInitialOption()"
+            />
+
+            @if (!form.controls.titulaireId.value) {
+              <div class="titulaire-block__divider">ou renseigner un nouveau titulaire</div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="titulaireType">Type</label>
+                  <select id="titulaireType" class="select" formControlName="titulaireType">
+                    <option value="">Choisir un type</option>
+                    @for (type of titulaireTypes; track type) {
+                      <option [value]="type">{{ type }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="titulaireNomLegal">Raison sociale</label>
+                  <input id="titulaireNomLegal" type="text" class="input" formControlName="titulaireNomLegal" />
+                </div>
+
+                <div class="field">
+                  <label for="titulaireNom">Nom</label>
+                  <input id="titulaireNom" type="text" class="input" formControlName="titulaireNom" />
+                </div>
+
+                <div class="field">
+                  <label for="titulairePrenom">Prénom</label>
+                  <input id="titulairePrenom" type="text" class="input" formControlName="titulairePrenom" />
+                </div>
+
+                <div class="field">
+                  <label for="titulaireEmail">Email</label>
+                  <input
+                    id="titulaireEmail"
+                    type="email"
+                    class="input"
+                    formControlName="titulaireEmail"
+                    [attr.aria-invalid]="form.controls.titulaireEmail.invalid && form.controls.titulaireEmail.touched ? true : null"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="titulaireTelephone">Téléphone</label>
+                  <input id="titulaireTelephone" type="text" class="input" formControlName="titulaireTelephone" />
+                </div>
+
+                <div class="field field--full">
+                  <label for="titulaireAdresse">Adresse</label>
+                  <input id="titulaireAdresse" type="text" class="input" formControlName="titulaireAdresse" />
+                </div>
+              </div>
+
+              @if (titulaireIncomplete()) {
+                <span class="field-error" role="alert">Sélectionnez un titulaire existant, ou renseignez au moins son nom (ou sa raison sociale).</span>
+              }
+            }
+          </div>
+        }
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-car"></i>
+          <h2>Caractéristiques</h2>
+        </div>
+
+        <div class="form-grid">
+          <ds-searchable-select
+            id="marque"
+            label="Marque"
+            formControlName="marque"
+            [required]="true"
+            placeholder="Rechercher ou saisir une marque…"
+            [search]="marqueSearch"
+            [getSuggestions]="marqueSuggestions"
+            [loadPage]="marqueLoadAll"
+            [allowFreeText]="true"
+            [errorMessage]="form.controls.marque.invalid && form.controls.marque.touched ? 'Marque requise.' : null"
+          />
+
+          <ds-searchable-select
+            id="modele"
+            label="Modèle"
+            formControlName="modele"
+            [required]="true"
+            placeholder="Rechercher ou saisir un modèle…"
+            [search]="modeleSearch"
+            [getSuggestions]="modeleSuggestions"
+            [loadPage]="modeleLoadAll"
+            [allowFreeText]="true"
+            [suggestionsKey]="form.controls.marque.value"
+            [errorMessage]="form.controls.modele.invalid && form.controls.modele.touched ? 'Modèle requis.' : null"
+          />
+
+          <div class="field">
+            <label for="type">
+              Type
+              @if (form.controls.type.valid && form.controls.type.touched) {
+                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+              }
+            </label>
+            <select
+              id="type"
+              class="select"
+              formControlName="type"
+              [attr.aria-invalid]="form.controls.type.invalid && form.controls.type.touched ? true : null"
+              [attr.aria-describedby]="form.controls.type.invalid && form.controls.type.touched ? 'type-error' : null"
+            >
+              <option value="" disabled>Choisir un type</option>
+              @for (type of vehicleTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            @if (form.controls.type.invalid && form.controls.type.touched) {
+              <span id="type-error" class="field-error" role="alert">Type requis.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="dateMiseEnCirculation">Mise en circulation</label>
+            <input id="dateMiseEnCirculation" type="date" class="input" formControlName="dateMiseEnCirculation" />
+          </div>
+        </div>
+      </ds-card>
+
+      <ds-card class="form-section">
+        <div class="form-section__header">
+          <i class="fas fa-hashtag"></i>
+          <h2>Identification</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="immatriculation">Immatriculation</label>
+            <input id="immatriculation" type="text" class="input mono" formControlName="immatriculation" />
+          </div>
+
+          <div class="field">
+            <label for="vin">
+              Numéro VIN
+              @if (form.controls.vin.valid && form.controls.vin.touched && form.controls.vin.value) {
+                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+              }
+            </label>
+            <input
+              id="vin"
+              type="text"
+              class="input mono"
+              formControlName="vin"
+              [attr.aria-invalid]="form.controls.vin.invalid && form.controls.vin.touched ? true : null"
+              [attr.aria-describedby]="form.controls.vin.invalid && form.controls.vin.touched ? 'vin-error' : 'vin-hint'"
+            />
+            @if (form.controls.vin.invalid && form.controls.vin.touched) {
+              <span id="vin-error" class="field-error" role="alert">17 caractères, lettres et chiffres uniquement (sans I, O ni Q).</span>
+            } @else {
+              <span id="vin-hint" class="hint">17 caractères, lettres et chiffres uniquement (sans I, O ni Q).</span>
+            }
+          </div>
+        </div>
+      </ds-card>
+    </div>
+
+    <div class="form-footer">
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/vehicles" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

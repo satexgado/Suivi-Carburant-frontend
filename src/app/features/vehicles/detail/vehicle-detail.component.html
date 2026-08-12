@@ -1,0 +1,271 @@
+@if (loading()) {
+  <a routerLink="/vehicles" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Véhicules / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="skeleton skeleton--icon-box"></span>
+      <div class="title-block__meta">
+        <span class="skeleton skeleton--text skeleton--plate"></span>
+        <span class="skeleton skeleton--text skeleton--sub"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+      <span class="skeleton skeleton--text skeleton--btn"></span>
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <dl class="info-list">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="info-list__row">
+              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
+              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
+            </div>
+          }
+        </dl>
+      </ds-card>
+
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <ul class="rule-list">
+          @for (i of [1, 2]; track i) {
+            <li class="rule-row">
+              <span class="skeleton skeleton--icon-lg"></span>
+              <div class="rule-row__body">
+                <span class="skeleton skeleton--text skeleton--dd"></span>
+                <span class="skeleton skeleton--text skeleton--sub"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-card>
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <span class="skeleton skeleton--text skeleton--section-title"></span>
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="skeleton skeleton--text skeleton--stat-value"></span>
+            <span class="skeleton skeleton--text skeleton--stat-label"></span>
+          </div>
+        </div>
+      </ds-card>
+    </div>
+  </div>
+} @else if (vehicle(); as v) {
+  <a routerLink="/vehicles" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Véhicules / Détail
+  </a>
+
+  <div class="page-header">
+    <div class="title-block">
+      <span class="title-block__icon"><i [class]="typeIcon(v.type)"></i></span>
+      <div class="title-block__meta">
+        <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans plaque' }}</h1>
+        <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ typeLabel(v.type) }}</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      @if (authService.hasPermission(Permission.DossiersWrite)) {
+        <a
+          [routerLink]="['/dossiers', 'new']"
+          [queryParams]="{ clientId: v.clientId, vehicleId: v.id }"
+          class="btn btn--primary"
+        >
+          <i class="fas fa-plus"></i> Créer un dossier
+        </a>
+      }
+      @if (authService.hasPermission(Permission.DossiersRead)) {
+        <a [routerLink]="['/dossiers']" [queryParams]="{ vehicle_id: v.id }" class="btn btn--secondary">
+          <i class="fas fa-list"></i> Voir tous les dossiers
+        </a>
+      }
+      @if (authService.hasPermission(Permission.VehiclesWrite)) {
+        <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
+          <i class="fas fa-pen"></i> Modifier
+        </a>
+        <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Informations</h2>
+        <dl class="info-list">
+          <div class="info-list__row">
+            <dt class="text-xs">Géré par</dt>
+            <dd class="text-sm">
+              @if (client(); as c) {
+                <a [routerLink]="['/clients', c.id]">{{ c.nom }} {{ c.prenom }}</a>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+            <div class="info-list__row">
+              <dt class="text-xs">Titulaire</dt>
+              <dd class="text-sm"><a [routerLink]="['/titulaires', v.titulaire.id]">{{ v.titulaire.displayName }}</a></dd>
+            </div>
+          }
+          <div class="info-list__row">
+            <dt class="text-xs">Type</dt>
+            <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Numéro VIN</dt>
+            <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+          </div>
+          <div class="info-list__row">
+            <dt class="text-xs">Mise en circulation</dt>
+            <dd class="text-sm">{{ v.dateMiseEnCirculation ? (v.dateMiseEnCirculation | date: 'd MMMM y') : '—' }}</dd>
+          </div>
+        </dl>
+      </ds-card>
+
+      @if (v.echeances && v.echeances.length > 0) {
+        <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Documents obligatoires</h2>
+          <div class="echeance-list">
+            @for (echeance of v.echeances; track echeance.documentTypeId) {
+              <div class="echeance-row">
+                <div class="echeance-row__main">
+                  <span class="text-sm echeance-row__label">{{ echeance.documentTypeLabel }}</span>
+                  @let status = expiryStatus(echeance.dateExpiration);
+                  <ds-badge [variant]="status.variant">
+                    {{ echeance.dateExpiration ? (echeance.dateExpiration | date: 'dd/MM/yyyy') : status.label }}
+                  </ds-badge>
+                  @if (echeance.source === 'dossier' && echeance.dossierId && authService.hasPermission(Permission.DossiersRead)) {
+                    <a [routerLink]="['/dossiers', echeance.dossierId]" class="text-xs echeance-row__source">
+                      <i class="fas fa-folder-open"></i> Via dossier
+                    </a>
+                  }
+                </div>
+
+                @if (authService.hasPermission(Permission.VehiclesWrite)) {
+                  <div class="echeance-row__actions">
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="toggleSlot(v, echeance)">
+                      <i class="fas fa-plus"></i> {{ echeance.dateExpiration ? 'Mettre à jour' : 'Ajouter un document' }}
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (isSlotOpen(v, echeance)) {
+                <div class="echeance-form">
+                  <app-file-upload [formControl]="fileControlFor(v, echeance)" accept=".pdf,.jpg,.jpeg,.png" [maxSizeMo]="25" />
+                  <label class="echeance-form__date">
+                    <span class="text-xs">Date d'expiration</span>
+                    <input type="date" class="input" [formControl]="dateControlFor(v, echeance)" />
+                  </label>
+                  <div class="echeance-form__actions">
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="toggleSlot(v, echeance)">Annuler</button>
+                    <button
+                      type="button"
+                      class="btn btn--primary btn--sm"
+                      [disabled]="isSlotSubmitting(v, echeance) || !fileControlFor(v, echeance).value || !dateControlFor(v, echeance).value"
+                      (click)="submitEcheance(v, echeance)"
+                    >
+                      @if (isSlotSubmitting(v, echeance)) {
+                        <i class="fas fa-spinner fa-spin"></i> Envoi…
+                      } @else {
+                        Enregistrer
+                      }
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </ds-card>
+      }
+
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">Dossiers</h2>
+        @if (!dossiersLoading() && dossiers().length === 0) {
+          <app-empty-state icon="fas fa-folder-open" title="Aucun dossier" message="Ce véhicule n'a pas encore de dossier." />
+        } @else {
+          <ul class="rule-list">
+            @for (dossier of dossiers(); track dossier.id) {
+              <li class="rule-row">
+                <span class="rule-row__icon"><i class="fas fa-folder-open"></i></span>
+                <div class="rule-row__body">
+                  <span class="text-base mono rule-row__label">{{ dossier.reference }}</span>
+                  <span class="text-xs rule-row__meta">{{ dossier.processTemplate?.label ?? 'Dossier' }}</span>
+                </div>
+                <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                @if (dossier.statutFinancier !== 'paye') {
+                  <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
+                }
+                <div class="rule-row__actions">
+                  <a [routerLink]="['/dossiers', dossier.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </ds-card>
+
+      @if (authService.isFullAccess) {
+        <ds-card class="section-card">
+          <div class="section-card__header">
+            <h2 class="text-xl section-card__title">Activité</h2>
+            <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
+          </div>
+
+          @if (activity().length === 0) {
+            <app-empty-state icon="fas fa-clipboard-list" title="Aucune activité" message="Aucune action enregistrée pour ce véhicule." />
+          } @else {
+            <ul class="history-list">
+              @for (log of activity(); track log.id) {
+                <li class="history-item">
+                  <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                  <span class="text-sm history-item__label">
+                    <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                    {{ log.description }}
+                  </span>
+                  <span class="text-xs history-item__author"><app-user-link [userId]="log.actorId" [name]="log.actorName" /></span>
+                </li>
+              }
+            </ul>
+          }
+        </ds-card>
+      }
+    </div>
+
+    <div class="detail-side">
+      <ds-card class="section-card">
+        <h2 class="text-xl section-card__title">En bref</h2>
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
+            <span class="text-xs stat-tile__label">Dossiers</span>
+          </div>
+        </div>
+      </ds-card>
+    </div>
+  </div>
+
+  @if (remoteUpdateAvailable()) {
+    <app-refresh-toast
+      message="Ce véhicule a été modifié par quelqu'un d'autre."
+      (refresh)="reloadAfterRemoteUpdate()"
+      (dismiss)="dismissRemoteUpdate()"
+    />
+  }
+} @else {
+  <p>Véhicule introuvable.</p>
+}

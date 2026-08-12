@@ -1,0 +1,31 @@
+<div class="ds-dropdown-menu">
+  @if (variant() === 'kebab') {
+    <button
+      type="button"
+      class="icon-btn"
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-expanded]="open()"
+      [disabled]="disabled()"
+      (click)="toggle()"
+    >
+      <i class="fas fa-ellipsis-v"></i>
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="btn btn--secondary ds-dropdown-menu__labeled-trigger"
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-expanded]="open()"
+      [disabled]="disabled()"
+      (click)="toggle()"
+    >
+      {{ label() }} <i class="fas fa-chevron-down"></i>
+    </button>
+  }
+
+  @if (open()) {
+    <div class="ds-dropdown-menu-panel" [class.ds-dropdown-menu-panel--start]="align() === 'start'" (click)="close()">
+      <ng-content />
+    </div>
+  }
+</div>

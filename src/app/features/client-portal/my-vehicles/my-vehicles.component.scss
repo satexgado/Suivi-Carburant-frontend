@@ -1,0 +1,35 @@
+.portal-greeting {
+  margin-bottom: var(--space-6);
+
+  h1 {
+    margin: 0 0 var(--space-2);
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.portal-greeting__sub {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.vehicle-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+ds-card.vehicle-card {
+  display: block;
+}
+
+.skeleton--vehicle-title { display: block; width: 45%; max-width: 220px; height: 20px; margin-bottom: var(--space-2); }
+.skeleton--vehicle-sub { display: block; width: 30%; max-width: 140px; }
+
+@media (max-width: 900px) {
+  .vehicle-cards {
+    grid-template-columns: 1fr;
+  }
+}

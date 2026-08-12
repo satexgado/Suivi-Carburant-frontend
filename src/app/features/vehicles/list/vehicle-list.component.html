@@ -1,0 +1,274 @@
+<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
+<div class="page-header">
+  <h1 class="text-3xl">Véhicules</h1>
+  @if (authService.hasPermission(Permission.VehiclesWrite)) {
+    <a
+      [routerLink]="offlineMode() ? null : 'new'"
+      class="btn btn--primary"
+      [class.is-disabled]="offlineMode()"
+      [attr.aria-disabled]="offlineMode() || null"
+      [attr.tabindex]="offlineMode() ? -1 : null"
+      [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      data-tour="new-vehicle"
+    >
+      <i class="fas fa-plus"></i> Nouveau véhicule
+    </a>
+  }
+</div>
+
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque, client…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+
+  <div class="sort-control">
+    <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+      <option value="">Trier par…</option>
+      <option value="marque">Marque</option>
+      <option value="modele">Modèle</option>
+      <option value="immatriculation">Immatriculation</option>
+      <option value="date_mise_en_circulation">Date de mise en circulation</option>
+      <option value="dossiers_count">Nombre de dossiers</option>
+    </select>
+    @if (sortField()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleSortDirection()"
+        [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+      >
+        <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+      </button>
+    }
+  </div>
+
+  <div class="filters" #filtersRef>
+    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+      <i class="fas fa-sliders-h"></i> Filtres
+      @if (activeFilterCount() > 0) {
+        <span class="filters__count">{{ activeFilterCount() }}</span>
+      }
+    </button>
+
+    @if (filtersOpen()) {
+      <div class="filters__panel">
+        <div class="filters__field">
+          <label for="filter-type">Type</label>
+          <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
+            <option value="">Tous</option>
+            <option value="vp">Véhicule particulier</option>
+            <option value="utilitaire">Utilitaire</option>
+            <option value="moto">Moto</option>
+          </select>
+        </div>
+
+        @if (activeFilterCount() > 0) {
+          <button type="button" class="filters__clear" (click)="clearFilters()">
+            <i class="fas fa-times"></i> Réinitialiser les filtres
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les véhicules affichés'"
+    (click)="onExportExcel()"
+  >
+    <i class="fas fa-file-export"></i> Exporter en Excel
+  </button>
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [disabled]="offlineMode()"
+    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les véhicules, sans filtre'"
+    (click)="onExportAll()"
+  >
+    <i class="fas fa-file-excel"></i> Exporter tout
+  </button>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  @if (activeFilterCount() > 0 || search()) {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun résultat"
+      message="Aucun véhicule ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun véhicule"
+      message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
+      helpChapter="vehicules"
+      actionLabel="+ Ajouter un véhicule"
+      (action)="router.navigate(['/vehicles/new'])"
+    />
+  }
+} @else {
+  <div class="vehicle-grid">
+    @if (loading()) {
+      @for (i of skeletonRows; track i) {
+        <ds-card class="vehicle-card">
+          <div class="vehicle-card__top">
+            <span class="skeleton skeleton--type-icon"></span>
+            <span class="skeleton skeleton--text skeleton--type-label"></span>
+          </div>
+          <p class="skeleton skeleton--text skeleton--plate"></p>
+          <p class="skeleton skeleton--text skeleton--model"></p>
+          <div class="vehicle-card__footer">
+            <div class="vehicle-card__owner">
+              <span class="skeleton skeleton--avatar"></span>
+              <span class="skeleton skeleton--text skeleton--owner"></span>
+            </div>
+          </div>
+        </ds-card>
+      }
+    } @else {
+      @for (vehicle of rows(); track vehicle.id) {
+        <ds-card class="vehicle-card">
+          <div class="vehicle-card__top">
+            <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
+            <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
+            <div class="vehicle-card__actions">
+              <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+              <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
+                <button type="button" class="ds-dropdown-menu__item" (click)="openVehiclePreview(vehicle)">
+                  <i class="fas fa-search-plus"></i> Aperçu rapide
+                </button>
+                @if (authService.hasPermission(Permission.DossiersWrite)) {
+                  <a
+                    [routerLink]="offlineMode() ? null : ['/dossiers', 'new']"
+                    [queryParams]="{ clientId: vehicle.clientId, vehicleId: vehicle.id }"
+                    class="ds-dropdown-menu__item"
+                    [class.is-disabled]="offlineMode()"
+                    [attr.aria-disabled]="offlineMode() || null"
+                    [attr.tabindex]="offlineMode() ? -1 : null"
+                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                  >
+                    <i class="fas fa-plus"></i> Créer un dossier
+                  </a>
+                }
+                @if (authService.hasPermission(Permission.VehiclesWrite)) {
+                  <div class="ds-dropdown-menu__divider"></div>
+                  <a
+                    [routerLink]="offlineMode() ? null : ['/vehicles', 'new']"
+                    [queryParams]="{ dup: vehicle.id }"
+                    class="ds-dropdown-menu__item"
+                    [class.is-disabled]="offlineMode()"
+                    [attr.aria-disabled]="offlineMode() || null"
+                    [attr.tabindex]="offlineMode() ? -1 : null"
+                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                  >
+                    <i class="fas fa-copy"></i> Dupliquer
+                  </a>
+                  <a
+                    [routerLink]="offlineMode() ? null : [vehicle.id, 'edit']"
+                    class="ds-dropdown-menu__item"
+                    [class.is-disabled]="offlineMode()"
+                    [attr.aria-disabled]="offlineMode() || null"
+                    [attr.tabindex]="offlineMode() ? -1 : null"
+                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                  >
+                    <i class="fas fa-pen"></i> Modifier
+                  </a>
+                  <div class="ds-dropdown-menu__divider"></div>
+                  <button
+                    type="button"
+                    class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
+                    [disabled]="offlineMode()"
+                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    (click)="deleteVehicle(vehicle)"
+                  >
+                    <i class="fas fa-trash"></i> Supprimer
+                  </button>
+                }
+              </ds-dropdown-menu>
+            </div>
+          </div>
+
+          <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
+          <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
+          @if (year(vehicle.dateMiseEnCirculation); as y) {
+            <p class="text-sm vehicle-card__year">{{ y }}</p>
+          }
+
+          <div class="vehicle-card__footer">
+            <div class="vehicle-card__owner-block">
+              <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
+                <ds-avatar [name]="vehicle.ownerName" size="sm" />
+                <span class="vehicle-card__owner-text">
+                  <span class="text-sm">{{ vehicle.ownerName }}</span>
+                </span>
+              </a>
+              @if (vehicle.titulaire && vehicle.titulaire.clientId !== vehicle.clientId) {
+                <a [routerLink]="['/titulaires', vehicle.titulaire.id]" class="text-xs vehicle-card__titulaire">
+                  Titulaire : {{ vehicle.titulaire.displayName }}
+                </a>
+              }
+            </div>
+            <span class="text-xs vehicle-card__dossiers">
+              {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
+            </span>
+          </div>
+        </ds-card>
+      }
+    }
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
+  }
+}
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du véhicule" (closed)="closePreview()">
+  @if (previewVehicle(); as v) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Immatriculation</dt>
+        <dd class="text-sm mono">{{ v.immatriculation || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Marque / Modèle</dt>
+        <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Numéro VIN</dt>
+        <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Mise en circulation</dt>
+        <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Propriétaire</dt>
+        <dd class="text-sm">{{ v.ownerName }}</dd>
+      </div>
+      @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
+        <div class="info-list__row">
+          <dt class="text-xs">Titulaire</dt>
+          <dd class="text-sm">{{ v.titulaire.displayName }}</dd>
+        </div>
+      }
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Dossiers</span>
+      </div>
+    </div>
+    <a [routerLink]="[v.id]" class="preview-full-link" (click)="closePreview()">
+      Voir le véhicule complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

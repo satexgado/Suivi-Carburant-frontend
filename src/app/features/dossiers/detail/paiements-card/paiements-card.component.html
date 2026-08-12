@@ -1,0 +1,89 @@
+@if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix !== null && !formOpen()) {
+  <button type="button" class="btn btn--secondary paiements-card__add" (click)="openForm()">
+    <i class="fas fa-plus"></i> Enregistrer un paiement
+  </button>
+}
+
+@if (authService.hasPermission(Permission.DossiersWrite) && dossier().prix === null) {
+  <p class="hint">Confirmez d'abord le prix du dossier (section Facturation) avant d'enregistrer un paiement.</p>
+}
+
+@if (formOpen()) {
+  <form [formGroup]="form" (ngSubmit)="submit()" class="paiement-form">
+    <div class="paiement-form__grid">
+      <div class="field">
+        <label for="paiementMontant">Montant <span class="required">*</span></label>
+        <div class="input-suffix">
+          <input
+            id="paiementMontant"
+            type="number"
+            min="0"
+            step="1"
+            class="input"
+            formControlName="montant"
+            [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+            [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'paiementMontant-error' : null"
+          />
+          <span class="input-suffix__unit">FCFA</span>
+        </div>
+        @if (dossier().prix !== null) {
+          <p class="hint">Restant dû : {{ formatFcfa(dossier().resteDue) }}</p>
+        }
+        @if (form.controls.montant.touched && form.controls.montant.errors?.['exceedsResteDue']; as err) {
+          <span id="paiementMontant-error" class="field-error" role="alert">Ce montant dépasse le restant dû ({{ formatFcfa(err.max) }}).</span>
+        } @else if (form.controls.montant.invalid && form.controls.montant.touched) {
+          <span id="paiementMontant-error" class="field-error" role="alert">Montant requis (supérieur à 0).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="paiementDate">Date <span class="required">*</span></label>
+        <input id="paiementDate" type="date" class="input" formControlName="datePaiement" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="paiementNote">Note</label>
+      <input id="paiementNote" type="text" class="input" formControlName="note" placeholder="Mode de paiement, référence de virement…" />
+    </div>
+
+    <div class="paiement-form__actions">
+      <button type="button" class="btn btn--secondary" (click)="cancelForm()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+}
+
+@if (paiements().length === 0) {
+  <p class="text-sm paiements-card__empty">Aucun paiement enregistré pour ce dossier.</p>
+} @else {
+  <ul class="rule-list">
+    @for (paiement of paiements(); track paiement.id) {
+      <li class="rule-row">
+        <span class="rule-row__icon"><i class="fas fa-receipt"></i></span>
+        <div class="rule-row__body">
+          <span class="text-base rule-row__label">{{ formatFcfa(paiement.montant) }}</span>
+          <span class="text-xs rule-row__meta">
+            {{ paiement.datePaiement | date: 'dd/MM/yyyy' }}
+            @if (paiement.note) { · {{ paiement.note }} }
+          </span>
+        </div>
+        @if (authService.hasPermission(Permission.PaiementsDelete)) {
+          <div class="rule-row__actions">
+            <button
+              type="button"
+              class="icon-btn icon-btn--danger"
+              title="Supprimer"
+              aria-label="Supprimer ce paiement"
+              (click)="deletePaiement(paiement.id)"
+            >
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

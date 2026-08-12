@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  // Lets the stepper shrink below its content's intrinsic minimum width when placed inside a
+  // flex/grid container (e.g. document-scanner's header row) — without this, a flex item defaults
+  // to min-width:auto (its content size), so .ds-process-stepper--horizontal's own
+  // overflow-x:auto never gets a chance to engage: the item just forces its flex parent to
+  // overflow instead of scrolling internally.
+  min-width: 0;
+}
+
+.ds-process-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// ---- Shared marker/label look, both layouts ----
+.ds-process-stepper__marker {
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-sunken);
+  color: var(--color-text-tertiary);
+  z-index: 1;
+}
+
+.ds-process-stepper__item--done .ds-process-stepper__marker {
+  background: var(--color-success);
+  color: var(--color-on-success);
+}
+
+.ds-process-stepper__item--current .ds-process-stepper__marker {
+  background: var(--color-warning);
+  color: var(--color-on-warning);
+}
+
+.ds-process-stepper__item--cancelled .ds-process-stepper__marker {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.ds-process-stepper__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.ds-process-stepper__item--upcoming .ds-process-stepper__label,
+.ds-process-stepper__item--cancelled .ds-process-stepper__label {
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-medium);
+}
+
+.ds-process-stepper__meta {
+  color: var(--color-text-tertiary);
+}
+
+// ---- Vertical (back-office) — icon markers connected by a line below each one ----
+.ds-process-stepper--vertical {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-process-stepper--vertical .ds-process-stepper__item {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+
+  &:last-child {
+    padding-bottom: 0;
+
+    .ds-process-stepper__marker::after {
+      display: none;
+    }
+  }
+}
+
+.ds-process-stepper--vertical .ds-process-stepper__marker::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: calc(var(--space-6) + 4px);
+  background: var(--color-border);
+}
+
+.ds-process-stepper--vertical .ds-process-stepper__item--done .ds-process-stepper__marker::after {
+  background: var(--color-success);
+}
+
+.ds-process-stepper--vertical .ds-process-stepper__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+// ---- Horizontal (portail client) — compact numbered-circle frieze, connected by a line between markers ----
+.ds-process-stepper--horizontal {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 0 96px;
+  min-width: 96px;
+  text-align: center;
+
+  &:last-child .ds-process-stepper__marker::after {
+    display: none;
+  }
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__marker::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(50% + 16px);
+  right: calc(-50% + 16px);
+  height: 2px;
+  background: var(--color-border);
+  z-index: 0;
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item--done .ds-process-stepper__marker::after {
+  background: var(--color-success);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1);
+}
+
+// Portal-only palette tweak: "current" reads as the app's teal accent here
+// (matching the validated client-facing design) rather than the shared
+// warning/amber used by the back-office's vertical stepper — scoped to
+// --horizontal so dossier-detail.component.ts's own stepper is unaffected.
+.ds-process-stepper--horizontal .ds-process-stepper__item--current .ds-process-stepper__marker {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item--current .ds-process-stepper__label {
+  color: var(--color-accent);
+}
+
+.ds-process-stepper--horizontal .ds-process-stepper__item--upcoming .ds-process-stepper__marker {
+  box-sizing: border-box;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+}

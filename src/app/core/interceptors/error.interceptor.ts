@@ -1,0 +1,35 @@
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
+import { NotificationService } from '../services/notification.service';
+import { mapHttpError, SKIP_ERROR_HANDLING } from '../services/http/api-error.util';
+
+/**
+ * Normalizes every HTTP error to `ApiError`, clears the auth session and
+ * redirects to /login on 401, and shows a toast unless the request opted out
+ * via the `SKIP_ERROR_HANDLING` header (set that when a component wants to
+ * render its own inline error instead of a global toast).
+ */
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router);
+  const notifications = inject(NotificationService);
+  const authService = inject(AuthService);
+
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+      const apiError = mapHttpError(error);
+
+      if (!req.headers.has(SKIP_ERROR_HANDLING)) {
+        if (error.status === 401) {
+          authService.clearSession();
+          router.navigate(['/login']);
+        }
+        notifications.error(apiError.message);
+      }
+
+      return throwError(() => apiError);
+    })
+  );
+};

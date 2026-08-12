@@ -1,0 +1,35 @@
+<div class="export-step">
+  <ul class="export-step__grid">
+    @for (thumb of thumbnails(); track thumb.id) {
+      <li class="export-step__item">
+        <img
+          class="export-step__thumb"
+          [src]="thumb.src"
+          [alt]="'Page ' + (thumb.index + 1)"
+          (click)="openLightbox(thumb)"
+        />
+        <span class="export-step__index">Page {{ thumb.index + 1 }}</span>
+        <button type="button" class="btn btn--secondary export-step__download-btn" (click)="downloadPage(thumb)">
+          <i class="fas fa-download" aria-hidden="true"></i> Image
+        </button>
+      </li>
+    }
+  </ul>
+
+  <div class="export-step__actions">
+    <button type="button" class="btn btn--primary" [disabled]="exporting() || pages().length === 0" (click)="exportAndFinish()">
+      @if (exporting()) {
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Export en cours…
+      } @else {
+        <i class="fas fa-file-pdf" aria-hidden="true"></i> Exporter en PDF ({{ pages().length }} page{{ pages().length > 1 ? 's' : '' }})
+      }
+    </button>
+  </div>
+</div>
+
+<app-image-lightbox
+  [open]="lightboxOpen()"
+  [src]="lightboxSrc()"
+  alt="Aperçu de la page"
+  (closed)="lightboxOpen.set(false)"
+/>

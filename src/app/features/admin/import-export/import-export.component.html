@@ -1,0 +1,201 @@
+<div class="page-header" data-tour="import-export-page">
+  <h1 class="text-3xl">Import / Export</h1>
+</div>
+
+<div class="segmented-control">
+  <button
+    type="button"
+    class="segmented-control__btn"
+    [class.segmented-control__btn--active]="entity() === 'clients'"
+    (click)="selectEntity('clients')"
+  >
+    Clients
+  </button>
+  <button
+    type="button"
+    class="segmented-control__btn"
+    [class.segmented-control__btn--active]="entity() === 'vehicles'"
+    (click)="selectEntity('vehicles')"
+  >
+    Véhicules
+  </button>
+  <button
+    type="button"
+    class="segmented-control__btn"
+    [class.segmented-control__btn--active]="entity() === 'dossiers'"
+    (click)="selectEntity('dossiers')"
+  >
+    Dossiers
+  </button>
+</div>
+
+<div class="import-export-grid">
+  <ds-card>
+    <h2 class="text-lg">Modèle</h2>
+    <p class="text-sm import-export-card__hint">Téléchargez le modèle Excel pour les {{ entityLabel() }}.</p>
+    <button type="button" class="btn btn--secondary" (click)="onDownloadTemplate()">
+      <i class="fas fa-download"></i> Télécharger le modèle
+    </button>
+  </ds-card>
+
+  <ds-card>
+    <h2 class="text-lg">Exporter</h2>
+    <p class="text-sm import-export-card__hint">Exportez l'intégralité des {{ entityLabel() }} existants.</p>
+    <button type="button" class="btn btn--secondary" (click)="onExportAll()">
+      <i class="fas fa-file-export"></i> Exporter tout
+    </button>
+  </ds-card>
+</div>
+
+<ds-card class="import-card">
+  <h2 class="text-lg">
+    Importer
+    <app-help-tooltip
+      text="Utilisez toujours le modèle téléchargé ci-dessus : l'ordre des colonnes doit correspondre exactement. Les lignes en erreur n'empêchent pas l'import des lignes valides."
+      chapterId="import-export"
+    />
+  </h2>
+
+  @if (!preview() && !activeLog()) {
+    <app-file-upload
+      [formControl]="fileControl"
+      accept=".xlsx"
+      [maxSizeMo]="10"
+      [allowScanner]="false"
+      hint="Glissez le fichier .xlsx rempli ou cliquez pour le choisir"
+    />
+    <button type="button" class="btn btn--primary" [disabled]="!fileControl.value || previewing()" (click)="onPreview()">
+      @if (previewing()) {
+        <i class="fas fa-spinner fa-spin"></i> Analyse en cours…
+      } @else {
+        <i class="fas fa-search"></i> Analyser le fichier
+      }
+    </button>
+  }
+
+  @if (preview(); as p) {
+    <div class="import-summary">
+      <span class="text-sm">{{ p.totalRows }} lignes détectées —</span>
+      <ds-badge variant="success">{{ p.validCount }} valides</ds-badge>
+      <ds-badge variant="warning">{{ p.warningCount }} avertissements</ds-badge>
+      <ds-badge variant="danger">{{ p.errorCount }} erreurs</ds-badge>
+    </div>
+
+    <div class="import-preview-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Ligne</th>
+            <th>Statut</th>
+            <th>Détail</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of p.rows; track row.rowNumber) {
+            <tr [class.import-row--error]="row.status === 'error'" [class.import-row--warning]="row.status === 'warning'">
+              <td class="text-sm">{{ row.rowNumber }}</td>
+              <td>
+                <ds-badge [variant]="badgeVariant(row.status)">
+                  <i [class]="statusIcon(row.status)"></i> {{ statusLabel(row.status) }}
+                </ds-badge>
+              </td>
+              <td class="text-sm">{{ row.messages.join(' · ') || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="import-actions">
+      <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">Annuler</button>
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="p.validCount + p.warningCount === 0 || committing()"
+        (click)="onCommitValid()"
+      >
+        @if (committing()) {
+          <i class="fas fa-spinner fa-spin"></i> Lancement…
+        } @else {
+          <i class="fas fa-upload"></i> Importer les lignes valides uniquement ({{ p.validCount + p.warningCount }})
+        }
+      </button>
+    </div>
+  }
+
+  @if (activeLog(); as log) {
+    <div class="import-progress">
+      @if (log.status === 'processing' && !pollTimedOut()) {
+        <p class="text-sm">Import en cours… {{ log.processedRows }} / {{ log.totalRows }}</p>
+        <div class="progress-bar">
+          <div
+            class="progress-bar__fill"
+            [style.width.%]="log.totalRows ? (log.processedRows / log.totalRows) * 100 : 0"
+          ></div>
+        </div>
+      } @else if (pollTimedOut()) {
+        <p class="text-sm import-progress__timeout">
+          <i class="fas fa-exclamation-triangle"></i>
+          L'import prend plus de temps que prévu ({{ log.processedRows }} / {{ log.totalRows }} traitées). Le service de traitement est peut-être indisponible — réessayez plus tard.
+        </p>
+        <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">
+          <i class="fas fa-plus"></i> Nouvel import
+        </button>
+      } @else {
+        <div class="import-progress__result">
+          <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>
+          <p class="text-sm">{{ log.successCount }} ligne(s) importée(s), {{ log.errorCount }} ligne(s) ignorée(s).</p>
+        </div>
+        @if (log.errorCount > 0) {
+          @if (log.errorCount > log.errors.length) {
+            <p class="text-xs import-progress__truncated">
+              <i class="fas fa-exclamation-triangle"></i>
+              Seules les {{ log.errors.length }} premières erreurs (sur {{ log.errorCount }}) sont conservées ; le rapport téléchargé ci-dessous ne contiendra que celles-ci.
+            </p>
+          }
+          <div class="import-actions">
+            <button type="button" class="btn btn--secondary" (click)="onDownloadErrorReport('xlsx')">
+              <i class="fas fa-file-excel"></i> Rapport des erreurs (.xlsx)
+            </button>
+            <button type="button" class="btn btn--secondary" (click)="onDownloadErrorReport('csv')">
+              <i class="fas fa-file-csv"></i> Rapport des erreurs (.csv)
+            </button>
+          </div>
+        }
+        <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">
+          <i class="fas fa-plus"></i> Nouvel import
+        </button>
+      }
+    </div>
+  }
+</ds-card>
+
+<h2 class="text-xl import-history__title">Historique des imports</h2>
+<ds-card class="list-card">
+  @if (logs().length === 0) {
+    <app-empty-state
+      icon="fas fa-history"
+      title="Aucun import"
+      message="L'historique des imports Excel apparaîtra ici."
+    />
+  } @else {
+    <ul class="rule-list">
+      @for (log of logs(); track log.id) {
+        <li class="rule-row">
+          <span class="rule-row__body">
+            <span class="text-sm">{{ log.originalFilename }}</span>
+            <span class="text-xs">
+              {{ entityLabelFor(log.entityType) }} · {{ log.createdAt | date: 'd MMM y, HH:mm' }} ·
+              <app-user-link [userId]="log.actorId" [name]="log.actorName" />
+            </span>
+          </span>
+          <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>
+          <span class="text-xs">{{ log.successCount }}/{{ log.totalRows }}</span>
+        </li>
+      }
+    </ul>
+  }
+</ds-card>
+@if (logsMeta(); as m) {
+  <ds-pagination [meta]="m" itemLabel="imports" (pageChange)="onLogsPageChange($event)" />
+}

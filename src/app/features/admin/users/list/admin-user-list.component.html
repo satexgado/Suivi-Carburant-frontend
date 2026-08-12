@@ -1,0 +1,271 @@
+<div class="page-header">
+  <h1 class="text-3xl">Utilisateurs</h1>
+  <a routerLink="new" class="btn btn--primary">
+    <i class="fas fa-plus"></i> Nouvel utilisateur
+  </a>
+</div>
+
+<ds-card class="list-card">
+  <div class="filter-toolbar">
+    <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+      <i class="fas fa-search"></i>
+      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher un nom, un email, un identifiant ou un téléphone…" aria-label="Rechercher un utilisateur" [value]="search()" (input)="onSearch(searchInput.value)" />
+    </form>
+
+    <select class="toolbar__select" aria-label="Filtrer par rôle" [value]="roleFilter()" (change)="onRoleFilterChange($any($event.target).value)">
+      <option value="">Tous les rôles</option>
+      @for (role of roles(); track role.id) {
+        <option [value]="role.name">{{ role.label }}</option>
+      }
+    </select>
+
+    <select class="toolbar__select" aria-label="Filtrer par statut" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+      <option value="">Tous les statuts</option>
+      <option value="true">Actif</option>
+      <option value="false">Désactivé</option>
+    </select>
+
+    <div class="sort-control">
+      <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+        <option value="">Trier par…</option>
+        <option value="name">Nom</option>
+        <option value="role">Rôle</option>
+        <option value="is_active">Statut</option>
+      </select>
+      @if (sortField()) {
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toggleSortDirection()"
+          [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+          [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        >
+          <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-user-shield"
+      title="Aucun utilisateur"
+      message="Créez le premier compte pour donner accès à l'application."
+    />
+  } @else {
+    <div class="users-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Utilisateur</th>
+            <th>Rôle</th>
+            <th>Statut</th>
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (i of skeletonRows; track i) {
+              <tr>
+                <td>
+                  <div class="user-identity">
+                    <span class="skeleton skeleton--avatar"></span>
+                    <div class="user-identity__meta">
+                      <span class="skeleton skeleton--text skeleton--name"></span>
+                      <span class="skeleton skeleton--text skeleton--email"></span>
+                    </div>
+                  </div>
+                </td>
+                <td><span class="skeleton skeleton--text skeleton--role"></span></td>
+                <td><span class="skeleton skeleton--badge"></span></td>
+                <td class="actions-col"></td>
+              </tr>
+            }
+          } @else {
+            @for (user of rows(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-identity">
+                    <ds-avatar [name]="user.name" />
+                    <div class="user-identity__meta">
+                      <span class="text-sm user-identity__name">{{ user.name }}</span>
+                      <span class="text-xs user-identity__email">{{ user.email ?? user.telephone ?? user.username }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-sm">{{ user.roleLabel }}</td>
+                <td>
+                  <ds-badge [variant]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
+                </td>
+                <td class="actions-col">
+                  <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
+                  <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
+                    <i class="fas fa-pen"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [class.icon-btn--danger]="user.isActive"
+                    [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                    [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                    (click)="toggleStatus(user)"
+                  >
+                    <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile stacked cards -->
+    <ul class="users-cards">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="user-card">
+            <div class="user-card__header">
+              <span class="skeleton skeleton--avatar-lg"></span>
+              <div class="user-card__identity">
+                <span class="skeleton skeleton--text skeleton--name"></span>
+                <span class="skeleton skeleton--text skeleton--email"></span>
+              </div>
+            </div>
+            <div class="user-card__footer">
+              <span class="skeleton skeleton--text skeleton--role"></span>
+              <span class="skeleton skeleton--badge"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (user of rows(); track user.id) {
+          <li class="user-card">
+            <div class="user-card__header">
+              <ds-avatar [name]="user.name" size="lg" />
+              <div class="user-card__identity">
+                <span class="text-base user-card__name">{{ user.name }}</span>
+                <span class="text-sm user-card__email">{{ user.email ?? user.telephone ?? user.username }}</span>
+              </div>
+              <ds-badge [variant]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Actif' : 'Désactivé' }}</ds-badge>
+            </div>
+
+            <div class="user-card__footer">
+              <span class="text-sm user-card__role">{{ user.roleLabel }}</span>
+              <div class="user-card__actions">
+                <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openUserPreview(user)">
+                  <i class="fas fa-search-plus"></i>
+                </button>
+                <a [routerLink]="[user.id]" class="icon-btn" title="Voir" aria-label="Voir">
+                  <i class="fas fa-eye"></i>
+                </a>
+                <a [routerLink]="[user.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [class.icon-btn--danger]="user.isActive"
+                  [title]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                  [attr.aria-label]="user.isActive ? 'Désactiver' : 'Réactiver'"
+                  (click)="toggleStatus(user)"
+                >
+                  <i class="fas" [class.fa-toggle-off]="user.isActive" [class.fa-toggle-on]="!user.isActive"></i>
+                </button>
+              </div>
+            </div>
+          </li>
+        }
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="utilisateurs" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu de l'utilisateur" (closed)="closePreview()">
+  @if (previewLoading()) {
+    <div class="preview-spinner">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  } @else if (previewUser(); as u) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ u.name }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Nom d'utilisateur</dt>
+        <dd class="text-sm">{{ u.username }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Email</dt>
+        <dd class="text-sm">{{ u.email ?? '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ u.telephone ?? '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Statut</dt>
+        <dd class="text-sm"><ds-badge [variant]="u.isActive ? 'success' : 'neutral'">{{ u.isActive ? 'Actif' : 'Désactivé' }}</ds-badge></dd>
+      </div>
+    </dl>
+
+    <h3 class="preview-section-title">Rôle</h3>
+    @if (previewRole(); as r) {
+      <dl class="info-list">
+        <div class="info-list__row">
+          <dt class="text-xs">Libellé</dt>
+          <dd class="text-sm">
+            {{ r.label }}
+            @if (r.isFullAccess) {
+              <ds-badge variant="warning">Accès complet</ds-badge>
+            }
+          </dd>
+        </div>
+        @if (r.description) {
+          <div class="info-list__row">
+            <dt class="text-xs">Description</dt>
+            <dd class="text-sm">{{ r.description }}</dd>
+          </div>
+        }
+      </dl>
+
+      <h3 class="preview-section-title">Permissions</h3>
+      @if (r.isFullAccess) {
+        <p class="preview-note"><i class="fas fa-crown"></i> Accès complet — toutes les permissions actuelles et futures.</p>
+      } @else if (previewPermissionGroups().length === 0) {
+        <p class="preview-note">Aucune permission attribuée.</p>
+      } @else {
+        <div class="preview-permission-groups">
+          @for (group of previewPermissionGroups(); track group.group) {
+            <div class="preview-permission-group">
+              <h4 class="text-xs">{{ group.group }}</h4>
+              <div class="preview-permission-group__tags">
+                @for (item of group.items; track item.id) {
+                  <span class="permission-tag">{{ item.label }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (!r.isSystem) {
+        <a [routerLink]="['/admin/roles', r.id, 'edit']" class="preview-full-link" (click)="closePreview()">
+          Voir le rôle complet <i class="fas fa-arrow-right"></i>
+        </a>
+      }
+    } @else {
+      <p class="preview-note">{{ u.roleLabel }}</p>
+    }
+  }
+</app-preview-drawer>

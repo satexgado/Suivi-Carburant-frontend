@@ -1,0 +1,16 @@
+:host {
+  display: inline-block;
+}
+
+.ds-dropdown-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+// .ds-dropdown-menu-panel / __item / __divider live in src/styles/_primitives.scss
+// so other future consumers (once wired into real lists) don't duplicate the CSS.
+
+.ds-dropdown-menu__labeled-trigger i {
+  margin-left: var(--space-1);
+  font-size: 0.8em;
+}

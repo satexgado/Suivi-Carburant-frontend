@@ -1,0 +1,119 @@
+<ds-card class="section-card">
+  <h2 class="text-xl section-card__title">Facturation</h2>
+
+  <dl class="info-list">
+    <div class="info-list__row">
+      <dt class="text-xs">Prix du dossier</dt>
+      <dd class="text-sm">
+        {{ formatFcfa(dossier().prix) }}
+        @if (authService.hasPermission(Permission.DossiersRead) && dossier().montantBase !== undefined) {
+          <span class="facturation-card__base">(prix de base : {{ formatFcfa(dossier().montantBase) }})</span>
+        }
+      </dd>
+    </div>
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().tarifSpecifique) {
+      <div class="info-list__row">
+        <dt class="text-xs">Tarif client</dt>
+        <dd class="text-sm">
+          {{ formatFcfa(dossier().tarifSpecifique!.montant) }}
+          <span class="facturation-card__base">depuis le {{ dossier().tarifSpecifique!.dateEffet | date: 'dd/MM/yyyy' }}</span>
+        </dd>
+      </div>
+    }
+
+    <div class="info-list__row">
+      <dt class="text-xs">Total payé</dt>
+      <dd class="text-sm">{{ formatFcfa(dossier().totalPaye) }}</dd>
+    </div>
+
+    <div class="info-list__row">
+      <dt class="text-xs">Restant dû</dt>
+      <dd class="text-sm">{{ formatFcfa(dossier().resteDue) }}</dd>
+    </div>
+
+    <div class="info-list__row">
+      <dt class="text-xs">Statut</dt>
+      <dd class="text-sm">
+        <ds-badge [variant]="financialStatusVariant(dossier().statutFinancier)">
+          {{ financialStatusLabels[dossier().statutFinancier] }}
+        </ds-badge>
+      </dd>
+    </div>
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().totalFrais !== undefined) {
+      <div class="info-list__row">
+        <dt class="text-xs">Frais du dossier</dt>
+        <dd class="text-sm">{{ formatFcfa(dossier().totalFrais!) }}</dd>
+      </div>
+    }
+
+    @if (authService.hasPermission(Permission.DossiersRead) && dossier().marge !== undefined && dossier().marge !== null) {
+      <div class="info-list__row">
+        <dt class="text-xs">Marge</dt>
+        <dd class="text-sm">{{ formatFcfa(dossier().marge!) }}</dd>
+      </div>
+    }
+  </dl>
+
+  <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openPaiementsDrawer()">
+    <i class="fas fa-receipt"></i> Paiements
+  </button>
+
+  @if (authService.hasPermission(Permission.DossiersRead)) {
+    <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openDepensesDrawer()">
+      <i class="fas fa-coins"></i> Dépenses
+    </button>
+  }
+
+  @if (dossier().prix === null && authService.hasPermission(Permission.DossiersWrite)) {
+    @if (!confirmFormOpen()) {
+      <button type="button" class="btn btn--secondary facturation-card__confirm" (click)="openConfirmForm()">
+        <i class="fas fa-tag"></i> Confirmer le prix
+      </button>
+    } @else {
+      <form [formGroup]="confirmForm" (ngSubmit)="confirmPrix()" class="confirm-prix-form">
+        <div class="field">
+          <label for="confirmPrixMontant">Prix à confirmer <span class="required">*</span></label>
+          <div class="input-suffix">
+            <input id="confirmPrixMontant" type="number" min="0" step="1" class="input" formControlName="prix" />
+            <span class="input-suffix__unit">FCFA</span>
+          </div>
+          @if (confirmForm.controls.prix.invalid && confirmForm.controls.prix.touched) {
+            <span class="field-error" role="alert">Montant requis (0 ou plus).</span>
+          }
+        </div>
+
+        <div class="confirm-prix-form__actions">
+          <button type="button" class="btn btn--secondary" (click)="cancelConfirmForm()">Annuler</button>
+          <button type="submit" class="btn btn--primary" [disabled]="confirming()">
+            {{ confirming() ? 'Confirmation…' : 'Confirmer' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+
+  @if (canDownloadInvoice() && authService.hasPermission(Permission.DossiersRead)) {
+    <button
+      type="button"
+      class="btn btn--secondary facturation-card__confirm"
+      [disabled]="downloadingInvoice()"
+      (click)="downloadInvoice()"
+    >
+      @if (downloadingInvoice()) {
+        <i class="fas fa-spinner fa-spin"></i> Génération…
+      } @else {
+        <i class="fas fa-file-invoice"></i> Télécharger la facture
+      }
+    </button>
+  }
+</ds-card>
+
+<app-preview-drawer [open]="paiementsDrawerOpen()" title="Paiements" (closed)="closePaiementsDrawer()">
+  <app-paiements-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>
+
+<app-preview-drawer [open]="depensesDrawerOpen()" title="Dépenses" (closed)="closeDepensesDrawer()">
+  <app-depenses-card [dossier]="dossier()" (dossierUpdated)="dossierUpdated.emit($event)" />
+</app-preview-drawer>

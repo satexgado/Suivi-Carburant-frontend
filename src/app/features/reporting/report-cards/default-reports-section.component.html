@@ -1,0 +1,44 @@
+<section class="report-cards-section">
+  @if (loading()) {
+    <div class="report-cards-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <span class="skeleton report-card-skeleton"></span>
+      }
+    </div>
+  } @else if (reports().length === 0) {
+    <p class="text-sm report-cards-section__empty">Aucun rapport par défaut disponible.</p>
+  } @else {
+    @for (group of groups(); track group.label) {
+      <ds-accordion [label]="group.label" [count]="group.reports.length" variant="card" class="report-cards-group">
+        <ul class="compact-list">
+          @for (report of group.reports; track report.id) {
+            <li class="compact-list__item">
+              <button type="button" class="compact-list__run" [title]="report.name" (click)="run.emit(report)">
+                <i class="compact-list__icon" [class]="iconFor(report)"></i>
+                <span class="compact-list__title">{{ report.name }}</span>
+              </button>
+              @if (report.description) {
+                <app-help-tooltip [text]="report.description" label="Pourquoi ce rapport ?" chapterId="statistiques" />
+              }
+              <div class="compact-list__actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [class.icon-btn--active]="pinnedReportIds().has(report.id)"
+                  [title]="pinnedReportIds().has(report.id) ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+                  [attr.aria-label]="pinnedReportIds().has(report.id) ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+                  (click)="togglePin.emit(report)"
+                >
+                  <i class="fas fa-chart-line"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Personnaliser ce rapport" aria-label="Personnaliser ce rapport" (click)="customize.emit(report)">
+                  <i class="fas fa-pen"></i>
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </ds-accordion>
+    }
+  }
+</section>

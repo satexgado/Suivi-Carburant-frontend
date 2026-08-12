@@ -1,0 +1,197 @@
+// .back-link, .field(*), .input, .select, .btn(*), .mono all live in
+// styles/_primitives.scss — shared with every create/edit screen.
+//
+// Everything below (.vehicle-form, .form-section(*), .form-grid, .form-footer)
+// is scoped to this component only — it does not affect any other form.
+
+.page-container {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+ds-card.form-section {
+  display: block;
+}
+
+.form-section__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+
+  i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-tint);
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.form-section > .field:only-of-type {
+  margin-bottom: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) var(--space-4);
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.required {
+  color: var(--color-danger);
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.form-footer__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.form-footer__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+// ---- Le client est-il le titulaire ? — toggle row (local copy of the
+// process-template-form/document-type-form pattern) ----
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.toggle-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.toggle-row__title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.toggle-row__subtitle {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+
+    &:focus-visible ~ .toggle-switch__track {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    &:checked ~ .toggle-switch__track {
+      background: var(--color-accent);
+
+      .toggle-switch__thumb {
+        transform: translateX(18px);
+      }
+    }
+  }
+}
+
+.toggle-switch__track {
+  display: block;
+  width: 40px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  transition: background .15s ease;
+}
+
+.toggle-switch__thumb {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s ease;
+}
+
+// ---- Titulaire tiers — search-or-create block shown when estTitulaire is off ----
+.titulaire-block {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+
+.titulaire-block__divider {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
+.field--full {
+  grid-column: 1 / -1;
+}

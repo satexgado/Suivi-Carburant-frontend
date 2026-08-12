@@ -1,0 +1,153 @@
+<div class="page-header">
+  <h1 class="text-3xl">Journal d'activité</h1>
+</div>
+
+<ds-card class="list-card">
+  <div class="filter-toolbar">
+    <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+      <i class="fas fa-search"></i>
+      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher…" aria-label="Rechercher dans le journal" [value]="search()" (input)="onSearch(searchInput.value)" />
+    </form>
+
+    <div class="chip-filters" role="group" aria-label="Filtres rapides">
+      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'all'" (click)="onChipFilterChange('all')">Tout</button>
+      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'connexions'" (click)="onChipFilterChange('connexions')">Connexions</button>
+      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'dossiers'" (click)="onChipFilterChange('dossiers')">Dossiers</button>
+      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'suppressions'" (click)="onChipFilterChange('suppressions')">Suppressions</button>
+    </div>
+
+    <div class="filters" #filtersRef>
+      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres">
+        <i class="fas fa-sliders-h"></i> Filtres
+        @if (activeFilterCount() > 0) {
+          <span class="filters__count">{{ activeFilterCount() }}</span>
+        }
+      </button>
+
+      <!-- Kept always in the DOM (visibility toggled via CSS, not @if): the actor <select> below
+           needs to reflect actorFilter() even when it's set from outside this popover (row click) —
+           destroying/recreating this panel each toggle re-creates the <select> and its @for options
+           in the same pass, and the browser drops a value assigned before matching options exist. -->
+      <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
+          <div class="filters__field">
+            <label for="filter-actor">Utilisateur</label>
+            <select id="filter-actor" [value]="actorFilter()" (change)="onActorFilterChange($any($event.target).value)">
+              <option value="">Tous les utilisateurs</option>
+              @for (actor of actors(); track actor.id) {
+                <option [value]="actor.id">{{ actor.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label for="filter-action">Action</label>
+            <select id="filter-action" [value]="actionFilter()" (change)="onActionFilterChange($any($event.target).value)">
+              <option value="">Toutes les actions</option>
+              @for (group of actionGroups(); track group.group) {
+                <optgroup [label]="group.group">
+                  @for (action of group.actions; track action) {
+                    <option [value]="action">{{ actionLabel(action) }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label for="filter-date-from">Du</label>
+            <input id="filter-date-from" type="date" [value]="dateFrom()" (change)="onDateFromChange($any($event.target).value)" />
+          </div>
+
+          <div class="filters__field">
+            <label for="filter-date-to">Au</label>
+            <input id="filter-date-to" type="date" [value]="dateTo()" (change)="onDateToChange($any($event.target).value)" />
+          </div>
+
+          @if (activeFilterCount() > 0) {
+            <button type="button" class="filters__clear" (click)="resetFilters()">
+              <i class="fas fa-times"></i> Réinitialiser les filtres
+            </button>
+          }
+      </div>
+    </div>
+  </div>
+
+  @if (!loading() && sparklinePoints().length > 0) {
+    <div class="activity-sparkline">
+      <div class="activity-sparkline__header">
+        <span class="text-xs activity-sparkline__label">
+          Volume d'activité — {{ dateFrom() || dateTo() ? 'période filtrée' : '14 derniers jours' }}
+        </span>
+        <span class="text-sm activity-sparkline__total">{{ weekTotal() }} actions cette semaine</span>
+      </div>
+      <app-sparkline [points]="sparklinePoints()" />
+      <div class="activity-sparkline__stats">
+        @if (peakDay(); as peak) {
+          <div class="activity-sparkline__stat">
+            <span class="text-xs activity-sparkline__stat-label">Pic</span>
+            <span class="text-sm activity-sparkline__stat-value">{{ peakDayLabel(peak.date) }} · {{ peak.count }}</span>
+          </div>
+        }
+        @if (topActor(); as actor) {
+          <div class="activity-sparkline__stat">
+            <span class="text-xs activity-sparkline__stat-label">Plus actif</span>
+            <span class="text-sm activity-sparkline__stat-value">
+              <app-user-link [userId]="actor.id" [name]="actor.name" /> ({{ actor.count }})
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-clipboard-list"
+      title="Aucune activité"
+      message="Aucune action ne correspond à ces filtres."
+    />
+  } @else {
+    <div class="activity-timeline">
+      @if (loading()) {
+        <ul class="history-list activity-timeline__list">
+          @for (i of skeletonRows; track i) {
+            <li class="history-item">
+              <span class="skeleton skeleton--text skeleton--date"></span>
+              <span class="skeleton skeleton--text skeleton--desc"></span>
+            </li>
+          }
+        </ul>
+      } @else {
+        @for (group of groupedRows(); track group.label) {
+          <h3 class="text-sm activity-timeline__day-label">{{ group.label }}</h3>
+          <ul class="history-list activity-timeline__list">
+            @for (log of group.logs; track log.id) {
+              <li class="history-item activity-row" [class.activity-row--danger]="actionVariant(log.action) === 'danger'">
+                <button
+                  type="button"
+                  class="activity-row__actor"
+                  [disabled]="log.actorId === null"
+                  [title]="log.actorId !== null ? 'Filtrer sur ' + log.actorName : undefined"
+                  (click)="onActorNameClick(log)"
+                >
+                  <ds-avatar [name]="log.actorName" [variant]="actionVariant(log.action) === 'danger' ? 'danger' : 'accent'" size="md" />
+                  <span class="text-sm activity-row__actor-name">{{ log.actorName }}</span>
+                </button>
+                <app-user-link-icon [userId]="log.actorId" />
+                <span class="text-sm activity-row__description">{{ log.description }}</span>
+                <span class="activity-row__meta">
+                  <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                  <span class="text-xs activity-row__time mono">{{ log.createdAt | date: 'HH:mm' }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </div>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="actions" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>

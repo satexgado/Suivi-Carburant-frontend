@@ -1,0 +1,187 @@
+// .icon-btn, .rule-list, .rule-row(*), .list-toolbar, .sort-control, .select
+// all live in styles/_primitives.scss — shared with document-type-list /
+// process-template-list, the other Administration screens.
+
+.page-header {
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.tarifs-section {
+  margin-bottom: var(--space-6);
+}
+
+.tarifs-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.tarifs-section__empty {
+  color: var(--color-text-secondary);
+}
+
+ds-card.list-card {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+// ---- Tarifs de base — 2-column card grid, one card per démarche type.
+// Collapses to a single column once there isn't room for two 300px+ cards
+// side by side (matches the app's other card-grid breakpoints). ----
+.tarif-base-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 720px) {
+  .tarif-base-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tarif-base-card {
+  display: block;
+}
+
+.tarif-base-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.tarif-base-card__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+// ---- Tarif row — icon + amount/date + history action, set on a raised
+// "well" background. Used two ways: inline inside a .tarif-base-card (one
+// row, no border of its own — the tint against the white card is enough),
+// and as a standalone card per entry in .tarif-specifique-list (--card
+// modifier adds its own border/background so each row reads as a discrete
+// item in a loose vertical stack rather than rows in one shared list). ----
+.tarif-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+}
+
+.tarif-row--card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.tarif-row--stale {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-tint);
+}
+
+.tarif-row__icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.tarif-row--stale .tarif-row__icon {
+  background: var(--color-warning);
+  color: #fff;
+}
+
+.tarif-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tarif-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.tarif-row__meta {
+  color: var(--color-text-tertiary);
+}
+
+.tarif-row__stale-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-warning-text);
+}
+
+// ---- Framed icon button — same row-action role as the plain .icon-btn
+// (transparent, borderless) elsewhere in the app, but raised on its own
+// bordered "chip" so it reads clearly against a tinted .tarif-row
+// background instead of blending into it. ----
+.icon-btn--framed {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.tarif-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.tarif-specifique-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list-toolbar {
+  margin-bottom: var(--space-3);
+}
+
+.list-toolbar .select {
+  max-width: 260px;
+}
+
+// .toolbar/.toolbar__input live in styles/_primitives.scss (shared default
+// max-width: 320px); this screen keeps its wider 360px.
+.toolbar {
+  max-width: 360px;
+}

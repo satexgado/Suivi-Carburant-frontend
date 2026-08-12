@@ -1,0 +1,33 @@
+@if (visible()) {
+  <ds-card class="section-card checklist-card">
+    <div class="section-card__header">
+      <h2 class="text-xl section-card__title">Bien démarrer</h2>
+      @if (allDone()) {
+        <span class="text-sm checklist-card__done-note"><i class="fas fa-check-circle"></i> Tout est fait !</span>
+      } @else {
+        <span class="text-sm checklist-card__progress-count">{{ doneCount() }}/{{ totalCount() }} terminées</span>
+      }
+    </div>
+
+    @if (!allDone()) {
+      <div class="checklist-progress-bar">
+        <div class="checklist-progress-bar__fill" [style.width.%]="progressPercent()"></div>
+      </div>
+    }
+
+    <ul class="checklist-list">
+      @for (item of items(); track item.label) {
+        <li class="checklist-item" [class.checklist-item--done]="item.done">
+          <span class="checklist-item__check">
+            <i class="fas" [class.fa-check-circle]="item.done" [class.fa-circle]="!item.done"></i>
+          </span>
+          <span class="checklist-item__icon"><i [class]="item.icon"></i></span>
+          <span class="checklist-item__label">{{ item.label }}</span>
+          @if (!item.done && item.route) {
+            <a [routerLink]="item.route" class="checklist-item__action">Allez-y <i class="fas fa-arrow-right"></i></a>
+          }
+        </li>
+      }
+    </ul>
+  </ds-card>
+}

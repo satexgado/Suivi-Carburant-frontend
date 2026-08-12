@@ -1,0 +1,24 @@
+// Shared responsive breakpoints — the three values already used as a de facto
+// convention across the app: 640px (header/form stacking), 768px (table →
+// card-list collapse, the load-bearing one used by shared/ui/data-table and
+// the clients/dossiers list screens), 900px (.detail-layout 2-col → 1-col).
+//
+// Angular compiles each component stylesheet in isolation (no
+// stylePreprocessorOptions.includePaths configured), so this partial is
+// registered globally in styles.scss for discoverability, but any component
+// that wants the mixin must @use it locally, e.g. from
+// src/app/features/tarifs/list/tarifs-list.component.scss:
+//   @use '../../../../styles/breakpoints' as bp;
+//   @include bp.until(md) { ... }
+
+$breakpoints: (
+  sm: 640px,
+  md: 768px,
+  lg: 900px,
+);
+
+@mixin until($name) {
+  @media (max-width: map-get($breakpoints, $name)) {
+    @content;
+  }
+}

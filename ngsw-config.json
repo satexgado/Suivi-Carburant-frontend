@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/main-*.js", "/styles-*.css"]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/icons/**",
+          "/launcher_icons/**",
+          "/media/**",
+          "/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)",
+          "/chunk-*.js"
+        ]
+      }
+    }
+  ],
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/login", "!/login/**"],
+  "dataGroups": [
+    {
+      "name": "reference-data",
+      "urls": [
+        "http://localhost:8000/api/process-templates*",
+        "http://localhost:8000/api/process-templates/**",
+        "http://localhost:8000/api/document-types*",
+        "http://localhost:8000/api/document-types/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 30,
+        "maxAge": "3d",
+        "timeout": "3s"
+      }
+    },
+    {
+      "name": "tarifs-base",
+      "urls": ["http://localhost:8000/api/tarifs-base*", "http://localhost:8000/api/tarifs-base/**"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 20,
+        "maxAge": "1d",
+        "timeout": "3s"
+      }
+    },
+    {
+      "name": "help-center",
+      "urls": ["/help/*.md"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 20,
+        "maxAge": "7d",
+        "timeout": "3s"
+      }
+    }
+  ]
+}

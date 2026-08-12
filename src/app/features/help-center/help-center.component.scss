@@ -1,0 +1,225 @@
+.page-header {
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.help-center__page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.help-center__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+// Same .toolbar/.toolbar__input shape as client-list/dossier-list search boxes.
+.help-center__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 480px;
+  height: 38px;
+  padding: 0 var(--space-3);
+  margin-bottom: var(--space-5);
+  background: var(--color-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .toolbar__input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-primary);
+
+    &::placeholder {
+      color: var(--color-text-tertiary);
+    }
+  }
+}
+
+.help-center-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: var(--space-5);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+ds-card.help-center__sommaire {
+  display: block;
+}
+
+.help-center__sommaire-title {
+  margin: 0 0 var(--space-3);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.help-center__chapter-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: 2px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+
+  i {
+    width: 16px;
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+  }
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &--active {
+    background: var(--color-accent-tint);
+    color: var(--color-accent);
+    font-weight: var(--font-weight-semibold);
+
+    i {
+      color: var(--color-accent);
+    }
+  }
+}
+
+ds-card.help-center__content {
+  display: block;
+  min-width: 0;
+}
+
+.help-center__content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+
+  h2 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+
+    i {
+      color: var(--color-accent);
+      margin-right: var(--space-2);
+    }
+  }
+}
+
+.help-center__hint {
+  color: var(--color-text-secondary);
+}
+
+// Rendered markdown (see simple-markdown.util.ts) — plain reading typography.
+.help-center__body {
+  color: var(--color-text-primary);
+  line-height: 1.6;
+
+  h3 {
+    margin: var(--space-4) 0 var(--space-2);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  p {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-secondary);
+  }
+
+  ul {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
+    color: var(--color-text-secondary);
+
+    li {
+      margin-bottom: var(--space-2);
+    }
+  }
+
+  strong {
+    color: var(--color-text-primary);
+  }
+}
+
+.help-center__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.help-center__result-btn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+
+  &:hover {
+    border-color: var(--color-accent);
+  }
+}
+
+.help-center__result-title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+
+  i {
+    color: var(--color-accent);
+    margin-right: var(--space-1);
+  }
+}
+
+.help-center__result-excerpt {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}

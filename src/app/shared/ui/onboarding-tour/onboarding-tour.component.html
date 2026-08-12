@@ -1,0 +1,26 @@
+@if (currentStep(); as step) {
+  @if (ready()) {
+    <div
+      class="onboarding-tour__popover"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+      role="dialog"
+      aria-modal="false"
+      [attr.aria-label]="step.title"
+      [style.top.px]="popoverTop()"
+      [style.bottom.px]="popoverBottom()"
+      [style.left.px]="popoverLeft()"
+      [style.right.px]="popoverRight()"
+    >
+      <span class="onboarding-tour__progress">Étape {{ currentIndex() + 1 }}/{{ visibleSteps().length }}</span>
+      <h3 class="onboarding-tour__title">{{ step.title }}</h3>
+      <p class="onboarding-tour__body">{{ step.body }}</p>
+      <div class="onboarding-tour__actions">
+        <button type="button" class="btn btn--secondary" (click)="skip()">Passer</button>
+        <button type="button" class="btn btn--primary" (click)="next()">
+          {{ currentIndex() + 1 === visibleSteps().length ? 'Terminer' : 'Suivant' }}
+        </button>
+      </div>
+    </div>
+  }
+}

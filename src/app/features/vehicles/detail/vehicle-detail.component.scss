@@ -1,0 +1,155 @@
+// .back-link, .detail-layout/.detail-main/.detail-side, .section-card(*),
+// .info-list(*), .rule-list/.rule-row(*), .stat-tiles/.stat-tile(*), .icon-btn
+// all live in styles/_primitives.scss — shared with dossier-detail and
+// client-detail.
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.title-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title-block__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-xl);
+  flex-shrink: 0;
+}
+
+.title-block__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title-block h1 {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.title-block__sub {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.header-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+// ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
+.skeleton--icon-box { width: 48px; height: 48px; border-radius: var(--radius-md); }
+.skeleton--plate { width: 130px; height: 18px; margin-bottom: 4px; }
+.skeleton--sub { width: 150px; }
+.skeleton--btn { width: 90px; height: 38px; border-radius: var(--radius-md); }
+.skeleton--section-title { width: 140px; height: 18px; margin-bottom: var(--space-4); }
+.skeleton--dt { width: 90px; height: 11px; margin-bottom: 4px; }
+.skeleton--dd { width: 120px; }
+.skeleton--icon-lg { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.skeleton--stat-value { width: 40px; height: 24px; margin-bottom: 4px; }
+.skeleton--stat-label { width: 60px; }
+
+// ---- "Documents obligatoires" — carte grise/contrôle technique/assurance,
+// même gabarit que my-vehicles.component.scss côté portail client. ----
+.btn--sm {
+  height: 30px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.echeance-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.echeance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.echeance-row__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.echeance-row__label {
+  color: var(--color-text-secondary);
+  min-width: 160px;
+}
+
+.echeance-row__source {
+  color: var(--color-text-tertiary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.echeance-row__actions {
+  flex-shrink: 0;
+}
+
+.echeance-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.echeance-form__date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  span {
+    color: var(--color-text-secondary);
+  }
+}
+
+.echeance-form__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .echeance-row {
+    align-items: flex-start;
+  }
+
+  .echeance-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .echeance-form__actions {
+    margin-left: 0;
+  }
+}

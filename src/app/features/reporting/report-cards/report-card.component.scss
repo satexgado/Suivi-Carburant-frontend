@@ -1,0 +1,85 @@
+:host {
+  display: block;
+}
+
+.report-card {
+  // ds-card is an unstyled custom element (display: inline by default) — without this,
+  // the card doesn't behave like a block in the surrounding CSS grid.
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  height: 100%;
+}
+
+// Plain flex row — the run button (icon+title), the optional help-tooltip, and the actions
+// block all sit as siblings here (not nested — a <button> can't contain another <button>,
+// the help-tooltip's own trigger, without breaking HTML validity and double-firing run()).
+// The actions block used to be position:absolute with a fixed padding-right reserved for
+// it on this row, sized for a single button — it silently overlapped the help-tooltip once
+// a second button (pin-to-dashboard) became always-present alongside "Personnaliser". Flowing
+// it in the row instead means the layout is correct for any number of action buttons, with
+// nothing to keep in sync.
+.report-card__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+
+  app-help-tooltip {
+    flex-shrink: 0;
+    margin-top: 2px; // optical alignment with the title's first line
+  }
+}
+
+// Title clamps to 2 lines rather than truncating to a few characters on narrower grid columns.
+.report-card__run {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.report-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-base);
+}
+
+.report-card__title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.report-card__actions {
+  display: flex;
+  align-self: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+
+  // Pinned-to-dashboard state for the "chart-line" toggle button — filled accent instead
+  // of the default hover-only treatment, so a pinned report is recognizable at rest.
+  .icon-btn--active {
+    color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
+}

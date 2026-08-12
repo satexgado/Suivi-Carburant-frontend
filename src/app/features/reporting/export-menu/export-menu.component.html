@@ -1,0 +1,39 @@
+<div class="export-menu">
+  <button
+    type="button"
+    class="icon-btn"
+    title="Exporter"
+    aria-label="Exporter"
+    [disabled]="disabled() || !!progress()"
+    (click)="toggle()"
+  >
+    @if (progress(); as p) {
+      <i class="fas fa-circle-notch fa-spin"></i>
+    } @else {
+      <i class="fas fa-file-export"></i>
+    }
+  </button>
+
+  @if (progress(); as p) {
+    <div class="export-menu__progress-bar">
+      <span class="export-menu__progress-label">Génération de l'export… {{ p.processedRows }}/{{ p.totalRows }} lignes</span>
+      <span class="export-menu__progress-track">
+        <span class="export-menu__progress-fill" [style.width.%]="p.totalRows ? (p.processedRows / p.totalRows) * 100 : 0"></span>
+      </span>
+    </div>
+  }
+
+  @if (open()) {
+    <div class="export-menu__panel">
+      <button type="button" class="export-menu__option" (click)="select('csv')">
+        <i class="fas fa-file-csv"></i> Exporter en CSV
+      </button>
+      <button type="button" class="export-menu__option" (click)="select('xlsx')">
+        <i class="fas fa-file-excel"></i> Exporter en Excel
+      </button>
+      <button type="button" class="export-menu__option" (click)="select('pdf')">
+        <i class="fas fa-file-pdf"></i> Exporter en PDF
+      </button>
+    </div>
+  }
+</div>

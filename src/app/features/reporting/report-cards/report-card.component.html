@@ -1,0 +1,33 @@
+<ds-card class="report-card">
+  <div class="report-card__main">
+    <button type="button" class="report-card__run" [title]="title()" (click)="run.emit()">
+      <span class="report-card__icon"><i [class]="icon()"></i></span>
+      <span class="report-card__title">{{ title() }}</span>
+    </button>
+    @if (description()) {
+      <app-help-tooltip [text]="description()" label="Pourquoi ce rapport ?" chapterId="statistiques" />
+    }
+    <div class="report-card__actions">
+      <button
+        type="button"
+        class="icon-btn"
+        [class.icon-btn--active]="pinnedToDashboard()"
+        [title]="pinnedToDashboard() ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+        [attr.aria-label]="pinnedToDashboard() ? 'Retirer du tableau de bord' : 'Ajouter au tableau de bord'"
+        (click)="togglePin.emit()"
+      >
+        <i class="fas fa-chart-line"></i>
+      </button>
+      @if (customizable()) {
+        <button type="button" class="icon-btn" title="Personnaliser ce rapport" aria-label="Personnaliser ce rapport" (click)="customize.emit()">
+          <i class="fas fa-pen"></i>
+        </button>
+      }
+      @if (deletable()) {
+        <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="delete.emit()">
+          <i class="fas fa-trash"></i>
+        </button>
+      }
+    </div>
+  </div>
+</ds-card>

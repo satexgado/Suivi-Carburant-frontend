@@ -1,0 +1,21 @@
+@if (open()) {
+  <div class="preview-drawer__backdrop" (click)="close()"></div>
+  <aside
+    class="preview-drawer__panel"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title()"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="preview-drawer__header">
+      <h2 class="text-lg">{{ title() }}</h2>
+      <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer l'aperçu">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="preview-drawer__body">
+      <ng-content></ng-content>
+    </div>
+  </aside>
+}

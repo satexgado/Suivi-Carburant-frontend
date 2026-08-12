@@ -1,0 +1,49 @@
+import { Component, inject, signal } from '@angular/core';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { SharedModule } from './shared/shared-module';
+import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
+import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
+import { ThemeService } from './core/services/theme.service';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent],
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
+  // Global overlays (app-confirm-dialog, app-undo-toast) are mounted here as siblings of
+  // <router-outlet>, outside any shell's own [attr.data-theme] — without this host binding
+  // they always fall back to the light-mode :root tokens regardless of the user's theme
+  // preference, since the dark variant in _tokens.scss is scoped to [data-theme="dark"], not :root.
+  host: { '[attr.data-theme]': 'themeService.theme()' },
+})
+export class App {
+  protected readonly title = signal('gestion-activites-frontend');
+  protected readonly themeService = inject(ThemeService);
+
+  constructor(private router: Router) {}
+
+  ngOnInit() {
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationStart) {
+        this.show();
+      }
+      else if (event instanceof NavigationEnd ||
+               event instanceof NavigationCancel ||
+               event instanceof NavigationError) {
+        this.hide();
+      }
+    });
+  }
+
+  private loadingSubject = new BehaviorSubject<boolean>(false);
+  public loading$ = this.loadingSubject.asObservable();
+
+  show() {
+    this.loadingSubject.next(true);
+  }
+
+  hide() {
+    this.loadingSubject.next(false);
+  }
+}

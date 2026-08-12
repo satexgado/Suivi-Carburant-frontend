@@ -1,0 +1,27 @@
+<div class="capture-step">
+  <div class="capture-step__dropzone" (click)="triggerPick()">
+    <i class="fas fa-camera capture-step__icon" aria-hidden="true"></i>
+    <p class="capture-step__title">Ajouter une page</p>
+    <p class="capture-step__hint">Importez une photo depuis votre appareil (JPEG/PNG)</p>
+    <button type="button" class="btn btn--primary" [disabled]="loading()">
+      @if (loading()) {
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement…
+      } @else {
+        <i class="fas fa-folder-open" aria-hidden="true"></i> Choisir une image
+      }
+    </button>
+  </div>
+
+  <input
+    #fileInput
+    type="file"
+    accept="image/*"
+    capture="environment"
+    class="capture-step__native-input"
+    (change)="onFileSelected($event)"
+  />
+
+  @if (errorMessage()) {
+    <p class="capture-step__error" role="alert">{{ errorMessage() }}</p>
+  }
+</div>

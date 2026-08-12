@@ -1,0 +1,25 @@
+<ds-card class="report-table-card">
+  <div class="report-table-card__header">
+    <h3 class="text-lg">Tableau du rapport</h3>
+
+    <div class="column-picker">
+      <button type="button" class="btn btn--secondary" (click)="togglePicker()">
+        <i class="fas fa-columns"></i> Colonnes
+        <ds-badge variant="neutral">{{ selectedColumns().length }}</ds-badge>
+      </button>
+
+      @if (pickerOpen()) {
+        <div class="column-picker__panel">
+          @for (column of availableColumns(); track column.key) {
+            <label class="column-picker__option">
+              <input type="checkbox" [checked]="isSelected(column.key)" (change)="toggleColumn(column.key)" />
+              {{ column.label }}
+            </label>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <app-data-table [columns]="columns()" [rows]="rows()" [meta]="meta()" [loading]="loading()" (pageChange)="onPageChange($event)" />
+</ds-card>

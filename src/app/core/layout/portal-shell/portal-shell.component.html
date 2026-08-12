@@ -1,0 +1,87 @@
+<div class="shell" [attr.data-theme]="themeService.theme()">
+  <ds-offline-badge [active]="networkStatus.referenceDataFromCache()" />
+  <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+  <aside class="sidebar" [class.sidebar--open]="isMobile() && mobileOpen()">
+    <div class="sidebar__header">
+      <span class="sidebar__logo"><img src="logocrop.png" alt="MAK Services &amp; Solution" /></span>
+      <div class="sidebar__brand">
+        <span class="sidebar__brand-title">MAK-IMMAT</span>
+        <span class="sidebar__brand-sub">Espace client</span>
+      </div>
+    </div>
+
+    <nav class="sidebar__nav">
+      <ul>
+        @for (item of navItems; track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: item.route === '/portal' }"
+              (click)="closeMobileMenu()"
+            >
+              <i class="sidebar__icon" [class]="item.icon"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar__footer">
+      @if (currentUser; as user) {
+        <div class="sidebar__user">
+          <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
+          <div class="sidebar__user-meta">
+            <span class="sidebar__user-name">{{ user.name }}</span>
+            <span class="sidebar__user-role">{{ user.role }}</span>
+          </div>
+          <a routerLink="/portal/aide" class="topbar__icon-btn" title="Centre d'aide" aria-label="Centre d'aide">
+            <i class="fas fa-question-circle"></i>
+          </a>
+          <ds-sync-queue-badge />
+          <app-notifications-bell basePath="/portal" [sidebar]="true" />
+        </div>
+      }
+      <button type="button" class="sidebar__theme-toggle" (click)="themeService.toggle()">
+        <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
+        {{ themeService.theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+      </button>
+      <button type="button" class="sidebar__theme-toggle" (click)="restartTour()">
+        <i class="fas fa-map-signs"></i>
+        Revoir la visite guidée
+      </button>
+      <button type="button" class="sidebar__logout" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Se déconnecter</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="sidebar__overlay" [class.sidebar__overlay--active]="isMobile() && mobileOpen()" (click)="closeMobileMenu()"></div>
+
+  <div class="shell__main">
+    @if (isMobile()) {
+      <header class="mobile-topbar">
+        <button
+          type="button"
+          class="mobile-topbar__toggle"
+          (click)="toggleMobileMenu()"
+          aria-label="Ouvrir/fermer le menu"
+          [attr.aria-expanded]="mobileOpen()"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
+        <span class="mobile-topbar__brand"><img src="logocrop.png" alt="MAK Services &amp; Solution" /> MAK-IMMAT</span>
+      </header>
+    }
+
+    <main class="shell__content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  @if (!onboardingService.tourCompleted()) {
+    <app-onboarding-tour [steps]="onboardingSteps" />
+  }
+</div>

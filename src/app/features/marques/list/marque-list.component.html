@@ -1,0 +1,61 @@
+<div class="page-header">
+  <h1 class="text-3xl">Marques</h1>
+  @if (authService.hasPermission(Permission.VehicleReferenceManage)) {
+    <a routerLink="new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau
+    </a>
+  }
+</div>
+
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher une marque…" aria-label="Rechercher une marque" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-car"
+    title="Aucune marque"
+    message="Les marques utilisées sur les véhicules sont ajoutées automatiquement, ou créez-en une ici."
+  />
+} @else {
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (marque of rows(); track marque.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="far fa-car"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ marque.label }}</span>
+            </div>
+            @if (authService.hasPermission(Permission.VehicleReferenceManage)) {
+              <div class="rule-row__actions">
+                <a [routerLink]="[marque.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteMarque(marque)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="marques" (pageChange)="onPageChange($event)" />
+  }
+}

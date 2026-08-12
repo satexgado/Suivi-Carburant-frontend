@@ -1,0 +1,19 @@
+.ds-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-6);
+}
+
+.ds-card--danger {
+  background: var(--color-danger-tint);
+  border-color: var(--color-danger-tint);
+  border-left: 4px solid var(--color-danger);
+}
+
+.ds-card--warning {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning-tint);
+  border-left: 4px solid var(--color-warning);
+}

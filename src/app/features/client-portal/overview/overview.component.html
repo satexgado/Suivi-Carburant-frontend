@@ -1,0 +1,151 @@
+<div class="portal-greeting">
+  <div>
+    <h1 class="text-3xl">Bonjour {{ firstName }} 👋</h1>
+    <p class="text-base portal-greeting__sub">Voici la situation de vos véhicules et démarches.</p>
+  </div>
+  <div class="portal-greeting__actions">
+    <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
+      <i class="fas fa-plus"></i> Nouvelle demande
+    </a>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="kpi-row">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <ds-card class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="skeleton skeleton--text skeleton--kpi-label"></span>
+          <span class="skeleton skeleton--kpi-icon"></span>
+        </div>
+        <span class="skeleton skeleton--text skeleton--kpi-value"></span>
+      </ds-card>
+    }
+  </div>
+} @else {
+  <div class="kpi-row">
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label text-sm">Dossiers actifs</span>
+          <i class="fas fa-folder-open kpi-card__icon"></i>
+        </div>
+        <span class="kpi-card__value text-3xl">{{ activeDossiers().length }}</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card" [class.kpi-card--warning]="actionRequired().length > 0" [variant]="actionRequired().length > 0 ? 'warning' : 'default'">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label text-sm">Pièces à fournir</span>
+          <i class="fas fa-file-alt kpi-card__icon"></i>
+        </div>
+        <span class="kpi-card__value text-3xl">{{ actionRequired().length }}</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/vehicules" class="kpi-card-link">
+      <ds-card class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label text-sm">Véhicules</span>
+          <i class="fas fa-car kpi-card__icon"></i>
+        </div>
+        <span class="kpi-card__value text-3xl">{{ vehicles().length }}</span>
+      </ds-card>
+    </a>
+    <a routerLink="/portal/dossiers" class="kpi-card-link">
+      <ds-card class="kpi-card">
+        <div class="kpi-card__top">
+          <span class="kpi-card__label text-sm">Total dû</span>
+          <i class="fas fa-file-invoice kpi-card__icon"></i>
+        </div>
+        <span class="kpi-card__value text-3xl">{{ formatFcfa(totalDue()) }}</span>
+      </ds-card>
+    </a>
+  </div>
+
+  <div class="overview-columns">
+    <ds-card class="section-card">
+      <h2 class="text-xl section-card__title">Démarches en cours</h2>
+      @if (recentDossiers().length === 0) {
+        <app-empty-state
+          icon="fas fa-folder-open"
+          title="Aucune démarche"
+          message="Vous n'avez pas encore de démarche en cours."
+        />
+      } @else {
+        <ul class="demarche-list">
+          @for (row of recentDossiers(); track row.id) {
+            <li>
+              <a [routerLink]="['/portal', row.id]" class="demarche-row" [class.demarche-row--action]="row.needsUpload">
+                <span
+                  class="demarche-row__icon"
+                  [class.demarche-row__icon--action]="row.needsUpload"
+                  [class.demarche-row__icon--done]="isFinalise(row)"
+                >
+                  @if (row.needsUpload) {
+                    <i class="fas fa-file-upload"></i>
+                  } @else if (isFinalise(row)) {
+                    <i class="fas fa-check"></i>
+                  } @else {
+                    <i class="fas fa-info"></i>
+                  }
+                </span>
+                <div class="demarche-row__body">
+                  <span class="text-sm demarche-row__title">{{ row.processLabel }}</span>
+                  <span class="text-xs mono demarche-row__meta">
+                    {{ row.reference }}
+                    @if (row.needsUpload) {
+                      · justificatif attendu
+                    } @else if (isFinalise(row)) {
+                      · terminé le {{ formatShortDate(row.dateCloture!) }}
+                    } @else {
+                      · Étape {{ row.stepIndex + 1 }}/{{ row.stepTotal }}
+                    }
+                  </span>
+                </div>
+                @if (row.needsUpload) {
+                  <span class="btn btn--warning-solid btn--sm">Téléverser</span>
+                } @else if (!isFinalise(row)) {
+                  <ds-badge [variant]="statusVariant(row.statut)">{{ statusLabel(row.statut) }}</ds-badge>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </ds-card>
+
+    <ds-card class="section-card">
+      <h2 class="text-xl section-card__title">Échéances à venir</h2>
+      @if (upcomingEcheances().length === 0) {
+        <app-empty-state
+          icon="fas fa-calendar-check"
+          title="Aucune échéance"
+          message="Aucune échéance de véhicule à venir pour le moment."
+        />
+      } @else {
+        <ul class="echeance-upcoming-list">
+          @for (echeance of upcomingEcheances(); track echeance.documentTypeId + echeance.vehicleLabel) {
+            <li>
+              <button type="button" class="echeance-upcoming-row" (click)="openVehicleDrawer(echeance)">
+                <span class="date-badge" [class]="'date-badge--' + badgeTone(echeance.dateExpiration)">
+                  <span class="date-badge__day">{{ dayNumber(echeance.dateExpiration) }}</span>
+                  <span class="date-badge__month">{{ monthAbbrev(echeance.dateExpiration) }}</span>
+                </span>
+                <div class="echeance-upcoming-row__body">
+                  <span class="text-sm echeance-upcoming-row__title">{{ echeanceLabel(echeance) }}</span>
+                  <span class="text-xs echeance-upcoming-row__meta">{{ echeance.vehicleLabel }}</span>
+                </div>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </ds-card>
+  </div>
+}
+
+<app-preview-drawer [open]="!!selectedVehicle()" title="Détail du véhicule" (closed)="closeVehicleDrawer()">
+  @if (selectedVehicle(); as v) {
+    <app-vehicle-card [vehicle]="v" (vehicleUpdated)="onVehicleUpdated($event)" />
+  }
+</app-preview-drawer>

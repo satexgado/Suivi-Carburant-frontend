@@ -1,0 +1,51 @@
+<div class="crop-step">
+  <p class="crop-step__hint">Faites glisser les 4 coins pour cadrer le document.</p>
+
+  <div class="crop-step__layout" #layout>
+    <div
+      class="crop-step__stage"
+      #stage
+      [style.width.px]="displayWidth()"
+      [style.height.px]="displayHeight()"
+    >
+      <canvas #displayCanvas class="crop-step__display-canvas"></canvas>
+
+      <svg class="crop-step__outline" [attr.width]="displayWidth()" [attr.height]="displayHeight()">
+        <polygon
+          [attr.points]="
+            handlePositions().tl.x + ',' + handlePositions().tl.y + ' ' +
+            handlePositions().tr.x + ',' + handlePositions().tr.y + ' ' +
+            handlePositions().br.x + ',' + handlePositions().br.y + ' ' +
+            handlePositions().bl.x + ',' + handlePositions().bl.y
+          "
+        />
+      </svg>
+
+      @for (key of cornerKeys; track key) {
+        <div
+          class="crop-step__handle"
+          [style.left.px]="handlePositions()[key].x"
+          [style.top.px]="handlePositions()[key].y"
+          (pointerdown)="onPointerDown(key, $event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp($event)"
+        ></div>
+      }
+    </div>
+
+    <div class="crop-step__preview">
+      <span class="crop-step__preview-label">Aperçu</span>
+      <canvas #previewCanvas class="crop-step__preview-canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="crop-step__actions">
+    <button type="button" class="btn btn--primary" [disabled]="confirming()" (click)="confirmCrop()">
+      @if (confirming()) {
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Traitement en cours…
+      } @else {
+        <i class="fas fa-check" aria-hidden="true"></i> Confirmer le recadrage
+      }
+    </button>
+  </div>
+</div>

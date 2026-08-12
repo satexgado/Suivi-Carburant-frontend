@@ -1,0 +1,193 @@
+<div class="page-container">
+  <a routerLink="/admin/users" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Utilisateurs
+  </a>
+
+  <div class="page-header">
+    <h1 class="text-3xl">{{ editingId() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h1>
+  </div>
+
+  <app-draft-recovery-banner
+    [visible]="draft.draftAvailable()"
+    [savedAt]="draft.draftSavedAt()"
+    (restore)="restoreDraft()"
+    (discard)="draft.discard()"
+  />
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <ds-card class="form-section">
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">
+            Nom <span class="required">*</span>
+            @if (form.controls.name.valid && form.controls.name.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="name"
+            type="text"
+            class="input"
+            formControlName="name"
+            [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched ? true : null"
+            [attr.aria-describedby]="form.controls.name.invalid && form.controls.name.touched ? 'name-error' : null"
+          />
+          @if (form.controls.name.invalid && form.controls.name.touched) {
+            <span id="name-error" class="field-error" role="alert">Nom requis.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="username">
+            Nom d'utilisateur <span class="required">*</span>
+            @if (form.controls.username.valid && form.controls.username.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="username"
+            type="text"
+            class="input"
+            formControlName="username"
+            autocomplete="username"
+            [attr.aria-invalid]="form.controls.username.invalid && form.controls.username.touched ? true : null"
+            [attr.aria-describedby]="form.controls.username.invalid && form.controls.username.touched ? 'username-error' : null"
+          />
+          @if (form.controls.username.invalid && form.controls.username.touched) {
+            <span id="username-error" class="field-error" role="alert">
+              Requis, lettres/chiffres/points/tirets uniquement.
+            </span>
+          }
+          <span class="hint">Utilisé pour se connecter, avec l'email ou le téléphone.</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="email">
+            Email
+            @if (form.controls.email.valid && form.controls.email.touched && form.controls.email.value) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="email"
+            type="email"
+            class="input"
+            formControlName="email"
+            [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched ? true : null"
+            [attr.aria-describedby]="form.controls.email.invalid && form.controls.email.touched ? 'email-error' : null"
+          />
+          @if (form.controls.email.invalid && form.controls.email.touched) {
+            <span id="email-error" class="field-error" role="alert">Adresse email invalide.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="telephone">
+            Téléphone
+            @if (form.controls.telephone.valid && form.controls.telephone.touched && form.controls.telephone.value) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="telephone"
+            type="text"
+            class="input"
+            formControlName="telephone"
+            [attr.aria-invalid]="form.controls.telephone.invalid && form.controls.telephone.touched ? true : null"
+            [attr.aria-describedby]="form.controls.telephone.invalid && form.controls.telephone.touched ? 'telephone-error' : null"
+          />
+          @if (form.controls.telephone.invalid && form.controls.telephone.touched) {
+            <span id="telephone-error" class="field-error" role="alert">Numéro trop long.</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="password">
+            Mot de passe @if (!editingId()) { <span class="required">*</span> }
+            @if (form.controls.password.valid && form.controls.password.touched && form.controls.password.value) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <input
+            id="password"
+            type="password"
+            class="input"
+            formControlName="password"
+            autocomplete="new-password"
+            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched ? true : null"
+            [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
+          />
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <span id="password-error" class="field-error" role="alert">Minimum 8 caractères.</span>
+          }
+          @if (editingId()) {
+            <span class="hint">Laisser vide pour conserver le mot de passe actuel.</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="role">
+            Rôle <span class="required">*</span>
+            @if (form.controls.role.valid && form.controls.role.touched) {
+              <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
+            }
+          </label>
+          <select
+            id="role"
+            class="select"
+            formControlName="role"
+            [attr.aria-invalid]="form.controls.role.invalid && form.controls.role.touched ? true : null"
+            [attr.aria-describedby]="form.controls.role.invalid && form.controls.role.touched ? 'role-error' : null"
+          >
+            <option value="" disabled>Choisir un rôle</option>
+            @for (role of roles(); track role.id) {
+              <option [value]="role.name">{{ role.label }}</option>
+            }
+          </select>
+          @if (form.controls.role.invalid && form.controls.role.touched) {
+            <span id="role-error" class="field-error" role="alert">Rôle requis.</span>
+          }
+        </div>
+      </div>
+
+      @if (isClientRole()) {
+        <div class="field">
+          <ds-searchable-select
+            id="clientId"
+            label="Client associé"
+            formControlName="clientId"
+            placeholder="Rechercher un client…"
+            [search]="clientSearch"
+            [getSuggestions]="clientSuggestions"
+            [loadPage]="clientLoadAll"
+            [initialOption]="clientInitialOption()"
+          />
+          <span class="hint">
+            Lie ce compte au portail client pour qu'il puisse suivre ses dossiers.
+            @if (form.controls.clientId.value) {
+              <button type="button" class="link-btn" (click)="form.controls.clientId.setValue(null)">Retirer le client associé</button>
+            }
+          </span>
+        </div>
+      }
+    </ds-card>
+
+    <div class="form-footer">
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/admin/users" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

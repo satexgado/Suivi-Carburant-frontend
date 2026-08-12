@@ -1,0 +1,26 @@
+@if (service.state(); as state) {
+  <div class="confirm-dialog__backdrop" (click)="cancel()"></div>
+  <div
+    class="confirm-dialog__panel"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-label]="state.title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <h2 class="text-lg">{{ state.title }}</h2>
+    <p class="text-sm confirm-dialog__message">{{ state.message }}</p>
+    <div class="confirm-dialog__actions">
+      <button type="button" class="btn btn--secondary" (click)="cancel()">{{ state.cancelLabel }}</button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn--danger]="state.danger"
+        [class.btn--primary]="!state.danger"
+        (click)="confirm()"
+      >
+        {{ state.confirmLabel }}
+      </button>
+    </div>
+  </div>
+}

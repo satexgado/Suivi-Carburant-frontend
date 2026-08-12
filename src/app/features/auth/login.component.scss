@@ -1,0 +1,298 @@
+.app-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  position: relative;
+}
+
+// Only affordance to change theme before authenticating — this may be the
+// very first screen a user sees, before any preference set elsewhere in the
+// app could apply. Same icon-swap pattern as the backoffice/portal topbars.
+.theme-toggle {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  z-index: 10;
+
+  &:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+/* ========== LAYOUT PRINCIPAL ========== */
+
+.login-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--color-surface);
+  border-radius: 2rem;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Partie gauche : présentation */
+.login-brand {
+  flex: 1;
+  // background: linear-gradient(145deg, #0f2b3d 0%, #1a4a6e 100%);
+  color: white;
+  padding: 3rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(rgba(26, 58, 95, 0.8), rgba(26, 58, 95, 0.9)), url('/topographic/vecteezy_topographic-background-and-texture-abstraction-with-place_16828112.jpg') center / cover no-repeat;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2rem;
+}
+
+.brand-logo i {
+  font-size: 3rem;
+  color: #7bc5e8;
+}
+
+.brand-logo h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.brand-tagline {
+  font-size: 1rem;
+  opacity: 0.85;
+  margin-bottom: 2rem;
+  line-height: 1.5;
+}
+
+.brand-features {
+  list-style: none;
+  margin-top: 1.5rem;
+}
+
+.brand-features li {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.brand-features li i {
+  width: 24px;
+  font-size: 1.2rem;
+  color: #7bc5e8;
+}
+
+/* Partie droite : formulaire */
+.login-form-wrapper {
+  flex: 1;
+  padding: 3rem 2.5rem;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-header {
+  margin-bottom: 2.75rem;
+}
+
+.form-header h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.form-header p {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.input-group {
+  margin-bottom: 2rem;
+}
+
+.input-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+}
+
+.input-group input {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border-strong);
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  transition: all 0.2s;
+  background: var(--color-surface);
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: -0.5rem;
+  margin-bottom: 2rem;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+}
+
+.login-options .link-btn {
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.login-options .link-btn:hover {
+  text-decoration: underline;
+}
+
+.forgot-password-panel {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  margin: -1rem 0 2rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.forgot-password-panel__contacts {
+  list-style: none;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.forgot-password-panel__contacts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.forgot-password-panel__contacts a:hover {
+  text-decoration: underline;
+}
+
+.btn-login {
+  width: 100%;
+  background: var(--color-accent);
+  border: none;
+  padding: 16px;
+  border-radius: 2rem;
+  color: white;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+}
+
+.btn-login:hover {
+  background: var(--color-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+  .login-container {
+    flex-direction: column;
+    max-width: 500px;
+  }
+
+  .login-brand {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .brand-features, .form-header {
+    display: none;
+  }
+
+  .brand-tagline {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-form-wrapper {
+    padding: 2rem 1.5rem;
+  }
+
+  .form-header h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Message d'erreur */
+.error-message {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  padding: 10px;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

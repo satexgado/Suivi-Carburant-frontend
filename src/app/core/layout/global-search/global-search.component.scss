@@ -1,0 +1,227 @@
+// .input primitive (used by the mobile drawer's own input) lives in
+// styles/_primitives.scss.
+//
+// Mirrors the .topbar__search container styling that used to wrap the old
+// inert <input> directly in backoffice-shell — kept local here since this
+// component now owns the whole search concern.
+:host {
+  position: relative;
+  flex: 1;
+  max-width: 360px;
+  display: block;
+}
+
+.global-search__mobile-trigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: var(--text-base);
+
+  &:hover {
+    background: var(--color-sunken);
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  @media (max-width: 768px) {
+    display: flex;
+  }
+}
+
+.global-search__mobile-input-wrapper {
+  margin-bottom: var(--space-4);
+}
+
+.global-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 var(--space-3);
+  background: var(--color-sunken);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary);
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-primary);
+
+    &::placeholder {
+      color: var(--color-text-tertiary);
+    }
+  }
+}
+
+// Below 768px the desktop pill gives way to the small trigger button above,
+// which opens the full-screen drawer further down — same breakpoint the
+// shell used to hide this component entirely at (backoffice-shell no
+// longer does that; this component now handles its own mobile layout).
+// Placed after the .global-search base rule above so it wins the cascade —
+// a media-scoped rule doesn't outrank a later rule of equal specificity.
+@media (max-width: 768px) {
+  :host {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .global-search {
+    display: none;
+  }
+}
+
+.global-search__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  max-height: 420px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-2);
+  z-index: 40;
+}
+
+.global-search__state {
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.global-search__nudge-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  font-size: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.global-search__group {
+  &:not(:last-child) {
+    margin-bottom: var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.global-search__group-title {
+  display: block;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.global-search__result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.global-search__result-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.global-search__result-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.global-search__result-title {
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-search__result-meta {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-search__result-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.global-search__result-titulaire {
+  padding: 0 var(--space-2) var(--space-1) calc(28px + var(--space-3) + var(--space-2));
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}

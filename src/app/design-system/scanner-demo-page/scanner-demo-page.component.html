@@ -1,0 +1,28 @@
+<div class="ds-page" [attr.data-theme]="theme()">
+  <header class="ds-header">
+    <div>
+      <a routerLink="/design-system" class="scanner-demo-page__back">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Design system
+      </a>
+      <p class="ds-eyebrow">Prototype — non branché</p>
+      <h1 class="text-3xl">Scanner de documents</h1>
+      <p class="ds-subtitle text-base">
+        Recadrage, redressement de perspective et amélioration d'image façon CamScanner, avant
+        export PDF. Prototype isolé pour validation — pas encore relié à l'envoi réel de fichiers.
+      </p>
+    </div>
+    <button type="button" class="btn btn--secondary" (click)="toggleTheme()">
+      <i class="fas" [class.fa-moon]="theme() === 'light'" [class.fa-sun]="theme() === 'dark'"></i>
+      {{ theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+    </button>
+  </header>
+
+  <app-document-scanner (sessionComplete)="onSessionComplete($event)" />
+
+  @if (lastResult(); as result) {
+    <p class="scanner-demo-page__result">
+      Session terminée — PDF ({{ (result.pdfBlob.size / 1024).toFixed(0) }} Ko) et
+      {{ result.pages.length }} page{{ result.pages.length > 1 ? 's' : '' }} générée{{ result.pages.length > 1 ? 's' : '' }}.
+    </p>
+  }
+</div>

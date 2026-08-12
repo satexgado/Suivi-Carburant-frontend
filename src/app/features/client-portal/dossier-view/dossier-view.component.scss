@@ -1,0 +1,281 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+// .back-link/.section-card(*)/.info-list(*) live in styles/_primitives.scss —
+// shared with the backoffice dossier detail screen. This screen's document
+// rows and timeline are scoped locally below (.portal-doc-*/.portal-timeline-*)
+// instead of reusing the shared .document-row/.history-item primitives, since
+// their visual language now diverges from the back-office's (compact
+// single-line rows, a full-width alert bar for rejected documents, colored
+// timeline icons) and touching the shared primitives would also restyle
+// dossier-detail.component.ts.
+
+// ---- Hero card: reference/status/vehicle, stepper, current-step + due amount ----
+.dossier-hero__header {
+  margin-bottom: var(--space-4);
+}
+
+.dossier-hero__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.dossier-hero__ref {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.dossier-hero__sub {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.dossier-hero__titulaire-link {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+
+.dossier-hero__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.dossier-hero__stepper {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dossier-hero__info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.dossier-hero__hint {
+  color: var(--color-text-secondary);
+
+  i {
+    color: var(--color-accent);
+    margin-right: var(--space-1);
+  }
+}
+
+.dossier-hero__due {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+// ---- Documents — compact single-line rows; a rejected document gets a
+// full-width alert bar instead (see .portal-doc-alert) ----
+.portal-doc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.portal-doc-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.portal-doc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.portal-doc-row__icon {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+.portal-doc-row__icon--done {
+  color: var(--color-success);
+}
+
+.portal-doc-row__label {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.portal-doc-row__reused {
+  margin-left: var(--space-1);
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-normal);
+}
+
+.portal-doc-row__link {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.portal-doc-row__expiry {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+.portal-doc-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-medium);
+
+  i {
+    flex-shrink: 0;
+  }
+}
+
+.portal-doc-upload {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+
+  ::ng-deep .file-upload {
+    flex: 1 1 220px;
+  }
+}
+
+// ---- Fil de suivi — timeline with a colored icon per event type ----
+.portal-timeline {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.portal-timeline__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.portal-timeline__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: var(--text-xs);
+  background: var(--color-sunken);
+  color: var(--color-text-tertiary);
+}
+
+.portal-timeline__icon--danger {
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+}
+
+.portal-timeline__icon--accent {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+}
+
+.portal-timeline__icon--success {
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+}
+
+.portal-timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.portal-timeline__label {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.portal-timeline__date {
+  color: var(--color-text-tertiary);
+}
+
+// ---- Contact strip — plain text + outlined pill buttons, pinned after the
+// timeline (not a tinted box, matches the client-facing design). ----
+.dossier-view__contact {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.dossier-view__contact-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.dossier-view__contact-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.dossier-view__contact-btn--phone i {
+  color: var(--color-accent);
+}
+
+.dossier-view__contact-btn--whatsapp i {
+  color: var(--color-success);
+}
+
+// ---- Loading skeleton — mirrors the real header/info-list/document-list
+// structure 1:1 so the page doesn't reflow once real data replaces it. ----
+.skeleton--dv-title { width: 160px; height: 26px; }
+.skeleton--dv-badge { width: 90px; height: 22px; border-radius: var(--radius-full); }
+.skeleton--dv-sub { display: block; width: 220px; margin-top: var(--space-2); }
+.skeleton--dv-section-title { width: 140px; height: 20px; margin-bottom: var(--space-4); }
+.skeleton--dv-doc-label { width: 60%; max-width: 220px; }
+
+@media (max-width: 640px) {
+  .dossier-hero__title-row {
+    flex-wrap: wrap;
+  }
+
+  .dossier-hero__info-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .portal-doc-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,350 @@
+<div class="page-header">
+  <h1 class="text-3xl">Tableau de bord</h1>
+  @if (!loading() && summary()) {
+    <button type="button" class="btn btn--secondary" (click)="customizeOpen.set(true)">
+      <i class="fas fa-sliders-h"></i> Personnaliser
+    </button>
+  }
+</div>
+
+@if (!loading() && authService.isFullAccess && summary(); as s) {
+  <app-getting-started-checklist [summary]="s" />
+
+  @if (s.totalDossiers === 0) {
+    <ds-card class="section-card preview-hint-card">
+      <div class="preview-hint-card__header">
+        <i class="fas fa-file-invoice"></i>
+        <h2 class="text-lg">À quoi ressemblera un dossier terminé</h2>
+      </div>
+      <p class="text-sm preview-hint-card__intro">Aperçu — pas encore vos données :</p>
+      <ul class="preview-hint-card__list">
+        <li><i class="fas fa-check"></i> Suivi d'avancement étape par étape, avec l'historique complet</li>
+        <li><i class="fas fa-check"></i> Paiements enregistrés et statut financier calculé automatiquement</li>
+        <li><i class="fas fa-check"></i> Facture PDF générée en un clic une fois le dossier finalisé</li>
+      </ul>
+    </ds-card>
+  }
+}
+
+@if (loading()) {
+  <div class="dashboard-widgets">
+    <div class="dashboard-widgets__kpi-row">
+      @for (i of [1, 2, 3]; track i) {
+        <ds-card class="kpi-card">
+          <div class="kpi-card__top">
+            <span class="skeleton skeleton--text skeleton--label"></span>
+            <span class="skeleton skeleton--icon"></span>
+          </div>
+          <span class="skeleton skeleton--text skeleton--value"></span>
+          <span class="skeleton skeleton--text skeleton--hint"></span>
+        </ds-card>
+      }
+    </div>
+  </div>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--title"></span>
+    <span class="skeleton skeleton--bar"></span>
+    <div class="status-legend">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="skeleton skeleton--text skeleton--chip"></span>
+      }
+    </div>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--title"></span>
+    <ul class="priority-list">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="priority-item">
+          <div class="priority-item__main">
+            <span class="skeleton skeleton--text skeleton--row-title"></span>
+            <span class="skeleton skeleton--text skeleton--row-ref"></span>
+          </div>
+          <div class="priority-item__meta">
+            <span class="skeleton skeleton--text skeleton--badge"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+} @else if (summary(); as s) {
+  <div class="dashboard-widgets">
+    @for (group of widgetGroups(); track $index) {
+      @if (group.type === 'kpi-row') {
+        <div class="dashboard-widgets__kpi-row">
+          @for (key of group.keys; track key) {
+            @switch (key) {
+              @case ('kpi-dossiers') {
+                <ds-card class="kpi-card">
+                  <div class="kpi-card__top">
+                    <span class="kpi-card__label text-sm">{{ s.isPersonalView ? 'Mes dossiers actifs' : 'Dossiers actifs' }}</span>
+                    <i class="fas fa-folder-open kpi-card__icon"></i>
+                  </div>
+                  <span class="kpi-card__value text-3xl">{{ s.activeDossiers }}</span>
+                  @if (s.dossiersTrendPercent !== null) {
+                    <div class="kpi-card__trend text-xs" [class.kpi-card__trend--down]="s.dossiersTrendPercent < 0">
+                      <i class="fas" [class.fa-arrow-up]="s.dossiersTrendPercent >= 0" [class.fa-arrow-down]="s.dossiersTrendPercent < 0"></i>
+                      {{ s.dossiersTrendPercent >= 0 ? '+' : '' }}{{ s.dossiersTrendPercent }}%
+                      <span class="kpi-card__trend-context">vs. mois dernier</span>
+                    </div>
+                  } @else {
+                    <span class="kpi-card__hint text-xs">Pas encore de comparaison disponible</span>
+                  }
+                </ds-card>
+              }
+              @case ('kpi-clients') {
+                <ds-card class="kpi-card">
+                  <div class="kpi-card__top">
+                    <span class="kpi-card__label text-sm">Clients</span>
+                    <i class="fas fa-users kpi-card__icon"></i>
+                  </div>
+                  <span class="kpi-card__value text-3xl">{{ s.totalClients }}</span>
+                  <div class="kpi-card__trend text-xs">
+                    <i class="fas fa-arrow-up"></i>
+                    {{ s.newClientsThisMonth }}
+                    <span class="kpi-card__trend-context">nouveaux ce mois</span>
+                  </div>
+                </ds-card>
+              }
+              @case ('kpi-vehicules') {
+                <ds-card class="kpi-card">
+                  <div class="kpi-card__top">
+                    <span class="kpi-card__label text-sm">Véhicules</span>
+                    <i class="fas fa-car kpi-card__icon"></i>
+                  </div>
+                  <span class="kpi-card__value text-3xl">{{ s.totalVehicles }}</span>
+                  <span class="kpi-card__hint text-xs">enregistrés, tous propriétaires</span>
+                </ds-card>
+              }
+              @case ('kpi-marge') {
+                <ds-card class="kpi-card">
+                  <div class="kpi-card__top">
+                    <span class="kpi-card__label text-sm">Marge ce mois-ci</span>
+                    <i class="fas fa-coins kpi-card__icon"></i>
+                  </div>
+                  <span class="kpi-card__value text-3xl">{{ formatFcfa(s.margeThisMonth) }}</span>
+                  <span class="kpi-card__hint text-xs">
+                    CA {{ formatFcfa(s.chiffreAffairesThisMonth) }} · Dépenses {{ formatFcfa(s.depensesThisMonth) }}
+                  </span>
+                </ds-card>
+              }
+            }
+          }
+        </div>
+      } @else if (reportIdForGroup(group); as reportId) {
+        <app-dashboard-report-widget
+          [reportId]="reportId"
+          (resolved)="onReportWidgetResolved(reportId, $event)"
+          (orphaned)="pruneOrphanedWidget(group.key)"
+        />
+      } @else {
+        @switch (group.key) {
+          @case ('statusChart') {
+            <ds-card class="section-card">
+            <h2 class="text-xl section-card__title">{{ s.isPersonalView ? 'Mes dossiers par statut' : 'Dossiers par statut' }}</h2>
+
+            <div class="segmented-bar">
+              @for (entry of s.dossiersByStatus; track entry.status) {
+                @if (entry.count > 0) {
+                  <div
+                    class="segmented-bar__segment"
+                    [class]="'segmented-bar__segment--' + statusVariant(entry.status)"
+                    [style.width.%]="(entry.count / totalCount(s)) * 100"
+                    [title]="statusLabel(entry.status) + ' : ' + entry.count"
+                  ></div>
+                }
+              }
+            </div>
+
+            <ul class="status-legend">
+              @for (entry of s.dossiersByStatus; track entry.status) {
+                <li class="status-legend__item">
+                  <ds-badge [variant]="statusVariant(entry.status)">{{ statusLabel(entry.status) }}</ds-badge>
+                  <span class="text-sm status-legend__count">{{ entry.count }}</span>
+                </li>
+              }
+            </ul>
+            </ds-card>
+          }
+          @case ('priorityList') {
+            <ds-card class="section-card" data-tour="priority-list">
+            <div class="section-card__header">
+              <h2 class="text-xl section-card__title">{{ s.isPersonalView ? 'Mes dossiers à traiter en priorité' : 'À traiter en priorité' }}</h2>
+              <a routerLink="/dossiers" class="text-sm section-card__link">Tout voir</a>
+            </div>
+
+            @if (s.priorityDossiers.length) {
+              <ul class="priority-list">
+                @for (dossier of s.priorityDossiers; track dossier.id) {
+                  <li>
+                    <a class="priority-item" [routerLink]="['/dossiers', dossier.id]">
+                      <div class="priority-item__main">
+                        <span class="text-base priority-item__title">
+                          {{ processTemplateLabel(dossier) }} · {{ clientName(dossier) }}
+                        </span>
+                        <span class="mono text-sm priority-item__ref">
+                          {{ dossier.reference }} · {{ vehiclePlate(dossier) }}
+                        </span>
+                      </div>
+                      <div class="priority-item__meta">
+                        <ds-badge [variant]="statusVariant(dossier.statut)">{{ statusLabel(dossier.statut) }}</ds-badge>
+                        @if (dossier.statutFinancier !== 'paye') {
+                          <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
+                        }
+                        <span class="text-xs priority-item__age">il y a {{ daysSince(dossier.dateCreation) }}j</span>
+                      </div>
+                    </a>
+                    @if (dossier.vehicle?.titulaire; as titulaire) {
+                      <a [routerLink]="['/titulaires', titulaire.id]" class="text-xs priority-item__titulaire">
+                        Titulaire : {{ titulaire.displayName }}
+                      </a>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else if (s.totalDossiers === 0) {
+              <p class="text-sm section-card__empty">Vos indicateurs s'activeront dès votre première fiche — comptez environ 5 minutes pour créer un client, un véhicule et votre premier dossier.</p>
+            } @else if (s.isPersonalView) {
+              <p class="text-sm section-card__empty">Aucun dossier qui vous est assigné n'attend d'action pour le moment.</p>
+            } @else {
+              <p class="text-sm section-card__empty">Aucun dossier en attente d'action pour le moment.</p>
+            }
+            </ds-card>
+          }
+          @case ('todayActions') {
+            <ds-card class="section-card">
+            <h2 class="text-xl section-card__title">À traiter aujourd'hui</h2>
+
+            @if (s.todaysActions.length) {
+              <ul class="priority-list">
+                @for (action of s.todaysActions; track action.route[1]) {
+                  <li>
+                    <a class="priority-item" [routerLink]="action.route">
+                      <div class="priority-item__main">
+                        <span class="text-base priority-item__title">
+                          <i class="{{ todaysActionIcon(action.type) }}"></i> {{ action.label }}
+                        </span>
+                        <span class="text-sm priority-item__ref">{{ action.meta }}</span>
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-sm section-card__empty">Rien à signaler — aucun dossier bloqué, tarif à revoir ou document manquant.</p>
+            }
+            </ds-card>
+          }
+          @case ('recentItems') {
+            <ds-card class="section-card">
+            <h2 class="text-xl section-card__title">Reprendre où j'en étais</h2>
+
+            @if (recentItems().length) {
+              <ul class="priority-list">
+                @for (item of recentItems(); track item.type + item.id) {
+                  <li>
+                    <a class="priority-item" [routerLink]="item.route">
+                      <div class="priority-item__main">
+                        <span class="text-base priority-item__title">
+                          <i class="fas" [class.fa-user]="item.type === 'client'" [class.fa-folder-open]="item.type === 'dossier'"></i>
+                          {{ item.label }}
+                        </span>
+                        <span class="text-sm priority-item__ref">{{ item.meta }}</span>
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-sm section-card__empty">Consultez un dossier ou un client pour le retrouver ici.</p>
+            }
+            </ds-card>
+          }
+          @case ('dossierVolume') {
+            <ds-card class="section-card">
+              <span class="text-xs dossier-volume__label">Volume de dossiers — 14 derniers jours</span>
+              @if (dossierVolumePoints().length) {
+                <app-sparkline [points]="dossierVolumePoints()" />
+              }
+            </ds-card>
+          }
+          @case ('agentWorkload') {
+            <ds-card class="section-card">
+            <h2 class="text-xl section-card__title">Charge par agent</h2>
+
+            @if (s.agentWorkload && s.agentWorkload.length) {
+              <ul class="status-legend agent-workload">
+                @for (agent of s.agentWorkload; track agent.agentId) {
+                  <li class="status-legend__item agent-workload__item">
+                    <span class="text-sm agent-workload__name">{{ agent.agentName }}</span>
+                    <span class="agent-workload__bar-track">
+                      <span class="agent-workload__bar" [style.width.%]="(agent.count / maxAgentCount(s.agentWorkload)) * 100"></span>
+                    </span>
+                    <span class="text-sm status-legend__count">{{ agent.count }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-sm section-card__empty">Aucun agent avec un dossier en cours.</p>
+            }
+            </ds-card>
+          }
+        }
+      }
+    } @empty {
+      <ds-card class="section-card">
+        <p class="text-sm section-card__empty">
+          Aucun widget affiché.
+          <button type="button" class="section-card__link" (click)="customizeOpen.set(true)">Ajouter des widgets</button>
+        </p>
+      </ds-card>
+    }
+  </div>
+} @else {
+  <p>Impossible de charger le tableau de bord.</p>
+}
+
+<app-preview-drawer [open]="customizeOpen()" [title]="'Personnaliser le tableau de bord'" (closed)="customizeOpen.set(false)">
+  <div class="customize-panel">
+    <section>
+      <h3 class="text-sm">Widgets affichés</h3>
+      <ul class="customize-list" cdkDropList [cdkDropListData]="visibleWidgets()" (cdkDropListDropped)="onWidgetDrop($event)">
+        @for (key of visibleWidgets(); track key) {
+          <li class="customize-list__item" cdkDrag>
+            <span class="customize-list__handle" cdkDragHandle aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
+            <span class="customize-list__label">{{ widgetLabel(key) }}</span>
+            <button type="button" class="icon-btn" aria-label="Retirer" (click)="removeWidget(key)">
+              <i class="fas fa-times"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (groupedAvailableWidgets().length) {
+      <section>
+        <h3 class="text-sm">Widgets disponibles</h3>
+        @for (group of groupedAvailableWidgets(); track group.label) {
+          <ds-accordion [label]="group.label" [count]="group.entries.length" variant="card" class="customize-list-group">
+            <ul class="compact-list">
+              @for (widget of group.entries; track widget.key) {
+                <li class="compact-list__item">
+                  <span class="compact-list__title">{{ widget.label }}</span>
+                  @if (widget.description) {
+                    <app-help-tooltip [text]="widget.description" label="À quoi sert ce widget ?" />
+                  }
+                  <button type="button" class="btn btn--secondary" (click)="addWidget(widget.key)">
+                    <i class="fas fa-plus"></i> Ajouter
+                  </button>
+                </li>
+              }
+            </ul>
+          </ds-accordion>
+        }
+      </section>
+    }
+
+    <button type="button" class="btn btn--secondary" (click)="resetLayout()">Réinitialiser</button>
+  </div>
+</app-preview-drawer>

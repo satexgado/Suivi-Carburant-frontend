@@ -1,0 +1,37 @@
+<div class="enhance-step">
+  <div class="enhance-step__layout">
+    <div class="enhance-step__preview" (click)="openLightbox()">
+      <canvas #previewCanvas class="enhance-step__preview-canvas"></canvas>
+      <span class="enhance-step__preview-zoom-hint" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
+    </div>
+
+    <div class="enhance-step__gallery" role="radiogroup" aria-label="Filtre">
+      @for (tile of galleryTiles(); track tile.preset) {
+        <button
+          type="button"
+          class="enhance-step__tile"
+          [class.enhance-step__tile--active]="preset() === tile.preset"
+          [attr.aria-pressed]="preset() === tile.preset"
+          [title]="tile.description"
+          (click)="onPresetChange(tile.preset)"
+        >
+          <img [src]="tile.thumbSrc" [alt]="tile.label" class="enhance-step__tile-thumb" />
+          <span class="enhance-step__tile-label">{{ tile.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="enhance-step__actions">
+    <button type="button" class="btn btn--primary" (click)="confirm()">
+      <i class="fas fa-check" aria-hidden="true"></i> Valider cette page
+    </button>
+  </div>
+</div>
+
+<app-image-lightbox
+  [open]="lightboxOpen()"
+  [src]="lightboxSrc()"
+  alt="Aperçu du document"
+  (closed)="lightboxOpen.set(false)"
+/>

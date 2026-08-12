@@ -1,0 +1,65 @@
+.report-cards-section {
+  margin-bottom: var(--space-5);
+}
+
+.report-cards-section__title {
+  margin: 0 0 var(--space-3);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.report-cards-section__empty {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.report-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+
+// .report-cards-group is now the ds-accordion host itself (see default-reports-section.component.html)
+// — its own header/border styling comes from ds-accordion's "card" variant, this just spaces instances apart.
+.report-cards-group + .report-cards-group {
+  margin-top: var(--space-3);
+}
+
+.report-card-skeleton {
+  height: 92px;
+  border-radius: var(--radius-lg);
+}
+
+// .compact-list* (row style for report/widget lists inside a ds-accordion body) now lives in
+// src/styles/_primitives.scss — reused by default-reports-section AND dashboard's "Widgets
+// disponibles" list, which is why it isn't scoped to this component anymore.
+
+// Lighter than a real report-card — dashed border, muted text, "+" icon — reads as an
+// empty slot to fill, not as a disabled/greyed-out report.
+.report-card-ghost {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  color: var(--color-text-secondary);
+}
+
+.report-card-ghost__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.report-card-ghost__text {
+  font-size: var(--text-sm);
+}

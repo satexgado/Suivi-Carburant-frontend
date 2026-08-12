@@ -1,0 +1,29 @@
+<section class="report-cards-section">
+  @if (loading()) {
+    <div class="report-cards-grid">
+      @for (i of [1, 2]; track i) {
+        <span class="skeleton report-card-skeleton"></span>
+      }
+    </div>
+  } @else if (reports().length === 0) {
+    <div class="report-card-ghost">
+      <span class="report-card-ghost__icon"><i class="fas fa-plus"></i></span>
+      <span class="report-card-ghost__text">Aucun rapport — enregistrez-en un ci-dessous</span>
+    </div>
+  } @else {
+    <div class="report-cards-grid">
+      @for (report of reports(); track report.id) {
+        <app-report-card
+          icon="fas fa-bookmark"
+          [title]="report.name"
+          [description]="report.description ?? ''"
+          [deletable]="true"
+          [pinnedToDashboard]="pinnedReportIds().has(report.id)"
+          (run)="run.emit(report)"
+          (delete)="delete.emit(report)"
+          (togglePin)="togglePin.emit(report)"
+        />
+      }
+    </div>
+  }
+</section>

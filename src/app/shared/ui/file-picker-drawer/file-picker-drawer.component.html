@@ -1,0 +1,58 @@
+<app-preview-drawer [open]="open()" [title]="title()" (closed)="closed.emit()">
+  <form class="toolbar file-picker__search" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input
+      #searchInput
+      type="search"
+      class="toolbar__input"
+      placeholder="Rechercher un fichier…"
+      aria-label="Rechercher un fichier existant"
+      [value]="search()"
+      (input)="onSearch(searchInput.value)"
+    />
+  </form>
+
+  @if (loading()) {
+    <ul class="file-picker__list">
+      @for (i of [1, 2, 3]; track i) {
+        <li class="file-picker__row">
+          <span class="skeleton skeleton--marker"></span>
+          <div class="file-picker__row-body">
+            <span class="skeleton skeleton--text skeleton--name"></span>
+            <span class="skeleton skeleton--text skeleton--email"></span>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (files().length === 0) {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun fichier disponible"
+      message="Aucun fichier existant ne correspond à cette recherche pour ce client."
+    />
+  } @else {
+    <ul class="file-picker__list">
+      @for (fichier of files(); track fichier.id) {
+        <li class="file-picker__row">
+          <span class="file-picker__icon"><i [class]="fileIcon(fichier.mimeType)"></i></span>
+          <div class="file-picker__row-body">
+            <span class="text-sm file-picker__name">{{ fichier.nomOriginal }}</span>
+            <span class="text-xs file-picker__meta">
+              {{ formatBytes(fichier.taille) }} · {{ fichier.createdAt | date: 'd MMM y' }}
+              @if (fichier.usagesCount > 0) {
+                · {{ fichier.usagesCount }} dossier{{ fichier.usagesCount > 1 ? 's' : '' }}
+              }
+            </span>
+          </div>
+          <button type="button" class="btn btn--secondary file-picker__pick" (click)="pick(fichier)">
+            <i class="fas fa-link"></i> Utiliser
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="fichiers" (pageChange)="pageChange.emit($event)" />
+    }
+  }
+</app-preview-drawer>

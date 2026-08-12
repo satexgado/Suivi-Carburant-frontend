@@ -1,0 +1,240 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="chart-builder">
+  <div class="section-card__header chart-builder__header">
+    <h3 class="text-base section-card__title"><i class="fas fa-sliders-h"></i> Paramètres</h3>
+  </div>
+
+  <div class="field">
+    <label for="chart-builder-metric">Métrique <span class="required">*</span></label>
+    <select id="chart-builder-metric" class="select" formControlName="metric">
+      <option value="" disabled>Choisir une valeur</option>
+      @for (m of metrics(); track m.value) {
+        <option [value]="m.value">{{ m.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="chart-builder-qualite">Dimension <span class="required">*</span></label>
+    <select id="chart-builder-qualite" class="select" formControlName="qualite">
+      <option value="" disabled>Choisir une dimension</option>
+      @for (d of dimensions(); track d.value) {
+        <option [value]="d.value">{{ d.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field">
+    <label id="chart-builder-chart-type-label">Type de graphique</label>
+    <div class="segmented-control" role="group" aria-labelledby="chart-builder-chart-type-label">
+      @for (type of chartTypes(); track type) {
+        <button
+          type="button"
+          class="segmented-control__btn"
+          [class.segmented-control__btn--active]="form.controls.chartType.value === type"
+          [attr.aria-pressed]="form.controls.chartType.value === type"
+          (click)="setDefaultChartType(type)"
+        >
+          <i [class]="chartTypeIcon(type)"></i> {{ chartTypeLabel(type) }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="chart-builder__datasets">
+    <div class="section-header">
+      <h3 class="text-base">
+        Séries <ds-badge variant="neutral">{{ datasets.length }}</ds-badge>
+        <app-help-tooltip text="Chaque série ajoute une courbe ou un groupe de barres au même graphique, avec sa propre couleur et ses propres filtres." />
+      </h3>
+    </div>
+
+    @for (dataset of datasets.controls; track dataset; let i = $index) {
+      <div class="dataset-card" [class.dataset-card--expanded]="isExpanded(dataset)" [formGroup]="dataset">
+        <div class="dataset-card__header">
+          <span class="color-dot" [style.background]="dataset.controls.couleur.value"></span>
+          <span class="dataset-card__name">{{ dataset.controls.libelle.value || 'Série sans nom' }}</span>
+
+          <div class="dataset-card__actions">
+            <button type="button" class="icon-btn" title="Dupliquer cette série" aria-label="Dupliquer cette série" (click)="duplicateDataset(dataset)">
+              <i class="fas fa-clone"></i>
+            </button>
+            @if (datasets.length > 1) {
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer cette série" aria-label="Supprimer cette série" (click)="removeDataset(dataset, i)">
+                <i class="fas fa-trash"></i>
+              </button>
+            }
+            <button
+              type="button"
+              class="icon-btn dataset-card__toggle"
+              [title]="isExpanded(dataset) ? 'Réduire' : 'Déplier'"
+              [attr.aria-label]="isExpanded(dataset) ? 'Réduire la série' : 'Déplier la série'"
+              [attr.aria-expanded]="isExpanded(dataset)"
+              [attr.aria-controls]="datasetBodyId(i)"
+              (click)="toggleExpanded(dataset)"
+            >
+              <i class="fas" [class.fa-chevron-up]="isExpanded(dataset)" [class.fa-chevron-down]="!isExpanded(dataset)"></i>
+            </button>
+          </div>
+        </div>
+
+        @if (!isExpanded(dataset)) {
+          <span class="dataset-card__meta">
+            @if (filtersOf(dataset).length === 0) {
+              Aucun filtre
+            } @else {
+              @for (filter of filtersOf(dataset).controls; track filter; let last = $last) {
+                {{ filterSummary(filter) }}{{ !last ? ' · ' : '' }}
+              }
+            }
+            · {{ chartTypeLabel(dataset.controls.chartType.value) }}
+          </span>
+        }
+
+        @if (isExpanded(dataset)) {
+          <div [id]="datasetBodyId(i)" class="dataset-card__body">
+            <div class="dataset-card__row">
+              <div class="field">
+                <label>Libellé</label>
+                <input type="text" class="input" placeholder="libellé" formControlName="libelle" aria-label="Libellé de la série" />
+              </div>
+              <div class="field dataset-card__color-field">
+                <label>Coul.</label>
+                <input type="color" class="dataset-card__color" formControlName="couleur" aria-label="Couleur de la série" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Type</label>
+              <select class="select" formControlName="chartType" title="Type de graphique pour cette série" aria-label="Type de graphique pour cette série">
+                @for (type of chartTypes(); track type) {
+                  <option [value]="type">{{ chartTypeLabel(type) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="dataset-card__row">
+              <div class="field">
+                <label>Ordre</label>
+                <select class="select" formControlName="sort" aria-label="Ordre de tri de la série">
+                  <option value="">Alphabétique / chronologique</option>
+                  <option value="desc">Valeur décroissante</option>
+                  <option value="asc">Valeur croissante</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Limiter à</label>
+                <input type="number" class="input" min="1" max="100" placeholder="Illimité" formControlName="limit" aria-label="Nombre maximum de résultats" />
+              </div>
+            </div>
+
+            <div class="dataset-card__filters-header">
+              <span class="text-sm">
+                Filtres
+                <app-help-tooltip text="Restreignez cette série à une période, un statut ou une autre valeur précise — sans filtre, elle prend en compte toutes les données." />
+              </span>
+              <button type="button" class="btn btn--ghost" (click)="addFilter(dataset)">
+                <i class="fas fa-plus"></i> Ajouter
+              </button>
+            </div>
+
+            <div class="dataset-card__filters">
+              @for (filter of filtersOf(dataset).controls; track filter; let fi = $index) {
+                <div class="filter-row" [formGroup]="filter">
+                  <select class="select" formControlName="type" aria-label="Type de filtre">
+                    @for (ft of filterTypes(); track ft.value) {
+                      <option [value]="ft.value">{{ ft.label }}</option>
+                    }
+                  </select>
+
+                  @switch (filterKindOf(filter.controls.type.value)) {
+                    @case ('yearRange') {
+                      <input
+                        type="text"
+                        class="input"
+                        formControlName="value"
+                        placeholder="2000~2004, 2010"
+                        title="Plage d'années : ex. « 2021 », « 1990~1993 » ou « 2000~2004, 2010 »"
+                        aria-label="Valeur du filtre"
+                      />
+                    }
+                    @case ('multiselect') {
+                      <div class="filter-multiselect">
+                        <button
+                          type="button"
+                          class="filter-multiselect__toggle"
+                          [attr.aria-expanded]="isFilterValuesExpanded(filter)"
+                          [attr.aria-controls]="'filter-values-' + fi"
+                          [attr.aria-label]="'Valeur du filtre : ' + (selectedOptionLabels(filter).length ? selectedOptionLabels(filter).join(', ') : 'aucune sélection')"
+                          (click)="toggleFilterValues(filter)"
+                        >
+                          <span class="filter-multiselect__summary">
+                            {{ selectedOptionLabels(filter).length ? selectedOptionLabels(filter).join(', ') : 'Choisir…' }}
+                          </span>
+                          <i class="fas" [class.fa-chevron-up]="isFilterValuesExpanded(filter)" [class.fa-chevron-down]="!isFilterValuesExpanded(filter)"></i>
+                        </button>
+
+                        @if (selectedOptionLabels(filter).length) {
+                          <div class="filter-value-chips">
+                            @for (opt of optionsFor(filter.controls.type.value); track opt.value) {
+                              @if (isOptionSelected(filter, opt.value)) {
+                                <span class="filter-value-chip">
+                                  {{ opt.label }}
+                                  <button
+                                    type="button"
+                                    class="filter-value-chip__remove"
+                                    [attr.aria-label]="'Retirer ' + opt.label"
+                                    (click)="toggleOption(filter, opt.value)"
+                                  >
+                                    <i class="fas fa-times"></i>
+                                  </button>
+                                </span>
+                              }
+                            }
+                          </div>
+                        }
+
+                        @if (isFilterValuesExpanded(filter)) {
+                          <div [id]="'filter-values-' + fi" class="filter-multiselect__options">
+                            @for (opt of optionsFor(filter.controls.type.value); track opt.value) {
+                              <label class="filter-multiselect__option">
+                                <input type="checkbox" [checked]="isOptionSelected(filter, opt.value)" (change)="toggleOption(filter, opt.value)" />
+                                {{ opt.label }}
+                              </label>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+
+                  @if (filter.controls.value.invalid && filter.controls.value.touched) {
+                    <span class="field-error" role="alert">Valeur de filtre invalide.</span>
+                  }
+
+                  <button type="button" class="icon-btn icon-btn--danger" title="Supprimer ce filtre" aria-label="Supprimer ce filtre" (click)="removeFilter(dataset, fi)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <button type="button" class="btn btn--secondary chart-builder__add-dataset" (click)="addDataset()">
+      <i class="fas fa-plus"></i> Ajouter une série
+    </button>
+  </div>
+
+  <div class="form-footer">
+    <button
+      type="submit"
+      class="btn btn--primary chart-builder__submit"
+      [disabled]="form.controls.metric.invalid || form.controls.qualite.invalid"
+      [title]="form.controls.metric.invalid || form.controls.qualite.invalid ? 'Choisissez une métrique et une dimension pour continuer.' : ''"
+    >
+      <i class="fas fa-play"></i> Valider
+    </button>
+  </div>
+</form>

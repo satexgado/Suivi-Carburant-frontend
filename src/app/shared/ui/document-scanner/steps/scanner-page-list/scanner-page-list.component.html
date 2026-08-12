@@ -1,0 +1,63 @@
+<div class="page-list">
+  @if (pages().length === 0) {
+    <p class="page-list__empty">Aucune page pour l'instant.</p>
+  } @else {
+    <ul class="page-list__grid">
+      @for (thumb of thumbnails(); track thumb.id; let i = $index) {
+        <li class="page-list__item">
+          <img
+            class="page-list__thumb"
+            [src]="thumb.src"
+            [alt]="'Page ' + (i + 1)"
+            (click)="openLightbox(thumb)"
+          />
+          <span class="page-list__index">Page {{ i + 1 }}</span>
+          <div class="page-list__item-actions">
+            <button
+              type="button"
+              class="page-list__icon-btn"
+              [disabled]="i === 0"
+              (click)="pageMoved.emit({ id: thumb.id, direction: 'up' })"
+              aria-label="Déplacer vers le haut"
+            >
+              <i class="fas fa-arrow-up" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="page-list__icon-btn"
+              [disabled]="i === thumbnails().length - 1"
+              (click)="pageMoved.emit({ id: thumb.id, direction: 'down' })"
+              aria-label="Déplacer vers le bas"
+            >
+              <i class="fas fa-arrow-down" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="page-list__icon-btn page-list__icon-btn--danger"
+              (click)="pageRemoved.emit(thumb.id)"
+              aria-label="Supprimer cette page"
+            >
+              <i class="fas fa-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="page-list__actions">
+    <button type="button" class="btn btn--secondary" [disabled]="!canAddPage()" (click)="addPageRequested.emit()">
+      <i class="fas fa-plus" aria-hidden="true"></i> Ajouter une page
+    </button>
+    <button type="button" class="btn btn--primary" [disabled]="pages().length === 0" (click)="continueRequested.emit()">
+      <i class="fas fa-arrow-right" aria-hidden="true"></i> Passer à l'export
+    </button>
+  </div>
+</div>
+
+<app-image-lightbox
+  [open]="lightboxOpen()"
+  [src]="lightboxSrc()"
+  alt="Aperçu de la page"
+  (closed)="lightboxOpen.set(false)"
+/>

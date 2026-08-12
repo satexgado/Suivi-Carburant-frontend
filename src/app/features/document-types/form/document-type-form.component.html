@@ -1,0 +1,118 @@
+<div class="page-container">
+  <a routerLink="/admin/document-types" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Types de documents
+  </a>
+  <div class="page-header">
+    <h1 class="text-3xl">{{ editingId() ? 'Modifier le type de document' : 'Nouveau type de document' }}</h1>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="document-type-form">
+    <ds-card class="form-card">
+      @if (locked()) {
+        <div class="system-notice">
+          <i class="fas fa-lock"></i>
+          <span>Ce type de document est un type par défaut — son code et son libellé sont figés car le Portail client s'appuie dessus pour suivre les échéances véhicule. Les autres champs restent modifiables.</span>
+        </div>
+      }
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="code">Code <span class="required">*</span></label>
+          <input
+            id="code"
+            type="text"
+            class="input mono"
+            formControlName="code"
+            [attr.aria-invalid]="form.controls.code.invalid && form.controls.code.touched ? true : null"
+            [attr.aria-describedby]="form.controls.code.invalid && form.controls.code.touched ? 'code-error' : null"
+          />
+          @if (form.controls.code.invalid && form.controls.code.touched) {
+            <span id="code-error" class="field-error" role="alert">Code requis (max 50 caractères).</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="label">Libellé <span class="required">*</span></label>
+          <input
+            id="label"
+            type="text"
+            class="input"
+            formControlName="label"
+            [attr.aria-invalid]="form.controls.label.invalid && form.controls.label.touched ? true : null"
+            [attr.aria-describedby]="form.controls.label.invalid && form.controls.label.touched ? 'label-error' : null"
+          />
+          @if (form.controls.label.invalid && form.controls.label.touched) {
+            <span id="label-error" class="field-error" role="alert">Libellé requis.</span>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" class="input" rows="3" formControlName="description"></textarea>
+      </div>
+
+      <div class="field">
+        <label id="extensionsLabel">Extensions autorisées <span class="required">*</span></label>
+        <ds-checkbox-group ariaLabel="Extensions autorisées" [groups]="extensionGroups" formControlName="extensionsAutorisees" />
+        @if (form.controls.extensionsAutorisees.invalid && form.controls.extensionsAutorisees.touched) {
+          <span id="extensions-error" class="field-error" role="alert">Au moins une extension requise.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="tailleMax">Taille max <span class="required">*</span></label>
+        <div class="input-suffix">
+          <input
+            id="tailleMax"
+            type="number"
+            min="1"
+            class="input"
+            formControlName="tailleMaxMo"
+            [attr.aria-invalid]="form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched ? true : null"
+            [attr.aria-describedby]="form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched ? 'tailleMax-error' : null"
+          />
+          <span class="input-suffix__unit">Mo</span>
+        </div>
+        @if (form.controls.tailleMaxMo.invalid && form.controls.tailleMaxMo.touched) {
+          <span id="tailleMax-error" class="field-error" role="alert">Taille max requise (au moins 1 Mo).</span>
+        }
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">Obligatoire</span>
+          <span class="toggle-row__subtitle">Requis pour valider un dossier</span>
+        </div>
+        <div class="toggle-switch" (click)="toggleObligatoire()">
+          <input type="checkbox" formControlName="obligatoire" aria-label="Obligatoire" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">Actif</span>
+          <span class="toggle-row__subtitle">Proposé lors de l'ajout de pièces</span>
+        </div>
+        <div class="toggle-switch" (click)="toggleActif()">
+          <input type="checkbox" formControlName="actif" aria-label="Actif" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </div>
+      </div>
+    </ds-card>
+
+    <div class="form-footer">
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/admin/document-types" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

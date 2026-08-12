@@ -1,0 +1,425 @@
+<div class="ds-page" [attr.data-theme]="theme()">
+  <header class="ds-header">
+    <div>
+      <p class="ds-eyebrow">AutoSuivi — Redesign proposal</p>
+      <h1 class="text-3xl">Fondations</h1>
+      <p class="ds-subtitle text-base">
+        Tokens de couleur, typographie, espacement et composants de base. Page isolée, sans
+        rapport avec les écrans réels — servez-vous du bouton ci-contre pour comparer clair/sombre.
+      </p>
+    </div>
+    <button type="button" class="btn btn--secondary" (click)="toggleTheme()">
+      <i class="fas" [class.fa-moon]="theme() === 'light'" [class.fa-sun]="theme() === 'dark'"></i>
+      {{ theme() === 'light' ? 'Mode sombre' : 'Mode clair' }}
+    </button>
+  </header>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — surfaces</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of surfaceColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — texte</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of textColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — marque</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of brandColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Couleur — statuts sémantiques</h2>
+    <div class="ds-swatch-grid">
+      @for (swatch of statusColors; track swatch.token) {
+        <div class="ds-swatch">
+          <div class="ds-swatch__chip" [style.background]="'var(' + swatch.token + ')'"></div>
+          <div class="ds-swatch__meta">
+            <span class="text-sm ds-swatch__label">{{ swatch.label }}</span>
+            <span class="text-xs mono ds-swatch__token">{{ swatch.token }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Typographie</h2>
+    <p class="text-base ds-section__desc">
+      <span class="ds-tag">Plus Jakarta Sans</span> pour l'UI (titres et corps),
+      <span class="ds-tag mono">JetBrains Mono</span> pour les identifiants — plaques,
+      numéros de dossier.
+    </p>
+    <div class="ds-type-scale">
+      @for (row of typeScale; track row.class) {
+        <div class="ds-type-row">
+          <span class="ds-type-row__sample" [class]="row.class" [style.font-weight]="row.weight">
+            Carte grise — DA-2024-0182
+          </span>
+          <span class="text-xs mono ds-type-row__meta">{{ row.label }}</span>
+        </div>
+      }
+      <div class="ds-type-row">
+        <span class="mono text-lg">DA-2024-0182 · AB-729-CD</span>
+        <span class="text-xs mono ds-type-row__meta">.mono · JetBrains Mono</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Espacement — grille 8pt</h2>
+    <div class="ds-spacing-scale">
+      @for (step of spacingScale; track step) {
+        <div class="ds-spacing-row">
+          <span class="text-xs mono ds-spacing-row__label">{{ step }}px</span>
+          <div class="ds-spacing-row__bar" [style.width.px]="step"></div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Boutons</h2>
+    <div class="ds-row">
+      <button type="button" class="btn btn--primary"><i class="fas fa-plus"></i> Primaire</button>
+      <button type="button" class="btn btn--secondary">Secondaire</button>
+      <button type="button" class="btn btn--ghost">Fantôme</button>
+      <button type="button" class="btn btn--danger"><i class="fas fa-trash"></i> Supprimer</button>
+      <button type="button" class="btn btn--primary" disabled>Désactivé</button>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Menu d'actions</h2>
+    <p class="text-base ds-section__desc">
+      Propositions pour remplacer les rangées de 5-6 icon-buttons de <code class="mono">vehicle-list</code> /
+      <code class="mono">client-list</code> par un menu déroulant. Quatre styles, avec du contenu réaliste — chaque
+      carte montre le cas d'usage visé.
+    </p>
+    <div class="ds-row ds-row--cards">
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Kebab seul</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Remplace les 5-6 icon-buttons d'une carte véhicule.
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="mono text-sm">AB-729-CD</span>
+          <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-search-plus"></i> Aperçu rapide</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-eye"></i> Voir le détail</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-plus"></i> Créer un dossier</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+            <div class="ds-dropdown-menu__divider"></div>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+          </ds-dropdown-menu>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Action principale + kebab</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Garde « Voir » visible, range le reste dans le menu — compromis entre tout caché et tout visible.
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="text-sm">Dupont Jean</span>
+          <div style="display: flex; gap: var(--space-1);">
+            <a class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+            <ds-dropdown-menu ariaLabel="Autres actions">
+              <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+              <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+              <div class="ds-dropdown-menu__divider"></div>
+              <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+            </ds-dropdown-menu>
+          </div>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Trigger étiqueté</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Pour un contexte plus dense/admin (types de documents, modèles de processus, rôles).
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <span class="text-sm">Carte grise originale</span>
+          <ds-dropdown-menu ariaLabel="Actions" variant="labeled" label="Actions">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-copy"></i> Dupliquer</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"><i class="fas fa-trash"></i> Supprimer</button>
+          </ds-dropdown-menu>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Aligné à gauche</p>
+        <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+          Pour un trigger proche du bord gauche (ex. début de ligne dans une colonne étroite).
+        </p>
+        <div style="display: flex; align-items: center; gap: var(--space-2);">
+          <ds-dropdown-menu ariaLabel="Actions" align="start">
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-eye"></i> Voir</button>
+            <button type="button" class="ds-dropdown-menu__item"><i class="fas fa-pen"></i> Modifier</button>
+          </ds-dropdown-menu>
+          <span class="text-sm">Panneau ouvert vers la droite du bouton</span>
+        </div>
+      </ds-card>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Badges de statut</h2>
+    <div class="ds-row">
+      @for (sample of statusSamples; track sample.variant) {
+        <ds-badge [variant]="sample.variant">{{ sample.label }}</ds-badge>
+      }
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Cartes</h2>
+    <div class="ds-row ds-row--cards">
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Dossier</p>
+        <p class="text-lg" style="font-weight: 700; margin: 4px 0;">Changement de titulaire</p>
+        <p class="mono text-sm" style="color: var(--color-text-secondary)">DA-2024-0182 · AB-729-CD</p>
+        <ds-badge variant="success" style="margin-top: 12px; display: inline-block;">En cours</ds-badge>
+      </ds-card>
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Véhicule</p>
+        <p class="mono text-lg" style="font-weight: 700; margin: 4px 0;">AB-729-CD</p>
+        <p class="text-sm" style="color: var(--color-text-secondary)">Peugeot 308 · 2021 · Diesel</p>
+      </ds-card>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Champs</h2>
+    <div class="ds-row ds-row--fields">
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-input">Rechercher</label>
+        <input id="ds-demo-input" class="input" type="text" placeholder="Nom, email…" />
+      </div>
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-select">Statut</label>
+        <select id="ds-demo-select" class="select">
+          <option>Tous les statuts</option>
+          <option>En cours</option>
+          <option>Finalisé</option>
+        </select>
+      </div>
+      <div class="ds-field">
+        <label class="text-sm ds-field__label" for="ds-demo-input-disabled">Champ désactivé</label>
+        <input id="ds-demo-input-disabled" class="input" type="text" value="Non modifiable" disabled />
+      </div>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Recherche combo</h2>
+    <p class="text-base ds-section__desc">
+      Remplace un <code class="mono">&lt;select&gt;</code> natif là où la liste d'options est potentiellement longue et
+      dynamique (Client, Véhicule…). Trois modes indépendants ci-dessous.
+    </p>
+    <div class="ds-row ds-row--fields">
+      <ds-searchable-select
+        label="Statut (liste courte, filtrage local)"
+        placeholder="Tous les statuts"
+        [options]="demoStatusOptions"
+      />
+      <ds-searchable-select
+        label="Client (recherche serveur, sans suggestions)"
+        placeholder="Rechercher un client…"
+        [search]="demoClientSearch"
+      />
+      <ds-searchable-select
+        label="Client (recherche serveur + suggestions + Tous)"
+        placeholder="Rechercher un client…"
+        [search]="demoClientSearch"
+        [getSuggestions]="demoClientSuggestions"
+        [loadPage]="demoClientLoadAll"
+      />
+    </div>
+    <p class="text-xs ds-section__desc">
+      Mode 2 et 3 : tapez au moins 2 caractères pour lancer la recherche (débouncée 250ms, latence serveur simulée à
+      400ms pour voir le spinner). Mode 3 : ouvrez le champ sans taper pour voir les sections « Récents »/« Fréquents »
+      puis « Tous » juste en dessous (150 entrées synthétiques, chargées par pages de 100 — scrollez jusqu'en bas du
+      panneau pour déclencher la page suivante). Navigation clavier : flèches (continue naturellement des suggestions
+      vers « Tous »), Entrée, Échap.
+    </p>
+    <div class="ds-row ds-row--fields">
+      <ds-searchable-select
+        label="Marque de véhicule (sélection ou saisie libre)"
+        placeholder="Rechercher ou saisir une marque…"
+        [search]="demoMarqueSearch"
+        [getSuggestions]="demoMarqueSuggestions"
+        [loadPage]="demoMarqueLoadAll"
+        [allowFreeText]="true"
+        [ngModel]="demoSelectedMarque()"
+        (ngModelChange)="demoSelectedMarque.set($event)"
+        name="demoMarque"
+      />
+      <ds-searchable-select
+        label="Modèle de véhicule (sélection ou saisie libre, suggestions liées à la marque)"
+        placeholder="Rechercher ou saisir un modèle…"
+        [search]="demoModeleSearch"
+        [getSuggestions]="demoModeleSuggestions"
+        [loadPage]="demoModeleLoadAll"
+        [allowFreeText]="true"
+        [suggestionsKey]="demoSelectedMarque()"
+        name="demoModele"
+      />
+    </div>
+    <p class="text-xs ds-section__desc">
+      Saisie libre : tapez une valeur existante pour la retrouver, ou une valeur inédite — aucune correspondance ne
+      propose alors « Utiliser « … » » (création réelle en base seulement à la soumission du futur formulaire
+      Véhicule, pas ici). Choisissez une marque puis ouvrez le champ Modèle : les modèles qui reviennent le plus
+      souvent avec cette marque remontent en « Fréquents » — sans qu'aucun lien ne soit imposé en base entre les deux
+      listes.
+    </p>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Cases à cocher groupées</h2>
+    <p class="text-base ds-section__desc">
+      Utilisé par le champ « Extensions autorisées » (formulaire Type de document) — une liste d'extensions
+      connues, groupées par type, à cocher plutôt qu'à taper en CSV libre.
+    </p>
+    <ds-card>
+      <ds-checkbox-group
+        ariaLabel="Extensions autorisées"
+        [groups]="extensionGroups"
+        [ngModel]="selectedExtensions()"
+        (ngModelChange)="selectedExtensions.set($event)"
+      />
+    </ds-card>
+    <p class="text-xs ds-section__desc">Valeurs sélectionnées (aperçu en direct) :</p>
+    <pre class="ds-code mono text-sm">{{ selectedExtensions() | json }}</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Accordéon</h2>
+    <p class="text-base ds-section__desc">
+      Pour garder lisibles des listes groupées qui grandissent (catégories de rapports, widgets
+      disponibles du dashboard). Chaque groupe se déplie/replie indépendamment des autres — pas
+      un accordéon strict à ouverture exclusive. 4 propositions visuelles ci-dessous, mêmes
+      données et même comportement, seul le style change.
+    </p>
+    <div class="ds-accordion-demo-grid">
+      @for (v of accordionDemoVariants; track v.variant) {
+        <div class="ds-accordion-demo-variant">
+          <div class="ds-accordion-demo-variant__heading">
+            <span class="ds-tag">{{ v.title }}</span>
+            <span class="text-xs ds-accordion-demo-variant__desc">{{ v.description }}</span>
+          </div>
+          <div class="ds-accordion-demo-variant__stack">
+            @for (group of accordionDemoGroups; track group.label; let first = $first) {
+              <ds-accordion [label]="group.label" [count]="group.items.length" [variant]="v.variant" [defaultOpen]="first">
+                <ul class="ds-accordion-demo-list">
+                  @for (item of group.items; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              </ds-accordion>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <pre class="ds-code mono text-sm">&lt;ds-accordion label="Facturation / Finances" [count]="4" variant="card"&gt;
+  &lt;!-- contenu du groupe --&gt;
+&lt;/ds-accordion&gt;</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Responsive</h2>
+    <p class="text-base ds-section__desc">
+      Trois paliers partagés dans <code class="mono">src/styles/_breakpoints.scss</code> : 640px
+      (empilement d'en-tête/formulaire), 768px (bascule tableau → cartes, le seuil porteur utilisé
+      par <code class="mono">shared/ui/data-table</code>), 900px (<code class="mono">.detail-layout</code>
+      2 colonnes → 1). Chaque feuille de style de composant qui veut le mixin doit l'importer
+      localement (Angular compile chaque feuille isolément) :
+    </p>
+    <pre class="ds-code mono text-sm">@use '.../styles/breakpoints' as bp;
+
+@include bp.until(md) {{ '{' }}
+  // règles en dessous de 768px
+{{ '}' }}</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Accessibilité</h2>
+    <p class="text-base ds-section__desc">
+      <code class="mono">.sr-only</code> masque visuellement un texte tout en le laissant lu par
+      les lecteurs d'écran (contexte d'icônes seules, indicateurs non-lus). <code class="mono">.skip-link</code>
+      est le premier élément focusable de chaque coque (<code class="mono">backoffice-shell</code>,
+      <code class="mono">portal-shell</code>) — masqué jusqu'au focus, il fait passer directement au
+      <code class="mono">&lt;main id="main-content"&gt;</code>.
+    </p>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Conventions — Confirmation destructive</h2>
+    <p class="text-base ds-section__desc">
+      Remplace <code class="mono">window.confirm(...)</code> par un dialogue stylé, accessible
+      (piège de focus, Escape, restauration du focus) — injecter
+      <code class="mono">ConfirmDialogService</code> et appeler
+      <code class="mono">.confirm({{ '{' }} title, message, danger {{ '}' }})</code>, qui retourne un
+      <code class="mono">Observable&lt;boolean&gt;</code> :
+    </p>
+    <pre class="ds-code mono text-sm">this.confirmDialog
+  .confirm({{ '{' }} title: 'Supprimer le client', message: `Supprimer "${{ '{' }}name{{ '}' }}" ?`, danger: true {{ '}' }})
+  .subscribe((confirmed) => {{ '{' }}
+    if (!confirmed) return;
+    // ... action destructive
+  {{ '}' }});</pre>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Prototypes — Scanner de documents</h2>
+    <p class="text-base ds-section__desc">
+      Recadrage, redressement de perspective et amélioration d'image façon CamScanner, avant
+      export PDF multi-pages. Prototype isolé sur sa propre route — pas encore branché sur le
+      vrai flux d'envoi de fichiers.
+    </p>
+    <ds-card>
+      <p class="text-sm ds-card-eyebrow">Scanner de documents</p>
+      <p class="text-xs" style="color: var(--color-text-secondary); margin: 4px 0 12px;">
+        Coins ajustables, filtres luminosité/contraste/N&amp;B, sessions multi-pages, export PDF.
+      </p>
+      <a routerLink="/design-system/scanner" class="btn btn--primary">
+        <i class="fas fa-camera" aria-hidden="true"></i> Ouvrir le prototype
+      </a>
+    </ds-card>
+  </section>
+</div>

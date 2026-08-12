@@ -1,0 +1,38 @@
+<div class="ds-pagination">
+  <span class="text-sm ds-pagination__summary">
+    {{ meta().from ?? 0 }}–{{ meta().to ?? 0 }} sur {{ meta().total }} {{ itemLabel() }}
+  </span>
+
+  <div class="ds-pagination__controls">
+    <button
+      type="button"
+      class="ds-pagination__btn"
+      [disabled]="meta().current_page <= 1"
+      (click)="goTo(meta().current_page - 1)"
+      aria-label="Page précédente"
+    >
+      <i class="fas fa-chevron-left"></i>
+    </button>
+
+    @for (page of pages(); track page) {
+      <button
+        type="button"
+        class="ds-pagination__btn ds-pagination__btn--page"
+        [class.ds-pagination__btn--active]="page === meta().current_page"
+        (click)="goTo(page)"
+      >
+        {{ page }}
+      </button>
+    }
+
+    <button
+      type="button"
+      class="ds-pagination__btn"
+      [disabled]="meta().current_page >= meta().last_page"
+      (click)="goTo(meta().current_page + 1)"
+      aria-label="Page suivante"
+    >
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div>

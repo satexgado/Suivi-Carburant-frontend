@@ -1,0 +1,65 @@
+// Same visual family as .undo-toast (shared/ui/undo-toast), but no progress
+// bar/timer: it persists until the user clicks "Actualiser" or dismisses it.
+.refresh-toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: 1002;
+  max-width: min(420px, calc(100vw - var(--space-6)));
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.28);
+  animation: refresh-toast-slide-in 0.2s ease-out;
+}
+
+.refresh-toast__message {
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  flex: 1;
+}
+
+.refresh-toast__action {
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  padding: 0;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-accent-hover);
+  }
+}
+
+.refresh-toast__dismiss {
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+@keyframes refresh-toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

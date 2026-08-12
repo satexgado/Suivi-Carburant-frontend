@@ -1,0 +1,72 @@
+<div class="chart-renderer">
+  <div class="chart-renderer__heading">
+    @if (title()) {
+      <h2 class="text-xl">{{ title() }}</h2>
+    }
+    @if (subtitle()) {
+      <p class="chart-renderer__subtitle text-sm">{{ subtitle() }}</p>
+    }
+  </div>
+
+  @if (!compact()) {
+    <div class="chart-renderer__toolbar">
+      <div class="chart-type-dropdown">
+        <button type="button" class="btn btn--secondary" (click)="toggleTypeMenu()">
+          <i [class]="chartTypeIcon(effectiveType())"></i> Afficher en : {{ chartTypeLabel(effectiveType()) }}
+          <i class="fas fa-chevron-down chart-type-dropdown__caret"></i>
+        </button>
+
+        @if (typeMenuOpen()) {
+          <div class="chart-type-dropdown__panel" role="menu" aria-label="Type de graphique">
+            @for (type of availableTypes(); track type) {
+              <button
+                type="button"
+                role="menuitemradio"
+                class="chart-type-dropdown__option"
+                [class.chart-type-dropdown__option--active]="effectiveType() === type"
+                [attr.aria-checked]="effectiveType() === type"
+                (click)="setChartType(type)"
+              >
+                <i [class]="chartTypeIcon(type)"></i> {{ chartTypeLabel(type) }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <span class="chart-renderer__toolbar-divider"></span>
+
+      <div class="chart-renderer__actions">
+        <button type="button" class="icon-btn" title="Télécharger (PNG)" aria-label="Télécharger (PNG)" (click)="download()">
+          <i class="fas fa-download"></i>
+        </button>
+
+        <button type="button" class="icon-btn" title="Imprimer / PDF" aria-label="Imprimer / PDF" (click)="print()">
+          <i class="fas fa-print"></i>
+        </button>
+
+        <ng-content select="[chart-actions]" />
+      </div>
+    </div>
+
+    <app-chart-summary [series]="series()" />
+
+    <div class="chart-renderer__legend">
+      @for (s of series(); track s.label) {
+        <span class="chart-renderer__legend-item">
+          <span class="color-dot" [style.background]="s.color"></span> {{ s.label }}
+        </span>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="chart-renderer__loading">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  }
+
+  <div class="chart-renderer__canvas-wrap" [class.chart-renderer__canvas-wrap--compact]="compact()">
+    <canvas #canvas></canvas>
+  </div>
+</div>

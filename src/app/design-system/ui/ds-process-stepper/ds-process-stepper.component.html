@@ -1,0 +1,37 @@
+<ol class="ds-process-stepper" [class]="'ds-process-stepper--' + layout()">
+  @for (step of steps(); track $index) {
+    <li class="ds-process-stepper__item" [class]="'ds-process-stepper__item--' + step.state">
+      <span class="ds-process-stepper__marker">
+        @switch (step.state) {
+          @case ('done') {
+            <i class="fas fa-check"></i>
+          }
+          @case ('current') {
+            @if (layout() === 'horizontal') {
+              {{ $index + 1 }}
+            } @else {
+              <i class="fas fa-hourglass-half"></i>
+            }
+          }
+          @case ('cancelled') {
+            <i class="fas fa-times"></i>
+          }
+          @default {
+            {{ $index + 1 }}
+          }
+        }
+      </span>
+      <div class="ds-process-stepper__body">
+        <span class="text-base ds-process-stepper__label">{{ step.label }}</span>
+        @if (step.meta || step.auteurName) {
+          <span class="text-xs ds-process-stepper__meta">
+            {{ step.meta }}
+            @if (step.auteurName) {
+              · <app-user-link [userId]="step.auteurId ?? null" [name]="step.auteurName" />
+            }
+          </span>
+        }
+      </div>
+    </li>
+  }
+</ol>

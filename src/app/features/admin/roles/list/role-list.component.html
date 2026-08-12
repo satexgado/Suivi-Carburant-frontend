@@ -1,0 +1,146 @@
+<div class="page-header">
+  <h1 class="text-3xl">Rôles &amp; permissions</h1>
+  <a routerLink="new" class="btn btn--primary">
+    <i class="fas fa-plus"></i> Nouveau rôle
+  </a>
+</div>
+
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un rôle…" aria-label="Rechercher un rôle" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+</div>
+
+@if (!loading() && filteredRows().length === 0) {
+  @if (search()) {
+    <app-empty-state
+      icon="fas fa-shield-alt"
+      title="Aucun résultat"
+      message="Aucun rôle ne correspond à cette recherche."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-shield-alt"
+      title="Aucun rôle"
+      message="Créez un rôle pour définir un nouvel ensemble de permissions."
+    />
+  }
+} @else {
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (role of filteredRows(); track role.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="fas fa-shield-alt"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ role.label }}</span>
+              <span class="text-xs rule-row__meta">
+                {{ role.permissionCount }} permission{{ (role.permissionCount ?? 0) > 1 ? 's' : '' }} · {{ role.userCount }} utilisateur{{ (role.userCount ?? 0) > 1 ? 's' : '' }}
+              </span>
+            </div>
+            @if (role.isFullAccess) {
+              <ds-badge variant="warning">Accès complet</ds-badge>
+            }
+            @if (role.isSystem) {
+              <ds-badge variant="neutral">Système</ds-badge>
+            }
+            <div class="rule-row__actions">
+              <button type="button" class="icon-btn" title="Aperçu du rôle" aria-label="Aperçu du rôle" (click)="openRolePreview(role)">
+                <i class="fas fa-search-plus"></i>
+              </button>
+              @if (!role.isSystem) {
+                <a [routerLink]="[role.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteRole(role)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      }
+    </ul>
+  </ds-card>
+}
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du rôle" (closed)="closePreview()">
+  @if (previewLoading()) {
+    <div class="preview-spinner">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  } @else if (previewRole(); as r) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Libellé</dt>
+        <dd class="text-sm">{{ r.label }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Identifiant</dt>
+        <dd class="text-sm mono">{{ r.name }}</dd>
+      </div>
+      @if (r.description) {
+        <div class="info-list__row">
+          <dt class="text-xs">Description</dt>
+          <dd class="text-sm">{{ r.description }}</dd>
+        </div>
+      }
+    </dl>
+
+    <h3 class="preview-section-title">Permissions</h3>
+    @if (r.isFullAccess) {
+      <p class="preview-note"><i class="fas fa-crown"></i> Accès complet — toutes les permissions actuelles et futures.</p>
+    } @else if (previewPermissionGroups().length === 0) {
+      <p class="preview-note">Aucune permission attribuée.</p>
+    } @else {
+      <div class="preview-permission-groups">
+        @for (group of previewPermissionGroups(); track group.group) {
+          <div class="preview-permission-group">
+            <h4 class="text-xs">{{ group.group }}</h4>
+            <div class="preview-permission-group__tags">
+              @for (item of group.items; track item.id) {
+                <span class="permission-tag">{{ item.label }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <h3 class="preview-section-title">Utilisateurs ({{ previewUsers().length }})</h3>
+    @if (previewUsers().length === 0) {
+      <p class="preview-note">Aucun utilisateur avec ce rôle.</p>
+    } @else {
+      <ul class="preview-user-list">
+        @for (user of previewUsers(); track user.id) {
+          <li>
+            <a [routerLink]="['/admin/users', user.id, 'edit']" class="preview-user-list__item" (click)="closePreview()">
+              <ds-avatar [name]="user.name" size="sm" />
+              <span class="preview-user-list__meta">
+                <span class="text-sm">{{ user.name }}</span>
+                <span class="text-xs">{{ user.email }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!r.isSystem) {
+      <a [routerLink]="[r.id, 'edit']" class="preview-full-link" (click)="closePreview()">
+        Modifier ce rôle <i class="fas fa-arrow-right"></i>
+      </a>
+    }
+  }
+</app-preview-drawer>

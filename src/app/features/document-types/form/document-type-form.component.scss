@@ -1,0 +1,118 @@
+// .back-link, .field(*), .input, .btn(*), .mono, .toggle-row(*),
+// .toggle-switch(*) all live in styles/_primitives.scss — shared with every
+// create/edit screen (toggle-row/toggle-switch also reused by the
+// client-portal profile's "Préférences email" toggle).
+//
+// Everything below (.document-type-form, .form-grid, .input-suffix(*),
+// .form-footer) is scoped to this component only — it does not affect any
+// other form, including process-template-form which shares the
+// .field--checkbox primitive left untouched here. Extensions autorisées uses
+// ds-checkbox-group, styled via .checkbox-group* in styles/_primitives.scss.
+
+.page-container {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+ds-card.form-card {
+  display: block;
+
+  .field {
+    margin-bottom: var(--space-5);
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) var(--space-4);
+  margin-bottom: var(--space-5);
+
+  .field {
+    margin-bottom: 0;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.required {
+  color: var(--color-danger);
+}
+
+.system-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+
+  i {
+    color: var(--color-text-tertiary);
+    margin-top: 2px;
+  }
+}
+
+// ---- Taille max — input with unit suffix ----
+.input-suffix {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .input {
+    padding-right: 40px;
+  }
+}
+
+.input-suffix__unit {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+// ---- Footer ----
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.form-footer__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.form-footer__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-left: auto;
+}

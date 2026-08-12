@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="ds-accordion__header"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? panelId : null"
+  (click)="toggle()"
+>
+  <span class="ds-accordion__label">{{ label() }}</span>
+  @if (count() !== null) {
+    <span class="ds-accordion__count">{{ count() }}</span>
+  }
+  <i class="fas fa-chevron-down ds-accordion__chevron"></i>
+</button>
+
+@if (open()) {
+  <div class="ds-accordion__body" [id]="panelId" role="region">
+    <ng-content />
+  </div>
+}

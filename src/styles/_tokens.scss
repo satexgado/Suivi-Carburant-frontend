@@ -1,0 +1,192 @@
+// Design tokens — AutoSuivi redesign (Fondations, step 1).
+//
+// Source of truth for color, typography, spacing and radius. Pure CSS custom
+// properties (not Sass variables) so they're readable from any component's
+// scoped stylesheet regardless of Angular's view encapsulation, and so a
+// container can locally opt into the dark variant via [data-theme="dark"]
+// without affecting the rest of the app (see design-system-page).
+//
+// Values match the redesign proposal in /design exactly (light + dark).
+// Nothing here is consumed by any existing screen yet — additive only.
+
+:root {
+  // ---- Surfaces ----
+  --color-bg: #F1F4F8;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F7F9FC;
+  --color-sunken: #EAEEF4;
+
+  // ---- Borders ----
+  --color-border: #E4E9F0;
+  --color-border-strong: #D2DAE4;
+
+  // ---- Text ----
+  --color-text-primary: #0E1B2A;
+  --color-text-secondary: #4A5C72;
+  --color-text-tertiary: #8291A3;
+
+  // ---- Navy (deep chrome — sidebar, dark hero surfaces) ----
+  // The sidebar stays dark navy in both light and dark theme (by design —
+  // matches the redesign proposal's single dark "coque"), so its text tints
+  // are declared once here rather than re-declared under [data-theme="dark"].
+  --color-navy: #0B2230;
+  --color-navy-2: #123244;
+  --color-navy-line: rgba(255, 255, 255, .09);
+  --color-on-navy: #EAF1F8;
+  --color-on-navy-muted: #B4C6D4;
+  --color-on-navy-subtle: #8FA6B8;
+  --color-on-navy-danger: #ffc9c9;
+  --focus-ring-on-navy: rgba(255, 255, 255, .55);
+  // Active nav item background. Fixed (not theme-varying) like the rest of
+  // this navy block — using the theme-varying --color-accent-tint here made
+  // the active item's white text unreadable in light mode, where that token
+  // resolves to a near-white tint (#E1F2F5).
+  --color-navy-active-bg: rgba(23, 180, 201, .22);
+  // Translucent white overlays for icon badges/pills sitting directly on the navy surface
+  // (see dossier-request/dossier-form preview-card headers) — same rationale as --focus-ring-on-navy.
+  --color-on-navy-overlay-subtle: rgba(255, 255, 255, .1);
+  --color-on-navy-overlay: rgba(255, 255, 255, .12);
+
+  // ---- Accent (teal brand) ----
+  --color-accent: #0C7E91;
+  --color-accent-hover: #0A6C7C;
+  --color-accent-tint: #E1F2F5;
+  --color-accent-2: #17B4C9; // lighter teal — links, active icons, focus rings
+
+  --focus-ring: rgba(12, 126, 145, .30);
+
+  // ---- Text/icon color for solid vivid backgrounds (--color-accent/-success/-warning/-danger) ----
+  // Light theme's accent/status colors are dark enough that white reads fine on them.
+  --color-on-accent: #fff;
+  --color-on-success: #fff;
+  --color-on-warning: #fff;
+  --color-on-danger: #fff;
+
+  // ---- Semantic status ----
+  --color-success: #15A34A;
+  --color-success-tint: #DCFCE7;
+  --color-success-text: #12793A;
+
+  --color-warning: #D97706;
+  --color-warning-tint: #FDF0D5;
+  // Darkened from #A85C05 — that value was 4.43:1 on --color-warning-tint, just under
+  // WCAG AA's 4.5:1 for the badge text that uses this pairing (ds-badge--warning).
+  --color-warning-text: #9A5804;
+
+  --color-danger: #DC2626;
+  --color-danger-tint: #FCE4E4;
+  --color-danger-text: #B4211D;
+
+  --color-info: #2563EB;
+  --color-info-tint: #DDE6FD;
+  --color-info-text: #1D4ED8;
+
+  // ---- Elevation ----
+  --shadow-sm: 0 1px 2px rgba(15, 27, 42, .06);
+  --shadow: 0 4px 14px -4px rgba(15, 27, 42, .10);
+  --shadow-lg: 0 24px 48px -18px rgba(15, 27, 42, .24);
+
+  // ---- Overlay scrim — modal/drawer backdrop, same value everywhere it's used
+  // (preview-drawer, mobile sidebar overlays) regardless of theme. ----
+  --color-backdrop: rgba(10, 18, 26, .5);
+
+  // ---- Typography ----
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  --text-xs: 12px;
+  --text-xs-lh: 16px;
+  --text-sm: 13px;
+  --text-sm-lh: 18px;
+  --text-base: 14px;
+  --text-base-lh: 21px;
+  --text-lg: 16px;
+  --text-lg-lh: 24px;
+  --text-xl: 20px;
+  --text-xl-lh: 28px;
+  --text-2xl: 24px;
+  --text-2xl-lh: 32px;
+  --text-3xl: 32px;
+  --text-3xl-lh: 38px;
+
+  // ---- Spacing — 8pt grid (4px half-step included for tight cases) ----
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  // ---- Radius ----
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+}
+
+// Scoped dark variant — apply `data-theme="dark"` on any container (not
+// necessarily :root/html) to flip that subtree to dark without affecting
+// the rest of the app. Custom properties cascade to descendants either way.
+[data-theme="dark"] {
+  --color-bg: #0A121B;
+  --color-surface: #101C29;
+  --color-surface-2: #172636;
+  --color-sunken: #0C1521;
+
+  --color-border: #243748;
+  --color-border-strong: #31485D;
+
+  --color-text-primary: #EAF1F8;
+  --color-text-secondary: #9FB2C6;
+  --color-text-tertiary: #6C7E93;
+
+  --color-navy: #0A1420;
+  --color-navy-2: #101F2D;
+  --color-navy-line: rgba(255, 255, 255, .07);
+
+  --color-accent: #22B6CE;
+  --color-accent-hover: #42C6DB;
+  --color-accent-tint: rgba(34, 182, 206, .14);
+  --color-accent-2: #33C3D9;
+
+  --focus-ring: rgba(34, 182, 206, .35);
+
+  // Dark theme's accent/success/warning/danger are deliberately lighter/more
+  // vivid than their light-theme counterparts (so they read against a dark
+  // surface) — white text/icons on top of them drops as low as ~2:1, well
+  // under WCAG AA. A dark ink reads correctly against all four instead.
+  --color-on-accent: #0A121B;
+  --color-on-success: #0A121B;
+  --color-on-warning: #0A121B;
+  --color-on-danger: #0A121B;
+
+  --color-success: #34D07A;
+  --color-success-tint: rgba(34, 197, 94, .15);
+  --color-success-text: #5FE39A;
+
+  --color-warning: #F0A83A;
+  --color-warning-tint: rgba(217, 119, 6, .17);
+  --color-warning-text: #F4BE6A;
+
+  --color-danger: #F1665F;
+  --color-danger-tint: rgba(220, 38, 38, .17);
+  --color-danger-text: #F58A85;
+
+  --color-info: #5A8CF5;
+  --color-info-tint: rgba(37, 99, 235, .18);
+  --color-info-text: #8AAEF9;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 6px 18px -6px rgba(0, 0, 0, .5);
+  --shadow-lg: 0 28px 56px -20px rgba(0, 0, 0, .65);
+}

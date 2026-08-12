@@ -1,0 +1,108 @@
+@if (loading()) {
+  <div class="page-header">
+    <span class="skeleton skeleton--profile-avatar"></span>
+    <div class="page-header__meta">
+      <span class="skeleton skeleton--text skeleton--profile-name"></span>
+      <span class="skeleton skeleton--text skeleton--profile-email"></span>
+    </div>
+  </div>
+
+  <ds-card class="section-card">
+    <span class="skeleton skeleton--text skeleton--profile-section-title"></span>
+    <dl class="info-list">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="info-list__row">
+          <dt><span class="skeleton skeleton--text skeleton--profile-label"></span></dt>
+          <dd><span class="skeleton skeleton--text skeleton--profile-value"></span></dd>
+        </div>
+      }
+    </dl>
+  </ds-card>
+} @else if (client(); as c) {
+  <div class="page-header" data-tour="profil-page">
+    <ds-avatar [name]="displayName(c)" size="lg" />
+    <div class="page-header__meta">
+      <h1 class="text-2xl">{{ displayName(c) }}</h1>
+      <p class="text-sm page-header__email">{{ c.email }}</p>
+    </div>
+  </div>
+
+  <ds-card class="section-card">
+    <div class="form-section__header">
+      <i class="fas fa-id-badge"></i>
+      <h2>Informations</h2>
+    </div>
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ c.type === 'professionnel' ? 'Professionnel' : 'Particulier' }}</dd>
+      </div>
+      @if (c.nomLegal) {
+        <div class="info-list__row">
+          <dt class="text-xs">Nom légal</dt>
+          <dd class="text-sm">{{ c.nomLegal }}</dd>
+        </div>
+      }
+      @if (c.identifiantLegal) {
+        <div class="info-list__row">
+          <dt class="text-xs">Identifiant légal</dt>
+          <dd class="text-sm mono">{{ c.identifiantLegal }}</dd>
+        </div>
+      }
+    </dl>
+    <p class="hint">Ces informations d'identité sont gérées par notre équipe. Contactez-nous pour les modifier.</p>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <div class="form-section__header">
+      <i class="fas fa-address-book"></i>
+      <h2>Coordonnées</h2>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="save()" class="profile-form">
+      <div class="field">
+        <label for="profile-telephone">Téléphone</label>
+        <input id="profile-telephone" type="tel" class="input" formControlName="telephone" placeholder="—" />
+      </div>
+      <div class="field">
+        <label for="profile-adresse">Adresse</label>
+        <input id="profile-adresse" type="text" class="input" formControlName="adresse" placeholder="—" />
+      </div>
+      <div class="profile-form__actions">
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> Enregistrer
+        </button>
+      </div>
+    </form>
+  </ds-card>
+
+  <ds-card class="section-card">
+    <div class="form-section__header">
+      <i class="far fa-envelope"></i>
+      <h2>Préférences email</h2>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-row__body">
+        <span class="toggle-row__title">Recevoir les emails de notification</span>
+        <span class="toggle-row__subtitle">Mises à jour de dossier, documents, paiements et rappels d'échéance</span>
+      </div>
+      <div class="toggle-switch" (click)="toggleEmailNotifications()">
+        <input type="checkbox" [checked]="c.emailNotificationsEnabled" aria-label="Recevoir les emails de notification" readonly />
+        <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+      </div>
+    </div>
+  </ds-card>
+} @else {
+  <app-empty-state
+    icon="fas fa-exclamation-triangle"
+    title="Profil indisponible"
+    message="Impossible de charger votre profil pour le moment."
+  />
+}
+
+<ds-card class="section-card">
+  <div class="form-section__header">
+    <i class="far fa-bell"></i>
+    <h2>Mes notifications</h2>
+  </div>
+  <app-profile-notifications-list [basePath]="'/portal'" />
+</ds-card>

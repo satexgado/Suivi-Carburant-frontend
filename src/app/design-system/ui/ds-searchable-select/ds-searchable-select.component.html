@@ -1,0 +1,212 @@
+<div class="field ds-searchable-select">
+  @if (label(); as l) {
+    <label [for]="instanceInputId()">
+      {{ l }}
+      @if (required()) {
+        <span class="required">*</span>
+      }
+    </label>
+  }
+
+  <div class="ds-searchable-select__control">
+    @if (!open()) {
+      <button
+        type="button"
+        class="select ds-searchable-select__trigger"
+        [id]="instanceInputId()"
+        [disabled]="isDisabled()"
+        (click)="openPanel()"
+        role="combobox"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="false"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-invalid]="errorMessage() ? true : null"
+        [attr.aria-describedby]="errorMessage() ? errorId : null"
+        [attr.aria-label]="ariaLabel()"
+      >
+        <span class="ds-searchable-select__trigger-label" [class.ds-searchable-select__trigger-label--placeholder]="selectedOptions().length === 0">
+          {{ selectedOptions().length > 0 ? selectedOptions().map((o) => o.label).join(', ') : placeholder() }}
+        </span>
+      </button>
+    } @else {
+      <input
+        #searchInput
+        type="text"
+        class="input ds-searchable-select__input"
+        [id]="instanceInputId()"
+        [placeholder]="placeholder()"
+        [value]="query()"
+        (input)="onInput($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+        role="combobox"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="true"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="highlightedOptionId()"
+        [attr.aria-invalid]="errorMessage() ? true : null"
+        [attr.aria-describedby]="errorMessage() ? errorId : null"
+        [attr.aria-label]="ariaLabel()"
+        autocomplete="off"
+      />
+    }
+    @if (loading() || suggestionsLoading()) {
+      <span class="ds-searchable-select__spinner" aria-hidden="true"><i class="fas fa-circle-notch fa-spin"></i></span>
+    }
+  </div>
+
+  @if (open()) {
+    <ul
+      class="ds-searchable-select__panel"
+      [id]="listboxId"
+      role="listbox"
+      [attr.aria-multiselectable]="multiple() ? true : null"
+      (scroll)="onPanelScroll($event)"
+    >
+      @if (showSuggestions() || showAllSection()) {
+        @if (recentsCount() > 0) {
+          <li class="ds-searchable-select__section-label" role="presentation">Récents</li>
+          @for (opt of activeItems().slice(0, recentsCount()); track opt.id; let i = $index) {
+            <li
+              [id]="optionId(i)"
+              class="ds-searchable-select__option"
+              [class.ds-searchable-select__option--active]="i === highlightedIndex()"
+              [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+              role="option"
+              [attr.aria-selected]="isSelected(opt.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectOption(opt)"
+            >
+              {{ opt.label }}
+              @if (isSelected(opt.id)) {
+                <i class="fas fa-check ds-searchable-select__check"></i>
+              }
+            </li>
+          }
+        }
+        @if (frequentsCount() > 0) {
+          <li class="ds-searchable-select__section-label" role="presentation">Fréquents</li>
+          @for (opt of activeItems().slice(recentsCount(), recentsCount() + frequentsCount()); track opt.id; let i = $index) {
+            <li
+              [id]="optionId(recentsCount() + i)"
+              class="ds-searchable-select__option"
+              [class.ds-searchable-select__option--active]="recentsCount() + i === highlightedIndex()"
+              [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+              role="option"
+              [attr.aria-selected]="isSelected(opt.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectOption(opt)"
+            >
+              {{ opt.label }}
+              @if (isSelected(opt.id)) {
+                <i class="fas fa-check ds-searchable-select__check"></i>
+              }
+            </li>
+          }
+        }
+        @if (showTeamRecents()) {
+          <li class="ds-searchable-select__section-label" role="presentation">Récents dans l'équipe</li>
+          @for (opt of activeItems().slice(recentsCount() + frequentsCount(), recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
+            <li
+              [id]="optionId(recentsCount() + frequentsCount() + i)"
+              class="ds-searchable-select__option"
+              [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + i === highlightedIndex()"
+              [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+              role="option"
+              [attr.aria-selected]="isSelected(opt.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectOption(opt)"
+            >
+              {{ opt.label }}
+              @if (isSelected(opt.id)) {
+                <i class="fas fa-check ds-searchable-select__check"></i>
+              }
+            </li>
+          }
+        }
+        @if (showAllSection()) {
+          @if (allItems().length > 0) {
+            <li class="ds-searchable-select__section-label" role="presentation">Tous</li>
+            @for (opt of activeItems().slice(recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
+              <li
+                [id]="optionId(recentsCount() + frequentsCount() + teamRecentsCount() + i)"
+                class="ds-searchable-select__option"
+                [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + teamRecentsCount() + i === highlightedIndex()"
+                [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+                role="option"
+                [attr.aria-selected]="isSelected(opt.id)"
+                (mousedown)="$event.preventDefault()"
+                (click)="selectOption(opt)"
+              >
+                {{ opt.label }}
+                @if (isSelected(opt.id)) {
+                  <i class="fas fa-check ds-searchable-select__check"></i>
+                }
+              </li>
+            }
+          }
+          @if (allLoading()) {
+            <li class="ds-searchable-select__loading-row" role="presentation" aria-hidden="true">
+              <i class="fas fa-circle-notch fa-spin"></i>
+            </li>
+          }
+        }
+        @if (activeItems().length === 0 && !suggestionsLoading() && !allLoading()) {
+          <li class="ds-searchable-select__empty" role="presentation">
+            {{ showAllSection() ? 'Aucun résultat' : "Aucune suggestion pour l'instant — tapez pour rechercher." }}
+          </li>
+        }
+      } @else if (emptyPrompt()) {
+        <li class="ds-searchable-select__hint" role="presentation">Tapez pour rechercher…</li>
+      } @else if (belowMinLength()) {
+        <li class="ds-searchable-select__hint" role="presentation">Tapez au moins 2 caractères…</li>
+      } @else if (visibleOptions().length === 0 && !loading()) {
+        @if (didYouMeanSuggestion(); as suggestion) {
+          <li class="ds-searchable-select__empty ds-searchable-select__did-you-mean" role="presentation">
+            Aucun résultat pour « {{ query() }} ». Vouliez-vous dire
+            <button type="button" class="ds-searchable-select__did-you-mean-btn" (mousedown)="$event.preventDefault()" (click)="applyDidYouMean()">
+              « {{ suggestion }} »
+            </button>
+            ?
+          </li>
+        }
+        @if (freeTextOption(); as ft) {
+          <li
+            [id]="optionId(0)"
+            class="ds-searchable-select__option ds-searchable-select__option--create"
+            [class.ds-searchable-select__option--active]="0 === highlightedIndex()"
+            role="option"
+            [attr.aria-selected]="false"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(ft)"
+          >
+            <i class="fas fa-plus" aria-hidden="true"></i> Utiliser « {{ ft.label }} »
+          </li>
+        } @else if (!didYouMeanSuggestion()) {
+          <li class="ds-searchable-select__empty" role="presentation">Aucun résultat</li>
+        }
+      } @else {
+        @for (opt of visibleOptions(); track opt.id; let i = $index) {
+          <li
+            [id]="optionId(i)"
+            class="ds-searchable-select__option"
+            [class.ds-searchable-select__option--active]="i === highlightedIndex()"
+            [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+            role="option"
+            [attr.aria-selected]="isSelected(opt.id)"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectOption(opt)"
+          >
+            {{ opt.label }}
+            @if (isSelected(opt.id)) {
+              <i class="fas fa-check ds-searchable-select__check"></i>
+            }
+          </li>
+        }
+      }
+    </ul>
+  }
+
+  @if (errorMessage(); as msg) {
+    <span class="field-error" [id]="errorId" role="alert">{{ msg }}</span>
+  }
+</div>

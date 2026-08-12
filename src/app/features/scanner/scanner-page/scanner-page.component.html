@@ -1,0 +1,17 @@
+<div class="page-header">
+  <h1 class="text-3xl">Scanner de documents</h1>
+</div>
+<p class="page-header__subtitle">
+  Scannez un document indépendamment d'un dossier ou d'un véhicule — recadrage automatique, filtres
+  et export PDF, comme dans le flux d'envoi de fichiers.
+</p>
+
+@if (sessionCompleted()) {
+  <button type="button" class="btn btn--secondary scanner-page__reset" (click)="startNewScan()">
+    <i class="fas fa-redo" aria-hidden="true"></i> Scanner un autre document
+  </button>
+}
+
+@for (instance of [scannerInstance()]; track instance) {
+  <app-document-scanner (sessionComplete)="onSessionComplete($event)" />
+}

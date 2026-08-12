@@ -1,0 +1,5 @@
+@if (authService.isFullAccess && userId(); as id) {
+  <a [routerLink]="['/admin/users', id]" class="user-link">{{ name() }}</a>
+} @else {
+  <span>{{ name() }}</span>
+}

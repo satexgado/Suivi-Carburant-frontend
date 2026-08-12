@@ -1,0 +1,21 @@
+<div class="checkbox-group-wrap" role="group" [attr.aria-label]="ariaLabel() || null">
+  @for (group of groups(); track group.label) {
+    <div class="checkbox-group">
+      <h4 class="checkbox-group__title">{{ group.label }}</h4>
+      <div class="checkbox-group__items">
+        @for (option of group.options; track option.value) {
+          <label class="checkbox-group__item">
+            <input
+              type="checkbox"
+              [id]="instanceId + '-' + option.value"
+              [checked]="isChecked(option.value)"
+              [disabled]="cvaDisabled()"
+              (change)="toggle(option.value)"
+            />
+            <span class="mono">{{ option.label }}</span>
+          </label>
+        }
+      </div>
+    </div>
+  }
+</div>

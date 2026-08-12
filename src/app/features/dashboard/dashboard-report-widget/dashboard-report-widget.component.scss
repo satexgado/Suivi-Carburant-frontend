@@ -1,0 +1,10 @@
+:host {
+  display: contents;
+}
+
+.dashboard-report-widget {
+  // ChartRendererComponent's own title (text-xl) is oversized next to the dashboard's other
+  // section-card headers (also text-xl, so actually matches) — no override needed here beyond
+  // trimming the outer padding chart-renderer normally gets on the full Statistiques page.
+  padding-bottom: var(--space-2);
+}

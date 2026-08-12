@@ -1,0 +1,118 @@
+<div class="portal-greeting">
+  <div>
+    <h1 class="text-3xl">Mes dossiers</h1>
+    <p class="text-base portal-greeting__sub">Toutes vos démarches, en cours et finalisées.</p>
+  </div>
+  <div class="portal-greeting__actions">
+    @if (rows().length > 0) {
+      <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportPdf()">
+        @if (exporting()) {
+          <i class="fas fa-spinner fa-spin"></i> Génération…
+        } @else {
+          <i class="fas fa-file-pdf"></i> Exporter (PDF)
+        }
+      </button>
+    }
+    <a routerLink="/portal/demande" class="btn btn--primary" data-tour="new-request">
+      <i class="fas fa-plus"></i> Nouvelle demande
+    </a>
+  </div>
+</div>
+
+@if (vehicles().length > 1) {
+  <div class="portal-toolbar">
+    <label class="portal-toolbar__label" for="vehicle-filter"><i class="fas fa-car"></i> Véhicule</label>
+    <select
+      id="vehicle-filter"
+      class="select"
+      aria-label="Filtrer par véhicule"
+      (change)="onVehicleFilterChange($any($event.target).value)"
+    >
+      <option value="" [selected]="selectedVehicleId() === null">Tous mes véhicules</option>
+      @for (vehicle of vehicles(); track vehicle.id) {
+        <option [value]="vehicle.id" [selected]="vehicle.id === selectedVehicleId()">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
+      }
+    </select>
+  </div>
+}
+
+@if (loading()) {
+  <div class="dossier-cards">
+    @for (i of [1, 2, 3]; track i) {
+      <ds-card class="dossier-card">
+        <div class="dossier-card__top">
+          <div class="dossier-card__title-block">
+            <span class="skeleton skeleton--text skeleton--card-title"></span>
+            <span class="skeleton skeleton--text skeleton--card-ref"></span>
+          </div>
+          <span class="skeleton skeleton--card-badge"></span>
+        </div>
+        <span class="skeleton skeleton--card-message"></span>
+      </ds-card>
+    }
+  </div>
+} @else if (rows().length === 0) {
+  @if (selectedVehicleId() !== null) {
+    <app-empty-state
+      icon="fas fa-car"
+      title="Aucun dossier pour ce véhicule"
+      message="Choisissez « Tous mes véhicules » pour revoir l'ensemble de vos démarches."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun dossier"
+      message="Vous n'avez pas encore de dossier en cours."
+      actionLabel="Nouvelle demande"
+      (action)="router.navigate(['/portal/demande'])"
+    />
+  }
+} @else {
+  <div class="dossier-cards">
+    @for (dossier of rows(); track dossier.id) {
+      <a [routerLink]="['/portal', dossier.id]" class="dossier-card-link">
+        <ds-card class="dossier-card">
+          <div class="dossier-card__top">
+            <div class="dossier-card__title-block">
+              <span class="text-lg dossier-card__title">{{ dossier.processLabel }}</span>
+              <span class="text-sm mono dossier-card__ref">
+                {{ dossier.reference }}{{ dossier.vehicleLabel ? ' · ' + dossier.vehicleLabel : '' }}
+              </span>
+            </div>
+            <ds-badge [variant]="statusMeta[dossier.statut].variant">{{ statusMeta[dossier.statut].label }}</ds-badge>
+            <i class="fas fa-chevron-right dossier-card__chevron"></i>
+          </div>
+
+          @if (dossier.stepTotal > 0 && dossier.statut !== 'finalise' && dossier.statut !== 'annule' && dossier.statut !== 'rejete') {
+            <div class="dossier-card__progress">
+              <span class="text-xs dossier-card__progress-label">
+                Étape {{ dossier.stepIndex + 1 }}/{{ dossier.stepTotal }}
+                @if (dossier.remainingDays !== null) {
+                  <span class="dossier-card__estimate">· ≈ {{ dossier.remainingDays }} jour{{ dossier.remainingDays > 1 ? 's' : '' }} restant{{ dossier.remainingDays > 1 ? 's' : '' }}</span>
+                }
+              </span>
+              <div class="dossier-card__progress-track">
+                <div class="dossier-card__progress-fill" [style.width.%]="((dossier.stepIndex + 1) / dossier.stepTotal) * 100"></div>
+              </div>
+            </div>
+          }
+
+          <div class="dossier-card__message" [class.dossier-card__message--action]="dossier.needsUpload">
+            <i [class]="dossier.messageIcon"></i>
+            <span class="text-sm">{{ dossier.message }}</span>
+          </div>
+
+          @if (dossier.needsUpload) {
+            <span class="btn btn--primary dossier-card__cta">Téléverser</span>
+          }
+
+          @if (isFinalise(dossier)) {
+            <button type="button" class="btn btn--secondary dossier-card__cta" (click)="redoRequest($event, dossier)">
+              <i class="fas fa-redo"></i> Refaire cette démarche
+            </button>
+          }
+        </ds-card>
+      </a>
+    }
+  </div>
+}

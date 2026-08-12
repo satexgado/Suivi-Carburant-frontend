@@ -1,0 +1,7 @@
+<div class="refresh-toast" role="status" aria-live="polite">
+  <span class="refresh-toast__message">{{ message() }}</span>
+  <button type="button" class="refresh-toast__action" (click)="refresh.emit()">Actualiser</button>
+  <button type="button" class="refresh-toast__dismiss" (click)="dismiss.emit()" aria-label="Ignorer">
+    <i class="fas fa-times"></i>
+  </button>
+</div>

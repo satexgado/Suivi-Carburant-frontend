@@ -1,0 +1,50 @@
+import { Injectable, Inject, PLATFORM_ID, signal, effect } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+
+/**
+ * App-wide connectivity signal (Bloc 2 — cache réseau-first pour les données de référence).
+ * `online` mirrors the browser's own connectivity state — the only signal a page can read
+ * without a live network probe. A GET to a Bloc-2 reference endpoint (types de processus,
+ * types de documents, tarifs de base, centre d'aide) that resolves successfully while
+ * `online()` is false can only have been served by the service worker's `freshness`
+ * dataGroup cache (a real network call couldn't have succeeded) — that is the one case this
+ * service can prove with certainty, so `markReferenceDataFromCache()` only ever fires then.
+ * The rarer case — network nominally up but slow enough that the SW's own freshness timeout
+ * already fell back to cache — isn't distinguishable through any public Angular SW API, so
+ * it isn't covered by `referenceDataFromCache`; documented rather than faked with a timing
+ * heuristic that would be unreliable to begin with (near-zero latency on localhost, for one).
+ */
+@Injectable({ providedIn: 'root' })
+export class NetworkStatusService {
+  private readonly isBrowser: boolean;
+
+  private readonly _online = signal(true);
+  readonly online = this._online.asReadonly();
+
+  private readonly _referenceDataFromCache = signal(false);
+  readonly referenceDataFromCache = this._referenceDataFromCache.asReadonly();
+
+  constructor(@Inject(PLATFORM_ID) platformId: object) {
+    this.isBrowser = isPlatformBrowser(platformId);
+    if (this.isBrowser) {
+      this._online.set(navigator.onLine);
+      window.addEventListener('online', () => this._online.set(true));
+      window.addEventListener('offline', () => this._online.set(false));
+    }
+
+    // Back online — the next fetch of any Bloc-2 endpoint will be live again, so the
+    // "served from cache" flag from the outage no longer applies.
+    effect(() => {
+      if (this._online()) {
+        this._referenceDataFromCache.set(false);
+      }
+    });
+  }
+
+  /** Called from a reference-data service's response pipe — see class doc for when this is provable. */
+  markReferenceDataFromCache(): void {
+    if (!this._online()) {
+      this._referenceDataFromCache.set(true);
+    }
+  }
+}

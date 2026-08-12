@@ -1,0 +1,159 @@
+// .btn(*), .icon-btn, .segmented-control, .color-dot all live in styles/_primitives.scss.
+
+.chart-renderer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// Title/subtitle get their own full-width row — no longer sharing a line with the
+// toolbar controls, which used to crowd together and wrap unpredictably.
+.chart-renderer__heading {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.chart-renderer__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-tertiary);
+}
+
+// Second row: "view" controls (chart-type dropdown) vs. "file" actions (PNG/print/export),
+// visually split by a divider so their different purposes read clearly. flex-wrap lets a
+// child opt into a forced line-break (see .export-menu__progress-bar, flex-basis: 100%).
+.chart-renderer__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.chart-renderer__toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--color-border);
+}
+
+.chart-renderer__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.chart-type-dropdown {
+  position: relative;
+}
+
+.chart-type-dropdown__caret {
+  font-size: 10px;
+  margin-left: var(--space-1);
+  color: var(--color-text-tertiary);
+}
+
+.chart-type-dropdown__panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 10;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: var(--space-1);
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-type-dropdown__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  &--active {
+    color: var(--color-accent);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  i {
+    width: 16px;
+  }
+}
+
+.chart-renderer__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.chart-renderer__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.chart-renderer__canvas-wrap {
+  position: relative;
+  height: 360px;
+
+  &--compact {
+    height: 160px;
+  }
+}
+
+.chart-renderer__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  font-size: var(--text-2xl);
+  color: var(--color-text-tertiary);
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .chart-renderer__canvas-wrap {
+    height: 260px;
+  }
+
+  .chart-renderer__toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chart-renderer__toolbar-divider {
+    display: none;
+  }
+
+  .chart-renderer__actions {
+    justify-content: space-between;
+  }
+}

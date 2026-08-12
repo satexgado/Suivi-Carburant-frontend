@@ -1,0 +1,7 @@
+<div class="sparkline" role="img" [attr.aria-label]="'Volume d\'activité sur les ' + points().length + ' derniers jours'">
+  @for (point of points(); track point.date) {
+    <div class="sparkline__bar-wrapper" [title]="pointLabel(point)">
+      <div class="sparkline__bar" [class.sparkline__bar--empty]="point.count === 0" [style.height.%]="barHeightPercent(point.count)"></div>
+    </div>
+  }
+</div>

@@ -1,0 +1,44 @@
+<div class="document-scanner">
+  <div class="document-scanner__header">
+    <ds-process-stepper [steps]="stepperSteps()" layout="horizontal" />
+    <button type="button" class="btn btn--secondary document-scanner__cancel-btn" (click)="cancelSession()">
+      <i class="fas fa-times" aria-hidden="true"></i> Annuler
+    </button>
+  </div>
+
+  <div class="document-scanner__body">
+    @switch (currentStep()) {
+      @case ('capture') {
+        <app-scanner-capture-step [maxWorkingDimension]="maxWorkingDimension()" (imagePicked)="onImagePicked($event)" />
+      }
+      @case ('crop') {
+        @if (pendingSourceCanvas(); as source) {
+          <app-scanner-crop-step [sourceCanvas]="source" (cropConfirmed)="onCropConfirmed($event)" />
+        }
+      }
+      @case ('enhance') {
+        @if (pendingWarpedCanvas(); as warped) {
+          <app-scanner-enhance-step [warpedCanvas]="warped" (filtersConfirmed)="onFiltersConfirmed($event)" />
+        }
+      }
+      @case ('pages') {
+        <app-scanner-page-list
+          [pages]="pages()"
+          [maxPages]="maxPages()"
+          (pageRemoved)="onPageRemoved($event)"
+          (pageMoved)="onPageMoved($event)"
+          (addPageRequested)="onAddPageRequested()"
+          (continueRequested)="currentStep.set('export')"
+        />
+      }
+      @case ('export') {
+        <div class="document-scanner__export-wrapper">
+          <button type="button" class="btn btn--secondary document-scanner__back-btn" (click)="backToPages()">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Retour aux pages
+          </button>
+          <app-scanner-export-step [pages]="pages()" [autoDownload]="autoDownloadPdf()" (finished)="onSessionFinished($event)" />
+        </div>
+      }
+    }
+  </div>
+</div>

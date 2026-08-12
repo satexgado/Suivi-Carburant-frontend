@@ -1,0 +1,166 @@
+<div class="page-header" data-tour="statistiques-page">
+  <h1 class="text-3xl">Statistiques et Analyse</h1>
+</div>
+
+@if (!ready()) {
+  <div class="report-cards-grid report-cards-grid--skeleton">
+    @for (i of [1, 2, 3]; track i) {
+      <span class="skeleton report-card-skeleton"></span>
+    }
+  </div>
+} @else {
+  <div class="reports-section-header">
+    <h2 class="text-lg reports-section-header__title">Rapports</h2>
+    <button type="button" class="btn btn--secondary" (click)="reportsDrawerOpen.set(true)">
+      <i class="fas fa-list"></i> Choisir un rapport
+    </button>
+  </div>
+
+  <app-preview-drawer [open]="reportsDrawerOpen()" title="Choisir un rapport" (closed)="reportsDrawerOpen.set(false)">
+    <div class="segmented-control" role="group" aria-label="Afficher">
+      <button
+        type="button"
+        class="segmented-control__btn"
+        [class.segmented-control__btn--active]="reportsView() === 'default'"
+        [attr.aria-pressed]="reportsView() === 'default'"
+        (click)="reportsView.set('default')"
+      >
+        Par défaut
+      </button>
+      <button
+        type="button"
+        class="segmented-control__btn"
+        [class.segmented-control__btn--active]="reportsView() === 'mine'"
+        [attr.aria-pressed]="reportsView() === 'mine'"
+        (click)="reportsView.set('mine')"
+      >
+        Mes rapports
+      </button>
+    </div>
+
+    @if (reportsView() === 'default') {
+      <app-default-reports-section
+        [reports]="defaultReports()"
+        [loading]="reportsLoading()"
+        [pinnedReportIds]="pinnedReportIds()"
+        (run)="onRunReport($event)"
+        (customize)="onCustomizeReport($event)"
+        (togglePin)="onToggleDashboardPin($event)"
+      />
+    } @else {
+      <app-my-reports-section
+        [reports]="myReports()"
+        [loading]="reportsLoading()"
+        [pinnedReportIds]="pinnedReportIds()"
+        (run)="onRunReport($event)"
+        (delete)="onDeleteReport($event)"
+        (togglePin)="onToggleDashboardPin($event)"
+      />
+    }
+  </app-preview-drawer>
+}
+
+@if (!ready()) {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      <span class="skeleton skeleton--result-block"></span>
+    </ds-card>
+    <div class="analytics-result">
+      <ds-card class="analytics-card">
+        <span class="skeleton skeleton--result-block"></span>
+      </ds-card>
+    </div>
+  </div>
+} @else {
+  <div class="analytics-layout">
+    <ds-card class="analytics-panel">
+      <button type="button" class="btn btn--secondary analytics-panel__settings-btn" (click)="builderDrawerOpen.set(true)">
+        <i class="fas fa-sliders-h"></i> Paramètres du graphique
+      </button>
+
+      <app-preview-drawer [open]="builderDrawerOpen()" title="Paramètres du graphique" (closed)="builderDrawerOpen.set(false)">
+        @if (builderVisible()) {
+          <app-chart-builder
+            [metrics]="metrics"
+            [dimensions]="dimensions()"
+            [filterTypes]="filterTypes()"
+            [initialValue]="chartBuilderInitial()"
+            (submitted)="onSubmitted($event)"
+          />
+        }
+      </app-preview-drawer>
+
+      @if (hasSubmitted() && !isPriorityReport()) {
+        <div class="analytics-panel__footer">
+          <label class="table-facet-toggle">
+            <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
+            <button
+              type="button"
+              role="switch"
+              class="toggle-switch"
+              [class.toggle-switch--on]="showTableFacet()"
+              [attr.aria-checked]="showTableFacet()"
+              (click)="onToggleTableFacet()"
+            >
+              <span class="toggle-switch__thumb"></span>
+            </button>
+          </label>
+
+          <button type="button" class="btn btn--secondary analytics-panel__save" (click)="onSaveReport()">
+            <i class="fas fa-save"></i> Enregistrer ce rapport
+          </button>
+        </div>
+      }
+    </ds-card>
+
+    <div class="analytics-result">
+      @if (!hasSubmitted()) {
+        <ds-card class="analytics-card">
+          <app-empty-state
+            icon="fas fa-chart-bar"
+            title="Aucune analyse encore"
+            message="Configurez les paramètres à gauche, ou choisissez un rapport ci-dessus, puis cliquez sur Valider pour afficher un graphique."
+            helpChapter="statistiques"
+          />
+        </ds-card>
+      } @else if (isPriorityReport()) {
+        <ds-card class="analytics-card priority-card" variant="danger">
+          <div class="priority-card__heading">
+            <span class="priority-card__icon"><i class="fas fa-exclamation-triangle"></i></span>
+            <div class="priority-card__heading-text">
+              <h2 class="text-xl">{{ chartTitle() }}</h2>
+              <p class="priority-card__note text-sm">Rapport prioritaire, affiché en tableau plutôt qu'en graphique.</p>
+            </div>
+          </div>
+          <app-data-table [columns]="priorityColumns" [rows]="priorityRows()" [loading]="loading()" />
+        </ds-card>
+      } @else if (isEmptyResult()) {
+        <ds-card class="analytics-card">
+          <app-empty-state
+            icon="fas fa-inbox"
+            title="Aucun résultat"
+            message="Aucune donnée ne correspond à ces critères. Essayez d'élargir vos filtres."
+            helpChapter="statistiques"
+          />
+        </ds-card>
+      } @else {
+        <ds-card class="analytics-card">
+          <app-chart-renderer
+            [series]="series()"
+            [chartType]="chartType()"
+            [loading]="loading()"
+            [title]="chartTitle()"
+            [subtitle]="chartSubtitle()"
+            downloadFilename="statistiques"
+          >
+            <app-export-menu chart-actions [progress]="exportProgress()" (exportRequested)="onExportRequested($event)" />
+          </app-chart-renderer>
+        </ds-card>
+
+        @if (showTableFacet() && tableEntity()) {
+          <app-report-table [entity]="tableEntity()!" (configChange)="onTableConfigChange($event)" />
+        }
+      }
+    </div>
+  </div>
+}

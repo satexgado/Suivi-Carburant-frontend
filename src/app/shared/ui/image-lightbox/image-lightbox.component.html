@@ -1,0 +1,45 @@
+@if (open()) {
+  <div class="image-lightbox__backdrop" (click)="close()"></div>
+  <div
+    class="image-lightbox__panel"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="alt() || 'Aperçu de l\'image'"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <div class="image-lightbox__toolbar">
+      <button type="button" class="icon-btn" [disabled]="scale() <= 1" (click)="zoomOut()" aria-label="Zoom arrière">
+        <i class="fas fa-search-minus"></i>
+      </button>
+      <span class="image-lightbox__zoom-level">{{ zoomPercent() }}%</span>
+      <button type="button" class="icon-btn" [disabled]="scale() >= 4" (click)="zoomIn()" aria-label="Zoom avant">
+        <i class="fas fa-search-plus"></i>
+      </button>
+      <button type="button" class="icon-btn" (click)="reset()" aria-label="Réinitialiser le zoom">
+        <i class="fas fa-compress"></i>
+      </button>
+      <button type="button" class="icon-btn image-lightbox__close" (click)="close()" aria-label="Fermer l'aperçu">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div #imageWrapper class="image-lightbox__wrapper" (wheel)="onWheel($event)">
+      @if (src(); as s) {
+        <img
+          #lightboxImg
+          class="image-lightbox__img"
+          [class.image-lightbox__img--zoomed]="scale() > 1"
+          [src]="s"
+          [alt]="alt()"
+          [style.transform]="'translate(' + translateX() + 'px, ' + translateY() + 'px) scale(' + scale() + ')'"
+          (dblclick)="toggleZoom()"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp($event)"
+          (pointercancel)="onPointerUp($event)"
+          draggable="false"
+        />
+      }
+    </div>
+  </div>
+}

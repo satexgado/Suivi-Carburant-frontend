@@ -1,0 +1,27 @@
+<button
+  type="button"
+  class="help-tooltip__trigger"
+  (click)="toggle()"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-describedby]="open() ? panelId : null"
+>
+  <i class="fas fa-question-circle"></i>
+</button>
+
+@if (open()) {
+  <div
+    class="help-tooltip__panel"
+    [class.help-tooltip__panel--above]="panelPlacement() === 'above'"
+    role="tooltip"
+    [id]="panelId"
+    [style.left.px]="panelLeft()"
+  >
+    <p>{{ text() }}</p>
+    @if (chapterId()) {
+      <a [routerLink]="[basePath()]" [queryParams]="{ chapter: chapterId() }" class="help-tooltip__link" (click)="close()">
+        En savoir plus <i class="fas fa-arrow-right"></i>
+      </a>
+    }
+  </div>
+}

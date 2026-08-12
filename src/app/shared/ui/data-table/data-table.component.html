@@ -1,0 +1,69 @@
+<div class="data-table">
+  <table>
+    <thead>
+      <tr>
+        @for (col of columns(); track col.key) {
+          <th
+            [class.sortable]="col.sortable"
+            [attr.tabindex]="col.sortable ? 0 : null"
+            [attr.role]="col.sortable ? 'button' : null"
+            [attr.aria-sort]="col.sortable ? (sort() === col.key ? (direction() === 'asc' ? 'ascending' : 'descending') : 'none') : null"
+            (click)="onSort(col)"
+            (keydown.enter)="onSort(col)"
+            (keydown.space)="$event.preventDefault(); onSort(col)"
+          >
+            {{ col.label }}
+            @if (col.sortable && sort() === col.key) {
+              <i class="fas" [class.fa-sort-up]="direction() === 'asc'" [class.fa-sort-down]="direction() === 'desc'"></i>
+            }
+          </th>
+        }
+        @if (actionsTemplate()) {
+          <th class="actions-col"></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @if (loading()) {
+        <tr>
+          <td [attr.colspan]="columns().length + (actionsTemplate() ? 1 : 0)" class="state-row">
+            Chargement…
+          </td>
+        </tr>
+      } @else if (rows().length === 0) {
+        <tr>
+          <td [attr.colspan]="columns().length + (actionsTemplate() ? 1 : 0)" class="state-row">
+            Aucune donnée
+          </td>
+        </tr>
+      } @else {
+        @for (row of rows(); track row.id) {
+          <tr>
+            @for (col of columns(); track col.key) {
+              <td [class.mono]="col.mono" [attr.data-label]="col.label">
+                @if (col.badge; as badgeFn) {
+                  @if (badgeFn(row); as b) {
+                    <ds-badge [variant]="b.variant">{{ b.label }}</ds-badge>
+                  } @else {
+                    —
+                  }
+                } @else {
+                  {{ cellValue(row, col) }}
+                }
+              </td>
+            }
+            @if (actionsTemplate(); as actions) {
+              <td class="actions-col">
+                <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+              </td>
+            }
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" (pageChange)="onPageChange($event)" />
+  }
+</div>

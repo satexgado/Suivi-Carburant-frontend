@@ -1,0 +1,91 @@
+<div class="page-header help-center__page-header">
+  <h1 class="text-3xl">Centre d'aide</h1>
+  <div class="help-center__header-actions">
+    @if (authService.isFullAccess) {
+      <button type="button" class="btn btn--secondary" (click)="onReopenChecklist()">
+        <i class="fas fa-tasks"></i> Rouvrir la checklist de démarrage
+      </button>
+    }
+    <button type="button" class="btn btn--secondary" (click)="onRestartTour()">
+      <i class="fas fa-map-signs"></i> Revoir la visite guidée
+    </button>
+    <a href="/guide/Guide complet AutoSuivi (standalone).pdf" target="_blank" rel="noopener" class="btn btn--secondary">
+      <i class="fas fa-file-pdf"></i> Télécharger le guide complet (PDF)
+    </a>
+    <a href="/guide/Guide complet AutoSuivi (standalone).html" target="_blank" rel="noopener" class="btn btn--secondary">
+      <i class="fas fa-book-open"></i> Consulter le guide complet
+    </a>
+  </div>
+</div>
+
+<form class="toolbar help-center__search" (ngSubmit)="$event.preventDefault()">
+  <i class="fas fa-search"></i>
+  <input
+    #searchInput
+    type="search"
+    class="toolbar__input"
+    placeholder="Rechercher dans le centre d'aide…"
+    aria-label="Rechercher dans le centre d'aide"
+    [value]="searchTerm()"
+    (input)="onSearchInput(searchInput.value)"
+  />
+</form>
+
+<div class="help-center-layout">
+  <ds-card class="help-center__sommaire">
+    <h2 class="text-lg help-center__sommaire-title">Sommaire</h2>
+    <nav>
+      <ul>
+        @for (chapter of chapters(); track chapter.id) {
+          <li>
+            <button
+              type="button"
+              class="help-center__chapter-btn"
+              [class.help-center__chapter-btn--active]="activeChapterId() === chapter.id"
+              (click)="selectChapter(chapter)"
+            >
+              <i [class]="chapter.icon"></i>
+              <span>{{ chapter.title }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+  </ds-card>
+
+  <ds-card class="help-center__content">
+    @if (searchTerm().trim()) {
+      <h2 class="text-lg">Résultats pour « {{ searchTerm() }} »</h2>
+      @if (searching()) {
+        <p class="text-sm help-center__hint">Recherche…</p>
+      } @else if (searchResults()?.length === 0) {
+        <p class="text-sm help-center__hint">Aucun résultat. Essayez un autre mot-clé.</p>
+      } @else {
+        <ul class="help-center__results">
+          @for (result of searchResults(); track result.chapter.id) {
+            <li>
+              <button type="button" class="help-center__result-btn" (click)="selectSearchResult(result)">
+                <span class="help-center__result-title"><i [class]="result.chapter.icon"></i> {{ result.chapter.title }}</span>
+                <span class="help-center__result-excerpt">{{ result.excerpt }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (loading()) {
+      <p class="text-sm help-center__hint">Chargement…</p>
+    } @else if (activeContent(); as content) {
+      <div class="help-center__content-header">
+        <h2 class="text-xl"><i [class]="content.chapter.icon"></i> {{ content.chapter.title }}</h2>
+        @if (content.chapter.route) {
+          <a [routerLink]="content.chapter.route" class="btn btn--secondary">
+            <i class="fas fa-arrow-right"></i> Aller à cet écran
+          </a>
+        }
+      </div>
+      <div class="help-center__body" [innerHTML]="content.html"></div>
+    } @else {
+      <p class="text-sm help-center__hint">Aucun chapitre disponible pour votre profil.</p>
+    }
+  </ds-card>
+</div>

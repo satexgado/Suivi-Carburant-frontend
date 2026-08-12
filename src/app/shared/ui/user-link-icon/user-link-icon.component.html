@@ -1,0 +1,5 @@
+@if (authService.isFullAccess && userId(); as id) {
+  <a [routerLink]="['/admin/users', id]" class="icon-btn" title="Voir le profil" aria-label="Voir le profil">
+    <i class="fas fa-user"></i>
+  </a>
+}

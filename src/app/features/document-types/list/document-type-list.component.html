@@ -1,0 +1,97 @@
+<div class="page-header">
+  <h1 class="text-3xl">Types de documents</h1>
+  @if (authService.hasPermission(Permission.DocumentTypesManage)) {
+    <a routerLink="new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau
+    </a>
+  }
+</div>
+
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher un code ou un libellé…" aria-label="Rechercher un type de document" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+
+  <div class="sort-control">
+    <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+      <option value="">Trier par…</option>
+      <option value="label">Libellé</option>
+      <option value="code">Code</option>
+      <option value="taille_max_mo">Taille max. autorisée</option>
+    </select>
+    @if (sortField()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleSortDirection()"
+        [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+      >
+        <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+      </button>
+    }
+  </div>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-file-alt"
+    title="Aucun type de document"
+    message="Créez votre premier type de document requis pour les dossiers."
+  />
+} @else {
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (documentType of rows(); track documentType.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="far fa-file-alt"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ documentType.label }}</span>
+              <span class="text-xs mono rule-row__code">{{ documentType.code }}</span>
+            </div>
+            <ds-badge [variant]="documentType.obligatoire ? 'warning' : 'neutral'">
+              {{ documentType.obligatoire ? 'Obligatoire' : 'Optionnel' }}
+            </ds-badge>
+            @if (!documentType.actif) {
+              <ds-badge variant="danger">Inactif</ds-badge>
+            }
+            @if (documentType.verrouille) {
+              <ds-badge variant="neutral" title="Code et libellé figés — utilisé par le Portail client">
+                <i class="fas fa-lock"></i> Par défaut
+              </ds-badge>
+            }
+            @if (authService.hasPermission(Permission.DocumentTypesManage)) {
+              <div class="rule-row__actions">
+                <a [routerLink]="['new']" [queryParams]="{ dup: documentType.id }" class="icon-btn" title="Dupliquer" aria-label="Dupliquer">
+                  <i class="fas fa-copy"></i>
+                </a>
+                <a [routerLink]="[documentType.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDocumentType(documentType)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="types de documents" (pageChange)="onPageChange($event)" />
+  }
+}

@@ -1,0 +1,40 @@
+<div class="page-container">
+  <a routerLink="/admin/marques" class="back-link text-sm">
+    <i class="fas fa-arrow-left"></i> Marques
+  </a>
+  <div class="page-header">
+    <h1 class="text-3xl">{{ editingId() ? 'Modifier la marque' : 'Nouvelle marque' }}</h1>
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="marque-form">
+    <ds-card class="form-card">
+      <div class="field">
+        <label for="label">Libellé <span class="required">*</span></label>
+        <input
+          id="label"
+          type="text"
+          class="input"
+          formControlName="label"
+          [attr.aria-invalid]="form.controls.label.invalid && form.controls.label.touched ? true : null"
+          [attr.aria-describedby]="form.controls.label.invalid && form.controls.label.touched ? 'label-error' : null"
+        />
+        @if (form.controls.label.invalid && form.controls.label.touched) {
+          <span id="label-error" class="field-error" role="alert">Libellé requis (max 100 caractères).</span>
+        }
+      </div>
+    </ds-card>
+
+    <div class="form-footer">
+      @if (form.invalid && form.touched) {
+        <span class="form-footer__error" role="alert">
+          <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+        </span>
+      }
+      <div class="form-footer__actions">
+        <a routerLink="/admin/marques" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          <i class="fas fa-check"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

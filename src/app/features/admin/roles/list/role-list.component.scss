@@ -1,0 +1,93 @@
+// .icon-btn, .rule-list, .rule-row(*), .list-toolbar all live in
+// styles/_primitives.scss.
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+// .toolbar/.toolbar__input live in styles/_primitives.scss.
+
+ds-card.list-card {
+  display: block;
+}
+
+// ---- Loading skeleton ----
+.skeleton--icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.skeleton--label {
+  width: 140px;
+  margin-bottom: 4px;
+}
+
+.skeleton--meta {
+  width: 180px;
+  height: 12px;
+}
+
+// ---- Preview drawer content — .preview-spinner/.preview-section-title/
+// .preview-note/.preview-permission-group(s)/.permission-tag/.preview-full-link
+// live in styles/_primitives.scss. Only what's unique to this screen's
+// preview (the role's user list) stays here. ----
+.info-list {
+  margin-bottom: var(--space-5);
+}
+
+.preview-user-list {
+  list-style: none;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.preview-user-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: inherit;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+}
+
+.preview-user-list__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  span:first-child {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-medium);
+  }
+
+  span:last-child {
+    color: var(--color-text-tertiary);
+  }
+}

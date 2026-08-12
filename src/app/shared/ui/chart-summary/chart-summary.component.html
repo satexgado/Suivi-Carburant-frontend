@@ -1,0 +1,18 @@
+<div class="chart-summary">
+  <div class="chart-summary__tile">
+    <span class="chart-summary__label text-xs">Total</span>
+    <span class="chart-summary__value text-2xl">{{ total() }}</span>
+  </div>
+  <div class="chart-summary__tile">
+    <span class="chart-summary__label text-xs">Valeur max</span>
+    <span class="chart-summary__value chart-summary__value--positive text-2xl">{{ max() }}</span>
+  </div>
+  <div class="chart-summary__tile">
+    <span class="chart-summary__label text-xs">Moyenne / catégorie</span>
+    <span class="chart-summary__value text-2xl">{{ average() }}</span>
+  </div>
+  <div class="chart-summary__tile">
+    <span class="chart-summary__label text-xs">Catégories</span>
+    <span class="chart-summary__value text-2xl">{{ categoryCount() }}</span>
+  </div>
+</div>

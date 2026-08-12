@@ -1,0 +1,204 @@
+<div class="portal-greeting" data-tour="documents-page">
+  <div>
+    <h1 class="text-3xl">Documents</h1>
+    <p class="text-base portal-greeting__sub">Tous les fichiers que vous avez déposés, réutilisables d'un dossier à l'autre.</p>
+  </div>
+</div>
+
+<div class="portal-toolbar">
+  <input
+    type="search"
+    class="input documents-toolbar__search"
+    placeholder="Rechercher un document…"
+    [value]="search()"
+    (input)="onSearch($any($event.target).value)"
+  />
+  @if (vehicles().length > 1) {
+    <select
+      class="select"
+      aria-label="Filtrer par véhicule"
+      [value]="selectedVehicleId() ?? ''"
+      (change)="onVehicleFilterChange($any($event.target).value)"
+    >
+      <option value="">Tous les véhicules</option>
+      @for (vehicle of vehicles(); track vehicle.id) {
+        <option [value]="vehicle.id">{{ vehicle.marque }} {{ vehicle.modele }}{{ vehicle.immatriculation ? ' · ' + vehicle.immatriculation : '' }}</option>
+      }
+    </select>
+  }
+</div>
+
+<ds-card class="documents-card">
+  @if (!loading() && rows().length === 0) {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun document"
+      message="Les fichiers que vous déposez sur vos dossiers ou véhicules apparaîtront ici."
+    />
+  } @else {
+    <!-- Desktop table -->
+    <div class="documents-table">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Document</th>
+            <th>Véhicule</th>
+            <th>Statut</th>
+            <th>Expire le</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (i of [1, 2, 3]; track i) {
+              <tr>
+                <td><span class="skeleton skeleton--icon-sm"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--doc-name"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--doc-vehicle"></span></td>
+                <td><span class="skeleton skeleton--badge"></span></td>
+                <td><span class="skeleton skeleton--text skeleton--doc-date"></span></td>
+                <td></td>
+              </tr>
+            }
+          } @else {
+            @for (fichier of rows(); track fichier.id) {
+              <tr
+                class="documents-row documents-row--clickable"
+                [class.documents-row--rejected]="rowStatut(fichier) === DocumentStatus.Rejete"
+                (click)="openPreview(fichier)"
+              >
+                <td>
+                  <span class="documents-row__icon"><i [class]="rowIcon(fichier)"></i></span>
+                </td>
+                <td class="text-sm documents-row__name">
+                  {{ documentLabel(fichier) }}
+                  @if (reusedHint(fichier); as hint) {
+                    <span class="documents-row__hint">({{ hint }})</span>
+                  }
+                </td>
+                <td class="text-sm mono">{{ vehicleColumnLabel(fichier) }}</td>
+                <td>
+                  @if (rowStatutVariant(fichier); as variant) {
+                    <ds-badge [variant]="variant">{{ rowStatutLabel(fichier) }}</ds-badge>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="text-sm">{{ rowExpiry(fichier) ? (rowExpiry(fichier) | date: 'dd/MM/yyyy') : '—' }}</td>
+                <td class="documents-row__actions">
+                  <div class="row-menu">
+                    <button type="button" class="row-menu__trigger" (click)="$event.stopPropagation(); toggleMenu(fichier)" aria-label="Actions">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    @if (openMenuFor() === fichier.id) {
+                      <div class="row-menu__backdrop" (click)="$event.stopPropagation(); closeMenu()"></div>
+                      <div class="row-menu__panel">
+                        <button type="button" class="row-menu__item" (click)="$event.stopPropagation(); downloadFichier(fichier)">
+                          <i class="fas fa-download"></i> Télécharger
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile stacked cards -->
+    <ul class="documents-cards">
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="documents-card-item">
+            <span class="skeleton skeleton--icon-sm"></span>
+            <div class="documents-card-item__body">
+              <span class="skeleton skeleton--text skeleton--doc-name"></span>
+              <span class="skeleton skeleton--text skeleton--doc-vehicle"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (fichier of rows(); track fichier.id) {
+          <li
+            class="documents-card-item documents-row--clickable"
+            [class.documents-card-item--rejected]="rowStatut(fichier) === DocumentStatus.Rejete"
+            (click)="openPreview(fichier)"
+          >
+            <span class="documents-row__icon"><i [class]="rowIcon(fichier)"></i></span>
+            <div class="documents-card-item__body">
+              <span class="text-sm documents-row__name">
+                {{ documentLabel(fichier) }}
+                @if (reusedHint(fichier); as hint) {
+                  <span class="documents-row__hint">({{ hint }})</span>
+                }
+              </span>
+              <span class="text-xs documents-card-item__meta">
+                {{ vehicleColumnLabel(fichier) }}
+                @if (rowExpiry(fichier); as expiry) { · Expire le {{ expiry | date: 'dd/MM/yyyy' }} }
+              </span>
+            </div>
+            @if (rowStatutVariant(fichier); as variant) {
+              <ds-badge [variant]="variant">{{ rowStatutLabel(fichier) }}</ds-badge>
+            }
+            <button type="button" class="btn btn--secondary btn--sm" (click)="$event.stopPropagation(); downloadFichier(fichier)">
+              <i class="fas fa-download"></i>
+            </button>
+          </li>
+        }
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="documents" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>
+
+<app-preview-drawer [open]="!!previewFichier()" title="Détail du document" (closed)="closePreview()">
+  @if (previewFichier(); as f) {
+    <div class="fichier-preview__header">
+      <span class="documents-row__icon"><i [class]="fileIcon(f.mimeType)"></i></span>
+      <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
+    </div>
+    <p class="text-sm documents-preview__meta">{{ formatBytes(f.taille) }} · déposé le {{ f.createdAt | date: 'd MMMM y' }}</p>
+
+    <h3 class="preview-section-title">Utilisations ({{ f.usagesCount }})</h3>
+    @if (!f.usages || f.usages.length === 0) {
+      <p class="preview-note">Ce fichier n'est pas encore rattaché à un dossier ou un véhicule.</p>
+    } @else {
+      <ul class="preview-user-list">
+        @for (usage of f.usages; track $index) {
+          <li>
+            @if (usage.dossierId) {
+              <a [routerLink]="['/portal', usage.dossierId]" class="preview-user-list__item" (click)="closePreview()">
+                <span class="documents-preview__usage-icon"><i class="fas fa-folder-open"></i></span>
+                <span class="preview-user-list__meta">
+                  <span class="text-sm">{{ usage.dossierReference }} — {{ usage.documentTypeLabel ?? 'Pièce' }}</span>
+                  <span class="text-xs">
+                    {{ usage.statut === 'rejete' ? 'Rejeté' : 'Validé' }}
+                    @if (usage.vehiclePlate) { · {{ usage.vehiclePlate }} }
+                  </span>
+                </span>
+              </a>
+            } @else {
+              <span class="preview-user-list__item">
+                <span class="documents-preview__usage-icon"><i class="fas fa-car"></i></span>
+                <span class="preview-user-list__meta">
+                  <span class="text-sm">{{ usage.documentTypeLabel ?? 'Document' }}</span>
+                  <span class="text-xs">Document véhicule @if (usage.vehiclePlate) { · {{ usage.vehiclePlate }} }</span>
+                </span>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <button type="button" class="btn btn--secondary" (click)="downloadFichier(f)">
+      <i class="fas fa-download"></i> Télécharger
+    </button>
+  }
+</app-preview-drawer>

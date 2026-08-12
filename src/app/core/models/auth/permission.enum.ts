@@ -1,0 +1,20 @@
+/** Fine-grained permissions — resolved server-side per user's dynamic-RBAC role, shipped as User.permissions[]. */
+export enum Permission {
+  DashboardRead = 'dashboard:read',
+  ClientsRead = 'clients:read',
+  ClientsWrite = 'clients:write',
+  VehiclesRead = 'vehicles:read',
+  VehiclesWrite = 'vehicles:write',
+  DossiersRead = 'dossiers:read',
+  DossiersWrite = 'dossiers:write',
+  DocumentTypesManage = 'document-types:manage',
+  VehicleReferenceManage = 'vehicle-reference:manage',
+  ProcessTemplatesManage = 'process-templates:manage',
+  TarifsManage = 'tarifs:manage',
+  PaiementsDelete = 'paiements:delete',
+  DepensesDelete = 'depenses:delete',
+  PortalRead = 'portal:read',
+  PortalUpload = 'portal:upload',
+  PortalRequest = 'portal:request',
+  PortalProfileWrite = 'portal:profile-write',
+}
