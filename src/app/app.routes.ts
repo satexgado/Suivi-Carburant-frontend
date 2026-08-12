@@ -1,9 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
-import { PortalGuard } from './core/guards/portal.guard';
 import { AuthResolver } from './core/services/auth.resolver';
 import { BackofficeShellComponent } from './core/layout/backoffice-shell/backoffice-shell.component';
-import { PortalShellComponent } from './core/layout/portal-shell/portal-shell.component';
 import { environment } from '../environments/environment';
 
 export const routes: Routes = [
@@ -22,38 +20,19 @@ export const routes: Routes = [
     resolve: { auth: AuthResolver },
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
-  {
-    path: 'portal',
-    component: PortalShellComponent,
-    canActivate: [AuthGuard, PortalGuard],
-    loadChildren: () =>
-      import('./features/client-portal/client-portal.routes').then((m) => m.CLIENT_PORTAL_ROUTES),
-  },
+  // Client portal (client-portal, portal-shell, portal.guard) was removed with the
+  // immatriculation domain — see plan step 1. The new domain has no client-facing
+  // portal (auto-routage to any validate-permission holder, see plan §2 decisions).
   {
     path: '',
     component: BackofficeShellComponent,
     canActivate: [AuthGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      {
-        path: 'dashboard',
-        loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
-      },
-      {
-        path: 'clients',
-        loadChildren: () => import('./features/clients/clients.routes').then((m) => m.CLIENTS_ROUTES),
-      },
+      // TODO: repoint to /saisie once the ravitaillement feature exists (see plan §4/§5).
+      { path: '', pathMatch: 'full', redirectTo: 'vehicles' },
       {
         path: 'vehicles',
         loadChildren: () => import('./features/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
-      },
-      {
-        path: 'titulaires',
-        loadChildren: () => import('./features/titulaires/titulaires.routes').then((m) => m.TITULAIRES_ROUTES),
-      },
-      {
-        path: 'dossiers',
-        loadChildren: () => import('./features/dossiers/dossiers.routes').then((m) => m.DOSSIERS_ROUTES),
       },
       {
         path: 'statistiques',
@@ -81,38 +60,12 @@ export const routes: Routes = [
           import('./features/document-types/document-types.routes').then((m) => m.DOCUMENT_TYPES_ROUTES),
       },
       {
-        path: 'admin/marques',
-        loadChildren: () => import('./features/marques/marques.routes').then((m) => m.MARQUES_ROUTES),
-      },
-      {
-        path: 'admin/modeles',
-        loadChildren: () => import('./features/modeles/modeles.routes').then((m) => m.MODELES_ROUTES),
-      },
-      {
-        path: 'admin/process-templates',
-        loadChildren: () =>
-          import('./features/process-templates/process-templates.routes').then(
-            (m) => m.PROCESS_TEMPLATES_ROUTES
-          ),
-      },
-      {
-        path: 'admin/tarifs',
-        loadChildren: () => import('./features/tarifs/tarifs.routes').then((m) => m.TARIFS_ROUTES),
-      },
-      {
         path: 'admin/users',
         loadChildren: () => import('./features/admin/users/users.routes').then((m) => m.ADMIN_USERS_ROUTES),
       },
       {
         path: 'admin/roles',
         loadChildren: () => import('./features/admin/roles/roles.routes').then((m) => m.ADMIN_ROLES_ROUTES),
-      },
-      {
-        path: 'admin/dossier-assignments',
-        loadChildren: () =>
-          import('./features/admin/dossier-assignments/dossier-assignments.routes').then(
-            (m) => m.ADMIN_DOSSIER_ASSIGNMENTS_ROUTES
-          ),
       },
       {
         path: 'admin/activity-log',
@@ -126,7 +79,11 @@ export const routes: Routes = [
             (m) => m.ADMIN_IMPORT_EXPORT_ROUTES
           ),
       },
+      // TODO: routes for the ravitaillement carburant domain (saisie, validation,
+      // anomalies, historique, detail), features/chauffeurs, and features/admin/
+      // reference-data go here — see plan §5.
     ],
   },
-  { path: '**', redirectTo: '/dashboard' },
+  // TODO: repoint to /saisie once the ravitaillement feature exists.
+  { path: '**', redirectTo: '/vehicles' },
 ];

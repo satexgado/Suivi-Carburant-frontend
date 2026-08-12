@@ -1,8 +1,8 @@
-export type ImportEntity = 'clients' | 'vehicles' | 'dossiers';
+// Clients/Dossiers/Titulaires import-export was removed with the immatriculation
+// domain (see plan step 1) — 'vehicles' is the only entity left on both ends.
+export type ImportEntity = 'vehicles';
 
-/** Export-only entities have no bulk-import counterpart (no template/preview/commit) — Titulaires
- * are created implicitly via vehicles, never through a standalone import. */
-export type ExportEntity = ImportEntity | 'titulaires';
+export type ExportEntity = ImportEntity;
 
 export type ImportRowStatus = 'valid' | 'warning' | 'error';
 

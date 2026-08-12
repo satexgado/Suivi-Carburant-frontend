@@ -39,7 +39,7 @@
               <a
                 [routerLink]="item.route"
                 routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' || item.route === '/dossiers' }"
+                [routerLinkActiveOptions]="{ exact: item.route === '/vehicles' }"
                 (click)="closeMobileMenu()"
                 [title]="item.label"
               >
@@ -116,9 +116,6 @@
         >
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
-        <ds-sync-queue-badge />
-        <app-notifications-bell />
-
         @if (currentUser(); as user) {
           <div class="topbar__user">
             <button

@@ -14,9 +14,7 @@ import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ImportExportService } from './data/import-export.service';
 
 const ENTITY_LABELS: Record<ImportEntity, string> = {
-  clients: 'clients',
   vehicles: 'véhicules',
-  dossiers: 'dossiers',
 };
 
 /** 40 × 1.5s = 60s — if the queue worker is down, stop polling and surface an explicit error instead of spinning forever. */
@@ -51,7 +49,7 @@ export class ImportExportComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly entity = signal<ImportEntity>('clients');
+  protected readonly entity = signal<ImportEntity>('vehicles');
   protected readonly entityLabel = computed(() => ENTITY_LABELS[this.entity()]);
 
   protected readonly fileControl = new FormControl<FileUploadValue | null>(null);

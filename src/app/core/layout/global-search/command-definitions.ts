@@ -16,9 +16,10 @@ export interface CommandDefinition {
   requiresFullAccess?: boolean;
 }
 
+// 'dossiers:created'/'clients:created' commands removed along with the immatriculation
+// domain (see plan step 1). TODO: add a "Créer une demande" command once the
+// ravitaillement feature exists (plan §5).
 const CREATE_COMMANDS: CommandDefinition[] = [
-  { key: 'dossiers:created', label: 'Créer un dossier', icon: 'fas fa-folder-plus', route: ['/dossiers/new'], permissions: [Permission.DossiersWrite] },
-  { key: 'clients:created', label: 'Créer un client', icon: 'fas fa-user-plus', route: ['/clients/new'], permissions: [Permission.ClientsWrite] },
   { key: 'vehicles:created', label: 'Créer un véhicule', icon: 'fas fa-car', route: ['/vehicles/new'], permissions: [Permission.VehiclesWrite] },
 ];
 

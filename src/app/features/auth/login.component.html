@@ -55,29 +55,7 @@
             <input type="checkbox" formControlName="remember" />
             Se souvenir de moi
           </label>
-          <button type="button" class="link-btn" (click)="toggleForgotPassword()" [attr.aria-expanded]="forgotPasswordOpen()">
-            Mot de passe oublié ?
-          </button>
         </div>
-        @if (forgotPasswordOpen()) {
-          <div class="forgot-password-panel">
-            @if (agence(); as a) {
-              @if (a.telephone || a.whatsapp) {
-                <p>Contactez l'administration pour récupérer l'accès à votre compte :</p>
-                <ul class="forgot-password-panel__contacts">
-                  @if (a.telephone) {
-                    <li><a [href]="'tel:' + a.telephone"><i class="fas fa-phone"></i> {{ a.telephone }}</a></li>
-                  }
-                  @if (whatsappHref(); as href) {
-                    <li><a [href]="href" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a></li>
-                  }
-                </ul>
-              } @else {
-                <p>Aucun contact d'administration n'est configuré. Adressez-vous à votre agence directement.</p>
-              }
-            }
-          </div>
-        }
         <button type="submit" class="btn-login" [disabled]="loading()">
           <i class="fas fa-sign-in-alt"></i> {{ loading() ? 'Connexion...' : 'Se connecter' }}
         </button>

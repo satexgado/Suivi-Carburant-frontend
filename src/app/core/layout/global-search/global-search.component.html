@@ -3,7 +3,7 @@
   <input
     #input
     type="search"
-    placeholder="Rechercher un dossier, un client, un véhicule… (Ctrl+K)"
+    placeholder="Rechercher un véhicule… (Ctrl+K)"
     aria-label="Recherche globale"
     [value]="query()"
     (input)="onInput($any($event.target).value)"
@@ -26,7 +26,7 @@
     <input
       type="search"
       class="input"
-      placeholder="Rechercher un dossier, un client, un véhicule…"
+      placeholder="Rechercher un véhicule…"
       aria-label="Recherche globale"
       [value]="query()"
       (input)="onInput($any($event.target).value)"
@@ -104,21 +104,6 @@
       }
     </div>
   } @else {
-    @if (results().clients.length) {
-      <div class="global-search__group">
-        <span class="global-search__group-title">Clients</span>
-        @for (client of results().clients; track client.id) {
-          <button type="button" class="global-search__result" (click)="navigateTo(['/clients', client.id])">
-            <i class="fas fa-user global-search__result-icon"></i>
-            <span class="global-search__result-body">
-              <span class="global-search__result-title">{{ clientLabel(client) }}</span>
-              <span class="global-search__result-meta">{{ client.email ?? client.telephone }}</span>
-            </span>
-          </button>
-        }
-      </div>
-    }
-
     @if (results().vehicles.length) {
       <div class="global-search__group">
         <span class="global-search__group-title">Véhicules</span>
@@ -131,53 +116,7 @@
                 <span class="global-search__result-meta mono">{{ vehicle.immatriculation || 'sans plaque' }}</span>
               </span>
             </button>
-            @if (vehicle.titulaire && vehicle.titulaire.clientId !== vehicle.clientId) {
-              <a [routerLink]="['/titulaires', vehicle.titulaire.id]" class="global-search__result-titulaire" (click)="close(); closeMobileSearch()">
-                Titulaire : {{ vehicle.titulaire.displayName }}
-              </a>
-            }
           </div>
-        }
-      </div>
-    }
-
-    @if (results().dossiers.length) {
-      <div class="global-search__group">
-        <span class="global-search__group-title">Dossiers</span>
-        @for (dossier of results().dossiers; track dossier.id) {
-          <div class="global-search__result-row">
-            <button type="button" class="global-search__result" (click)="navigateTo(['/dossiers', dossier.id])">
-              <i class="fas fa-folder-open global-search__result-icon"></i>
-              <span class="global-search__result-body">
-                <span class="global-search__result-title mono">{{ dossier.reference }}</span>
-                <span class="global-search__result-meta">{{ processTemplateLabel(dossier.processTemplateId) }}</span>
-              </span>
-              <ds-badge [variant]="statusVariant(dossier.statut)">{{ dossierStatusLabel(dossier.statut) }}</ds-badge>
-              @if (dossier.statutFinancier !== 'paye') {
-                <ds-badge [variant]="financialVariant(dossier.statutFinancier)">{{ financialLabel(dossier.statutFinancier) }}</ds-badge>
-              }
-            </button>
-            @if (dossier.vehicle?.titulaire; as titulaire) {
-              <a [routerLink]="['/titulaires', titulaire.id]" class="global-search__result-titulaire" (click)="close(); closeMobileSearch()">
-                Titulaire : {{ titulaire.displayName }}
-              </a>
-            }
-          </div>
-        }
-      </div>
-    }
-
-    @if (results().titulaires.length) {
-      <div class="global-search__group">
-        <span class="global-search__group-title">Titulaires</span>
-        @for (titulaire of results().titulaires; track titulaire.id) {
-          <button type="button" class="global-search__result" (click)="navigateTo(['/titulaires', titulaire.id])">
-            <i class="fas fa-id-card global-search__result-icon"></i>
-            <span class="global-search__result-body">
-              <span class="global-search__result-title">{{ titulaire.displayName }}</span>
-              <span class="global-search__result-meta">{{ titulaireTypeLabel(titulaire) }}</span>
-            </span>
-          </button>
         }
       </div>
     }

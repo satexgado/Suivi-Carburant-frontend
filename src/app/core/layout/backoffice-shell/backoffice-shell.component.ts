@@ -7,12 +7,10 @@ import { ThemeService } from '../../services/theme.service';
 import { OnboardingService } from '../../services/onboarding.service';
 import { NetworkStatusService } from '../../services/network-status.service';
 import { DsOfflineBadgeComponent } from '../../../design-system/ui/ds-offline-badge/ds-offline-badge.component';
-import { DsSyncQueueBadgeComponent } from '../../../design-system/ui/ds-sync-queue-badge/ds-sync-queue-badge.component';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
-import { NotificationsBellComponent } from '../notifications-bell/notifications-bell.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { environment } from '../../../../environments/environment';
@@ -32,10 +30,8 @@ import { environment } from '../../../../environments/environment';
     RouterLink,
     RouterLinkActive,
     GlobalSearchComponent,
-    NotificationsBellComponent,
     OnboardingTourComponent,
     DsOfflineBadgeComponent,
-    DsSyncQueueBadgeComponent,
   ],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
@@ -121,6 +117,6 @@ export class BackofficeShellComponent {
       deepest = deepest.firstChild;
     }
     const title = (deepest.data as AppRouteData)?.title;
-    return title ?? 'Tableau de bord';
+    return title ?? '';
   }
 }

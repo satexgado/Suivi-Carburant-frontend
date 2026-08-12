@@ -6,26 +6,10 @@
   <button
     type="button"
     class="segmented-control__btn"
-    [class.segmented-control__btn--active]="entity() === 'clients'"
-    (click)="selectEntity('clients')"
-  >
-    Clients
-  </button>
-  <button
-    type="button"
-    class="segmented-control__btn"
     [class.segmented-control__btn--active]="entity() === 'vehicles'"
     (click)="selectEntity('vehicles')"
   >
     Véhicules
-  </button>
-  <button
-    type="button"
-    class="segmented-control__btn"
-    [class.segmented-control__btn--active]="entity() === 'dossiers'"
-    (click)="selectEntity('dossiers')"
-  >
-    Dossiers
   </button>
 </div>
 
