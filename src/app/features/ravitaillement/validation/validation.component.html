@@ -1,0 +1,63 @@
+<div class="page-header">
+  <h1 class="text-3xl">Demandes en attente de validation</h1>
+  <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s) à traiter</p>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state icon="fas fa-circle-check" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
+} @else {
+  <div class="demande-list">
+    @for (demande of rows(); track demande.id) {
+      <ds-card class="demande-card">
+        <div class="demande-card__main">
+          <div class="demande-card__fields">
+            <div>
+              <div class="text-xs demande-card__label">Matricule</div>
+              <div class="text-sm mono demande-card__value"><a [routerLink]="['/demandes', demande.id]">{{ demande.matricule }}</a></div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">Chauffeur</div>
+              <div class="text-sm demande-card__value">{{ demande.chauffeur }}</div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">Date</div>
+              <div class="text-sm mono demande-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">Site</div>
+              <div class="text-sm demande-card__value">{{ demande.region }} · {{ demande.site }}</div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">Motif</div>
+              <div class="text-sm demande-card__value">{{ demande.motif }}</div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">Km / Montant / Litres</div>
+              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant }} DT · {{ demande.litres }} L</div>
+            </div>
+          </div>
+          <div class="demande-card__actions">
+            <button type="button" class="btn btn--success" [disabled]="processingId() === demande.id" (click)="approve(demande)">
+              <i class="fas fa-check"></i> Valider
+            </button>
+            <button type="button" class="btn btn--danger" [disabled]="processingId() === demande.id" (click)="reject(demande)">
+              <i class="fas fa-times"></i> Rejeter
+            </button>
+          </div>
+        </div>
+
+        @if (demande.anomalies && demande.anomalies.length > 0) {
+          <div class="demande-card__anomalies">
+            @for (anomalie of demande.anomalies; track anomalie.type) {
+              <span class="anomaly-badge">🔴 {{ anomalie.label }}</span>
+            }
+          </div>
+        }
+      </ds-card>
+    }
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
+  }
+}

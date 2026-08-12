@@ -1,0 +1,68 @@
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0 0 2px;
+    font-weight: var(--font-weight-extrabold);
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+}
+
+.page-header__subtitle {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.page-header__filters {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.list-card {
+  overflow-x: auto;
+}
+
+.historique-table table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 840px;
+}
+
+.historique-table thead th {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  color: var(--color-text-tertiary);
+}
+
+.historique-row {
+  cursor: pointer;
+  border-top: 1px solid var(--color-border);
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  td {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+  }
+}
+
+.anomaly-dot {
+  margin-right: 2px;
+}
+
+.text-tertiary {
+  color: var(--color-text-tertiary);
+}

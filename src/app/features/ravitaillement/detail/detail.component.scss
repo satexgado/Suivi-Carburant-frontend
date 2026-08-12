@@ -1,0 +1,141 @@
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--space-6);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.detail-title {
+  h1 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.detail-title__sub {
+  margin: 4px 0 0;
+  color: var(--color-text-tertiary);
+}
+
+.info-card {
+  display: block;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.info-grid__label {
+  color: var(--color-text-tertiary);
+}
+
+.info-grid__value {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.anomalies-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.anomalies-section__title {
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.anomaly-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-tint);
+}
+
+.anomaly-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.anomaly-row__text {
+  color: var(--color-danger-text);
+}
+
+.detail-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.detail-side__title {
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-semibold);
+  margin: var(--space-2) 0 0;
+}
+
+.detail-photo {
+  width: 100%;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  max-height: 260px;
+}
+
+.detail-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}
+
+.detail-photo-placeholder--missing {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  border: 1px dashed var(--color-danger);
+}
+
+// .btn--success: see validation.component.scss for the same local addition.
+.btn--success {
+  border: 1px solid var(--color-success);
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+  font-weight: var(--font-weight-semibold);
+
+  &:hover:not(:disabled) {
+    background: var(--color-success);
+    color: var(--color-on-success);
+  }
+}

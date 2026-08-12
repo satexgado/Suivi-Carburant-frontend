@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import { AuthResolver } from './core/services/auth.resolver';
 import { BackofficeShellComponent } from './core/layout/backoffice-shell/backoffice-shell.component';
+import { RAVITAILLEMENT_ROUTES } from './features/ravitaillement/ravitaillement.routes';
 import { environment } from '../environments/environment';
 
 export const routes: Routes = [
@@ -28,8 +29,8 @@ export const routes: Routes = [
     component: BackofficeShellComponent,
     canActivate: [AuthGuard],
     children: [
-      // TODO: repoint to /saisie once the ravitaillement feature exists (see plan §4/§5).
-      { path: '', pathMatch: 'full', redirectTo: 'vehicles' },
+      { path: '', pathMatch: 'full', redirectTo: 'saisie' },
+      ...RAVITAILLEMENT_ROUTES,
       {
         path: 'vehicles',
         loadChildren: () => import('./features/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
@@ -83,11 +84,9 @@ export const routes: Routes = [
             (m) => m.ADMIN_IMPORT_EXPORT_ROUTES
           ),
       },
-      // TODO: routes for the ravitaillement carburant domain (saisie, validation,
-      // anomalies, historique, detail) and features/admin/reference-data go here —
-      // see plan §6/§7/§8/§9/§11.
+      // TODO: features/admin/reference-data (régions/sites/motifs/paramètres screens) —
+      // backend is ready (plan §9), frontend admin UI is a fast-follow.
     ],
   },
-  // TODO: repoint to /saisie once the ravitaillement feature exists.
-  { path: '**', redirectTo: '/vehicles' },
+  { path: '**', redirectTo: '/saisie' },
 ];

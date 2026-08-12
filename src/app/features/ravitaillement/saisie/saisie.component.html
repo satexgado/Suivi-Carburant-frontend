@@ -1,0 +1,156 @@
+<div class="saisie-layout">
+  <ds-card class="form-section">
+    <div class="form-section__header">
+      <h2 class="text-xl">Nouvelle demande de ravitaillement</h2>
+      <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="date">1. Date</label>
+          <input id="date" type="date" class="input mono" formControlName="date" />
+        </div>
+
+        <div class="field">
+          <ds-searchable-select
+            id="matricule"
+            label="2. Matricule"
+            formControlName="matricule"
+            [required]="true"
+            placeholder="Rechercher ou saisir un matricule…"
+            [search]="vehicleSearch"
+            [allowFreeText]="true"
+            [errorMessage]="form.controls.matricule.invalid && form.controls.matricule.touched ? 'Matricule requis.' : null"
+          />
+        </div>
+
+        <div class="field">
+          <ds-searchable-select
+            id="chauffeur"
+            label="3. Nom du chauffeur / technicien"
+            formControlName="chauffeur"
+            [required]="true"
+            placeholder="Rechercher ou saisir un nom…"
+            [search]="chauffeurSearch"
+            [allowFreeText]="true"
+            [errorMessage]="form.controls.chauffeur.invalid && form.controls.chauffeur.touched ? 'Chauffeur requis.' : null"
+          />
+        </div>
+
+        <div class="field">
+          <label for="regionId">4. Région</label>
+          <select id="regionId" class="select" formControlName="regionId" (change)="onRegionChange()">
+            <option [ngValue]="null">Sélectionner…</option>
+            @for (region of referenceData()?.regions ?? []; track region.id) {
+              <option [ngValue]="region.id">{{ region.nom }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="siteId">5. Site</label>
+          <select id="siteId" class="select" formControlName="siteId">
+            <option [ngValue]="null">Sélectionner…</option>
+            @for (site of sitesForRegion(); track site.id) {
+              <option [ngValue]="site.id">{{ site.nom }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="motif">6. Motif</label>
+          <select id="motif" class="select" formControlName="motif">
+            <option value="">Sélectionner…</option>
+            @for (motif of referenceData()?.motifs ?? []; track motif.id) {
+              <option [value]="motif.nom">{{ motif.nom }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="kmAvant">7. Kilométrage avant ravitaillement</label>
+          <input id="kmAvant" type="number" min="0" class="input mono" placeholder="km" formControlName="kmAvant" />
+        </div>
+
+        <div class="field">
+          <label for="montant">8. Montant demandé (DT)</label>
+          <input id="montant" type="number" min="0" step="0.01" class="input mono" placeholder="DT" formControlName="montant" />
+        </div>
+
+        <div class="field">
+          <label for="litres">9. Quantité de litres</label>
+          <input id="litres" type="number" min="0" step="0.01" class="input mono" placeholder="L" formControlName="litres" />
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--photos">
+        <div class="field">
+          <app-file-upload
+            label="10. Photo du compteur kilométrique"
+            [formControl]="photoCompteurControl"
+            accept="image/*"
+            [maxSizeMo]="10"
+          />
+        </div>
+        <div class="field">
+          <app-file-upload
+            label="11. Photo de la facture carburant précédente"
+            [formControl]="photoFactureControl"
+            accept="image/*"
+            [maxSizeMo]="10"
+          />
+        </div>
+      </div>
+
+      <div class="form-footer">
+        @if (form.invalid && form.touched) {
+          <span class="form-footer__error" role="alert">
+            <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
+          </span>
+        }
+        <button type="submit" class="btn btn--primary" [disabled]="saving() || form.invalid">
+          <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
+        </button>
+      </div>
+    </form>
+  </ds-card>
+
+  <div class="saisie-side">
+    <ds-card class="section-card">
+      <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
+
+      @if (!formHasBasics()) {
+        <p class="text-sm saisie-side__note">Renseignez le matricule, la date et le kilométrage pour lancer le contrôle des anomalies.</p>
+      } @else if (previewLoading()) {
+        <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
+      } @else if (previewAnomalies().length === 0) {
+        <div class="control-row control-row--ok">
+          <span>✓</span>
+          <span class="text-sm">Aucune anomalie détectée sur cette saisie.</span>
+        </div>
+      } @else {
+        @for (anomalie of previewAnomalies(); track anomalie.type) {
+          <div class="control-row control-row--bad">
+            <span>🔴</span>
+            <div>
+              <div class="text-sm control-row__label">{{ anomalie.label }}</div>
+              <div class="text-xs control-row__text">{{ anomalie.description }}</div>
+            </div>
+          </div>
+        }
+      }
+    </ds-card>
+
+    <ds-card class="section-card">
+      <h2 class="text-sm saisie-side__title">Référence véhicule</h2>
+      @if (previousKm(); as km) {
+        <div class="text-sm">Dernier relevé connu : <span class="mono saisie-side__value">{{ km }} km</span></div>
+      } @else if (form.controls.matricule.value) {
+        <div class="text-sm saisie-side__note">Aucun historique pour ce véhicule.</div>
+      }
+      <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant ?? '—' }} DT</span></div>
+      <div class="text-sm">Consommation seuil : <span class="mono saisie-side__value">{{ referenceData()?.consoMaxFallback ?? '—' }} L/100km</span></div>
+    </ds-card>
+  </div>
+</div>

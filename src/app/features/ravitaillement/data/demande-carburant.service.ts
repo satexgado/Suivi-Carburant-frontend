@@ -1,0 +1,80 @@
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { BaseApiService } from '../../../core/services/http/base-api.service';
+import {
+  DemandeCarburant,
+  DemandeCarburantFilter,
+  DemandeCarburantPayload,
+} from '../../../core/models/ravitaillement/demande-carburant.model';
+import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
+import { PaginatedResponse } from '../../../core/models/common/pagination.model';
+
+export interface AnomalyPreview {
+  anomalies: Anomalie[];
+  previousKm: number | null;
+}
+
+export interface AnomalyPreviewPayload {
+  date: string;
+  matricule: string;
+  regionId?: number;
+  siteId?: number;
+  kmAvant: number;
+  montant: number;
+  litres: number;
+  hasPhotoCompteur?: boolean;
+  hasPhotoFacture?: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class DemandeCarburantService extends BaseApiService {
+  protected readonly resourcePath = 'demandes-carburant';
+
+  list(filter?: DemandeCarburantFilter): Observable<PaginatedResponse<DemandeCarburant>> {
+    return this.getList<DemandeCarburant>(filter);
+  }
+
+  pendingList(filter?: DemandeCarburantFilter): Observable<PaginatedResponse<DemandeCarburant>> {
+    return this.trackLoading(
+      this.http.get<PaginatedResponse<DemandeCarburant>>(`${this.resourceUrl()}/pending`, {
+        params: this.toHttpParams(filter),
+      })
+    );
+  }
+
+  get(id: number): Observable<DemandeCarburant> {
+    return this.getOne<DemandeCarburant>(id);
+  }
+
+  createOne(payload: DemandeCarburantPayload): Observable<DemandeCarburant> {
+    const formData = new FormData();
+    formData.append('date', payload.date);
+    formData.append('matricule', payload.matricule);
+    formData.append('chauffeur', payload.chauffeur);
+    formData.append('regionId', String(payload.regionId));
+    formData.append('siteId', String(payload.siteId));
+    formData.append('motif', payload.motif);
+    formData.append('kmAvant', String(payload.kmAvant));
+    formData.append('montant', String(payload.montant));
+    formData.append('litres', String(payload.litres));
+    if (payload.photoCompteur) {
+      formData.append('photoCompteur', payload.photoCompteur);
+    }
+    if (payload.photoFacture) {
+      formData.append('photoFacture', payload.photoFacture);
+    }
+    return this.create<DemandeCarburant, FormData>(formData);
+  }
+
+  previewAnomalies(payload: AnomalyPreviewPayload): Observable<AnomalyPreview> {
+    return this.http.post<AnomalyPreview>(`${this.resourceUrl()}/preview-anomalies`, payload);
+  }
+
+  validateDemande(id: number): Observable<DemandeCarburant> {
+    return this.http.post<DemandeCarburant>(`${this.url(id)}/validate`, {});
+  }
+
+  reject(id: number): Observable<DemandeCarburant> {
+    return this.http.post<DemandeCarburant>(`${this.url(id)}/reject`, {});
+  }
+}

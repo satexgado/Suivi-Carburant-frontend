@@ -10,13 +10,38 @@ export interface NavItem {
   permissions?: Permission[];
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
+  /** Renders a count pill next to the label — see RavitaillementBadgeService (plan §5 "Sidebar"). */
+  badgeKey?: 'pending' | 'anomalies';
   children?: NavItem[];
 }
 
 export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
-  // TODO: Saisie / Validation (badge = nb en attente) / Anomalies (badge = total
-  // anomalies) / Historique go here once the ravitaillement carburant feature
-  // exists — see plan §5 ("Sidebar").
+  {
+    label: 'Saisie',
+    route: '/saisie',
+    icon: 'fas fa-pen-to-square',
+    permissions: [Permission.RavitaillementWrite],
+  },
+  {
+    label: 'Validation',
+    route: '/validation',
+    icon: 'fas fa-circle-check',
+    permissions: [Permission.RavitaillementValidate],
+    badgeKey: 'pending',
+  },
+  {
+    label: 'Anomalies',
+    route: '/anomalies',
+    icon: 'fas fa-triangle-exclamation',
+    permissions: [Permission.AnomaliesRead],
+    badgeKey: 'anomalies',
+  },
+  {
+    label: 'Historique',
+    route: '/historique',
+    icon: 'fas fa-folder',
+    permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate],
+  },
   {
     label: 'Véhicules',
     route: '/vehicles',
@@ -55,7 +80,7 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         label: 'Bibliothèque de fichiers',
         route: '/admin/fichiers',
         icon: 'fas fa-folder-open',
-        permissions: [Permission.VehiclesRead],
+        permissions: [Permission.RavitaillementRead],
       },
       {
         label: 'Types de documents',

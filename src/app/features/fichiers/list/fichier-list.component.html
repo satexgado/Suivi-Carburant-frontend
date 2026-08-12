@@ -210,11 +210,10 @@
     @if (!f.usages || f.usages.length === 0) {
       <p class="preview-note">Aucune demande n'utilise ce fichier — il peut être supprimé définitivement.</p>
     } @else {
-      <!-- TODO: routerLink vers le détail d'une demande une fois features/ravitaillement/detail en place (plan §11). -->
       <ul class="preview-user-list">
         @for (usage of f.usages; track usage.demandeCarburantId + usage.role) {
           <li>
-            <span class="preview-user-list__item">
+            <a [routerLink]="['/demandes', usage.demandeCarburantId]" class="preview-user-list__item" (click)="closePreview()">
               <span class="fichier-usage__icon"><i class="fas fa-gas-pump"></i></span>
               <span class="preview-user-list__meta">
                 <span class="text-sm mono">{{ usage.matricule }}</span>
@@ -223,7 +222,7 @@
                   @if (usage.date) { · {{ usage.date | date: 'd MMM y' }} }
                 </span>
               </span>
-            </span>
+            </a>
           </li>
         }
       </ul>

@@ -108,6 +108,8 @@
     span {
       overflow: hidden;
       text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
     }
 
     &:hover {
@@ -119,6 +121,11 @@
       background: var(--color-navy-active-bg);
       color: var(--color-on-navy);
       font-weight: var(--font-weight-semibold);
+    }
+
+    .sidebar__badge {
+      flex: 0 0 auto;
+      overflow: visible;
     }
 
     &:focus-visible {
@@ -139,6 +146,26 @@
       color: var(--color-on-navy-subtle);
     }
   }
+}
+
+.sidebar__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--color-on-navy);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  font-family: var(--font-mono);
+}
+
+.sidebar__badge--danger {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
 }
 
 .sidebar__icon {

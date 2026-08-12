@@ -1,0 +1,56 @@
+<div class="page-header">
+  <h1 class="text-3xl">Tableau de bord des anomalies</h1>
+  <p class="text-sm page-header__subtitle">{{ counts()?.total ?? 0 }} demande(s) présentant au moins une anomalie</p>
+</div>
+
+<div class="filter-chips">
+  <button type="button" class="chip" [class.chip--active]="activeFilter() === 'tous'" (click)="setFilter('tous')">
+    Toutes ({{ counts()?.total ?? 0 }})
+  </button>
+  @for (type of anomalyTypes; track type) {
+    <button type="button" class="chip" [class.chip--active]="activeFilter() === type" (click)="setFilter(type)">
+      {{ anomalyLabels[type] }} ({{ counts()?.byType?.[type] ?? 0 }})
+    </button>
+  }
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state icon="fas fa-check-circle" title="Aucune demande pour ce filtre" message="Aucune anomalie ne correspond à ce filtre." />
+} @else {
+  <div class="anomaly-list">
+    @for (demande of rows(); track demande.id) {
+      <ds-card class="anomaly-card" (click)="openDemande(demande)">
+        <div class="anomaly-card__header">
+          <div class="anomaly-card__fields">
+            <div>
+              <div class="text-xs anomaly-card__label">Matricule</div>
+              <div class="text-sm mono anomaly-card__value">{{ demande.matricule }}</div>
+            </div>
+            <div>
+              <div class="text-xs anomaly-card__label">Chauffeur</div>
+              <div class="text-sm anomaly-card__value">{{ demande.chauffeur }}</div>
+            </div>
+            <div>
+              <div class="text-xs anomaly-card__label">Date</div>
+              <div class="text-sm mono anomaly-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
+            </div>
+            <div>
+              <div class="text-xs anomaly-card__label">Zone</div>
+              <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }}</div>
+            </div>
+          </div>
+          <span class="status-pill">{{ demande.statut }}</span>
+        </div>
+        <div class="anomaly-card__badges">
+          @for (a of demande.anomalies; track a.type) {
+            <span class="anomaly-badge">🔴 {{ a.label }} — {{ a.description }}</span>
+          }
+        </div>
+      </ds-card>
+    }
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
+  }
+}

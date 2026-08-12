@@ -46,6 +46,11 @@
                 <i class="sidebar__icon" [class]="item.icon"></i>
                 @if (!collapsed() || isMobile()) {
                   <span>{{ item.label }}</span>
+                  @if (item.badgeKey === 'pending' && badges.pendingCount() > 0) {
+                    <span class="sidebar__badge">{{ badges.pendingCount() }}</span>
+                  } @else if (item.badgeKey === 'anomalies' && badges.anomalyCount() > 0) {
+                    <span class="sidebar__badge sidebar__badge--danger">{{ badges.anomalyCount() }}</span>
+                  }
                 }
               </a>
             }

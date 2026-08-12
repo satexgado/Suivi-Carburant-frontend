@@ -6,6 +6,8 @@ import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { OnboardingService } from '../../services/onboarding.service';
 import { NetworkStatusService } from '../../services/network-status.service';
+import { RavitaillementBadgeService } from '../../services/ravitaillement-badge.service';
+import { Permission } from '../../models/auth/permission.enum';
 import { DsOfflineBadgeComponent } from '../../../design-system/ui/ds-offline-badge/ds-offline-badge.component';
 import { BACKOFFICE_NAV_ITEMS, NavItem } from '../../config/nav-items';
 import { canSeeNavItem } from '../../utils/nav-visibility.util';
@@ -41,6 +43,7 @@ export class BackofficeShellComponent {
   protected readonly themeService = inject(ThemeService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly networkStatus = inject(NetworkStatusService);
+  protected readonly badges = inject(RavitaillementBadgeService);
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
   // The /design-system route itself is excluded from production builds (see app.routes.ts) — this just hides the nav link in dev-full-access.
   protected readonly showDesignSystemLink = !environment.production;
@@ -65,6 +68,13 @@ export class BackofficeShellComponent {
       this.breadcrumb.set(this.computeBreadcrumb());
       this.mobileOpen.set(false);
     });
+
+    if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
+      this.badges.refreshPending();
+    }
+    if (this.authService.hasPermission(Permission.AnomaliesRead)) {
+      this.badges.refreshAnomalies();
+    }
   }
 
   @HostListener('window:resize')

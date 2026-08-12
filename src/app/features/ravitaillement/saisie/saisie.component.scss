@@ -1,0 +1,116 @@
+.saisie-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-section__header {
+  margin-bottom: var(--space-5);
+
+  h2 {
+    margin: 0 0 2px;
+  }
+}
+
+.form-section__subtitle {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.saisie-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-grid--photos {
+  margin-top: var(--space-1);
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.form-footer__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  margin-right: auto;
+}
+
+.saisie-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.saisie-side__title {
+  margin: 0 0 var(--space-3);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+}
+
+.saisie-side__note {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.saisie-side__value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.control-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+
+  & + & {
+    margin-top: var(--space-2);
+  }
+}
+
+.control-row--ok {
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+  align-items: center;
+}
+
+.control-row--bad {
+  background: var(--color-danger-tint);
+}
+
+.control-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.control-row__text {
+  color: var(--color-danger-text);
+}
