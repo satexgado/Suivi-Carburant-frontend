@@ -8,15 +8,12 @@ import { DsAccordionComponent } from '../../../design-system/ui/ds-accordion/ds-
 import { HelpTooltipComponent } from '../../../shared/ui/help-tooltip/help-tooltip.component';
 
 const DEFAULT_REPORT_ICONS: Record<string, string> = {
-  dossiers_count: 'fas fa-chart-pie',
-  dossiers_delai_moyen: 'fas fa-hourglass-half',
+  demandes_count: 'fas fa-chart-pie',
+  demandes_montant_total: 'fas fa-sack-dollar',
+  demandes_litres_total: 'fas fa-gas-pump',
+  demandes_delai_validation_moyen: 'fas fa-hourglass-half',
+  anomalies_count: 'fas fa-exclamation-triangle',
   vehicles_count: 'fas fa-car',
-  dossiers_en_retard: 'fas fa-exclamation-triangle',
-  clients_actifs_count: 'fas fa-user-check',
-  dossiers_chiffre_affaires: 'fas fa-sack-dollar',
-  dossiers_montant_encaisse: 'fas fa-hand-holding-usd',
-  dossiers_montant_restant_du: 'fas fa-file-invoice-dollar',
-  dossiers_en_retard_paiement: 'fas fa-exclamation-triangle',
 };
 
 interface ReportCategoryGroup {

@@ -90,7 +90,7 @@
         }
       </app-preview-drawer>
 
-      @if (hasSubmitted() && !isPriorityReport()) {
+      @if (hasSubmitted()) {
         <div class="analytics-panel__footer">
           <label class="table-facet-toggle">
             <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
@@ -122,17 +122,6 @@
             message="Configurez les paramètres à gauche, ou choisissez un rapport ci-dessus, puis cliquez sur Valider pour afficher un graphique."
             helpChapter="statistiques"
           />
-        </ds-card>
-      } @else if (isPriorityReport()) {
-        <ds-card class="analytics-card priority-card" variant="danger">
-          <div class="priority-card__heading">
-            <span class="priority-card__icon"><i class="fas fa-exclamation-triangle"></i></span>
-            <div class="priority-card__heading-text">
-              <h2 class="text-xl">{{ chartTitle() }}</h2>
-              <p class="priority-card__note text-sm">Rapport prioritaire, affiché en tableau plutôt qu'en graphique.</p>
-            </div>
-          </div>
-          <app-data-table [columns]="priorityColumns" [rows]="priorityRows()" [loading]="loading()" />
         </ds-card>
       } @else if (isEmptyResult()) {
         <ds-card class="analytics-card">

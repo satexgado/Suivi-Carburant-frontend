@@ -115,44 +115,6 @@ ds-card.analytics-card {
   display: block;
 }
 
-// "Dossiers en retard" reads as an alert, not a neutral result card — tinted
-// background + left border come from ds-card's variant="danger" (ds-card.component.scss);
-// this file only lays out the icon-badge + title/note stack above the table.
-.priority-card__heading {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.priority-card__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-danger);
-  font-size: var(--text-base);
-}
-
-.priority-card__heading-text {
-  min-width: 0;
-
-  h2 {
-    margin: 0;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-  }
-}
-
-.priority-card__note {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-secondary);
-}
-
 .reports-section-header {
   display: flex;
   align-items: center;

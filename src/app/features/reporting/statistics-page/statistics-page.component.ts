@@ -1,10 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, interval, switchMap, takeWhile } from 'rxjs';
-import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, DataTableComponent, TableColumn, PreviewDrawerComponent } from '../../../shared';
+import { interval, switchMap, takeWhile } from 'rxjs';
+import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 import {
   ChartFilterTypeConfig,
@@ -13,19 +11,17 @@ import {
   ChartSeries,
   ChartType,
 } from '../../../core/models/common/chart.model';
-import { DOSSIER_STATUS_LABELS } from '../../../core/config/route-data.types';
-import { DossierStatus, Dossier } from '../../../core/models/dossier/dossier.model';
-import { dossierStatusVariant } from '../../../core/utils/status-variant.util';
+import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
+import { ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
-import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
-import { ProcessTemplateService } from '../../process-templates/data/process-template.service';
-import { ClientService } from '../../clients/data/client.service';
+import { ReferenceDataService } from '../../ravitaillement/data/reference-data.service';
 import { StatisticsService } from '../data/statistics.service';
 import { SavedReportsService } from '../data/saved-reports.service';
 import { ReportExportService } from '../data/report-export.service';
@@ -55,50 +51,42 @@ const MONTHS: ChartOption[] = [
 ];
 
 const METRICS: ChartOption[] = [
-  { value: 'dossiers_count', label: 'Nombre de dossiers' },
-  { value: 'dossiers_delai_moyen', label: 'Délai moyen de traitement' },
-  { value: 'dossiers_chiffre_affaires', label: "Chiffre d'affaires total" },
-  { value: 'dossiers_montant_encaisse', label: 'Montant encaissé' },
-  { value: 'dossiers_montant_restant_du', label: 'Montant restant dû' },
-  { value: 'dossiers_depenses', label: 'Dépenses' },
-  { value: 'dossiers_marge', label: 'Marge (CA - dépenses)' },
+  { value: 'demandes_count', label: 'Nombre de demandes' },
+  { value: 'demandes_montant_total', label: 'Montant total demandé' },
+  { value: 'demandes_litres_total', label: 'Litres total demandés' },
+  { value: 'demandes_delai_validation_moyen', label: 'Délai moyen de validation' },
+  { value: 'anomalies_count', label: "Nombre d'anomalies" },
   { value: 'vehicles_count', label: 'Nombre de véhicules' },
-  { value: 'vehicles_tiers_count', label: 'Nombre de véhicules gérés pour un tiers' },
-  { value: 'clients_count', label: 'Nombre de clients' },
-  { value: 'clients_actifs_count', label: 'Nombre de clients actifs' },
 ];
 
+/** Only metrics with a Bloc-2 table facet — anomalies_count has no ReportColumnCatalog entity (no dedicated table view). */
 const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
-  dossiers_count: 'dossiers',
-  dossiers_delai_moyen: 'dossiers',
-  dossiers_chiffre_affaires: 'dossiers',
-  dossiers_montant_encaisse: 'dossiers',
-  dossiers_montant_restant_du: 'dossiers',
-  dossiers_depenses: 'dossiers',
-  dossiers_marge: 'dossiers',
+  demandes_count: 'demandes-carburant',
+  demandes_montant_total: 'demandes-carburant',
+  demandes_litres_total: 'demandes-carburant',
+  demandes_delai_validation_moyen: 'demandes-carburant',
   vehicles_count: 'vehicles',
-  vehicles_tiers_count: 'vehicles',
-  clients_count: 'clients',
-  clients_actifs_count: 'clients',
 };
 
-const PRIORITY_METRIC = 'dossiers_en_retard';
-const OVERDUE_PAYMENT_METRIC = 'dossiers_en_retard_paiement';
+const STATUT_DEMANDE_LABELS: Record<StatutDemande, string> = {
+  [StatutDemande.EnAttente]: 'En attente',
+  [StatutDemande.Valide]: 'Validée',
+  [StatutDemande.Rejete]: 'Rejetée',
+};
 
-interface PriorityRow {
-  id: number;
-  reference: string;
-  statut: string;
-  client: string;
-  vehicle: string;
-  createdAt: string;
-}
+const ANOMALY_TYPE_LABELS: Record<AnomalyType, string> = {
+  [AnomalyType.KmRegression]: 'Kilométrage en régression',
+  [AnomalyType.MissingInvoice]: 'Facture manquante',
+  [AnomalyType.MissingOdometerPhoto]: 'Photo du compteur manquante',
+  [AnomalyType.AmountOverCeiling]: 'Montant supérieur au plafond',
+  [AnomalyType.HighConsumption]: 'Consommation anormale',
+  [AnomalyType.ConcurrentZones]: 'Utilisation simultanée dans deux zones',
+};
 
 /**
- * Statistiques et Analyse — absorbs the old dossiers/analyses page. Same two-column
- * persistent layout (chart-builder panel fixed left, result cycling 3 states right),
- * plus "Rapports par défaut"/"Mes rapports" card sections above it and an optional
- * Bloc-2 table facet beneath the chart.
+ * Statistiques et Analyse — same two-column persistent layout (chart-builder panel
+ * fixed left, result cycling states right), plus "Rapports par défaut"/"Mes rapports"
+ * card sections above it and an optional Bloc-2 table facet beneath the chart.
  */
 @Component({
   selector: 'app-statistics-page',
@@ -107,7 +95,6 @@ interface PriorityRow {
     ChartRendererComponent,
     EmptyStateComponent,
     DsCardComponent,
-    DataTableComponent,
     DefaultReportsSectionComponent,
     MyReportsSectionComponent,
     ReportTableComponent,
@@ -116,11 +103,9 @@ interface PriorityRow {
   ],
   templateUrl: './statistics-page.component.html',
   styleUrl: './statistics-page.component.scss',
-  providers: [DatePipe],
 })
 export class StatisticsPageComponent implements OnInit {
-  private readonly processTemplateService = inject(ProcessTemplateService);
-  private readonly clientService = inject(ClientService);
+  private readonly referenceDataService = inject(ReferenceDataService);
   private readonly statisticsService = inject(StatisticsService);
   private readonly savedReportsService = inject(SavedReportsService);
   private readonly reportExportService = inject(ReportExportService);
@@ -129,7 +114,6 @@ export class StatisticsPageComponent implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly datePipe = inject(DatePipe);
 
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
@@ -149,7 +133,7 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly loading = signal(false);
 
   protected readonly isEmptyResult = computed(
-    () => this.hasSubmitted() && !this.loading() && !this.isPriorityReport() && this.series().every((s) => s.points.length === 0)
+    () => this.hasSubmitted() && !this.loading() && this.series().every((s) => s.points.length === 0)
   );
 
   protected readonly chartSubtitle = computed(() => {
@@ -160,16 +144,6 @@ export class StatisticsPageComponent implements OnInit {
   private activeMetric: string | null = null;
   private activeDimension: string | null = null;
   private activeDatasets: ChartFormData['datasets'] = [];
-
-  protected readonly isPriorityReport = signal(false);
-  protected readonly priorityRows = signal<PriorityRow[]>([]);
-  protected readonly priorityColumns: TableColumn<PriorityRow>[] = [
-    { key: 'reference', label: 'Référence', mono: true },
-    { key: 'statut', label: 'Statut', badge: (row) => this.statutBadge(row.statut) },
-    { key: 'client', label: 'Client' },
-    { key: 'vehicle', label: 'Véhicule' },
-    { key: 'createdAt', label: 'Créé le' },
-  ];
 
   protected readonly showTableFacet = signal(false);
   protected readonly tableEntity = signal<ReportEntity | null>(null);
@@ -205,40 +179,51 @@ export class StatisticsPageComponent implements OnInit {
   ngOnInit(): void {
     this.loadReportLists();
 
-    this.processTemplateService.list({ per_page: 100 }).subscribe((templates) => {
-      this.clientService.list({ per_page: 100 }).subscribe((clients) => {
-        this.buildVocabulary(
-          templates.data.map((t) => ({ value: String(t.id), label: t.label })),
-          clients.data.map((c) => ({ value: String(c.id), label: clientDisplayName(c) }))
-        );
-        this.ready.set(true);
-      });
+    this.referenceDataService.get().subscribe((referenceData) => {
+      this.buildVocabulary(referenceData);
+      this.ready.set(true);
     });
   }
 
-  private buildVocabulary(processTemplateOptions: ChartOption[], clientOptions: ChartOption[]): void {
+  private buildVocabulary(referenceData: ReferenceData): void {
     this.dimensions.set([
       { value: 'statut', label: 'Statut' },
       { value: 'mois', label: 'Mois' },
       { value: 'annee', label: 'Année' },
-      { value: 'process_template_id', label: 'Modèle de processus' },
-      { value: 'client_id', label: 'Client' },
-      { value: 'marque', label: 'Marque' },
+      { value: 'region_id', label: 'Région' },
+      { value: 'site_id', label: 'Site' },
+      { value: 'motif', label: 'Motif' },
+      { value: 'vehicle_id', label: 'Véhicule' },
+      { value: 'chauffeur_id', label: 'Chauffeur' },
       { value: 'type', label: 'Type' },
-      { value: 'titulaire_id', label: 'Titulaire' },
+      { value: 'marque', label: 'Marque' },
     ]);
 
     this.filterTypes.set([
       { value: 'annee', label: 'Année', kind: 'yearRange' },
       { value: 'mois', label: 'Mois', kind: 'multiselect', options: MONTHS },
       { value: 'statut', label: 'Statut', kind: 'multiselect', options: this.statusOptions() },
-      { value: 'process_template_id', label: 'Modèle de processus', kind: 'multiselect', options: processTemplateOptions },
-      { value: 'client_id', label: 'Client', kind: 'multiselect', options: clientOptions },
+      {
+        value: 'region_id',
+        label: 'Région',
+        kind: 'multiselect',
+        options: referenceData.regions.map((r) => ({ value: String(r.id), label: r.nom })),
+      },
+      {
+        value: 'motif',
+        label: 'Motif',
+        kind: 'multiselect',
+        options: referenceData.motifs.map((m) => ({ value: m.nom, label: m.nom })),
+      },
     ]);
   }
 
   private statusOptions(): ChartOption[] {
-    return Object.entries(DOSSIER_STATUS_LABELS).map(([value, meta]) => ({ value, label: meta.label }));
+    return [
+      { value: StatutDemande.EnAttente, label: STATUT_DEMANDE_LABELS[StatutDemande.EnAttente] },
+      { value: StatutDemande.Valide, label: STATUT_DEMANDE_LABELS[StatutDemande.Valide] },
+      { value: StatutDemande.Rejete, label: STATUT_DEMANDE_LABELS[StatutDemande.Rejete] },
+    ];
   }
 
   private loadReportLists(): void {
@@ -257,7 +242,6 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   protected onSubmitted(formData: ChartFormData): void {
-    this.isPriorityReport.set(false);
     this.showTableFacet.set(false);
     this.hasSubmitted.set(true);
     this.builderDrawerOpen.set(false);
@@ -291,18 +275,6 @@ export class StatisticsPageComponent implements OnInit {
     this.activeDatasets = report.datasets;
     this.chartTitle.set(report.name);
     this.chartType.set(report.chartType);
-
-    if (report.metric === PRIORITY_METRIC) {
-      this.loadPriorityReport(() => this.statisticsService.priorityDossiers(), 'Impossible de charger les dossiers prioritaires.');
-      return;
-    }
-
-    if (report.metric === OVERDUE_PAYMENT_METRIC) {
-      this.loadPriorityReport(() => this.statisticsService.overdueDossiers(), 'Impossible de charger les tranches en retard.');
-      return;
-    }
-
-    this.isPriorityReport.set(false);
     this.tableEntity.set(ENTITY_BY_METRIC[report.metric] ?? null);
     this.showTableFacet.set(!!report.columns?.length);
     this.loading.set(true);
@@ -331,40 +303,6 @@ export class StatisticsPageComponent implements OnInit {
         this.loading.set(false);
       },
     });
-  }
-
-  /** Shared by both table-only sentinel reports (Dossiers en retard / Tranches en retard) — same PriorityRow shape either way. */
-  private loadPriorityReport(fetch: () => Observable<Dossier[]>, errorMessage: string): void {
-    this.isPriorityReport.set(true);
-    this.showTableFacet.set(false);
-    this.series.set([]);
-    this.loading.set(true);
-    fetch().subscribe({
-      next: (dossiers) => {
-        this.priorityRows.set(dossiers.map((d) => this.toPriorityRow(d)));
-        this.loading.set(false);
-      },
-      error: () => {
-        this.notifications.error(errorMessage);
-        this.loading.set(false);
-      },
-    });
-  }
-
-  private toPriorityRow(d: Dossier): PriorityRow {
-    return {
-      id: d.id,
-      reference: d.reference,
-      statut: d.statut,
-      client: d.client?.displayName ?? `#${d.clientId}`,
-      vehicle: d.vehicle?.immatriculation ?? `${d.vehicle?.marque ?? ''} ${d.vehicle?.modele ?? ''}`.trim(),
-      createdAt: this.datePipe.transform(d.dateCreation, 'd MMM y') ?? d.dateCreation,
-    };
-  }
-
-  /** Same DOSSIER_STATUS_LABELS + variant mapping resolveLabels() uses for chart labels, and report-table.component.ts uses for its own statut column — keeps every statut display in this module consistent. */
-  private statutBadge(status: string): { label: string; variant: DsBadgeVariant } {
-    return { label: DOSSIER_STATUS_LABELS[status as DossierStatus]?.label ?? status, variant: dossierStatusVariant(status) };
   }
 
   /** "Personnaliser ce rapport" — pre-fills the Settings panel; the actual save-as-mine happens via onSaveReport() once the user clicks Valider then Enregistrer. */
@@ -530,13 +468,19 @@ export class StatisticsPageComponent implements OnInit {
     if (dimension === 'statut') {
       return series.map((s) => ({
         ...s,
-        points: s.points.map((p) => ({ ...p, label: DOSSIER_STATUS_LABELS[p.label as DossierStatus]?.label ?? p.label })),
+        points: s.points.map((p) => ({ ...p, label: STATUT_DEMANDE_LABELS[p.label as StatutDemande] ?? p.label })),
       }));
     }
     if (dimension === 'type' && this.activeMetric === 'vehicles_count') {
       return series.map((s) => ({
         ...s,
         points: s.points.map((p) => ({ ...p, label: vehicleTypeLabel(p.label as VehicleType) })),
+      }));
+    }
+    if (dimension === 'type' && this.activeMetric === 'anomalies_count') {
+      return series.map((s) => ({
+        ...s,
+        points: s.points.map((p) => ({ ...p, label: ANOMALY_TYPE_LABELS[p.label as AnomalyType] ?? p.label })),
       }));
     }
     return series;
