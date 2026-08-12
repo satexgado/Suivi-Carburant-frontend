@@ -48,27 +48,6 @@
           </select>
         </div>
 
-        <div class="filters__field">
-          <ds-searchable-select
-            id="filter-client"
-            label="Client"
-            [formControl]="clientFilterControl"
-            placeholder="Tous"
-            [search]="clientSearch"
-            [loadPage]="clientLoadAll"
-          />
-        </div>
-
-        <div class="filters__field">
-          <label for="filter-document-type">Type de pièce</label>
-          <select id="filter-document-type" [value]="documentTypeFilter()" (change)="onDocumentTypeFilterChange($any($event.target).value)">
-            <option value="">Tous</option>
-            @for (type of documentTypes(); track type.id) {
-              <option [value]="type.id">{{ type.label }}</option>
-            }
-          </select>
-        </div>
-
         @if (activeFilterCount() > 0) {
           <button type="button" class="filters__clear" (click)="clearFilters()">
             <i class="fas fa-times"></i> Réinitialiser les filtres
@@ -91,7 +70,7 @@
       <app-empty-state
         icon="fas fa-folder-open"
         title="Aucun fichier"
-        message="Les fichiers déposés sur les dossiers apparaîtront ici, prêts à être réutilisés sans re-upload."
+        message="Les photos déposées sur les demandes de ravitaillement apparaîtront ici, prêtes à être réutilisées sans re-upload."
       />
     }
   } @else {
@@ -104,9 +83,8 @@
             <th>Nom</th>
             <th>Type</th>
             <th>Taille</th>
-            <th>Client</th>
             <th>Date d'upload</th>
-            <th class="text-center-col">Dossiers</th>
+            <th class="text-center-col">Demandes</th>
           </tr>
         </thead>
         <tbody>
@@ -117,7 +95,6 @@
                 <td><span class="skeleton skeleton--text skeleton--name"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--mime"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--size"></span></td>
-                <td><span class="skeleton skeleton--text skeleton--client"></span></td>
                 <td><span class="skeleton skeleton--text skeleton--date"></span></td>
                 <td class="text-center-col"><span class="skeleton skeleton--badge"></span></td>
               </tr>
@@ -129,7 +106,6 @@
                 <td class="text-sm fichier-name">{{ fichier.nomOriginal }}</td>
                 <td class="text-sm">{{ fichier.mimeType }}</td>
                 <td class="text-sm">{{ formatBytes(fichier.taille) }}</td>
-                <td class="text-sm">{{ fichier.clientNom ?? ('Client #' + fichier.clientId) }}</td>
                 <td class="text-sm">{{ fichier.createdAt | date: 'd MMM y' }}</td>
                 <td class="text-center-col">
                   <ds-badge [variant]="fichier.usagesCount > 0 ? 'neutral' : 'warning'">{{ fichier.usagesCount }}</ds-badge>
@@ -159,10 +135,7 @@
             <span class="fichier-icon"><i [class]="fileIcon(fichier.mimeType)"></i></span>
             <div class="fichier-card__body">
               <span class="text-sm fichier-card__name">{{ fichier.nomOriginal }}</span>
-              <span class="text-xs fichier-card__meta">
-                {{ formatBytes(fichier.taille) }} · {{ fichier.createdAt | date: 'd MMM y' }}
-                @if (fichier.clientNom) { · {{ fichier.clientNom }} }
-              </span>
+              <span class="text-xs fichier-card__meta">{{ formatBytes(fichier.taille) }} · {{ fichier.createdAt | date: 'd MMM y' }}</span>
             </div>
             <ds-badge [variant]="fichier.usagesCount > 0 ? 'neutral' : 'warning'">{{ fichier.usagesCount }}</ds-badge>
           </li>
@@ -228,16 +201,6 @@
         <dd class="text-sm">{{ formatBytes(f.taille) }}</dd>
       </div>
       <div class="info-list__row">
-        <dt class="text-xs">Client</dt>
-        <dd class="text-sm">
-          @if (f.clientNom) {
-            <a [routerLink]="['/clients', f.clientId]" (click)="closePreview()">{{ f.clientNom }}</a>
-          } @else {
-            {{ '#' + f.clientId }}
-          }
-        </dd>
-      </div>
-      <div class="info-list__row">
         <dt class="text-xs">Date d'upload</dt>
         <dd class="text-sm">{{ f.createdAt | date: 'd MMMM y, HH:mm' }}</dd>
       </div>
@@ -245,26 +208,22 @@
 
     <h3 class="preview-section-title">Utilisations ({{ f.usagesCount }})</h3>
     @if (!f.usages || f.usages.length === 0) {
-      <p class="preview-note">Aucun dossier n'utilise ce fichier — il peut être supprimé définitivement.</p>
+      <p class="preview-note">Aucune demande n'utilise ce fichier — il peut être supprimé définitivement.</p>
     } @else {
+      <!-- TODO: routerLink vers le détail d'une demande une fois features/ravitaillement/detail en place (plan §11). -->
       <ul class="preview-user-list">
-        @for (usage of f.usages; track usage.dossierDocumentId) {
+        @for (usage of f.usages; track usage.demandeCarburantId + usage.role) {
           <li>
-            <a [routerLink]="['/dossiers', usage.dossierId]" class="preview-user-list__item" (click)="closePreview()">
-              <span class="fichier-usage__icon"><i class="fas fa-folder-open"></i></span>
+            <span class="preview-user-list__item">
+              <span class="fichier-usage__icon"><i class="fas fa-gas-pump"></i></span>
               <span class="preview-user-list__meta">
-                <span class="text-sm">{{ usage.dossierReference }} — {{ usage.documentTypeLabel ?? 'Pièce' }}</span>
+                <span class="text-sm mono">{{ usage.matricule }}</span>
                 <span class="text-xs">
-                  {{ usage.statut }}
-                  @if (usage.vehicleLabel) { · {{ usage.vehicleLabel }} }
+                  {{ usage.role === 'photo_compteur' ? 'Photo du compteur' : 'Photo de la facture' }}
+                  @if (usage.date) { · {{ usage.date | date: 'd MMM y' }} }
                 </span>
               </span>
-            </a>
-            @if (usage.titulaireLabel && usage.titulaireId) {
-              <a [routerLink]="['/titulaires', usage.titulaireId]" class="text-xs fichier-usage__titulaire" (click)="closePreview()">
-                Titulaire : {{ usage.titulaireLabel }}
-              </a>
-            }
+            </span>
           </li>
         }
       </ul>
@@ -273,7 +232,7 @@
     @if (deleteBlockedUsages(); as blocked) {
       <div class="fichier-delete-blocked">
         <p class="text-sm">
-          <i class="fas fa-exclamation-triangle"></i> Ce fichier est encore utilisé sur {{ blocked.length }} pièce(s) — retirez-le d'abord de ces dossiers (bouton « Détacher ») avant de le supprimer définitivement.
+          <i class="fas fa-exclamation-triangle"></i> Ce fichier est encore utilisé sur {{ blocked.length }} demande(s) et ne peut pas être supprimé définitivement.
         </p>
       </div>
     }
@@ -282,9 +241,6 @@
       <button type="button" class="btn btn--secondary" (click)="downloadFichier(f)">
         <i class="fas fa-download"></i> Télécharger
       </button>
-      <a [routerLink]="['/dossiers', 'new']" [queryParams]="{ fichierId: f.id }" class="btn btn--secondary" (click)="closePreview()">
-        <i class="fas fa-folder-plus"></i> Attacher à un nouveau dossier
-      </a>
       @if (!renaming()) {
         <button type="button" class="btn btn--secondary" (click)="startRename()">
           <i class="fas fa-pen"></i> Renommer
@@ -294,7 +250,7 @@
         type="button"
         class="btn btn--danger"
         [disabled]="f.usagesCount > 0"
-        [title]="f.usagesCount > 0 ? 'Détachez ce fichier de tous les dossiers avant de le supprimer' : 'Supprimer définitivement'"
+        [title]="f.usagesCount > 0 ? 'Ce fichier est encore utilisé sur au moins une demande' : 'Supprimer définitivement'"
         (click)="deleteFichier(f)"
       >
         <i class="fas fa-trash"></i> Supprimer définitivement

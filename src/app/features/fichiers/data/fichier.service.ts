@@ -4,7 +4,7 @@ import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 
-/** Staff surface of the file library — /api/fichiers, DOSSIERS_READ/WRITE-gated server-side. */
+/** Staff surface of the file library — /api/fichiers, RAVITAILLEMENT_READ/WRITE-gated server-side. */
 @Injectable({ providedIn: 'root' })
 export class FichierService extends BaseApiService {
   protected readonly resourcePath = 'fichiers';

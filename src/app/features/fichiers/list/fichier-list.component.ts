@@ -3,17 +3,11 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { FichierService } from '../data/fichier.service';
-import { ClientService } from '../../clients/data/client.service';
-import { DocumentTypeService } from '../../document-types/data/document-type.service';
 import { Fichier, FichierFilter } from '../../../core/models/fichier/fichier.model';
-import { DocumentType } from '../../../core/models/document-type/document-type.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { formatBytes } from '../../../core/utils/file-size.util';
-import { clientDisplayName } from '../../../core/utils/client-display-name.util';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { fileIcon } from '../../../core/utils/file-icon.util';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -23,21 +17,19 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
-import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface DeleteBlockedUsage {
-  dossierDocumentId: number;
-  dossierId: number;
-  dossierReference: string;
-  documentTypeLabel?: string;
+  demandeCarburantId: number;
+  matricule: string;
+  role: 'photo_compteur' | 'photo_facture';
 }
 
 /**
- * "Bibliothèque de fichiers" (plan Bloc 2) — global list of every client's
- * library file, styled like Liste clients/Dossiers: table in a ds-card,
- * toolbar with search/filters/sort, table→stacked-cards collapse at 768px.
- * Row click opens a detail drawer (aperçu, usages, rename, guarded delete).
+ * "Bibliothèque de fichiers" — global list of every uploaded file (photos de
+ * compteur/facture), styled like Liste véhicules: table in a ds-card, toolbar
+ * with search/filters/sort, table→stacked-cards collapse at 768px. Row click
+ * opens a detail drawer (aperçu, usages, rename, guarded delete).
  */
 @Component({
   selector: 'app-fichier-list',
@@ -50,15 +42,12 @@ interface DeleteBlockedUsage {
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
-    DsSearchableSelectComponent,
   ],
   templateUrl: './fichier-list.component.html',
   styleUrl: './fichier-list.component.scss',
 })
 export class FichierListComponent implements OnInit, OnDestroy {
   private readonly fichierService = inject(FichierService);
-  private readonly clientService = inject(ClientService);
-  private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
@@ -78,30 +67,9 @@ export class FichierListComponent implements OnInit, OnDestroy {
 
   protected readonly filtersOpen = signal(false);
   protected readonly mimeFilter = signal<'' | 'image' | 'pdf' | 'autre'>('');
-  protected readonly clientFilter = signal<number | ''>('');
-  protected readonly documentTypeFilter = signal<number | ''>('');
-  protected readonly activeFilterCount = computed(
-    () => (this.mimeFilter() ? 1 : 0) + (this.clientFilter() ? 1 : 0) + (this.documentTypeFilter() ? 1 : 0)
-  );
+  protected readonly activeFilterCount = computed(() => (this.mimeFilter() ? 1 : 0));
 
-  protected readonly documentTypes = signal<DocumentType[]>([]);
-  protected readonly displayName = clientDisplayName;
   protected readonly formatBytes = formatBytes;
-
-  /** Drives ds-searchable-select via its ControlValueAccessor — this filter isn't part of a real form, just the simplest way to interop with a CVA-based component from a plain template. */
-  protected readonly clientFilterControl = new FormControl<number | null>(null);
-
-  /** Client is a long/growing list — debounced server search instead of a full preload. No suggestions: "récents/fréquents" doesn't map to "which client's files to filter by right now" in a list filter. */
-  protected readonly clientSearch = (query: string): Observable<SearchableSelectOption[]> =>
-    this.clientService
-      .list({ search: query, per_page: 20 })
-      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
-
-  /** Lazy "Tous" page for the Client filter — same alphabetical default order as the rest of the app's client list. */
-  protected readonly clientLoadAll = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
-    this.clientService
-      .list({ page: Math.floor(offset / limit) + 1, per_page: limit })
-      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: clientDisplayName(c) }))));
 
   protected readonly skeletonRows = Array.from({ length: 5 }, (_, i) => i);
 
@@ -130,12 +98,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.load(true);
-    this.documentTypeService.list({ per_page: 100 }).subscribe((response) => this.documentTypes.set(response.data));
-
-    this.clientFilterControl.valueChanges.subscribe((id) => {
-      this.clientFilter.set(id ?? '');
-      this.applyFilters();
-    });
   }
 
   /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
@@ -178,16 +140,8 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  protected onDocumentTypeFilterChange(value: string): void {
-    this.documentTypeFilter.set(value ? Number(value) : '');
-    this.applyFilters();
-  }
-
   protected clearFilters(): void {
     this.mimeFilter.set('');
-    this.clientFilter.set('');
-    this.clientFilterControl.setValue(null, { emitEvent: false });
-    this.documentTypeFilter.set('');
     this.applyFilters();
   }
 
@@ -195,8 +149,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.filter = {
       ...this.filter,
       mime_family: this.mimeFilter() || undefined,
-      client_id: this.clientFilter() || undefined,
-      document_type_id: this.documentTypeFilter() || undefined,
       page: 1,
     };
     this.load();
@@ -287,7 +239,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.fichierService.fetchBlob(fichier.id).subscribe((blob) => downloadBlob(blob, fichier.nomOriginal));
   }
 
-  /** Deletion — only reachable here, only when 0 usages remain. Suppression différée (Bloc 4) : la ligne disparaît tout de suite et le DELETE réel ne part qu'après la fenêtre Annuler du toast. */
+  /** Deletion — only reachable here, only when 0 usages remain. Suppression différée : la ligne disparaît tout de suite et le DELETE réel ne part qu'après la fenêtre Annuler du toast. */
   protected deleteFichier(fichier: Fichier): void {
     this.confirmDialog
       .confirm({
