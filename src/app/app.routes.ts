@@ -35,6 +35,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/vehicles/vehicles.routes').then((m) => m.VEHICLES_ROUTES),
       },
       {
+        path: 'chauffeurs',
+        loadChildren: () => import('./features/chauffeurs/chauffeurs.routes').then((m) => m.CHAUFFEURS_ROUTES),
+      },
+      {
         path: 'statistiques',
         loadChildren: () => import('./features/reporting/reporting.routes').then((m) => m.REPORTING_ROUTES),
       },
@@ -80,8 +84,8 @@ export const routes: Routes = [
           ),
       },
       // TODO: routes for the ravitaillement carburant domain (saisie, validation,
-      // anomalies, historique, detail), features/chauffeurs, and features/admin/
-      // reference-data go here — see plan §5.
+      // anomalies, historique, detail) and features/admin/reference-data go here —
+      // see plan §6/§7/§8/§9/§11.
     ],
   },
   // TODO: repoint to /saisie once the ravitaillement feature exists.

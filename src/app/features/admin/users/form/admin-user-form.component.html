@@ -153,27 +153,6 @@
           }
         </div>
       </div>
-
-      @if (isClientRole()) {
-        <div class="field">
-          <ds-searchable-select
-            id="clientId"
-            label="Client associé"
-            formControlName="clientId"
-            placeholder="Rechercher un client…"
-            [search]="clientSearch"
-            [getSuggestions]="clientSuggestions"
-            [loadPage]="clientLoadAll"
-            [initialOption]="clientInitialOption()"
-          />
-          <span class="hint">
-            Lie ce compte au portail client pour qu'il puisse suivre ses dossiers.
-            @if (form.controls.clientId.value) {
-              <button type="button" class="link-btn" (click)="form.controls.clientId.setValue(null)">Retirer le client associé</button>
-            }
-          </span>
-        </div>
-      }
     </ds-card>
 
     <div class="form-footer">

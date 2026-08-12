@@ -20,7 +20,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque, client…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque, modèle…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="sort-control">
@@ -30,7 +30,6 @@
       <option value="modele">Modèle</option>
       <option value="immatriculation">Immatriculation</option>
       <option value="date_mise_en_circulation">Date de mise en circulation</option>
-      <option value="dossiers_count">Nombre de dossiers</option>
     </select>
     @if (sortField()) {
       <button
@@ -105,7 +104,7 @@
     <app-empty-state
       icon="fas fa-car"
       title="Aucun véhicule"
-      message="Créez votre premier véhicule pour commencer à suivre ses dossiers."
+      message="Créez votre premier véhicule pour commencer à suivre ses demandes de ravitaillement."
       helpChapter="vehicules"
       actionLabel="+ Ajouter un véhicule"
       (action)="router.navigate(['/vehicles/new'])"
@@ -142,19 +141,6 @@
                 <button type="button" class="ds-dropdown-menu__item" (click)="openVehiclePreview(vehicle)">
                   <i class="fas fa-search-plus"></i> Aperçu rapide
                 </button>
-                @if (authService.hasPermission(Permission.DossiersWrite)) {
-                  <a
-                    [routerLink]="offlineMode() ? null : ['/dossiers', 'new']"
-                    [queryParams]="{ clientId: vehicle.clientId, vehicleId: vehicle.id }"
-                    class="ds-dropdown-menu__item"
-                    [class.is-disabled]="offlineMode()"
-                    [attr.aria-disabled]="offlineMode() || null"
-                    [attr.tabindex]="offlineMode() ? -1 : null"
-                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
-                  >
-                    <i class="fas fa-plus"></i> Créer un dossier
-                  </a>
-                }
                 @if (authService.hasPermission(Permission.VehiclesWrite)) {
                   <div class="ds-dropdown-menu__divider"></div>
                   <a
@@ -200,21 +186,8 @@
           }
 
           <div class="vehicle-card__footer">
-            <div class="vehicle-card__owner-block">
-              <a [routerLink]="['/clients', vehicle.clientId]" class="vehicle-card__owner">
-                <ds-avatar [name]="vehicle.ownerName" size="sm" />
-                <span class="vehicle-card__owner-text">
-                  <span class="text-sm">{{ vehicle.ownerName }}</span>
-                </span>
-              </a>
-              @if (vehicle.titulaire && vehicle.titulaire.clientId !== vehicle.clientId) {
-                <a [routerLink]="['/titulaires', vehicle.titulaire.id]" class="text-xs vehicle-card__titulaire">
-                  Titulaire : {{ vehicle.titulaire.displayName }}
-                </a>
-              }
-            </div>
             <span class="text-xs vehicle-card__dossiers">
-              {{ vehicle.dossiersCount ?? 0 }} dossier{{ (vehicle.dossiersCount ?? 0) > 1 ? 's' : '' }}
+              {{ vehicle.demandesCarburantCount ?? 0 }} demande{{ (vehicle.demandesCarburantCount ?? 0) > 1 ? 's' : '' }}
             </span>
           </div>
         </ds-card>
@@ -250,21 +223,11 @@
         <dt class="text-xs">Mise en circulation</dt>
         <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
       </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Propriétaire</dt>
-        <dd class="text-sm">{{ v.ownerName }}</dd>
-      </div>
-      @if (v.titulaire && v.titulaire.clientId !== v.clientId) {
-        <div class="info-list__row">
-          <dt class="text-xs">Titulaire</dt>
-          <dd class="text-sm">{{ v.titulaire.displayName }}</dd>
-        </div>
-      }
     </dl>
     <div class="stat-tiles">
       <div class="stat-tile">
-        <span class="text-2xl stat-tile__value">{{ v.dossiersCount ?? '—' }}</span>
-        <span class="text-xs stat-tile__label">Dossiers</span>
+        <span class="text-2xl stat-tile__value">{{ v.demandesCarburantCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Demandes</span>
       </div>
     </div>
     <a [routerLink]="[v.id]" class="preview-full-link" (click)="closePreview()">

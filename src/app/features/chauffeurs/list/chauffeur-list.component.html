@@ -1,0 +1,58 @@
+<div class="page-header">
+  <h1 class="text-3xl">Chauffeurs</h1>
+  @if (authService.hasPermission(Permission.ChauffeursManage)) {
+    <a routerLink="new" class="btn btn--primary">
+      <i class="fas fa-plus"></i> Nouveau chauffeur
+    </a>
+  }
+</div>
+
+<div class="list-toolbar">
+  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Nom, téléphone…" aria-label="Rechercher un chauffeur" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-id-badge"
+    title="Aucun chauffeur"
+    message="Ajoutez un chauffeur pour pouvoir le sélectionner dans le formulaire de saisie."
+    actionLabel="+ Ajouter un chauffeur"
+  />
+} @else {
+  <ds-card class="section-card">
+    <ul class="rule-list">
+      @for (chauffeur of rows(); track chauffeur.id) {
+        <li class="rule-row">
+          <span class="rule-row__icon"><i class="fas fa-id-badge"></i></span>
+          <div class="rule-row__body">
+            <span class="text-base rule-row__label">{{ chauffeur.nom }}</span>
+            <span class="text-xs rule-row__meta">
+              {{ chauffeur.telephone || 'Sans téléphone' }}
+              @if (chauffeur.site) {
+                · {{ chauffeur.site.nom }}
+              }
+            </span>
+          </div>
+          @if (!chauffeur.actif) {
+            <ds-badge variant="neutral">Inactif</ds-badge>
+          }
+          <div class="rule-row__actions">
+            @if (authService.hasPermission(Permission.ChauffeursManage)) {
+              <a [routerLink]="[chauffeur.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
+              <button type="button" class="icon-btn" title="Supprimer" aria-label="Supprimer" (click)="deleteChauffeur(chauffeur)">
+                <i class="fas fa-trash"></i>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="chauffeurs" (pageChange)="onPageChange($event)" />
+  }
+}

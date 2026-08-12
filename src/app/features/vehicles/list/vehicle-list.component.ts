@@ -13,7 +13,6 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
@@ -23,13 +22,8 @@ import { OfflineReadCacheService } from '../../../core/services/offline-read-cac
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
-/** Vehicle row with its owner's name resolved up front — never looked up imperatively at render time (see load()). */
-interface VehicleRow extends Vehicle {
-  ownerName: string;
-}
-
 interface VehicleListSnapshot {
-  rows: VehicleRow[];
+  rows: Vehicle[];
   meta: PaginationMeta | null;
 }
 
@@ -42,7 +36,6 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     EmptyStateComponent,
     PreviewDrawerComponent,
     DsCardComponent,
-    DsAvatarComponent,
     DsPaginationComponent,
     DsOfflineBannerComponent,
     DsDropdownMenuComponent,
@@ -70,7 +63,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected readonly offlineMode = signal(false);
   protected readonly offlineSyncedAt = signal<Date | null>(null);
 
-  protected readonly rows = signal<VehicleRow[]>([]);
+  protected readonly rows = signal<Vehicle[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
@@ -86,7 +79,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
-  protected readonly previewVehicle = signal<VehicleRow | null>(null);
+  protected readonly previewVehicle = signal<Vehicle | null>(null);
 
   private filter: VehicleFilter = { page: 1, per_page: 12 };
 
@@ -106,7 +99,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     return dateMiseEnCirculation ? new Date(dateMiseEnCirculation).getFullYear().toString() : null;
   }
 
-  protected openVehiclePreview(vehicle: VehicleRow): void {
+  protected openVehiclePreview(vehicle: Vehicle): void {
     this.previewVehicle.set(vehicle);
     this.previewOpen.set(true);
   }
@@ -223,13 +216,9 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    // Owner name comes straight from the eager-loaded `client` field (see
-    // VehicleController@index) — no separate bulk client-list fetch needed.
     this.vehicleService.list(this.filter).subscribe({
       next: (vehicles) => {
-        const rows = vehicles.data
-          .map((v) => ({ ...v, ownerName: v.client?.displayName ?? `Client #${v.clientId}` }))
-          .filter((r) => !this.undoToast.isPending(`vehicles:${r.id}`));
+        const rows = vehicles.data.filter((r) => !this.undoToast.isPending(`vehicles:${r.id}`));
         this.rows.set(rows);
         this.meta.set(vehicles.meta);
         this.loading.set(false);

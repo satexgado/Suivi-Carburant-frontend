@@ -1,4 +1,4 @@
-/** A user managed via the admin module (AutoSuivi domain only — legacy JCI accounts never appear here). */
+/** A user managed via the admin module (Suivi Carburant domain only — legacy JCI accounts never appear here). */
 export interface AdminUser {
   id: number;
   name: string;
@@ -8,7 +8,6 @@ export interface AdminUser {
   role: string;
   roleLabel: string;
   isActive: boolean;
-  clientId?: number;
   createdAt: string;
   /** Concurrent-edit detection (admin/users polling + optimistic-lock writes) — see AdminUserResource. */
   updatedAt: string;
@@ -21,6 +20,5 @@ export interface AdminUserPayload {
   telephone?: string;
   password?: string;
   role: string;
-  clientId?: number | null;
   isActive?: boolean;
 }

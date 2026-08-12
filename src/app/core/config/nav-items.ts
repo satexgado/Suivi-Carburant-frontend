@@ -24,6 +24,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     permissions: [Permission.VehiclesRead],
   },
   {
+    label: 'Chauffeurs',
+    route: '/chauffeurs',
+    icon: 'fas fa-id-badge',
+    permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage],
+  },
+  {
     label: 'Statistiques et Analyse',
     route: '/statistiques',
     icon: 'fas fa-chart-pie',
@@ -57,8 +63,8 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         icon: 'fas fa-file-alt',
         permissions: [Permission.DocumentTypesManage],
       },
-      // TODO: Chauffeurs / Régions-Sites-Motifs (reference-data) / Paramètres go
-      // here once those features exist — see plan §5.
+      // TODO: Régions-Sites-Motifs (reference-data) / Paramètres go here once
+      // those features exist — see plan §9.
       {
         label: 'Utilisateurs',
         route: '/admin/users',

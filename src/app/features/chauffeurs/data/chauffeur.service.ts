@@ -1,0 +1,37 @@
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
+import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
+import { ChauffeurFilter } from '../../../core/models/chauffeur/chauffeur-filter.model';
+import { PaginatedResponse } from '../../../core/models/common/pagination.model';
+import { SearchableSelectSuggestions } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+
+@Injectable({ providedIn: 'root' })
+export class ChauffeurService extends BaseApiService {
+  protected readonly resourcePath = 'chauffeurs';
+
+  list(filter?: ChauffeurFilter): Observable<PaginatedResponse<Chauffeur>> {
+    return this.getList<Chauffeur>(filter);
+  }
+
+  /** ds-searchable-select suggestions for the Saisie form's Chauffeur field. */
+  suggestions(): Observable<SearchableSelectSuggestions> {
+    return this.http.get<SearchableSelectSuggestions>(`${this.resourceUrl()}/suggestions`);
+  }
+
+  get(id: number, options?: RequestOptions): Observable<Chauffeur> {
+    return this.getOne<Chauffeur>(id, options);
+  }
+
+  createOne(payload: Partial<Chauffeur>): Observable<Chauffeur> {
+    return this.create<Chauffeur>(payload);
+  }
+
+  updateOne(id: number, payload: Partial<Chauffeur>, expectedUpdatedAt?: string): Observable<Chauffeur> {
+    return this.update<Chauffeur>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
+  }
+
+  delete(id: number): Observable<void> {
+    return this.remove(id);
+  }
+}
