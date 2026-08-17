@@ -1,12 +1,14 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { forkJoin, of } from 'rxjs';
 import { VehicleService } from '../../../features/vehicles/data/vehicle.service';
 import { Vehicle } from '../../models/vehicle/vehicle.model';
+import { DemandeCarburantService } from '../../../features/ravitaillement/data/demande-carburant.service';
+import { DemandeCarburant } from '../../models/ravitaillement/demande-carburant.model';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../../environments/environment';
@@ -15,10 +17,12 @@ import { EntityViewItem } from '../../models/entity-view-item.model';
 import { RecentSearchesService } from '../../services/recent-searches.service';
 
 // Client/Dossier/Titulaire/ProcessTemplate search was removed along with the
-// immatriculation domain (see plan step 1) — only Vehicle search remains for now.
-// TODO: fan out to DemandeCarburant once that feature exists (plan §13).
+// immatriculation domain (see plan step 1). Chauffeur is deliberately not a search
+// group here — there's no read-only chauffeur detail page to navigate a result to
+// (only list/new/edit, and edit requires chauffeurs:manage — see CommandPaletteController).
 interface SearchResults {
   vehicles: Vehicle[];
+  demandes: DemandeCarburant[];
 }
 
 interface CommandPaletteSuggestions {
@@ -28,12 +32,12 @@ interface CommandPaletteSuggestions {
 }
 
 interface NudgeSuggestion {
-  type: 'client' | 'vehicle' | 'dossier';
+  type: 'vehicle' | 'demande-carburant';
   label: string;
   route: (string | number)[];
 }
 
-const EMPTY_RESULTS: SearchResults = { vehicles: [] };
+const EMPTY_RESULTS: SearchResults = { vehicles: [], demandes: [] };
 const MIN_QUERY_LENGTH = 2;
 const RESULTS_PER_GROUP = 5;
 
@@ -46,13 +50,14 @@ const RESULTS_PER_GROUP = 5;
  */
 @Component({
   selector: 'app-global-search',
-  imports: [RouterLink, NgTemplateOutlet, PreviewDrawerComponent],
+  imports: [NgTemplateOutlet, DatePipe, PreviewDrawerComponent],
   templateUrl: './global-search.component.html',
   styleUrl: './global-search.component.scss',
 })
 export class GlobalSearchComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly vehicleService = inject(VehicleService);
+  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
@@ -105,7 +110,8 @@ export class GlobalSearchComponent implements OnInit {
           this.recentSearches.record(value.trim());
           return forkJoin({
             vehicles: this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-          }).pipe(switchMap(({ vehicles }) => of({ vehicles: vehicles.data })));
+            demandes: this.demandeCarburantService.list({ search: value, per_page: RESULTS_PER_GROUP }),
+          }).pipe(switchMap(({ vehicles, demandes }) => of({ vehicles: vehicles.data, demandes: demandes.data })));
         })
       )
       .subscribe((results) => {
@@ -130,11 +136,15 @@ export class GlobalSearchComponent implements OnInit {
 
   protected hasResults(): boolean {
     const r = this.results();
-    return r.vehicles.length > 0 || this.matchedCommands().length > 0;
+    return r.vehicles.length > 0 || r.demandes.length > 0 || this.matchedCommands().length > 0;
   }
 
   protected vehicleLabel(vehicle: Vehicle): string {
     return `${vehicle.marque} ${vehicle.modele}`;
+  }
+
+  protected demandeLabel(demande: DemandeCarburant): string {
+    return `${demande.matricule} · ${demande.chauffeur}`;
   }
 
   /** The "most used command" suggestion — resolved from the backend's actionSlug against our own static command list. */
@@ -144,10 +154,6 @@ export class GlobalSearchComponent implements OnInit {
       return null;
     }
     return this.allCommands.find((c) => c.key === slug) ?? null;
-  }
-
-  protected suggestionIcon(type: 'client' | 'vehicle' | 'dossier'): string {
-    return { client: 'fas fa-user', vehicle: 'fas fa-car', dossier: 'fas fa-folder-open' }[type];
   }
 
   protected onInput(value: string): void {

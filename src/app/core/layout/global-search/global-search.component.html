@@ -3,7 +3,7 @@
   <input
     #input
     type="search"
-    placeholder="Rechercher un véhicule… (Ctrl+K)"
+    placeholder="Rechercher un véhicule ou une demande… (Ctrl+K)"
     aria-label="Recherche globale"
     [value]="query()"
     (input)="onInput($any($event.target).value)"
@@ -26,7 +26,7 @@
     <input
       type="search"
       class="input"
-      placeholder="Rechercher un véhicule…"
+      placeholder="Rechercher un véhicule ou une demande…"
       aria-label="Recherche globale"
       [value]="query()"
       (input)="onInput($any($event.target).value)"
@@ -114,6 +114,23 @@
               <span class="global-search__result-body">
                 <span class="global-search__result-title">{{ vehicleLabel(vehicle) }}</span>
                 <span class="global-search__result-meta mono">{{ vehicle.immatriculation || 'sans plaque' }}</span>
+              </span>
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (results().demandes.length) {
+      <div class="global-search__group">
+        <span class="global-search__group-title">Demandes</span>
+        @for (demande of results().demandes; track demande.id) {
+          <div class="global-search__result-row">
+            <button type="button" class="global-search__result" (click)="navigateTo(['/demandes', demande.id])">
+              <i class="fas fa-gas-pump global-search__result-icon"></i>
+              <span class="global-search__result-body">
+                <span class="global-search__result-title">{{ demandeLabel(demande) }}</span>
+                <span class="global-search__result-meta mono">{{ demande.date | date: 'd MMM y' }}</span>
               </span>
             </button>
           </div>

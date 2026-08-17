@@ -17,10 +17,11 @@ export interface CommandDefinition {
 }
 
 // 'dossiers:created'/'clients:created' commands removed along with the immatriculation
-// domain (see plan step 1). TODO: add a "Créer une demande" command once the
-// ravitaillement feature exists (plan §5).
+// domain (see plan step 1).
 const CREATE_COMMANDS: CommandDefinition[] = [
+  { key: 'demandes-carburant:created', label: 'Créer une demande', icon: 'fas fa-gas-pump', route: ['/saisie'], permissions: [Permission.RavitaillementWrite] },
   { key: 'vehicles:created', label: 'Créer un véhicule', icon: 'fas fa-car', route: ['/vehicles/new'], permissions: [Permission.VehiclesWrite] },
+  { key: 'chauffeurs:created', label: 'Créer un chauffeur', icon: 'fas fa-id-badge', route: ['/chauffeurs/new'], permissions: [Permission.ChauffeursManage] },
 ];
 
 function flattenNavItems(items: NavItem[]): CommandDefinition[] {
