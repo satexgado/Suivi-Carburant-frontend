@@ -29,13 +29,32 @@ export class DetailComponent implements OnInit {
   protected readonly Permission = Permission;
   protected readonly StatutDemande = StatutDemande;
 
+  /**
+   * "Retour" — sensible to the list screen the user actually came from (passed as
+   * router navigation state by each of the 3 entry points), rather than a link
+   * hardcoded to /historique regardless of origin. Falls back to Historique when
+   * arriving directly (bookmark, page reload — no navigation state available).
+   */
+  private static readonly BACK_TARGETS: Record<string, { path: string; label: string }> = {
+    validation: { path: '/validation', label: 'Validation' },
+    anomalies: { path: '/anomalies', label: 'Anomalies' },
+    historique: { path: '/historique', label: 'Historique' },
+  };
+  protected readonly backTo = signal(DetailComponent.BACK_TARGETS['historique']);
+
   protected readonly demande = signal<DemandeCarburant | null>(null);
   protected readonly loading = signal(true);
   protected readonly processing = signal(false);
   protected readonly photoCompteurUrl = signal<string | null>(null);
   protected readonly photoFactureUrl = signal<string | null>(null);
+  /** Keyed by documentTypeId — dynamic document attachments (see plan addendum 9, part B). */
+  protected readonly dynamicDocumentUrls = signal<Map<number, string>>(new Map());
 
   ngOnInit(): void {
+    const from = (history.state as { from?: string } | undefined)?.from;
+    if (from && from in DetailComponent.BACK_TARGETS) {
+      this.backTo.set(DetailComponent.BACK_TARGETS[from]);
+    }
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.load(id);
   }
@@ -65,16 +84,21 @@ export class DetailComponent implements OnInit {
   protected approve(): void {
     const demande = this.demande();
     if (!demande) return;
-    this.processing.set(true);
-    this.demandeService.validateDemande(demande.id).subscribe({
-      next: (updated) => {
-        this.demande.set(updated);
-        this.processing.set(false);
-        this.notifications.success('Demande validée.');
-        this.badges.refreshPending();
-      },
-      error: () => this.processing.set(false),
-    });
+    this.confirmDialog
+      .confirm({ title: 'Valider la demande', message: `Valider la demande de « ${demande.matricule} » ? Cette décision est définitive.`, confirmLabel: 'Valider' })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.processing.set(true);
+        this.demandeService.validateDemande(demande.id).subscribe({
+          next: (updated) => {
+            this.demande.set(updated);
+            this.processing.set(false);
+            this.notifications.success('Demande validée.');
+            this.badges.refreshPending();
+          },
+          error: () => this.processing.set(false),
+        });
+      });
   }
 
   protected reject(): void {
@@ -108,6 +132,11 @@ export class DetailComponent implements OnInit {
         }
         if (demande.photoFactureFichierId) {
           this.fichierService.fetchBlob(demande.photoFactureFichierId).subscribe((blob) => this.photoFactureUrl.set(URL.createObjectURL(blob)));
+        }
+        for (const document of demande.documents ?? []) {
+          this.fichierService.fetchBlob(document.fichierId).subscribe((blob) => {
+            this.dynamicDocumentUrls.update((urls) => new Map(urls).set(document.documentTypeId, URL.createObjectURL(blob)));
+          });
         }
       },
       error: () => this.loading.set(false),

@@ -4,4 +4,5 @@ export interface RavitaillementSettings {
   seuilConsommationMultiplicateur: number;
   consumptionHistoryWindow: number;
   consoMaxFallback: number;
+  normeKmParLitre: number;
 }

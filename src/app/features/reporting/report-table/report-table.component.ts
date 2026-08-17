@@ -8,8 +8,6 @@ import { REPORT_COLUMNS_BY_ENTITY, ReportEntity, ReportTableRow } from '../../..
 import { ReportTableService } from '../data/report-table.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
-import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
-import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 
 const STATUT_DEMANDE_LABELS: Record<StatutDemande, { label: string; variant: DsBadgeVariant }> = {
   [StatutDemande.EnAttente]: { label: 'En attente', variant: 'neutral' },
@@ -123,13 +121,10 @@ export class ReportTableComponent implements OnChanges {
     return meta ? { ...meta } : { label: String(value), variant: 'neutral' };
   }
 
-  /** Translates raw backend enum columns the same way their dedicated list/detail views do (vehicle-list's typeLabel()) — this generic table has no other way to know these values are enum keys. */
+  /** Translates raw backend enum columns (e.g. statut) into their French display label — this generic table has no other way to know these values are enum keys. */
   private formatCell(value: unknown, key: string): string {
     if (value === null || value === undefined) {
       return '—';
-    }
-    if (key === 'type' && this.entity() === 'vehicles') {
-      return vehicleTypeLabel(value as VehicleType);
     }
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
       return this.datePipe.transform(value, 'd MMM y') ?? String(value);

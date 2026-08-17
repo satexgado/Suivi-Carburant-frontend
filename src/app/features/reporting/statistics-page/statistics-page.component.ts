@@ -14,8 +14,6 @@ import {
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
-import { vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
-import { VehicleType } from '../../../core/models/vehicle/vehicle.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -192,6 +190,7 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'annee', label: 'Année' },
       { value: 'region_id', label: 'Région' },
       { value: 'site_id', label: 'Site' },
+      { value: 'domaine_activite_id', label: "Domaine d'activité" },
       { value: 'motif', label: 'Motif' },
       { value: 'vehicle_id', label: 'Véhicule' },
       { value: 'chauffeur_id', label: 'Chauffeur' },
@@ -208,6 +207,12 @@ export class StatisticsPageComponent implements OnInit {
         label: 'Région',
         kind: 'multiselect',
         options: referenceData.regions.map((r) => ({ value: String(r.id), label: r.nom })),
+      },
+      {
+        value: 'domaine_activite_id',
+        label: "Domaine d'activité",
+        kind: 'multiselect',
+        options: referenceData.domainesActivite.map((d) => ({ value: String(d.id), label: d.nom })),
       },
       {
         value: 'motif',
@@ -469,12 +474,6 @@ export class StatisticsPageComponent implements OnInit {
       return series.map((s) => ({
         ...s,
         points: s.points.map((p) => ({ ...p, label: STATUT_DEMANDE_LABELS[p.label as StatutDemande] ?? p.label })),
-      }));
-    }
-    if (dimension === 'type' && this.activeMetric === 'vehicles_count') {
-      return series.map((s) => ({
-        ...s,
-        points: s.points.map((p) => ({ ...p, label: vehicleTypeLabel(p.label as VehicleType) })),
       }));
     }
     if (dimension === 'type' && this.activeMetric === 'anomalies_count') {

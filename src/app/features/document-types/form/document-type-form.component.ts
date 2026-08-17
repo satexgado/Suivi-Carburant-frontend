@@ -24,7 +24,7 @@ export class DocumentTypeFormComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
-  /** Type "par défaut" (ex. Carte grise, Contrôle technique, Assurance) — code/libellé figés côté serveur, désactivés ici pour éviter une modification qui serait silencieusement ignorée. */
+  /** Type "par défaut" (Photo du compteur, Photo de la facture) — code/libellé figés côté serveur, désactivés ici pour éviter une modification qui serait silencieusement ignorée. */
   protected readonly locked = signal(false);
 
   protected readonly extensionGroups = DOCUMENT_EXTENSION_GROUPS;

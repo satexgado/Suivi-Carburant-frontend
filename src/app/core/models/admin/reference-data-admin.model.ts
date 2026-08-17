@@ -16,3 +16,13 @@ export interface AdminMotif {
   id: number;
   nom: string;
 }
+
+export interface AdminDomaineActivite {
+  id: number;
+  nom: string;
+}
+
+export interface AdminTypeVehicule {
+  id: number;
+  nom: string;
+}

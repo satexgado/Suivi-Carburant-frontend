@@ -1,15 +1,32 @@
 <div class="saisie-layout">
   <ds-card class="form-section">
     <div class="form-section__header">
-      <h2 class="text-xl">Nouvelle demande de ravitaillement</h2>
+      <h1 class="text-xl">Nouvelle demande de ravitaillement</h1>
       <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
     </div>
+
+    <app-draft-recovery-banner
+      [visible]="draft.draftAvailable()"
+      [savedAt]="draft.draftSavedAt()"
+      (restore)="restoreDraft()"
+      (discard)="draft.discard()"
+    />
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form">
       <div class="form-grid">
         <div class="field">
           <label for="date">1. Date</label>
-          <input id="date" type="date" class="input mono" formControlName="date" />
+          <input
+            id="date"
+            type="date"
+            class="input mono"
+            formControlName="date"
+            [attr.aria-invalid]="form.controls.date.invalid && form.controls.date.touched ? true : null"
+            [attr.aria-describedby]="form.controls.date.invalid && form.controls.date.touched ? 'date-error' : null"
+          />
+          @if (form.controls.date.invalid && form.controls.date.touched) {
+            <span id="date-error" class="field-error" role="alert">Date requise.</span>
+          }
         </div>
 
         <div class="field">
@@ -44,54 +61,135 @@
 
         <div class="field">
           <label for="regionId">4. Région</label>
-          <select id="regionId" class="select" formControlName="regionId" (change)="onRegionChange()">
+          <select
+            id="regionId"
+            class="select"
+            formControlName="regionId"
+            (change)="onRegionChange()"
+            [attr.aria-invalid]="form.controls.regionId.invalid && form.controls.regionId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.regionId.invalid && form.controls.regionId.touched ? 'regionId-error' : null"
+          >
             <option [ngValue]="null">Sélectionner…</option>
             @for (region of referenceData()?.regions ?? []; track region.id) {
               <option [ngValue]="region.id">{{ region.nom }}</option>
             }
           </select>
+          @if (form.controls.regionId.invalid && form.controls.regionId.touched) {
+            <span id="regionId-error" class="field-error" role="alert">Région requise.</span>
+          }
         </div>
 
         <div class="field">
           <label for="siteId">5. Site</label>
-          <select id="siteId" class="select" formControlName="siteId">
+          <select
+            id="siteId"
+            class="select"
+            formControlName="siteId"
+            [attr.aria-invalid]="form.controls.siteId.invalid && form.controls.siteId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.siteId.invalid && form.controls.siteId.touched ? 'siteId-error' : null"
+          >
             <option [ngValue]="null">Sélectionner…</option>
             @for (site of sitesForRegion(); track site.id) {
               <option [ngValue]="site.id">{{ site.nom }}</option>
             }
           </select>
+          @if (form.controls.siteId.invalid && form.controls.siteId.touched) {
+            <span id="siteId-error" class="field-error" role="alert">Site requis.</span>
+          }
         </div>
 
         <div class="field">
-          <label for="motif">6. Motif</label>
-          <select id="motif" class="select" formControlName="motif">
-            <option value="">Sélectionner…</option>
-            @for (motif of referenceData()?.motifs ?? []; track motif.id) {
-              <option [value]="motif.nom">{{ motif.nom }}</option>
+          <label for="domaineActiviteId">6. Domaine d'activité</label>
+          <select
+            id="domaineActiviteId"
+            class="select"
+            formControlName="domaineActiviteId"
+            [attr.aria-invalid]="form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched ? 'domaineActiviteId-error' : null"
+          >
+            <option [ngValue]="null">Sélectionner…</option>
+            @for (domaine of referenceData()?.domainesActivite ?? []; track domaine.id) {
+              <option [ngValue]="domaine.id">{{ domaine.nom }}</option>
             }
           </select>
+          @if (form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched) {
+            <span id="domaineActiviteId-error" class="field-error" role="alert">Domaine d'activité requis.</span>
+          }
         </div>
 
         <div class="field">
-          <label for="kmAvant">7. Kilométrage avant ravitaillement</label>
-          <input id="kmAvant" type="number" min="0" class="input mono" placeholder="km" formControlName="kmAvant" />
+          <ds-searchable-select
+            id="motif"
+            label="7. Motif"
+            formControlName="motif"
+            [required]="true"
+            placeholder="Rechercher ou saisir un motif…"
+            [search]="motifSearch"
+            [getSuggestions]="motifGetSuggestions"
+            [loadPage]="motifLoadPage"
+            [allowFreeText]="true"
+            [errorMessage]="form.controls.motif.invalid && form.controls.motif.touched ? 'Motif requis.' : null"
+          />
         </div>
 
         <div class="field">
-          <label for="montant">8. Montant demandé (DT)</label>
-          <input id="montant" type="number" min="0" step="0.01" class="input mono" placeholder="DT" formControlName="montant" />
+          <label for="kmAvant">8. Kilométrage avant ravitaillement</label>
+          <input
+            id="kmAvant"
+            type="number"
+            min="0"
+            class="input mono"
+            placeholder="km"
+            formControlName="kmAvant"
+            [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
+            [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
+          />
+          @if (form.controls.kmAvant.invalid && form.controls.kmAvant.touched) {
+            <span id="kmAvant-error" class="field-error" role="alert">Kilométrage requis (0 ou plus).</span>
+          }
         </div>
 
         <div class="field">
-          <label for="litres">9. Quantité de litres</label>
-          <input id="litres" type="number" min="0" step="0.01" class="input mono" placeholder="L" formControlName="litres" />
+          <label for="montant">9. Montant demandé (FCFA)</label>
+          <input
+            id="montant"
+            type="number"
+            min="0"
+            step="0.01"
+            class="input mono"
+            placeholder="FCFA"
+            formControlName="montant"
+            [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+            [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
+          />
+          @if (form.controls.montant.invalid && form.controls.montant.touched) {
+            <span id="montant-error" class="field-error" role="alert">Montant requis (au moins 0,01 FCFA).</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="litres">10. Quantité de litres</label>
+          <input
+            id="litres"
+            type="number"
+            min="0"
+            step="0.01"
+            class="input mono"
+            placeholder="L"
+            formControlName="litres"
+            [attr.aria-invalid]="form.controls.litres.invalid && form.controls.litres.touched ? true : null"
+            [attr.aria-describedby]="form.controls.litres.invalid && form.controls.litres.touched ? 'litres-error' : null"
+          />
+          @if (form.controls.litres.invalid && form.controls.litres.touched) {
+            <span id="litres-error" class="field-error" role="alert">Quantité de litres requise (au moins 0,01 L).</span>
+          }
         </div>
       </div>
 
       <div class="form-grid form-grid--photos">
         <div class="field">
           <app-file-upload
-            label="10. Photo du compteur kilométrique"
+            label="11. Photo du compteur kilométrique"
             [formControl]="photoCompteurControl"
             accept="image/*"
             [maxSizeMo]="10"
@@ -99,12 +197,23 @@
         </div>
         <div class="field">
           <app-file-upload
-            label="11. Photo de la facture carburant précédente"
+            label="12. Photo de la facture carburant précédente"
             [formControl]="photoFactureControl"
             accept="image/*"
             [maxSizeMo]="10"
           />
         </div>
+
+        @for (docType of referenceData()?.documentTypesDynamiques ?? []; track docType.id) {
+          <div class="field">
+            <app-file-upload
+              [label]="(13 + $index) + '. ' + docType.label + (docType.obligatoire ? ' *' : '')"
+              [formControl]="documentControlFor(docType.id)"
+              [accept]="acceptFor(docType)"
+              [maxSizeMo]="docType.tailleMaxMo"
+            />
+          </div>
+        }
       </div>
 
       <div class="form-footer">
@@ -153,7 +262,7 @@
       } @else if (form.controls.matricule.value) {
         <div class="text-sm saisie-side__note">Aucun historique pour ce véhicule.</div>
       }
-      <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant ?? '—' }} DT</span></div>
+      <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant ?? '—' }} FCFA</span></div>
       <div class="text-sm">Consommation seuil : <span class="mono saisie-side__value">{{ referenceData()?.consoMaxFallback ?? '—' }} L/100km</span></div>
     </ds-card>
   </div>

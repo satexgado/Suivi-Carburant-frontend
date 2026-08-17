@@ -277,13 +277,6 @@ ds-card.vehicle-card {
   white-space: nowrap;
 }
 
-// .icon-btn base lives in styles/_primitives.scss — just tightened here for
-// the compact card header (32px is a bit large next to the type label).
-.icon-btn {
-  width: 28px;
-  height: 28px;
-}
-
 // ---- Loading skeleton — reuses the card layout classes above, only leaf
 // content swaps for a .skeleton bar (see styles/_primitives.scss for the
 // shared shimmer base). ----

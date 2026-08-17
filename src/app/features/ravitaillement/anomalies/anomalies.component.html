@@ -1,3 +1,5 @@
+<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
 <div class="page-header">
   <h1 class="text-3xl">Tableau de bord des anomalies</h1>
   <p class="text-sm page-header__subtitle">{{ counts()?.total ?? 0 }} demande(s) présentant au moins une anomalie</p>
@@ -36,7 +38,7 @@
             </div>
             <div>
               <div class="text-xs anomaly-card__label">Zone</div>
-              <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }}</div>
+              <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.domaineActivite }}</div>
             </div>
           </div>
           <span class="status-pill">{{ statutLabel(demande.statut) }}</span>

@@ -28,9 +28,10 @@
               class="input"
               formControlName="marque"
               [attr.aria-invalid]="form.controls.marque.invalid && form.controls.marque.touched ? true : null"
+              [attr.aria-describedby]="form.controls.marque.invalid && form.controls.marque.touched ? 'marque-error' : null"
             />
             @if (form.controls.marque.invalid && form.controls.marque.touched) {
-              <span class="field-error" role="alert">Marque requise.</span>
+              <span id="marque-error" class="field-error" role="alert">Marque requise.</span>
             }
           </div>
 
@@ -42,39 +43,38 @@
               class="input"
               formControlName="modele"
               [attr.aria-invalid]="form.controls.modele.invalid && form.controls.modele.touched ? true : null"
+              [attr.aria-describedby]="form.controls.modele.invalid && form.controls.modele.touched ? 'modele-error' : null"
             />
             @if (form.controls.modele.invalid && form.controls.modele.touched) {
-              <span class="field-error" role="alert">Modèle requis.</span>
+              <span id="modele-error" class="field-error" role="alert">Modèle requis.</span>
             }
           </div>
 
           <div class="field">
-            <label for="type">
-              Type
-              @if (form.controls.type.valid && form.controls.type.touched) {
-                <i class="fas fa-check field-success-icon" aria-hidden="true"></i>
-              }
-            </label>
-            <select
+            <ds-searchable-select
               id="type"
-              class="select"
+              label="Type"
               formControlName="type"
-              [attr.aria-invalid]="form.controls.type.invalid && form.controls.type.touched ? true : null"
-              [attr.aria-describedby]="form.controls.type.invalid && form.controls.type.touched ? 'type-error' : null"
-            >
-              <option value="" disabled>Choisir un type</option>
-              @for (type of vehicleTypes; track type) {
-                <option [value]="type">{{ type }}</option>
-              }
-            </select>
-            @if (form.controls.type.invalid && form.controls.type.touched) {
-              <span id="type-error" class="field-error" role="alert">Type requis.</span>
-            }
+              [required]="true"
+              placeholder="Rechercher ou saisir un type…"
+              [search]="typeSearch"
+              [getSuggestions]="typeGetSuggestions"
+              [loadPage]="typeLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.type.invalid && form.controls.type.touched ? 'Type requis.' : null"
+            />
           </div>
 
           <div class="field">
             <label for="dateMiseEnCirculation">Mise en circulation</label>
             <input id="dateMiseEnCirculation" type="date" class="input" formControlName="dateMiseEnCirculation" />
+          </div>
+
+          <div class="field field--checkbox">
+            <label>
+              <input type="checkbox" formControlName="actif" />
+              Actif (sélectionnable dans le formulaire de saisie)
+            </label>
           </div>
         </div>
       </ds-card>

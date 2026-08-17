@@ -8,23 +8,44 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent } from '../../../shared';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
+
+interface HistoriqueListSnapshot {
+  rows: DemandeCarburant[];
+  meta: PaginationMeta | null;
+}
+
+const OFFLINE_CACHE_KEY = 'historique-list';
 
 @Component({
   selector: 'app-historique',
-  imports: [DatePipe, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent],
+  imports: [DatePipe, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent],
   templateUrl: './historique.component.html',
   styleUrl: './historique.component.scss',
 })
 export class HistoriqueComponent implements OnInit {
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly router = inject(Router);
+  private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly StatutDemande = StatutDemande;
+
+  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
+  protected readonly offlineMode = signal(false);
+  protected readonly offlineSyncedAt = signal<Date | null>(null);
 
   protected readonly rows = signal<DemandeCarburant[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
   protected readonly statutFilter = signal<StatutDemande | ''>('');
+  /** "YYYY-MM", bound to an <input type="month"> — defaults to the current month. */
+  protected readonly exportMonth = signal(new Date().toISOString().slice(0, 7));
+
+  /** Fixed-length placeholder array for skeleton rows while loading() — same pattern as vehicle-list. */
+  protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
 
   private filter: DemandeCarburantFilter = { page: 1, per_page: 20 };
 
@@ -50,7 +71,24 @@ export class HistoriqueComponent implements OnInit {
   }
 
   protected openDemande(demande: DemandeCarburant): void {
-    this.router.navigate(['/demandes', demande.id]);
+    this.router.navigate(['/demandes', demande.id], { state: { from: 'historique' } });
+  }
+
+  protected onExportFuel(): void {
+    this.demandeService.exportFuelCanevas(this.filter).subscribe((blob) => {
+      downloadBlob(blob, 'fuel_export.xlsx');
+    });
+  }
+
+  protected onExportMonthChange(value: string): void {
+    this.exportMonth.set(value);
+  }
+
+  protected onExportTeam(): void {
+    const [year, month] = this.exportMonth().split('-').map(Number);
+    this.demandeService.exportTeamCanevas(month, year).subscribe((blob) => {
+      downloadBlob(blob, 'team_export.xlsx');
+    });
   }
 
   protected statutVariant(statut: StatutDemande): DsBadgeVariant {
@@ -82,8 +120,23 @@ export class HistoriqueComponent implements OnInit {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
+        this.offlineMode.set(false);
+        this.offlineCache.save<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY, { rows: response.data, meta: response.meta });
       },
-      error: () => this.loading.set(false),
+      error: (err) => {
+        this.loading.set(false);
+        if (!isNetworkFailure(err)) {
+          return;
+        }
+        const snapshot = this.offlineCache.get<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY);
+        if (!snapshot) {
+          return;
+        }
+        this.rows.set(snapshot.data.rows);
+        this.meta.set(snapshot.data.meta);
+        this.offlineMode.set(true);
+        this.offlineSyncedAt.set(snapshot.syncedAt);
+      },
     });
   }
 }

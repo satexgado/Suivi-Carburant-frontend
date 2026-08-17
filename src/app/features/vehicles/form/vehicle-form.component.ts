@@ -1,22 +1,31 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { VehicleService } from '../data/vehicle.service';
+import { TypeVehiculeService } from '../../admin/reference-data/data/type-vehicule.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { DraftRecoveryBannerComponent } from '../../../shared';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 @Component({
   selector: 'app-vehicle-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DraftRecoveryBannerComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './vehicle-form.component.html',
   styleUrl: './vehicle-form.component.scss',
 })
 export class VehicleFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vehicleService = inject(VehicleService);
+  private readonly typeVehiculeService = inject(TypeVehiculeService);
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -28,7 +37,6 @@ export class VehicleFormComponent implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
   protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
-  protected readonly vehicleTypes = Object.values(VehicleType);
 
   /** 17 alphanumeric characters, excluding I/O/Q (ISO 3779) — matches the hint text next to the field. Optional: Validators.pattern only fires on a non-empty value. */
   private static readonly VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/i;
@@ -39,8 +47,23 @@ export class VehicleFormComponent implements OnInit {
     marque: ['', [Validators.required, Validators.maxLength(100)]],
     modele: ['', [Validators.required, Validators.maxLength(100)]],
     dateMiseEnCirculation: [''],
-    type: this.fb.control<VehicleType | ''>('', Validators.required),
+    type: this.fb.control<string>('', Validators.required),
+    actif: this.fb.control<boolean>(true),
   });
+
+  // Mode 3 (see design-system-page.component.ts) — "Récents"/"Fréquents"/"Tous" shown
+  // when the field opens with an empty query, same pattern as Motif on the Saisie form.
+  protected readonly typeSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.typeVehiculeService
+      .listPaginated({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((t) => ({ id: t.nom, label: t.nom }))));
+
+  protected readonly typeGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.typeVehiculeService.suggestions();
+
+  protected readonly typeLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.typeVehiculeService
+      .listPaginated({ page: offset / limit + 1, per_page: limit })
+      .pipe(map((response) => response.data.map((t) => ({ id: t.nom, label: t.nom }))));
 
   protected invalidFieldsCount(): number {
     return Object.values(this.form.controls).filter((control) => control.invalid).length;
@@ -90,7 +113,8 @@ export class VehicleFormComponent implements OnInit {
       marque: raw.marque,
       modele: raw.modele,
       dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
-      type: raw.type as VehicleType,
+      type: raw.type,
+      actif: raw.actif,
     };
 
     this.saving.set(true);
@@ -115,6 +139,7 @@ export class VehicleFormComponent implements OnInit {
       modele: '',
       dateMiseEnCirculation: '',
       type: '',
+      actif: true,
     });
   }
 
@@ -126,6 +151,7 @@ export class VehicleFormComponent implements OnInit {
       modele: vehicle.modele,
       dateMiseEnCirculation: vehicle.dateMiseEnCirculation ?? '',
       type: vehicle.type,
+      actif: vehicle.actif,
     });
   }
 

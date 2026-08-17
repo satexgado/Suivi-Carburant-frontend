@@ -1,7 +1,18 @@
 // Fixed dark-indigo brand background regardless of app theme (same rationale
 // as the sidebar's fixed navy — this is the app's identity, not a themed
 // surface) — [data-theme] here only matters for --focus-ring inside the card.
+//
+// The card itself is deliberately always-white (see .login-card below), so its
+// text/border colors below are named local constants rather than the app's
+// theme-reactive --color-text-*/--color-border tokens — reusing those would
+// break in dark mode (dark-theme text is near-white, meant for a dark surface,
+// and would go invisible against this permanently-white card).
 .login-page {
+  --login-text-primary: #0e1420;
+  --login-text-secondary: #47516a;
+  --login-text-muted: #6b7688;
+  --login-border: #d7dae4;
+
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -78,12 +89,12 @@
   font-weight: var(--font-weight-semibold);
   font-size: var(--text-lg);
   line-height: 1.2;
-  color: #0e1420;
+  color: var(--login-text-primary);
 }
 
 .login-card__subtitle {
   font-size: var(--text-xs);
-  color: #6b7688;
+  color: var(--login-text-muted);
   line-height: 1.2;
 }
 
@@ -110,21 +121,21 @@
   gap: 6px;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
-  color: #47516a;
+  color: var(--login-text-secondary);
 
   input {
     padding: 11px 12px;
     border-radius: 8px;
-    border: 1px solid #d7dae4;
+    border: 1px solid var(--login-border);
     font-size: var(--text-base);
     font-family: var(--font-sans);
     background: #fff;
-    color: #0e1420;
+    color: var(--login-text-primary);
 
     &:focus {
       outline: none;
       border-color: var(--color-brand);
-      box-shadow: 0 0 0 3px oklch(52% 0.16 290 / 0.18);
+      box-shadow: 0 0 0 3px oklch(34% 0.10 255 / 0.18);
     }
   }
 }
@@ -134,7 +145,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: 12.5px;
-  color: #47516a;
+  color: var(--login-text-secondary);
   cursor: pointer;
 
   input {

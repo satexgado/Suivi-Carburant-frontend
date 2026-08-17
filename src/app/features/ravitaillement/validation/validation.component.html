@@ -1,3 +1,5 @@
+<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
+
 <div class="page-header">
   <h1 class="text-3xl">Demandes en attente de validation</h1>
   <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s) à traiter</p>
@@ -13,7 +15,7 @@
           <div class="demande-card__fields">
             <div>
               <div class="text-xs demande-card__label">Matricule</div>
-              <div class="text-sm mono demande-card__value"><a [routerLink]="['/demandes', demande.id]">{{ demande.matricule }}</a></div>
+              <div class="text-sm mono demande-card__value"><a [routerLink]="['/demandes', demande.id]" [state]="{ from: 'validation' }">{{ demande.matricule }}</a></div>
             </div>
             <div>
               <div class="text-xs demande-card__label">Chauffeur</div>
@@ -25,7 +27,7 @@
             </div>
             <div>
               <div class="text-xs demande-card__label">Site</div>
-              <div class="text-sm demande-card__value">{{ demande.region }} · {{ demande.site }}</div>
+              <div class="text-sm demande-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.domaineActivite }}</div>
             </div>
             <div>
               <div class="text-xs demande-card__label">Motif</div>
@@ -33,7 +35,7 @@
             </div>
             <div>
               <div class="text-xs demande-card__label">Km / Montant / Litres</div>
-              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant }} DT · {{ demande.litres }} L</div>
+              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant }} FCFA · {{ demande.litres }} L</div>
             </div>
           </div>
           <div class="demande-card__actions">

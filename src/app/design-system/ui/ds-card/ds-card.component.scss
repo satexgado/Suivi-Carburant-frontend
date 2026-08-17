@@ -1,3 +1,11 @@
+:host {
+  // Custom elements default to `display: inline` unless a flex/grid parent
+  // blockifies them — without this, host-level layout classes (e.g. a
+  // consumer's `overflow-x: auto`) silently no-op on inline boxes. See
+  // features/ravitaillement/historique's .list-card, which relied on this.
+  display: block;
+}
+
 .ds-card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);

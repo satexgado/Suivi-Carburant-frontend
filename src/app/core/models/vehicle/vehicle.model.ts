@@ -1,9 +1,3 @@
-export enum VehicleType {
-  Vp = 'vp',
-  Utilitaire = 'utilitaire',
-  Moto = 'moto',
-}
-
 export interface Vehicle {
   id: number;
   immatriculation?: string;
@@ -11,7 +5,8 @@ export interface Vehicle {
   marque: string;
   modele: string;
   dateMiseEnCirculation?: string;
-  type: VehicleType;
+  type: string;
+  actif: boolean;
   createdAt: string;
   updatedAt: string;
   /** Present only on list/detail responses (see VehicleController@index/@show). */

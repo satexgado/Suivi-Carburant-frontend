@@ -88,8 +88,8 @@
         type="button"
         class="topbar__icon-btn topbar__menu-toggle"
         (click)="isMobile() ? toggleMobileMenu() : toggleCollapsed()"
-        title="Replier / déplier"
-        aria-label="Replier / déplier la navigation"
+        [title]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (collapsed() ? 'Déplier la navigation' : 'Replier la navigation')"
+        [attr.aria-label]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (collapsed() ? 'Déplier la navigation' : 'Replier la navigation')"
         [attr.aria-expanded]="isMobile() ? mobileOpen() : !collapsed()"
       >
         <i class="fas fa-bars"></i>

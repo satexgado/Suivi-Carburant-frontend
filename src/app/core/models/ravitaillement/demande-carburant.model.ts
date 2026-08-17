@@ -7,6 +7,12 @@ export enum StatutDemande {
   Rejete = 'rejeté',
 }
 
+export interface DemandeCarburantDocument {
+  documentTypeId: number;
+  label: string;
+  fichierId: number;
+}
+
 export interface DemandeCarburant {
   id: number;
   date: string;
@@ -18,6 +24,8 @@ export interface DemandeCarburant {
   region?: string;
   siteId: number;
   site?: string;
+  domaineActiviteId: number;
+  domaineActivite?: string;
   motif: string;
   kmAvant: number;
   montant: number;
@@ -33,6 +41,8 @@ export interface DemandeCarburant {
   updatedAt: string;
   /** Present when eager-loaded (index/show) — see DemandeCarburantResource. */
   anomalies?: Anomalie[];
+  /** Dynamic document attachments (non-locked DocumentType entries) — see plan addendum 9, part B. */
+  documents?: DemandeCarburantDocument[];
   /** Only present on the show() response — the prior km_avant reading for this matricule, if any. See DemandeCarburantController::show(). */
   previousKm?: number | null;
 }
@@ -43,18 +53,21 @@ export interface DemandeCarburantPayload {
   chauffeur: string;
   regionId: number;
   siteId: number;
+  domaineActiviteId: number;
   motif: string;
   kmAvant: number;
   montant: number;
   litres: number;
   photoCompteur?: File;
   photoFacture?: File;
+  documents?: { documentTypeId: number; file: File }[];
 }
 
 export interface DemandeCarburantFilter extends BaseFilter {
   statut?: StatutDemande;
   region_id?: number;
   site_id?: number;
+  domaine_activite_id?: number;
   motif?: string;
   vehicle_id?: number;
   date_from?: string;

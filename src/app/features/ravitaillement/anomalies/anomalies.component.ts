@@ -8,6 +8,9 @@ import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent } from '../../../shared';
+import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
 const ANOMALY_LABELS: Record<AnomalyType, string> = {
   [AnomalyType.KmRegression]: 'Kilométrage en régression',
@@ -18,18 +21,30 @@ const ANOMALY_LABELS: Record<AnomalyType, string> = {
   [AnomalyType.ConcurrentZones]: 'Utilisation simultanée dans deux zones',
 };
 
+interface AnomaliesListSnapshot {
+  rows: DemandeCarburant[];
+  meta: PaginationMeta | null;
+}
+
+const OFFLINE_CACHE_KEY = 'anomalies-list';
+
 @Component({
   selector: 'app-anomalies',
-  imports: [DatePipe, DsCardComponent, DsPaginationComponent, EmptyStateComponent],
+  imports: [DatePipe, DsCardComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent],
   templateUrl: './anomalies.component.html',
   styleUrl: './anomalies.component.scss',
 })
 export class AnomaliesComponent implements OnInit {
   private readonly anomalieService = inject(AnomalieService);
   private readonly router = inject(Router);
+  private readonly offlineCache = inject(OfflineReadCacheService);
 
   protected readonly anomalyLabels = ANOMALY_LABELS;
   protected readonly anomalyTypes = Object.values(AnomalyType);
+
+  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
+  protected readonly offlineMode = signal(false);
+  protected readonly offlineSyncedAt = signal<Date | null>(null);
 
   protected readonly rows = signal<DemandeCarburant[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -67,7 +82,7 @@ export class AnomaliesComponent implements OnInit {
   }
 
   protected openDemande(demande: DemandeCarburant): void {
-    this.router.navigate(['/demandes', demande.id]);
+    this.router.navigate(['/demandes', demande.id], { state: { from: 'anomalies' } });
   }
 
   private load(): void {
@@ -78,8 +93,23 @@ export class AnomaliesComponent implements OnInit {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
+        this.offlineMode.set(false);
+        this.offlineCache.save<AnomaliesListSnapshot>(OFFLINE_CACHE_KEY, { rows: response.data, meta: response.meta });
       },
-      error: () => this.loading.set(false),
+      error: (err) => {
+        this.loading.set(false);
+        if (!isNetworkFailure(err)) {
+          return;
+        }
+        const snapshot = this.offlineCache.get<AnomaliesListSnapshot>(OFFLINE_CACHE_KEY);
+        if (!snapshot) {
+          return;
+        }
+        this.rows.set(snapshot.data.rows);
+        this.meta.set(snapshot.data.meta);
+        this.offlineMode.set(true);
+        this.offlineSyncedAt.set(snapshot.syncedAt);
+      },
     });
   }
 }

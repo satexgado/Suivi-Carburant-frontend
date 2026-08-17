@@ -42,6 +42,22 @@ export class DemandeCarburantService extends BaseApiService {
     );
   }
 
+  /** "Canevas FUEL" export (see plan addendum 3) — same filters as the current Historique view. */
+  exportFuelCanevas(filter?: DemandeCarburantFilter): Observable<Blob> {
+    return this.http.get(`${this.resourceUrl()}/export-fuel`, {
+      params: this.toHttpParams(filter),
+      responseType: 'blob',
+    });
+  }
+
+  /** "Canevas Team" export (see plan addendum 5) — chauffeur × zone × jour grid for the given month. */
+  exportTeamCanevas(month: number, year: number): Observable<Blob> {
+    return this.http.get(`${this.resourceUrl()}/export-team`, {
+      params: { month, year },
+      responseType: 'blob',
+    });
+  }
+
   get(id: number): Observable<DemandeCarburant> {
     return this.getOne<DemandeCarburant>(id);
   }
@@ -53,6 +69,7 @@ export class DemandeCarburantService extends BaseApiService {
     formData.append('chauffeur', payload.chauffeur);
     formData.append('regionId', String(payload.regionId));
     formData.append('siteId', String(payload.siteId));
+    formData.append('domaineActiviteId', String(payload.domaineActiviteId));
     formData.append('motif', payload.motif);
     formData.append('kmAvant', String(payload.kmAvant));
     formData.append('montant', String(payload.montant));
@@ -62,6 +79,9 @@ export class DemandeCarburantService extends BaseApiService {
     }
     if (payload.photoFacture) {
       formData.append('photoFacture', payload.photoFacture);
+    }
+    for (const document of payload.documents ?? []) {
+      formData.append(`documents[${document.documentTypeId}]`, document.file);
     }
     return this.create<DemandeCarburant, FormData>(formData);
   }

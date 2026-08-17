@@ -22,9 +22,10 @@
               class="input"
               formControlName="nom"
               [attr.aria-invalid]="form.controls.nom.invalid && form.controls.nom.touched ? true : null"
+              [attr.aria-describedby]="form.controls.nom.invalid && form.controls.nom.touched ? 'nom-error' : null"
             />
             @if (form.controls.nom.invalid && form.controls.nom.touched) {
-              <span class="field-error" role="alert">Nom requis.</span>
+              <span id="nom-error" class="field-error" role="alert">Nom requis.</span>
             }
           </div>
 

@@ -23,7 +23,10 @@
   // ---- Text ----
   --color-text-primary: #0E1B2A;
   --color-text-secondary: #4A5C72;
-  --color-text-tertiary: #8291A3;
+  // Darkened from #8291A3 — that value was 2.92:1 on --color-bg / 3.22:1 on
+  // --color-surface, under WCAG AA's 4.5:1 for normal text, despite being used
+  // for real informational text (hints, toggle subtitles, empty-state messages).
+  --color-text-tertiary: #5C6B7F;
 
   // ---- Navy (deep chrome — sidebar, dark hero surfaces) ----
   // The sidebar stays dark navy in both light and dark theme (by design —
@@ -47,13 +50,13 @@
   --color-on-navy-overlay-subtle: rgba(255, 255, 255, .1);
   --color-on-navy-overlay: rgba(255, 255, 255, .12);
 
-  // ---- Accent (teal brand) ----
-  --color-accent: #0C7E91;
-  --color-accent-hover: #0A6C7C;
-  --color-accent-tint: #E1F2F5;
-  --color-accent-2: #17B4C9; // lighter teal — links, active icons, focus rings
+  // ---- Accent (navy brand — see ALKAN SENEGAL logo, --color-brand below) ----
+  --color-accent: oklch(36% 0.10 255);
+  --color-accent-hover: oklch(30% 0.10 255);
+  --color-accent-tint: oklch(94% 0.02 255);
+  --color-accent-2: oklch(52% 0.13 255); // lighter navy — links, active icons, focus rings
 
-  --focus-ring: rgba(12, 126, 145, .30);
+  --focus-ring: oklch(36% 0.10 255 / .30);
 
   // ---- Text/icon color for solid vivid backgrounds (--color-accent/-success/-warning/-danger) ----
   // Light theme's accent/status colors are dark enough that white reads fine on them.
@@ -133,15 +136,17 @@
   --radius-lg: 14px;
   --radius-full: 999px;
 
-  // ---- Brand indigo (Login + Sidebar identity — see design-apps/Base/Canvas.dc.html) ----
-  // Fixed across both themes, same rationale as --color-navy above: this is the app's
-  // own identity color, not a theme-varying surface token.
-  --color-brand: oklch(52% 0.16 290);
-  --color-brand-hover: oklch(45% 0.16 290);
-  --color-brand-ink: oklch(23% 0.01 290);
-  --color-brand-ink-2: oklch(30% 0.08 290);
-  --color-brand-tint: oklch(88% 0.03 290);
-  --color-brand-tint-text: oklch(40% 0.1 290);
+  // ---- Brand navy (Login + Sidebar identity — matches the ALKAN SENEGAL logo's
+  // navy blue; replaces the earlier indigo placeholder). Fixed across both themes,
+  // same rationale as --color-navy above: this is the app's own identity color,
+  // not a theme-varying surface token. Same hue (255) as --color-accent above so
+  // the whole app reads as one consistent navy brand, not two unrelated blues.
+  --color-brand: oklch(34% 0.10 255);
+  --color-brand-hover: oklch(28% 0.10 255);
+  --color-brand-ink: oklch(16% 0.03 255);
+  --color-brand-ink-2: oklch(22% 0.07 255);
+  --color-brand-tint: oklch(90% 0.02 255);
+  --color-brand-tint-text: oklch(38% 0.09 255);
   --color-on-brand: #fff;
 }
 
@@ -159,18 +164,20 @@
 
   --color-text-primary: #EAF1F8;
   --color-text-secondary: #9FB2C6;
-  --color-text-tertiary: #6C7E93;
+  // Lightened from #6C7E93 — that value was 4.13:1 on --color-surface, under
+  // WCAG AA's 4.5:1 (it passed on --color-bg alone at 4.52:1, but not on cards).
+  --color-text-tertiary: #7C8EA1;
 
   --color-navy: #0A1420;
   --color-navy-2: #101F2D;
   --color-navy-line: rgba(255, 255, 255, .07);
 
-  --color-accent: #22B6CE;
-  --color-accent-hover: #42C6DB;
-  --color-accent-tint: rgba(34, 182, 206, .14);
-  --color-accent-2: #33C3D9;
+  --color-accent: oklch(70% 0.11 255);
+  --color-accent-hover: oklch(76% 0.10 255);
+  --color-accent-tint: oklch(70% 0.11 255 / .16);
+  --color-accent-2: oklch(74% 0.11 255);
 
-  --focus-ring: rgba(34, 182, 206, .35);
+  --focus-ring: oklch(70% 0.11 255 / .35);
 
   // Dark theme's accent/success/warning/danger are deliberately lighter/more
   // vivid than their light-theme counterparts (so they read against a dark

@@ -204,8 +204,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   text-decoration: none;
@@ -987,6 +987,15 @@ ds-card.section-card {
 
   &::placeholder {
     color: var(--color-text-tertiary);
+  }
+
+  // The pill container's :focus-within ring above already gives a visible
+  // indicator, but it sits on the container's edge, a few px from the input
+  // itself — this adds a focus indicator on the input's own box for keyboard
+  // users specifically (not :focus, so a mouse click doesn't double it up).
+  &:focus-visible {
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
   }
 }
 

@@ -51,10 +51,10 @@
 
   <div class="page-header">
     <div class="title-block">
-      <span class="title-block__icon"><i [class]="typeIcon(v.type)"></i></span>
+      <span class="title-block__icon"><i class="fas fa-car"></i></span>
       <div class="title-block__meta">
         <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans plaque' }}</h1>
-        <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ typeLabel(v.type) }}</p>
+        <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ v.type }}</p>
       </div>
     </div>
     <div class="header-actions">
@@ -76,7 +76,7 @@
         <dl class="info-list">
           <div class="info-list__row">
             <dt class="text-xs">Type</dt>
-            <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+            <dd class="text-sm">{{ v.type }}</dd>
           </div>
           <div class="info-list__row">
             <dt class="text-xs">Numéro VIN</dt>

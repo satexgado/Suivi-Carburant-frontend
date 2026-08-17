@@ -19,20 +19,20 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
   {
     label: 'Saisie',
     route: '/saisie',
-    icon: 'fas fa-pen-to-square',
+    icon: 'fas fa-edit',
     permissions: [Permission.RavitaillementWrite],
   },
   {
     label: 'Validation',
     route: '/validation',
-    icon: 'fas fa-circle-check',
+    icon: 'fas fa-check-circle',
     permissions: [Permission.RavitaillementValidate],
     badgeKey: 'pending',
   },
   {
     label: 'Anomalies',
     route: '/anomalies',
-    icon: 'fas fa-triangle-exclamation',
+    icon: 'fas fa-exclamation-triangle',
     permissions: [Permission.AnomaliesRead],
     badgeKey: 'anomalies',
   },

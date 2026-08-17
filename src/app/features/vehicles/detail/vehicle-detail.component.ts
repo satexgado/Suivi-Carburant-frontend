@@ -12,7 +12,6 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { UserLinkComponent, RefreshToastComponent } from '../../../shared';
@@ -44,8 +43,6 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly activity = signal<ActivityLog[]>([]);
 
-  protected readonly typeIcon = vehicleTypeIcon;
-  protected readonly typeLabel = vehicleTypeLabel;
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
 

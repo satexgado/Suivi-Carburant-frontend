@@ -58,9 +58,9 @@
           <label for="filter-type">Type</label>
           <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
             <option value="">Tous</option>
-            <option value="vp">Véhicule particulier</option>
-            <option value="utilitaire">Utilitaire</option>
-            <option value="moto">Moto</option>
+            @for (type of typesVehicule(); track type.id) {
+              <option [value]="type.nom">{{ type.nom }}</option>
+            }
           </select>
         </div>
 
@@ -133,8 +133,8 @@
       @for (vehicle of rows(); track vehicle.id) {
         <ds-card class="vehicle-card">
           <div class="vehicle-card__top">
-            <span class="vehicle-card__type-icon"><i [class]="typeIcon(vehicle.type)"></i></span>
-            <span class="text-xs vehicle-card__type-label">{{ typeLabel(vehicle.type) }}</span>
+            <span class="vehicle-card__type-icon"><i class="fas fa-car"></i></span>
+            <span class="text-xs vehicle-card__type-label">{{ vehicle.type }}</span>
             <div class="vehicle-card__actions">
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
@@ -184,6 +184,9 @@
           @if (year(vehicle.dateMiseEnCirculation); as y) {
             <p class="text-sm vehicle-card__year">{{ y }}</p>
           }
+          @if (!vehicle.actif) {
+            <ds-badge variant="neutral">Inactif</ds-badge>
+          }
 
           <div class="vehicle-card__footer">
             <span class="text-xs vehicle-card__dossiers">
@@ -213,7 +216,7 @@
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Type</dt>
-        <dd class="text-sm">{{ typeLabel(v.type) }}</dd>
+        <dd class="text-sm">{{ v.type }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Numéro VIN</dt>

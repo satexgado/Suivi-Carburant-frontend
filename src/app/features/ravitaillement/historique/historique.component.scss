@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -26,6 +28,9 @@
 
 .list-card {
   overflow-x: auto;
+  // Without a cap, this stretches edge-to-edge on very wide screens while the
+  // table itself only needs ~840-1121px — leaves a large, unstyled empty gap.
+  max-width: 1400px;
 }
 
 .historique-table table {
@@ -65,4 +70,62 @@
 
 .text-tertiary {
   color: var(--color-text-tertiary);
+}
+
+// ---- Mobile stacked cards — same dual-markup pattern as fichier-list:
+// the table stays for tablette/desktop (scrolls horizontally within
+// .list-card, see the display:block fix on ds-card), a simpler stacked
+// list takes over below the "table → cards" breakpoint instead of forcing
+// a horizontal scroll on a narrow phone screen. ----
+.historique-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.historique-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.historique-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.historique-card__plate {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.historique-card__line {
+  color: var(--color-text-secondary);
+}
+
+.historique-card__anomalies {
+  margin-top: 2px;
+}
+
+@include bp.until(md) {
+  .historique-table {
+    display: none;
+  }
+
+  .historique-cards {
+    display: flex;
+  }
 }

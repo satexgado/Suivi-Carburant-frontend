@@ -2,7 +2,7 @@ import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, comp
 import { Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { VehicleService } from '../data/vehicle.service';
-import { Vehicle, VehicleType } from '../../../core/models/vehicle/vehicle.model';
+import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
@@ -11,11 +11,13 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { vehicleTypeIcon, vehicleTypeLabel } from '../../../core/utils/vehicle-type.util';
+import { TypeVehiculeService } from '../../admin/reference-data/data/type-vehicule.service';
+import { AdminTypeVehicule } from '../../../core/models/admin/reference-data-admin.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
@@ -39,6 +41,7 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     DsPaginationComponent,
     DsOfflineBannerComponent,
     DsDropdownMenuComponent,
+    DsBadgeComponent,
   ],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
@@ -54,6 +57,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  private readonly typeVehiculeService = inject(TypeVehiculeService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
@@ -71,8 +75,9 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly filtersOpen = signal(false);
-  protected readonly typeFilter = signal<VehicleType | ''>('');
+  protected readonly typeFilter = signal<string>('');
   protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0));
+  protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
 
   /** Fixed-length placeholder array for skeleton cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
@@ -85,15 +90,13 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.load(true);
+    this.typeVehiculeService.list().subscribe((types) => this.typesVehicule.set(types));
   }
 
   /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
   ngOnDestroy(): void {
     this.scrollMemory.save(VehicleListComponent.SCROLL_KEY, window.scrollY);
   }
-
-  protected readonly typeIcon = vehicleTypeIcon;
-  protected readonly typeLabel = vehicleTypeLabel;
 
   protected year(dateMiseEnCirculation?: string): string | null {
     return dateMiseEnCirculation ? new Date(dateMiseEnCirculation).getFullYear().toString() : null;
@@ -138,7 +141,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   }
 
   protected onTypeFilterChange(value: string): void {
-    this.typeFilter.set(value as VehicleType | '');
+    this.typeFilter.set(value);
     this.applyFilters();
   }
 
