@@ -13,7 +13,11 @@ import { RavitaillementBadgeService } from '../../../core/services/ravitaillemen
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { ReferenceData, ReferenceDataOption } from '../../../core/models/ravitaillement/reference-data.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { FileUploadComponent, FileUploadValue } from '../../../shared';
 
 @Component({
@@ -72,6 +76,31 @@ export class SaisieComponent implements OnInit {
   protected readonly chauffeurSearch = (query: string): Observable<SearchableSelectOption[]> =>
     this.chauffeurService
       .list({ search: query, per_page: 20 })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.nom, label: c.nom }))));
+
+  // Mode 3 (see design-system-page.component.ts) — "Récents"/"Fréquents"/"Tous" shown
+  // when the field opens with an empty query, alongside the xSearch functions above
+  // which stay in charge once the user types. loadPage translates (offset, limit) to
+  // page/per_page — always exact since ALL_PAGE_SIZE (100) equals per_page's max, so
+  // offset is always a multiple of limit.
+  protected readonly vehicleGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.vehicleService.suggestions();
+
+  protected readonly vehicleLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.vehicleService
+      .list({ page: offset / limit + 1, per_page: limit })
+      .pipe(
+        map((response) =>
+          response.data
+            .filter((v) => !!v.immatriculation)
+            .map((v) => ({ id: v.immatriculation!, label: `${v.marque} ${v.modele} · ${v.immatriculation}` }))
+        )
+      );
+
+  protected readonly chauffeurGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.chauffeurService.suggestions();
+
+  protected readonly chauffeurLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.chauffeurService
+      .list({ page: offset / limit + 1, per_page: limit })
       .pipe(map((response) => response.data.map((c) => ({ id: c.nom, label: c.nom }))));
 
   // "Contrôle automatique" live preview.

@@ -20,6 +20,8 @@
             [required]="true"
             placeholder="Rechercher ou saisir un matricule…"
             [search]="vehicleSearch"
+            [getSuggestions]="vehicleGetSuggestions"
+            [loadPage]="vehicleLoadPage"
             [allowFreeText]="true"
             [errorMessage]="form.controls.matricule.invalid && form.controls.matricule.touched ? 'Matricule requis.' : null"
           />
@@ -33,6 +35,8 @@
             [required]="true"
             placeholder="Rechercher ou saisir un nom…"
             [search]="chauffeurSearch"
+            [getSuggestions]="chauffeurGetSuggestions"
+            [loadPage]="chauffeurLoadPage"
             [allowFreeText]="true"
             [errorMessage]="form.controls.chauffeur.invalid && form.controls.chauffeur.touched ? 'Chauffeur requis.' : null"
           />
