@@ -88,8 +88,18 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         icon: 'fas fa-file-alt',
         permissions: [Permission.DocumentTypesManage],
       },
-      // TODO: Régions-Sites-Motifs (reference-data) / Paramètres go here once
-      // those features exist — see plan §9.
+      {
+        label: 'Régions, sites et motifs',
+        route: '/admin/reference-data',
+        icon: 'fas fa-map-marker-alt',
+        permissions: [Permission.ReferenceDataManage],
+      },
+      {
+        label: 'Paramètres',
+        route: '/admin/settings',
+        icon: 'fas fa-sliders-h',
+        permissions: [Permission.SettingsManage],
+      },
       {
         label: 'Utilisateurs',
         route: '/admin/users',

@@ -1,0 +1,97 @@
+<div class="page-header">
+  <h1 class="text-3xl">Régions, sites et motifs</h1>
+</div>
+
+@if (loading()) {
+  <p class="text-sm">Chargement…</p>
+} @else {
+  <div class="ref-data-grid">
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Régions</h2>
+      <ul class="ref-data-list">
+        @for (region of regions(); track region.id) {
+          <li class="ref-data-row">
+            <span class="text-sm ref-data-row__label">{{ region.nom }}</span>
+            <span class="text-xs ref-data-row__meta">{{ region.sitesCount }} site(s)</span>
+            <div class="ref-data-row__actions">
+              <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="renameRegion(region)">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteRegion(region)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucune région.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addRegion()">
+        <input type="text" class="input" placeholder="Nouvelle région" [(ngModel)]="newRegionName" name="newRegionName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newRegionName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Sites</h2>
+      <ul class="ref-data-list">
+        @for (site of sites(); track site.id) {
+          <li class="ref-data-row">
+            <span class="text-sm ref-data-row__label">{{ site.nom }}</span>
+            <span class="text-xs ref-data-row__meta">{{ site.regionNom }}</span>
+            <div class="ref-data-row__actions">
+              <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="renameSite(site)">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteSite(site)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun site.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addSite()">
+        <input type="text" class="input" placeholder="Nouveau site" [(ngModel)]="newSiteName" name="newSiteName" />
+        <select class="input" [(ngModel)]="newSiteRegionId" name="newSiteRegionId" aria-label="Région du nouveau site">
+          @for (region of regions(); track region.id) {
+            <option [value]="region.id">{{ region.nom }}</option>
+          }
+        </select>
+        <button type="submit" class="btn btn--secondary" [disabled]="!newSiteName().trim() || !newSiteRegionId()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Motifs</h2>
+      <ul class="ref-data-list">
+        @for (motif of motifs(); track motif.id) {
+          <li class="ref-data-row">
+            <span class="text-sm ref-data-row__label">{{ motif.nom }}</span>
+            <div class="ref-data-row__actions">
+              <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="renameMotif(motif)">
+                <i class="fas fa-pen"></i>
+              </button>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteMotif(motif)">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun motif.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addMotif()">
+        <input type="text" class="input" placeholder="Nouveau motif" [(ngModel)]="newMotifName" name="newMotifName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newMotifName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+  </div>
+}

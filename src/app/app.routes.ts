@@ -84,8 +84,17 @@ export const routes: Routes = [
             (m) => m.ADMIN_IMPORT_EXPORT_ROUTES
           ),
       },
-      // TODO: features/admin/reference-data (régions/sites/motifs/paramètres screens) —
-      // backend is ready (plan §9), frontend admin UI is a fast-follow.
+      {
+        path: 'admin/reference-data',
+        loadChildren: () =>
+          import('./features/admin/reference-data/reference-data.routes').then(
+            (m) => m.ADMIN_REFERENCE_DATA_ROUTES
+          ),
+      },
+      {
+        path: 'admin/settings',
+        loadChildren: () => import('./features/admin/settings/settings.routes').then((m) => m.ADMIN_SETTINGS_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: '/saisie' },
