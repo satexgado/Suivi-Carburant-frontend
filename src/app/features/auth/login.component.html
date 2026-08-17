@@ -1,4 +1,4 @@
-<div class="app-layout" [attr.data-theme]="themeService.theme()">
+<div class="login-page" [attr.data-theme]="themeService.theme()">
   <button
     type="button"
     class="theme-toggle"
@@ -8,61 +8,39 @@
   >
     <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
   </button>
-  <div class="login-container">
-    <!-- Section gauche : branding -->
-    <div class="login-brand">
-      <div class="brand-logo justify-content-center">
-        <img src="logocrop.png" width="180" alt="Équipe MAK Services &amp; Solution" class="img-fluid rounded shadow">
+
+  <div class="login-card">
+    <div class="login-card__brand">
+      <span class="login-card__logo">SC</span>
+      <div>
+        <div class="login-card__title">Suivi Carburant</div>
+        <div class="login-card__subtitle">Ravitaillement &amp; anomalies</div>
       </div>
-      <div class="brand-tagline">
-        Gérez et suivez en temps réel les dossiers d’immatriculation et cartes grises.
-      </div>
-      <ul class="brand-features">
-        <li><i class="fas fa-chart-line"></i> Suivi en temps réel</li>
-        <li><i class="fas fa-users"></i> Espace client dédié</li>
-        <li><i class="fas fa-file-alt"></i> Dossiers automatisés</li>
-        <li><i class="fas fa-mobile-alt"></i> Accès responsive</li>
-      </ul>
     </div>
 
-    <!-- Section droite : formulaire de connexion -->
-    <div class="login-form-wrapper">
-      <div class="form-header">
-        <h2>Connexion</h2>
-        <p>Accédez à votre espace de suivi</p>
+    @if (errorMessage(); as msg) {
+      <div class="login-card__error" role="alert" aria-live="assertive">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span>{{ msg }}</span>
       </div>
+    }
 
-      @if (errorMessage(); as msg) {
-        <div class="error-message" role="alert" aria-live="assertive">
-          <i class="fas fa-exclamation-triangle"></i>
-          <span>{{ msg }}</span>
-        </div>
-      }
-
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-        <div class="input-group">
-          <label for="login"><i class="fas fa-envelope"></i> Email, nom d'utilisateur ou téléphone</label>
-          <input type="text" id="login" placeholder="exemple@autosuivi.fr" formControlName="login" required
-            autocomplete="username">
-        </div>
-        <div class="input-group">
-          <label for="password"><i class="fas fa-lock"></i> Mot de passe</label>
-          <input type="password" id="password" formControlName="password" placeholder="••••••••" required
-            autocomplete="current-password">
-        </div>
-        <div class="login-options">
-          <label class="remember-me">
-            <input type="checkbox" formControlName="remember" />
-            Se souvenir de moi
-          </label>
-        </div>
-        <button type="submit" class="btn-login" [disabled]="loading()">
-          <i class="fas fa-sign-in-alt"></i> {{ loading() ? 'Connexion...' : 'Se connecter' }}
-        </button>
-      </form>
-    </div>
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-card__form">
+      <label class="login-card__field">
+        Identifiant
+        <input type="text" placeholder="nom.prenom" formControlName="login" required autocomplete="username" />
+      </label>
+      <label class="login-card__field">
+        Mot de passe
+        <input type="password" placeholder="••••••••" formControlName="password" required autocomplete="current-password" />
+      </label>
+      <label class="login-card__remember">
+        <input type="checkbox" formControlName="remember" />
+        Rester connecté
+      </label>
+      <button type="submit" class="login-card__submit" [disabled]="loading()">
+        {{ loading() ? 'Connexion...' : 'Se connecter' }}
+      </button>
+    </form>
   </div>
 </div>
-
-
-

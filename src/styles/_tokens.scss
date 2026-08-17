@@ -132,6 +132,17 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 999px;
+
+  // ---- Brand indigo (Login + Sidebar identity — see design-apps/Base/Canvas.dc.html) ----
+  // Fixed across both themes, same rationale as --color-navy above: this is the app's
+  // own identity color, not a theme-varying surface token.
+  --color-brand: oklch(52% 0.16 290);
+  --color-brand-hover: oklch(45% 0.16 290);
+  --color-brand-ink: oklch(23% 0.01 290);
+  --color-brand-ink-2: oklch(30% 0.08 290);
+  --color-brand-tint: oklch(88% 0.03 290);
+  --color-brand-tint-text: oklch(40% 0.1 290);
+  --color-on-brand: #fff;
 }
 
 // Scoped dark variant — apply `data-theme="dark"` on any container (not

@@ -7,7 +7,8 @@ import { ThemeService } from '../../core/services/theme.service';
 
 // "Mot de passe oublié ?" contact-agency panel (PublicAgenceService, AgenceContact) was
 // removed along with the client portal / PortalProfileController — see plan step 1.
-// TODO: reintroduce a contact/reset flow once the new domain defines one (plan step 12).
+// Task 12 (restyle only, AuthService/logique inchangés) deliberately does not reintroduce
+// a reset-password affordance — there is still no backing flow for it.
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule],
