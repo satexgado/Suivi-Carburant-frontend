@@ -39,6 +39,12 @@
               <div class="text-sm info-grid__value">{{ d.responsableName }}</div>
             </div>
           }
+          @if (d.previousKm != null) {
+            <div>
+              <div class="text-xs info-grid__label">Dernier relevé connu</div>
+              <div class="text-sm mono info-grid__value">{{ d.previousKm }} km</div>
+            </div>
+          }
           @if (d.decidedAt) {
             <div>
               <div class="text-xs info-grid__label">Décision</div>

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { AnomalieService, AnomalyCounts } from '../data/anomalie.service';
-import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -53,6 +53,17 @@ export class AnomaliesComponent implements OnInit {
   protected onPageChange(page: number): void {
     this.page = page;
     this.load();
+  }
+
+  protected statutLabel(statut: StatutDemande): string {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'Validée';
+      case StatutDemande.Rejete:
+        return 'Rejetée';
+      default:
+        return 'En attente';
+    }
   }
 
   protected openDemande(demande: DemandeCarburant): void {

@@ -39,7 +39,7 @@
               <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }}</div>
             </div>
           </div>
-          <span class="status-pill">{{ demande.statut }}</span>
+          <span class="status-pill">{{ statutLabel(demande.statut) }}</span>
         </div>
         <div class="anomaly-card__badges">
           @for (a of demande.anomalies; track a.type) {

@@ -33,6 +33,8 @@ export interface DemandeCarburant {
   updatedAt: string;
   /** Present when eager-loaded (index/show) — see DemandeCarburantResource. */
   anomalies?: Anomalie[];
+  /** Only present on the show() response — the prior km_avant reading for this matricule, if any. See DemandeCarburantController::show(). */
+  previousKm?: number | null;
 }
 
 export interface DemandeCarburantPayload {
