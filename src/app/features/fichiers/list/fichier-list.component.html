@@ -218,7 +218,7 @@
               <span class="preview-user-list__meta">
                 <span class="text-sm mono">{{ usage.matricule }}</span>
                 <span class="text-xs">
-                  {{ usage.role === 'photo_compteur' ? 'Photo du compteur' : 'Photo de la facture' }}
+                  {{ usage.role === 'photo_compteur' ? 'Photo du compteur' : usage.role === 'photo_facture' ? 'Photo de la facture' : 'Document joint' }}
                   @if (usage.date) { · {{ usage.date | date: 'd MMM y' }} }
                 </span>
               </span>

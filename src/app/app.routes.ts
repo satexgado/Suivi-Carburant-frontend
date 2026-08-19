@@ -56,6 +56,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/help-center/help-center.routes').then((m) => m.HELP_CENTER_ROUTES),
       },
       {
+        path: 'notifications',
+        loadChildren: () => import('./features/notifications/notifications.routes').then((m) => m.NOTIFICATIONS_ROUTES),
+      },
+      {
         path: 'admin/fichiers',
         loadChildren: () => import('./features/fichiers/fichiers.routes').then((m) => m.FICHIERS_ROUTES),
       },
@@ -89,6 +93,20 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/admin/reference-data/reference-data.routes').then(
             (m) => m.ADMIN_REFERENCE_DATA_ROUTES
+          ),
+      },
+      {
+        path: 'admin/reference-data-motifs',
+        loadChildren: () =>
+          import('./features/admin/reference-data/reference-data-motifs.routes').then(
+            (m) => m.ADMIN_REFERENCE_DATA_MOTIFS_ROUTES
+          ),
+      },
+      {
+        path: 'admin/reference-data-marques',
+        loadChildren: () =>
+          import('./features/admin/reference-data/reference-data-marques.routes').then(
+            (m) => m.ADMIN_REFERENCE_DATA_MARQUES_ROUTES
           ),
       },
       {

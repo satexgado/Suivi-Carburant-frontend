@@ -17,7 +17,7 @@
     </div>
 
     <div class="filters" #filtersRef>
-      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres">
+      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
         <i class="fas fa-sliders-h"></i> Filtres
         @if (activeFilterCount() > 0) {
           <span class="filters__count">{{ activeFilterCount() }}</span>

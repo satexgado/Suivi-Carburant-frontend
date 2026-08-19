@@ -22,8 +22,9 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAnimations(),
     provideToastr(),
-    // Bloc 1 PWA — app-shell/asset caching only, no API data group at this stage.
-    // no-ops server-side (isPlatformBrowser-guarded internally) and in dev builds.
+    // App-shell/asset caching + the small dataGroups in ngsw-config.json (reference
+    // data, help center). No-ops server-side (isPlatformBrowser-guarded internally)
+    // and in dev builds.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

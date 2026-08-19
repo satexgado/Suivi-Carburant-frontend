@@ -4,8 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { VehicleService } from '../data/vehicle.service';
 import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
+import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
+import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -13,7 +15,7 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { UserLinkComponent, RefreshToastComponent } from '../../../shared';
 
 @Component({
@@ -27,6 +29,7 @@ export class VehicleDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly vehicleService = inject(VehicleService);
   private readonly activityLogService = inject(ActivityLogService);
+  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -42,6 +45,7 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly vehicle = signal<Vehicle | null>(null);
   protected readonly loading = signal(true);
   protected readonly activity = signal<ActivityLog[]>([]);
+  protected readonly demandes = signal<DemandeCarburant[]>([]);
 
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
@@ -54,7 +58,37 @@ export class VehicleDetailComponent implements OnInit {
       if (this.authService.isFullAccess) {
         this.loadActivity(id);
       }
+      if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
+        this.loadDemandes(id);
+      }
     });
+  }
+
+  protected statutVariant(statut: StatutDemande): DsBadgeVariant {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'success';
+      case StatutDemande.Rejete:
+        return 'danger';
+      default:
+        return 'neutral';
+    }
+  }
+
+  protected statutLabel(statut: StatutDemande): string {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'Validée';
+      case StatutDemande.Rejete:
+        return 'Rejetée';
+      default:
+        return 'En attente';
+    }
+  }
+
+  protected openDemande(demandeId: number): void {
+    const vehicleId = this.currentVehicleId;
+    this.router.navigate(['/demandes', demandeId], { state: { from: 'vehicule', vehicleId } });
   }
 
   /** "Actualiser" on the refresh-toast — reloads the vehicle and dismisses the toast. Never automatic. */
@@ -110,6 +144,13 @@ export class VehicleDetailComponent implements OnInit {
     this.activityLogService.list({ subject_type: 'Vehicle', subject_id: id, per_page: 5 }).subscribe({
       next: (response) => this.activity.set(response.data),
       error: () => this.activity.set([]),
+    });
+  }
+
+  private loadDemandes(id: number): void {
+    this.demandeCarburantService.list({ vehicle_id: id, per_page: 10 }).subscribe({
+      next: (response) => this.demandes.set(response.data),
+      error: () => this.demandes.set([]),
     });
   }
 }

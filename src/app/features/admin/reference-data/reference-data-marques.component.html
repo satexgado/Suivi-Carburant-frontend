@@ -1,0 +1,106 @@
+<div class="page-header">
+  <h1 class="text-3xl">Marques et modèles</h1>
+</div>
+
+@if (loading()) {
+  <p class="text-sm">Chargement…</p>
+} @else {
+  <div class="ref-data-grid">
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Marques</h2>
+      <ul class="ref-data-list">
+        @for (marque of marques(); track marque.id) {
+          <li class="ref-data-row">
+            @if (editingMarqueId() === marque.id) {
+              <input
+                type="text"
+                class="input ref-data-row__edit"
+                [ngModel]="editMarqueName()"
+                (ngModelChange)="editMarqueName.set($event)"
+                aria-label="Nouveau nom de la marque"
+              />
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" [disabled]="!editMarqueName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditMarque(marque)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditMarque()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <span class="text-sm ref-data-row__label">{{ marque.nom }}</span>
+              <span class="text-xs ref-data-row__meta">{{ marque.modelesCount }} modèle(s)</span>
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditMarque(marque)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteMarque(marque)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucune marque.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addMarque()">
+        <input type="text" class="input" placeholder="Nouvelle marque" [(ngModel)]="newMarqueName" name="newMarqueName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newMarqueName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Modèles</h2>
+      <ul class="ref-data-list">
+        @for (modele of modeles(); track modele.id) {
+          <li class="ref-data-row">
+            @if (editingModeleId() === modele.id) {
+              <input
+                type="text"
+                class="input ref-data-row__edit"
+                [ngModel]="editModeleName()"
+                (ngModelChange)="editModeleName.set($event)"
+                aria-label="Nouveau nom du modèle"
+              />
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" [disabled]="!editModeleName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditModele(modele)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditModele()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <span class="text-sm ref-data-row__label">{{ modele.nom }}</span>
+              <span class="text-xs ref-data-row__meta">{{ modele.marqueNom }}</span>
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditModele(modele)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteModele(modele)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun modèle.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addModele()">
+        <input type="text" class="input" placeholder="Nouveau modèle" [(ngModel)]="newModeleName" name="newModeleName" />
+        <select class="input" [(ngModel)]="newModeleMarqueId" name="newModeleMarqueId" aria-label="Marque du nouveau modèle">
+          @for (marque of marques(); track marque.id) {
+            <option [value]="marque.id">{{ marque.nom }}</option>
+          }
+        </select>
+        <button type="submit" class="btn btn--secondary" [disabled]="!newModeleName().trim() || !newModeleMarqueId()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+  </div>
+}

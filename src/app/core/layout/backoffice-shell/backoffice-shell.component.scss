@@ -32,6 +32,37 @@
 
 .sidebar--collapsed {
   width: 56px;
+
+  // Every row below normally lays out [icon, label] via display:flex with no
+  // justify-content — fine when the label is visible (it fills the remaining
+  // space), but once the label is hidden in this collapsed rail the icon just
+  // hugs the left edge of its own padding box instead of centering in the
+  // 56px rail. Re-centering each row here, rather than one blanket rule,
+  // because each has different padding/only-child content.
+  .sidebar__header {
+    justify-content: center;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .sidebar__logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sidebar__nav a,
+  .sidebar__nav .sidebar__group-label {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar__user,
+  .sidebar__logout {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 .sidebar__header {
@@ -45,17 +76,9 @@
 
 .sidebar__logo {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-weight: var(--font-weight-bold);
-  font-size: var(--text-sm);
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }
 
 .sidebar__brand {

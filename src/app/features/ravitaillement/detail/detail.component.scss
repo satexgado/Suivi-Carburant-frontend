@@ -127,6 +127,11 @@
   border: 1px dashed var(--color-danger);
 }
 
+.detail-photo-placeholder--loading {
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}
+
 // .btn--success: see validation.component.scss for the same local addition.
 .btn--success {
   border: 1px solid var(--color-success);

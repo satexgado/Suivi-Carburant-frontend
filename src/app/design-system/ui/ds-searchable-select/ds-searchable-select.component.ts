@@ -61,6 +61,11 @@ let nextInstanceId = 0;
   standalone: true,
   templateUrl: './ds-searchable-select.component.html',
   styleUrl: './ds-searchable-select.component.scss',
+  // Without this, Angular reflects the `id` input as a literal HTML attribute on
+  // the host *in addition* to instanceInputId() applying it to the inner
+  // button/input — two elements sharing one id, and <label for="…"> resolving to
+  // the non-focusable host instead of the real control (audit finding).
+  host: { '[attr.id]': 'null' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

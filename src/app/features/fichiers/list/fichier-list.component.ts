@@ -22,7 +22,7 @@ import { ScrollMemoryService } from '../../../core/services/scroll-memory.servic
 interface DeleteBlockedUsage {
   demandeCarburantId: number;
   matricule: string;
-  role: 'photo_compteur' | 'photo_facture';
+  role: 'photo_compteur' | 'photo_facture' | 'document';
 }
 
 /**

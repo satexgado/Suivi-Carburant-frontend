@@ -31,6 +31,28 @@
   </ds-card>
 </div>
 
+<ds-card class="import-export-ravitaillement">
+  <h2 class="text-lg">Exports ravitaillement</h2>
+  <p class="text-sm import-export-card__hint">Canevas Excel utilisés pour le suivi carburant, toutes demandes confondues.</p>
+  <div class="import-export-ravitaillement__actions">
+    <button type="button" class="btn btn--secondary" (click)="onExportFuel()">
+      <i class="fas fa-file-excel"></i> Exporter (FUEL)
+    </button>
+    <div class="import-export-ravitaillement__team">
+      <input
+        type="month"
+        class="input"
+        aria-label="Mois à exporter (Team)"
+        [value]="exportMonth()"
+        (change)="onExportMonthChange($any($event.target).value)"
+      />
+      <button type="button" class="btn btn--secondary" (click)="onExportTeam()">
+        <i class="fas fa-file-excel"></i> Exporter (Team)
+      </button>
+    </div>
+  </div>
+</ds-card>
+
 <ds-card class="import-card">
   <h2 class="text-lg">
     Importer

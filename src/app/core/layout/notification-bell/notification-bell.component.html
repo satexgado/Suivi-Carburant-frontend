@@ -1,0 +1,50 @@
+<div class="notification-bell">
+  <button
+    type="button"
+    class="icon-btn notification-bell__trigger"
+    [attr.aria-label]="center.unreadCount() > 0 ? 'Notifications (' + center.unreadCount() + ' non lues)' : 'Notifications'"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <i class="fas fa-bell"></i>
+    @if (center.unreadCount() > 0) {
+      <span class="notification-bell__badge">{{ center.unreadCount() > 9 ? '9+' : center.unreadCount() }}</span>
+    }
+  </button>
+
+  @if (open()) {
+    <div class="ds-dropdown-menu-panel notification-bell__panel">
+      <div class="notification-bell__header">
+        <span class="text-sm notification-bell__title">Notifications</span>
+        @if (center.unreadCount() > 0) {
+          <button type="button" class="notification-bell__mark-all" (click)="markAllRead()">Tout marquer comme lu</button>
+        }
+      </div>
+
+      @if (center.items().length === 0) {
+        <p class="text-sm notification-bell__empty">Aucune notification.</p>
+      } @else {
+        <ul class="notification-bell__list">
+          @for (notif of center.items(); track notif.id) {
+            <li
+              class="notification-bell__item"
+              role="button"
+              tabindex="0"
+              (click)="selectNotification(notif)"
+              (keydown.enter)="selectNotification(notif)"
+              (keydown.space)="$event.preventDefault(); selectNotification(notif)"
+            >
+              <span class="notification-bell__dot" [class.notification-bell__dot--unread]="!notif.readAt"></span>
+              <span class="notification-bell__body">
+                <span class="text-sm notification-bell__message">{{ notif.data.message }}</span>
+                <span class="text-xs notification-bell__date">{{ notif.createdAt | date: 'd MMM, HH:mm' }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
+      <a routerLink="/notifications" class="notification-bell__view-all" (click)="closePanel()">Voir tout</a>
+    </div>
+  }
+</div>

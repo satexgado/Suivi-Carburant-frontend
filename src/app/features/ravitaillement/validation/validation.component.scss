@@ -56,8 +56,13 @@
 
 .demande-card__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: flex-start;
+  // 3 buttons (Documents/Valider/Rejeter, since the Documents button was added
+  // — see plan §J) no longer fit on one row on narrow viewports; without wrap
+  // they overflowed the card and the page horizontally (audit finding).
+  justify-content: flex-end;
 }
 
 .demande-card__anomalies {
@@ -93,4 +98,51 @@
     background: var(--color-success);
     color: var(--color-on-success);
   }
+}
+
+// ---- "Documents" modal (see plan §J part 2) — same .detail-photo* rules as
+// detail.component.scss, duplicated locally per this codebase's convention
+// (no shared partial for small screen-local blocks, e.g. .filters* above). ----
+.documents-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.documents-modal__title {
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 var(--space-2);
+}
+
+.detail-photo {
+  width: 100%;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  max-height: 260px;
+  cursor: zoom-in;
+}
+
+.detail-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}
+
+.detail-photo-placeholder--missing {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  border: 1px dashed var(--color-danger);
+}
+
+.detail-photo-placeholder--loading {
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
 }

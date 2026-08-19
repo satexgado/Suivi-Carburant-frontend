@@ -14,6 +14,7 @@ import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { AppRouteData } from '../../config/route-data.types';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
+import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { environment } from '../../../../environments/environment';
 
@@ -34,6 +35,7 @@ import { environment } from '../../../../environments/environment';
     GlobalSearchComponent,
     OnboardingTourComponent,
     DsOfflineBadgeComponent,
+    NotificationBellComponent,
   ],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',
@@ -44,6 +46,7 @@ export class BackofficeShellComponent {
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly networkStatus = inject(NetworkStatusService);
   protected readonly badges = inject(RavitaillementBadgeService);
+  protected readonly Permission = Permission;
   protected readonly onboardingSteps = BACKOFFICE_ONBOARDING_STEPS;
   // The /design-system route itself is excluded from production builds (see app.routes.ts) — this just hides the nav link in dev-full-access.
   protected readonly showDesignSystemLink = !environment.production;

@@ -12,23 +12,30 @@
       <option [value]="StatutDemande.Valide">Validée</option>
       <option [value]="StatutDemande.Rejete">Rejetée</option>
     </select>
+    <div class="filters" #filtersRef>
+      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
+        <i class="fas fa-filter"></i> Filtres
+        @if (activeFilterCount() > 0) {
+          <span class="filters__count">{{ activeFilterCount() }}</span>
+        }
+      </button>
+      @if (filtersOpen()) {
+        <div class="filters__panel">
+          <label class="historique-filter__checkbox">
+            <input type="checkbox" [checked]="sansVehiculeFilter()" (change)="onSansVehiculeChange($any($event.target).checked)" />
+            Sans véhicule
+          </label>
+          <label class="historique-filter__checkbox">
+            <input type="checkbox" [checked]="sansChauffeurFilter()" (change)="onSansChauffeurChange($any($event.target).checked)" />
+            Sans chauffeur
+          </label>
+        </div>
+      }
+    </div>
     <div class="toolbar">
       <i class="fas fa-search"></i>
       <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
     </div>
-    <button type="button" class="btn btn--secondary" (click)="onExportFuel()">
-      <i class="fas fa-file-excel"></i> Exporter (FUEL)
-    </button>
-    <input
-      type="month"
-      class="input"
-      aria-label="Mois à exporter (Team)"
-      [value]="exportMonth()"
-      (change)="onExportMonthChange($any($event.target).value)"
-    />
-    <button type="button" class="btn btn--secondary" (click)="onExportTeam()">
-      <i class="fas fa-file-excel"></i> Exporter (Team)
-    </button>
   </div>
 </div>
 
@@ -39,25 +46,17 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Matricule</th>
-            <th>Chauffeur</th>
-            <th>Site</th>
-            <th>Domaine d'activité</th>
-            <th>Motif</th>
+            <th>Demande</th>
+            <th>Contexte</th>
             <th>Km</th>
             <th>FCFA</th>
             <th>Litres</th>
-            <th>Anomalies</th>
-            <th>Statut</th>
+            <th>État</th>
           </tr>
         </thead>
         <tbody>
           @for (i of skeletonRows; track i) {
             <tr class="historique-row">
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
@@ -88,41 +87,46 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Matricule</th>
-            <th>Chauffeur</th>
-            <th>Site</th>
-            <th>Domaine d'activité</th>
-            <th>Motif</th>
-            <th>Km</th>
-            <th>FCFA</th>
-            <th>Litres</th>
-            <th>Anomalies</th>
-            <th>Statut</th>
+            <th>Demande</th>
+            <th>Contexte</th>
+            <th class="historique-row__numeric">Km</th>
+            <th class="historique-row__numeric">FCFA</th>
+            <th class="historique-row__numeric">Litres</th>
+            <th>État</th>
           </tr>
         </thead>
         <tbody>
           @for (demande of rows(); track demande.id) {
-            <tr class="historique-row" (click)="openDemande(demande)">
+            <tr class="historique-row" [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0" (click)="openDemande(demande)">
               <td class="mono">{{ demande.date | date: 'dd/MM/yyyy' }}</td>
-              <td class="mono">{{ demande.matricule }}</td>
-              <td>{{ demande.chauffeur }}</td>
-              <td>{{ demande.site }}</td>
-              <td>{{ demande.domaineActivite }}</td>
-              <td>{{ demande.motif }}</td>
-              <td class="mono">{{ demande.kmAvant }}</td>
-              <td class="mono">{{ demande.montant }}</td>
-              <td class="mono">{{ demande.litres }}</td>
               <td>
-                @if (demande.anomalies && demande.anomalies.length > 0) {
-                  @for (a of demande.anomalies; track a.type) {
-                    <span class="anomaly-dot" [title]="a.label">🔴</span>
+                <span class="historique-row__primary mono">
+                  {{ demande.matricule }}
+                  @if (!demande.vehicleId) {
+                    <i class="fas fa-triangle-exclamation historique-row__unlinked-icon" title="Aucun véhicule lié"></i>
                   }
-                } @else {
-                  <span class="text-tertiary">—</span>
-                }
+                </span>
+                <span class="historique-row__secondary">
+                  {{ demande.chauffeur }}
+                  @if (!demande.chauffeurId) {
+                    <i class="fas fa-triangle-exclamation historique-row__unlinked-icon" title="Aucun chauffeur lié"></i>
+                  }
+                </span>
               </td>
               <td>
-                <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                <span class="historique-row__primary">{{ demande.site }}</span>
+                <span class="historique-row__secondary">{{ demande.domaineActivite }} · {{ demande.motif }}</span>
+              </td>
+              <td class="mono historique-row__numeric">{{ demande.kmAvant }}</td>
+              <td class="mono historique-row__numeric">{{ demande.montant }}</td>
+              <td class="mono historique-row__numeric">{{ demande.litres }}</td>
+              <td>
+                <span class="historique-row__state">
+                  <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                  @if (demande.anomalies && demande.anomalies.length > 0) {
+                    <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
+                  }
+                </span>
               </td>
             </tr>
           }
@@ -132,21 +136,29 @@
 
     <ul class="historique-cards">
       @for (demande of rows(); track demande.id) {
-        <li class="historique-card" (click)="openDemande(demande)">
+        <li class="historique-card" [class.historique-card--anomalie]="demande.anomalies && demande.anomalies.length > 0" (click)="openDemande(demande)">
           <div class="historique-card__top">
             <span class="mono historique-card__plate">{{ demande.matricule }}</span>
-            <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+            <span class="historique-card__badges">
+              <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+              @if (demande.anomalies && demande.anomalies.length > 0) {
+                <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
+              }
+            </span>
           </div>
+          @if (!demande.vehicleId) {
+            <div class="text-xs historique-card__unlinked">
+              <i class="fas fa-triangle-exclamation" title="Aucun véhicule lié"></i> Aucun véhicule lié
+            </div>
+          }
+          @if (!demande.chauffeurId) {
+            <div class="text-xs historique-card__unlinked">
+              <i class="fas fa-triangle-exclamation" title="Aucun chauffeur lié"></i> Aucun chauffeur lié
+            </div>
+          }
           <div class="text-sm historique-card__line">{{ demande.chauffeur }} · {{ demande.date | date: 'dd/MM/yyyy' }}</div>
           <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.domaineActivite }} · {{ demande.motif }}</div>
           <div class="text-sm mono historique-card__line">{{ demande.kmAvant }} km · {{ demande.montant }} FCFA · {{ demande.litres }} L</div>
-          @if (demande.anomalies && demande.anomalies.length > 0) {
-            <div class="historique-card__anomalies">
-              @for (a of demande.anomalies; track a.type) {
-                <span class="anomaly-dot" [title]="a.label">🔴</span>
-              }
-            </div>
-          }
         </li>
       }
     </ul>

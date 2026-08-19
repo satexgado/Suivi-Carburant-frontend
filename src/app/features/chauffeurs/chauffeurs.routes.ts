@@ -16,6 +16,12 @@ export const CHAUFFEURS_ROUTES: Routes = [
     data: { title: 'Nouveau chauffeur', permissions: [Permission.ChauffeursManage] },
   },
   {
+    path: ':id',
+    loadComponent: () => import('./detail/chauffeur-detail.component').then((m) => m.ChauffeurDetailComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Détail chauffeur', permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage] },
+  },
+  {
     path: ':id/edit',
     loadComponent: () => import('./form/chauffeur-form.component').then((m) => m.ChauffeurFormComponent),
     canActivate: [permissionGuard],

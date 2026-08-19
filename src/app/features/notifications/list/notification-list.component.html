@@ -1,0 +1,50 @@
+<div class="page-header">
+  <h1 class="text-3xl">Notifications</h1>
+  @if (center.unreadCount() > 0) {
+    <button type="button" class="btn btn--secondary" (click)="markAllRead()">Tout marquer comme lu</button>
+  }
+</div>
+
+<ds-card class="list-card">
+  @if (loading()) {
+    <ul class="rule-list">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <li class="rule-row">
+          <span class="skeleton skeleton--icon-lg"></span>
+          <span class="rule-row__body">
+            <span class="skeleton skeleton--text skeleton--dd"></span>
+            <span class="skeleton skeleton--text skeleton--dt"></span>
+          </span>
+        </li>
+      }
+    </ul>
+  } @else if (rows().length === 0) {
+    <app-empty-state icon="fas fa-bell" title="Aucune notification" message="Vous n'avez reçu aucune notification pour le moment." />
+  } @else {
+    <ul class="rule-list">
+      @for (notif of rows(); track notif.id) {
+        <li
+          class="rule-row notification-row"
+          [class.notification-row--unread]="!notif.readAt"
+          role="button"
+          tabindex="0"
+          (click)="selectNotification(notif)"
+          (keydown.enter)="selectNotification(notif)"
+          (keydown.space)="$event.preventDefault(); selectNotification(notif)"
+        >
+          <span class="rule-row__icon">
+            <i class="fas fa-bell"></i>
+          </span>
+          <span class="rule-row__body">
+            <span class="rule-row__label">{{ notif.data.message }}</span>
+            <span class="text-xs rule-row__meta">{{ notif.createdAt | date: 'd MMM y, HH:mm' }}</span>
+          </span>
+        </li>
+      }
+    </ul>
+
+    @if (meta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="notifications" (pageChange)="onPageChange($event)" />
+    }
+  }
+</ds-card>

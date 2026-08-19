@@ -1,15 +1,17 @@
 ## À quoi sert cet écran
 
-Cet écran liste tous les véhicules enregistrés (voitures particulières, utilitaires, motos), chacun rattaché à un client, avec leur immatriculation et leur type.
+Cet écran liste tous les véhicules suivis (voitures, utilitaires, motos…), avec leur immatriculation, leur marque/modèle, leur type et leur statut actif/inactif.
 
 ## Actions principales
 
-- Rechercher un véhicule par immatriculation ou par marque/modèle.
-- Créer un nouveau véhicule et le rattacher à un client existant.
-- Ouvrir la fiche d'un véhicule pour voir son détail et ses dossiers.
+- Rechercher un véhicule par immatriculation, marque ou modèle.
+- Créer un nouveau véhicule — les champs Marque, Modèle et Type proposent les valeurs déjà utilisées (les plus fréquentes en premier), ou permettent d'en saisir une nouvelle.
+- Ouvrir la fiche d'un véhicule pour voir son détail et les demandes de ravitaillement qui lui sont liées.
+- Désactiver un véhicule retiré du parc : il n'apparaît plus dans les suggestions de l'écran Saisie, mais reste consultable et modifiable ici.
 - Exporter la liste des véhicules affichés en Excel.
 
 ## Pièges courants
 
 - Le numéro VIN (numéro de châssis) doit faire exactement 17 caractères, lettres et chiffres uniquement, sans les lettres I, O ni Q — un format différent sera refusé.
-- Un véhicule doit être rattaché à un client existant : si le client n'existe pas encore, créez-le d'abord dans le module Clients.
+- Le champ Modèle reste désactivé tant qu'aucune Marque n'est choisie : ses suggestions dépendent de la marque sélectionnée.
+- Un matricule saisi sur Saisie qui ne correspond à aucun véhicule ici crée quand même la demande — elle apparaît ensuite comme « sans véhicule lié » dans Historique, avec la possibilité de créer la fiche manquante depuis le détail de la demande.

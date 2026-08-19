@@ -9,7 +9,7 @@
       [class.is-disabled]="offlineMode()"
       [attr.aria-disabled]="offlineMode() || null"
       [attr.tabindex]="offlineMode() ? -1 : null"
-      [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
       data-tour="new-vehicle"
     >
       <i class="fas fa-plus"></i> Nouveau véhicule
@@ -150,7 +150,7 @@
                     [class.is-disabled]="offlineMode()"
                     [attr.aria-disabled]="offlineMode() || null"
                     [attr.tabindex]="offlineMode() ? -1 : null"
-                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
                   >
                     <i class="fas fa-copy"></i> Dupliquer
                   </a>
@@ -160,7 +160,7 @@
                     [class.is-disabled]="offlineMode()"
                     [attr.aria-disabled]="offlineMode() || null"
                     [attr.tabindex]="offlineMode() ? -1 : null"
-                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
                   >
                     <i class="fas fa-pen"></i> Modifier
                   </a>
@@ -169,7 +169,7 @@
                     type="button"
                     class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
                     [disabled]="offlineMode()"
-                    [title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
                     (click)="deleteVehicle(vehicle)"
                   >
                     <i class="fas fa-trash"></i> Supprimer

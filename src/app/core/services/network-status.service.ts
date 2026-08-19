@@ -4,8 +4,9 @@ import { isPlatformBrowser } from '@angular/common';
 /**
  * App-wide connectivity signal (Bloc 2 — cache réseau-first pour les données de référence).
  * `online` mirrors the browser's own connectivity state — the only signal a page can read
- * without a live network probe. A GET to a Bloc-2 reference endpoint (types de processus,
- * types de documents, tarifs de base, centre d'aide) that resolves successfully while
+ * without a live network probe. A GET to a Bloc-2 reference endpoint (données de référence
+ * Saisie — régions/sites/motifs/domaines, types de documents, centre d'aide) that resolves
+ * successfully while
  * `online()` is false can only have been served by the service worker's `freshness`
  * dataGroup cache (a real network call couldn't have succeeded) — that is the one case this
  * service can prove with certainty, so `markReferenceDataFromCache()` only ever fires then.

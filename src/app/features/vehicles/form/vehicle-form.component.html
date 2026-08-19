@@ -21,33 +21,35 @@
 
         <div class="form-grid">
           <div class="field">
-            <label for="marque">Marque</label>
-            <input
+            <ds-searchable-select
               id="marque"
-              type="text"
-              class="input"
+              label="Marque"
               formControlName="marque"
-              [attr.aria-invalid]="form.controls.marque.invalid && form.controls.marque.touched ? true : null"
-              [attr.aria-describedby]="form.controls.marque.invalid && form.controls.marque.touched ? 'marque-error' : null"
+              [required]="true"
+              placeholder="Rechercher ou saisir une marque…"
+              [search]="marqueSearch"
+              [getSuggestions]="marqueGetSuggestions"
+              [loadPage]="marqueLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.marque.invalid && form.controls.marque.touched ? 'Marque requise.' : null"
             />
-            @if (form.controls.marque.invalid && form.controls.marque.touched) {
-              <span id="marque-error" class="field-error" role="alert">Marque requise.</span>
-            }
           </div>
 
           <div class="field">
-            <label for="modele">Modèle</label>
-            <input
+            <ds-searchable-select
               id="modele"
-              type="text"
-              class="input"
+              label="Modèle"
               formControlName="modele"
-              [attr.aria-invalid]="form.controls.modele.invalid && form.controls.modele.touched ? true : null"
-              [attr.aria-describedby]="form.controls.modele.invalid && form.controls.modele.touched ? 'modele-error' : null"
+              [required]="true"
+              [uiDisabled]="!marqueValue()"
+              [suggestionsKey]="marqueValue()"
+              placeholder="Rechercher ou saisir un modèle…"
+              [search]="modeleSearch"
+              [getSuggestions]="modeleGetSuggestions"
+              [loadPage]="modeleLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.modele.invalid && form.controls.modele.touched ? 'Modèle requis.' : null"
             />
-            @if (form.controls.modele.invalid && form.controls.modele.touched) {
-              <span id="modele-error" class="field-error" role="alert">Modèle requis.</span>
-            }
           </div>
 
           <div class="field">

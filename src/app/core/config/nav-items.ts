@@ -89,9 +89,21 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         permissions: [Permission.DocumentTypesManage],
       },
       {
-        label: 'Régions, sites et motifs',
+        label: 'Régions et sites',
         route: '/admin/reference-data',
         icon: 'fas fa-map-marker-alt',
+        permissions: [Permission.ReferenceDataManage],
+      },
+      {
+        label: 'Motifs, domaines et types de véhicule',
+        route: '/admin/reference-data-motifs',
+        icon: 'fas fa-tags',
+        permissions: [Permission.ReferenceDataManage],
+      },
+      {
+        label: 'Marques et modèles',
+        route: '/admin/reference-data-marques',
+        icon: 'fas fa-car-side',
         permissions: [Permission.ReferenceDataManage],
       },
       {

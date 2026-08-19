@@ -1,0 +1,77 @@
+// .back-link, .detail-layout/.detail-main/.detail-side, .section-card(*),
+// .info-list(*), .history-list/.history-item(*), .stat-tiles/.stat-tile(*)
+// all live in styles/_primitives.scss — shared with vehicle-detail.
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.title-block {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title-block__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-xl);
+  flex-shrink: 0;
+}
+
+.title-block__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title-block h1 {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.title-block__sub {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.header-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+// .history-item base lives in _primitives.scss (shared timeline styling) —
+// this page also uses it for the "Demandes de ravitaillement" list, whose
+// rows navigate to the demande's detail page, hence the clickable variant.
+.history-item--clickable {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+}
+
+// ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
+.skeleton--icon-box { width: 48px; height: 48px; border-radius: var(--radius-md); }
+.skeleton--plate { width: 130px; height: 18px; margin-bottom: 4px; }
+.skeleton--sub { width: 150px; }
+.skeleton--btn { width: 90px; height: 38px; border-radius: var(--radius-md); }
+.skeleton--section-title { width: 140px; height: 18px; margin-bottom: var(--space-4); }
+.skeleton--dt { width: 90px; height: 11px; margin-bottom: 4px; }
+.skeleton--dd { width: 120px; }
+.skeleton--stat-value { width: 40px; height: 24px; margin-bottom: 4px; }
+.skeleton--stat-label { width: 60px; }

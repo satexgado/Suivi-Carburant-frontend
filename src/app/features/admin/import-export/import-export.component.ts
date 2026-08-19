@@ -12,6 +12,7 @@ import { ImportEntity, ImportLog, ImportPreviewResult } from '../../../core/mode
 import { NotificationService } from '../../../core/services/notification.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ImportExportService } from './data/import-export.service';
+import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 
 const ENTITY_LABELS: Record<ImportEntity, string> = {
   vehicles: 'véhicules',
@@ -46,8 +47,12 @@ const POLL_TIMEOUT_ATTEMPTS = 40;
 })
 export class ImportExportComponent implements OnInit {
   private readonly service = inject(ImportExportService);
+  private readonly demandeService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** "YYYY-MM", bound to an <input type="month"> for the "Exporter (Team)" canevas — defaults to the current month. */
+  protected readonly exportMonth = signal(new Date().toISOString().slice(0, 7));
 
   protected readonly entity = signal<ImportEntity>('vehicles');
   protected readonly entityLabel = computed(() => ENTITY_LABELS[this.entity()]);
@@ -86,6 +91,25 @@ export class ImportExportComponent implements OnInit {
   protected onExportAll(): void {
     this.service.exportData(this.entity(), {}, true).subscribe((blob) => {
       downloadBlob(blob, `${this.entity()}_export.xlsx`);
+    });
+  }
+
+  /** "Canevas FUEL" (plan addendum 3/11) — always the full, unfiltered export, matching this page's own "Exporter tout" convention (no filter UI exists here, unlike the Historique screen this was moved from). */
+  protected onExportFuel(): void {
+    this.demandeService.exportFuelCanevas().subscribe((blob) => {
+      downloadBlob(blob, 'fuel_export.xlsx');
+    });
+  }
+
+  protected onExportMonthChange(value: string): void {
+    this.exportMonth.set(value);
+  }
+
+  /** "Canevas Team" (plan addendum 5/11) — chauffeur × jour grid for the selected month. */
+  protected onExportTeam(): void {
+    const [year, month] = this.exportMonth().split('-').map(Number);
+    this.demandeService.exportTeamCanevas(month, year).subscribe((blob) => {
+      downloadBlob(blob, 'team_export.xlsx');
     });
   }
 

@@ -7,6 +7,6 @@ export const ADMIN_REFERENCE_DATA_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./reference-data.component').then((m) => m.ReferenceDataComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Régions, sites et motifs', permissions: [Permission.ReferenceDataManage] },
+    data: { title: 'Régions et sites', permissions: [Permission.ReferenceDataManage] },
   },
 ];

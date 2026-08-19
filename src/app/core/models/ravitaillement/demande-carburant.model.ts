@@ -70,6 +70,9 @@ export interface DemandeCarburantFilter extends BaseFilter {
   domaine_activite_id?: number;
   motif?: string;
   vehicle_id?: number;
+  chauffeur_id?: number;
+  sans_vehicule?: boolean;
+  sans_chauffeur?: boolean;
   date_from?: string;
   date_to?: string;
 }

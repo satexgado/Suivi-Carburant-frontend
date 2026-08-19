@@ -11,7 +11,7 @@ import { HelpContentService } from './data/help-content.service';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 
 /**
- * Full page rather than a slide-over — there's enough content (8 chapters, search) that
+ * Full page rather than a slide-over — there's enough content (9 chapters, search) that
  * it reads better with real page real estate, same call as Statistiques et Analyse /
  * Import-Export. Content itself lives in public/help/*.md, editable without touching
  * this component (see HelpContentService).

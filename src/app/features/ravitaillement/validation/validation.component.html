@@ -39,6 +39,9 @@
             </div>
           </div>
           <div class="demande-card__actions">
+            <button type="button" class="btn btn--secondary" (click)="openDocuments(demande)">
+              <i class="fas fa-images"></i> Documents
+            </button>
             <button type="button" class="btn btn--success" [disabled]="processingId() === demande.id" (click)="approve(demande)">
               <i class="fas fa-check"></i> Valider
             </button>
@@ -63,3 +66,58 @@
     <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
   }
 }
+
+<app-modal-shell
+  [open]="documentsModalOpen()"
+  [title]="'Documents — ' + (documentsModalDemande()?.matricule ?? '')"
+  (closed)="closeDocuments()"
+>
+  @if (documentsModalDemande(); as d) {
+    <div class="documents-modal__grid">
+      <div>
+        <h3 class="text-xs documents-modal__title">Photo du compteur kilométrique</h3>
+        @if (photoCompteurLoading()) {
+          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+            <i class="fas fa-spinner fa-spin"></i> Chargement…
+          </div>
+        } @else if (photoCompteurUrl(); as url) {
+          <img [src]="url" alt="Photo du compteur" class="detail-photo" (click)="openLightbox(url, 'Photo du compteur')" />
+        } @else {
+          <div class="detail-photo-placeholder detail-photo-placeholder--missing">
+            <i class="fas fa-exclamation-triangle"></i> Aucune photo jointe
+          </div>
+        }
+      </div>
+
+      <div>
+        <h3 class="text-xs documents-modal__title">Photo de la facture précédente</h3>
+        @if (photoFactureLoading()) {
+          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+            <i class="fas fa-spinner fa-spin"></i> Chargement…
+          </div>
+        } @else if (photoFactureUrl(); as url) {
+          <img [src]="url" alt="Photo de la facture" class="detail-photo" (click)="openLightbox(url, 'Photo de la facture')" />
+        } @else {
+          <div class="detail-photo-placeholder detail-photo-placeholder--missing">
+            <i class="fas fa-exclamation-triangle"></i> Aucune facture jointe
+          </div>
+        }
+      </div>
+
+      @for (document of d.documents ?? []; track document.documentTypeId) {
+        <div>
+          <h3 class="text-xs documents-modal__title">{{ document.label }}</h3>
+          @if (dynamicDocumentUrls().get(document.documentTypeId); as url) {
+            <img [src]="url" [alt]="document.label" class="detail-photo" (click)="openLightbox(url, document.label)" />
+          } @else {
+            <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+              <i class="fas fa-spinner fa-spin"></i> Chargement…
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-modal-shell>
+
+<app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />

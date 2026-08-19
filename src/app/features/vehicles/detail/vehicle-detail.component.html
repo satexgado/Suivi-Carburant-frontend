@@ -114,6 +114,35 @@
           }
         </ds-card>
       }
+
+      @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
+        <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Demandes de ravitaillement</h2>
+
+          @if (demandes().length === 0) {
+            <p class="text-sm">Aucune demande enregistrée pour ce véhicule.</p>
+          } @else {
+            <ul class="history-list">
+              @for (demande of demandes(); track demande.id) {
+                <li
+                  class="history-item history-item--clickable"
+                  role="button"
+                  tabindex="0"
+                  (click)="openDemande(demande.id)"
+                  (keydown.enter)="openDemande(demande.id)"
+                  (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
+                >
+                  <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM y' }}</span>
+                  <span class="text-sm history-item__label">
+                    <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                    {{ demande.montant }} FCFA · {{ demande.motif }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </ds-card>
+      }
     </div>
 
     <div class="detail-side">

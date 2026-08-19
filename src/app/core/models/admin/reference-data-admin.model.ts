@@ -26,3 +26,16 @@ export interface AdminTypeVehicule {
   id: number;
   nom: string;
 }
+
+export interface AdminMarque {
+  id: number;
+  nom: string;
+  modelesCount: number;
+}
+
+export interface AdminModele {
+  id: number;
+  nom: string;
+  marqueId: number;
+  marqueNom: string;
+}

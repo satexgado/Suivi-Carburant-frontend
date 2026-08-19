@@ -1,0 +1,144 @@
+<div class="page-header">
+  <h1 class="text-3xl">Motifs, domaines d'activité et types de véhicule</h1>
+</div>
+
+@if (loading()) {
+  <p class="text-sm">Chargement…</p>
+} @else {
+  <div class="ref-data-grid">
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Motifs</h2>
+      <ul class="ref-data-list">
+        @for (motif of motifs(); track motif.id) {
+          <li class="ref-data-row">
+            @if (editingMotifId() === motif.id) {
+              <input
+                type="text"
+                class="input ref-data-row__edit"
+                [ngModel]="editMotifName()"
+                (ngModelChange)="editMotifName.set($event)"
+                aria-label="Nouveau nom du motif"
+              />
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" [disabled]="!editMotifName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditMotif(motif)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditMotif()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <span class="text-sm ref-data-row__label">{{ motif.nom }}</span>
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditMotif(motif)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteMotif(motif)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun motif.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addMotif()">
+        <input type="text" class="input" placeholder="Nouveau motif" [(ngModel)]="newMotifName" name="newMotifName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newMotifName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Domaines d'activité</h2>
+      <ul class="ref-data-list">
+        @for (domaine of domainesActivite(); track domaine.id) {
+          <li class="ref-data-row">
+            @if (editingDomaineActiviteId() === domaine.id) {
+              <input
+                type="text"
+                class="input ref-data-row__edit"
+                [ngModel]="editDomaineActiviteName()"
+                (ngModelChange)="editDomaineActiviteName.set($event)"
+                aria-label="Nouveau nom du domaine d'activité"
+              />
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" [disabled]="!editDomaineActiviteName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditDomaineActivite(domaine)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditDomaineActivite()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <span class="text-sm ref-data-row__label">{{ domaine.nom }}</span>
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditDomaineActivite(domaine)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDomaineActivite(domaine)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun domaine d'activité.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addDomaineActivite()">
+        <input type="text" class="input" placeholder="Nouveau domaine d'activité" [(ngModel)]="newDomaineActiviteName" name="newDomaineActiviteName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newDomaineActiviteName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+
+    <ds-card class="ref-data-section">
+      <h2 class="text-lg ref-data-section__title">Types de véhicule</h2>
+      <ul class="ref-data-list">
+        @for (typeVehicule of typesVehicule(); track typeVehicule.id) {
+          <li class="ref-data-row">
+            @if (editingTypeVehiculeId() === typeVehicule.id) {
+              <input
+                type="text"
+                class="input ref-data-row__edit"
+                [ngModel]="editTypeVehiculeName()"
+                (ngModelChange)="editTypeVehiculeName.set($event)"
+                aria-label="Nouveau nom du type de véhicule"
+              />
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" [disabled]="!editTypeVehiculeName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditTypeVehicule(typeVehicule)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditTypeVehicule()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <span class="text-sm ref-data-row__label">{{ typeVehicule.nom }}</span>
+              <div class="ref-data-row__actions">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditTypeVehicule(typeVehicule)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteTypeVehicule(typeVehicule)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="text-sm ref-data-empty">Aucun type de véhicule.</li>
+        }
+      </ul>
+      <form class="ref-data-add" (ngSubmit)="addTypeVehicule()">
+        <input type="text" class="input" placeholder="Nouveau type de véhicule" [(ngModel)]="newTypeVehiculeName" name="newTypeVehiculeName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newTypeVehiculeName().trim()">
+          <i class="fas fa-plus"></i> Ajouter
+        </button>
+      </form>
+    </ds-card>
+  </div>
+}

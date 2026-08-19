@@ -5,7 +5,7 @@ export interface FichierUsage {
   demandeCarburantId: number;
   matricule: string;
   date?: string;
-  role: 'photo_compteur' | 'photo_facture';
+  role: 'photo_compteur' | 'photo_facture' | 'document';
 }
 
 /** A file library entry, deduped globally by content hash (see App\Actions\Fichiers\StoreFileAction server-side). */

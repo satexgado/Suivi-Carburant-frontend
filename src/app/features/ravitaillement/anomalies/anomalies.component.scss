@@ -55,6 +55,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
+
+  // Without this, the flex row's default align-items:stretch stretches the
+  // badge's host element to the row's full height instead of its natural size.
+  ds-badge {
+    align-self: flex-start;
+  }
 }
 
 .anomaly-card__fields {
@@ -69,17 +75,6 @@
 
 .anomaly-card__value {
   color: var(--color-text-primary);
-}
-
-.status-pill {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  color: var(--color-text-secondary);
-  align-self: flex-start;
-  text-transform: capitalize;
 }
 
 .anomaly-card__badges {

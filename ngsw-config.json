@@ -30,25 +30,14 @@
     {
       "name": "reference-data",
       "urls": [
-        "http://localhost:8000/api/process-templates*",
-        "http://localhost:8000/api/process-templates/**",
-        "http://localhost:8000/api/document-types*",
-        "http://localhost:8000/api/document-types/**"
+        "https://api.mak2s.com/api/ravitaillement/reference-data*",
+        "https://api.mak2s.com/api/document-types*",
+        "https://api.mak2s.com/api/document-types/**"
       ],
       "cacheConfig": {
         "strategy": "freshness",
         "maxSize": 30,
         "maxAge": "3d",
-        "timeout": "3s"
-      }
-    },
-    {
-      "name": "tarifs-base",
-      "urls": ["http://localhost:8000/api/tarifs-base*", "http://localhost:8000/api/tarifs-base/**"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 20,
-        "maxAge": "1d",
         "timeout": "3s"
       }
     },

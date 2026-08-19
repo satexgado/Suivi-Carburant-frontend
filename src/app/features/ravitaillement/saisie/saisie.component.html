@@ -1,7 +1,7 @@
 <div class="saisie-layout">
   <ds-card class="form-section">
     <div class="form-section__header">
-      <h1 class="text-xl">Nouvelle demande de ravitaillement</h1>
+      <h1 class="text-3xl">Nouvelle demande de ravitaillement</h1>
       <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
     </div>
 
@@ -234,7 +234,7 @@
       <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
 
       @if (!formHasBasics()) {
-        <p class="text-sm saisie-side__note">Renseignez le matricule, la date et le kilométrage pour lancer le contrôle des anomalies.</p>
+        <p class="text-sm saisie-side__note">Renseignez le matricule, la date, le kilométrage, le montant et les litres pour lancer le contrôle des anomalies.</p>
       } @else if (previewLoading()) {
         <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
       } @else if (previewAnomalies().length === 0) {

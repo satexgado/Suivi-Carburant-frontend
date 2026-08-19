@@ -17,9 +17,40 @@ export interface HelpChapter {
 
 // Chapters for the removed immatriculation domain (tableau-de-bord, clients, dossiers,
 // tarifs) and the client portal (portail-*) were dropped along with those features —
-// see plan step 1. TODO: add Saisie/Validation/Anomalies/Historique chapters once
-// features/ravitaillement exists (plan §11).
+// see plan step 1.
 export const HELP_CHAPTERS: HelpChapter[] = [
+  {
+    id: 'saisie',
+    title: 'Saisie',
+    icon: 'fas fa-edit',
+    mdFile: 'saisie.md',
+    route: '/saisie',
+    permissions: [Permission.RavitaillementWrite],
+  },
+  {
+    id: 'validation',
+    title: 'Validation',
+    icon: 'fas fa-check-circle',
+    mdFile: 'validation.md',
+    route: '/validation',
+    permissions: [Permission.RavitaillementValidate],
+  },
+  {
+    id: 'anomalies',
+    title: 'Anomalies',
+    icon: 'fas fa-exclamation-triangle',
+    mdFile: 'anomalies.md',
+    route: '/anomalies',
+    permissions: [Permission.AnomaliesRead],
+  },
+  {
+    id: 'historique',
+    title: 'Historique',
+    icon: 'fas fa-folder',
+    mdFile: 'historique.md',
+    route: '/historique',
+    permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate],
+  },
   {
     id: 'vehicules',
     title: 'Véhicules',
@@ -51,5 +82,13 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     mdFile: 'statistiques.md',
     route: '/statistiques',
     permissions: [Permission.VehiclesRead],
+  },
+  {
+    id: 'parametres',
+    title: 'Paramètres',
+    icon: 'fas fa-sliders-h',
+    mdFile: 'parametres.md',
+    route: '/admin/settings',
+    permissions: [Permission.SettingsManage],
   },
 ];

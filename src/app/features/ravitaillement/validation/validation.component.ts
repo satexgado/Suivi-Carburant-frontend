@@ -7,10 +7,13 @@ import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
+import { FichierService } from '../../fichiers/data/fichier.service';
 import { EmptyStateComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
+import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
@@ -23,7 +26,16 @@ const OFFLINE_CACHE_KEY = 'validation-list';
 
 @Component({
   selector: 'app-validation',
-  imports: [RouterLink, DatePipe, EmptyStateComponent, DsCardComponent, DsPaginationComponent, DsOfflineBannerComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    EmptyStateComponent,
+    DsCardComponent,
+    DsPaginationComponent,
+    DsOfflineBannerComponent,
+    ModalShellComponent,
+    ImageLightboxComponent,
+  ],
   templateUrl: './validation.component.html',
   styleUrl: './validation.component.scss',
 })
@@ -33,6 +45,7 @@ export class ValidationComponent implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly badges = inject(RavitaillementBadgeService);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  private readonly fichierService = inject(FichierService);
 
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);
@@ -42,6 +55,21 @@ export class ValidationComponent implements OnInit {
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly processingId = signal<number | null>(null);
+
+  /** "Documents" modal — see plan §J part 2. Fetched on demand per demande, blob URLs
+   * revoked on close/reopen (same pattern as fichier-list.component.ts's preview). */
+  protected readonly documentsModalOpen = signal(false);
+  protected readonly documentsModalDemande = signal<DemandeCarburant | null>(null);
+  protected readonly photoCompteurUrl = signal<string | null>(null);
+  protected readonly photoFactureUrl = signal<string | null>(null);
+  protected readonly photoCompteurLoading = signal(false);
+  protected readonly photoFactureLoading = signal(false);
+  protected readonly dynamicDocumentUrls = signal<Map<number, string>>(new Map());
+  private activeObjectUrls: string[] = [];
+
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxUrl = signal<string | null>(null);
+  protected readonly lightboxAlt = signal('');
 
   private page = 1;
 
@@ -94,6 +122,66 @@ export class ValidationComponent implements OnInit {
           error: () => this.processingId.set(null),
         });
       });
+  }
+
+  protected openDocuments(demande: DemandeCarburant): void {
+    this.revokeDocumentUrls();
+    this.documentsModalDemande.set(demande);
+    this.documentsModalOpen.set(true);
+
+    if (demande.photoCompteurFichierId) {
+      this.photoCompteurLoading.set(true);
+      this.fichierService.fetchBlob(demande.photoCompteurFichierId).subscribe((blob) => {
+        const url = URL.createObjectURL(blob);
+        this.activeObjectUrls.push(url);
+        this.photoCompteurUrl.set(url);
+        this.photoCompteurLoading.set(false);
+      });
+    }
+    if (demande.photoFactureFichierId) {
+      this.photoFactureLoading.set(true);
+      this.fichierService.fetchBlob(demande.photoFactureFichierId).subscribe((blob) => {
+        const url = URL.createObjectURL(blob);
+        this.activeObjectUrls.push(url);
+        this.photoFactureUrl.set(url);
+        this.photoFactureLoading.set(false);
+      });
+    }
+    for (const document of demande.documents ?? []) {
+      this.fichierService.fetchBlob(document.fichierId).subscribe((blob) => {
+        const url = URL.createObjectURL(blob);
+        this.activeObjectUrls.push(url);
+        this.dynamicDocumentUrls.update((urls) => new Map(urls).set(document.documentTypeId, url));
+      });
+    }
+  }
+
+  protected closeDocuments(): void {
+    this.documentsModalOpen.set(false);
+    this.documentsModalDemande.set(null);
+    this.revokeDocumentUrls();
+  }
+
+  protected openLightbox(url: string, alt: string): void {
+    this.lightboxUrl.set(url);
+    this.lightboxAlt.set(alt);
+    this.lightboxOpen.set(true);
+  }
+
+  protected closeLightbox(): void {
+    this.lightboxOpen.set(false);
+  }
+
+  private revokeDocumentUrls(): void {
+    for (const url of this.activeObjectUrls) {
+      URL.revokeObjectURL(url);
+    }
+    this.activeObjectUrls = [];
+    this.photoCompteurUrl.set(null);
+    this.photoFactureUrl.set(null);
+    this.photoCompteurLoading.set(false);
+    this.photoFactureLoading.set(false);
+    this.dynamicDocumentUrls.set(new Map());
   }
 
   /** Bloc 3 PWA — explicit message rather than a silent failure once a write action is attempted while serving the offline snapshot. */

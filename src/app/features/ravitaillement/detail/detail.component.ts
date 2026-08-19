@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
@@ -20,6 +20,7 @@ import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-b
 })
 export class DetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly fichierService = inject(FichierService);
   private readonly notifications = inject(NotificationService);
@@ -47,13 +48,19 @@ export class DetailComponent implements OnInit {
   protected readonly processing = signal(false);
   protected readonly photoCompteurUrl = signal<string | null>(null);
   protected readonly photoFactureUrl = signal<string | null>(null);
+  protected readonly photoCompteurLoading = signal(false);
+  protected readonly photoFactureLoading = signal(false);
   /** Keyed by documentTypeId — dynamic document attachments (see plan addendum 9, part B). */
   protected readonly dynamicDocumentUrls = signal<Map<number, string>>(new Map());
 
   ngOnInit(): void {
-    const from = (history.state as { from?: string } | undefined)?.from;
-    if (from && from in DetailComponent.BACK_TARGETS) {
-      this.backTo.set(DetailComponent.BACK_TARGETS[from]);
+    const state = history.state as { from?: string; vehicleId?: number; chauffeurId?: number } | undefined;
+    if (state?.from === 'vehicule' && state.vehicleId) {
+      this.backTo.set({ path: `/vehicles/${state.vehicleId}`, label: 'Véhicule' });
+    } else if (state?.from === 'chauffeur' && state.chauffeurId) {
+      this.backTo.set({ path: `/chauffeurs/${state.chauffeurId}`, label: 'Chauffeur' });
+    } else if (state?.from && state.from in DetailComponent.BACK_TARGETS) {
+      this.backTo.set(DetailComponent.BACK_TARGETS[state.from]);
     }
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.load(id);
@@ -79,6 +86,15 @@ export class DetailComponent implements OnInit {
       default:
         return 'En attente';
     }
+  }
+
+  /** Same navigation target/permission gate as the removed Historique row action — see plan §H point 5. */
+  protected createVehicle(demande: DemandeCarburant): void {
+    this.router.navigate(['/vehicles/new'], { queryParams: { immatriculation: demande.matricule } });
+  }
+
+  protected createChauffeur(demande: DemandeCarburant): void {
+    this.router.navigate(['/chauffeurs/new'], { queryParams: { nom: demande.chauffeur } });
   }
 
   protected approve(): void {
@@ -128,10 +144,18 @@ export class DetailComponent implements OnInit {
         this.demande.set(demande);
         this.loading.set(false);
         if (demande.photoCompteurFichierId) {
-          this.fichierService.fetchBlob(demande.photoCompteurFichierId).subscribe((blob) => this.photoCompteurUrl.set(URL.createObjectURL(blob)));
+          this.photoCompteurLoading.set(true);
+          this.fichierService.fetchBlob(demande.photoCompteurFichierId).subscribe((blob) => {
+            this.photoCompteurUrl.set(URL.createObjectURL(blob));
+            this.photoCompteurLoading.set(false);
+          });
         }
         if (demande.photoFactureFichierId) {
-          this.fichierService.fetchBlob(demande.photoFactureFichierId).subscribe((blob) => this.photoFactureUrl.set(URL.createObjectURL(blob)));
+          this.photoFactureLoading.set(true);
+          this.fichierService.fetchBlob(demande.photoFactureFichierId).subscribe((blob) => {
+            this.photoFactureUrl.set(URL.createObjectURL(blob));
+            this.photoFactureLoading.set(false);
+          });
         }
         for (const document of demande.documents ?? []) {
           this.fichierService.fetchBlob(document.fichierId).subscribe((blob) => {

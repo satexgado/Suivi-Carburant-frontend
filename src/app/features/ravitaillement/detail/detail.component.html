@@ -69,6 +69,21 @@
         </div>
       }
 
+      @if (!d.vehicleId || !d.chauffeurId) {
+        <div class="detail-actions">
+          @if (!d.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
+            <button type="button" class="btn btn--secondary" (click)="createVehicle(d)">
+              <i class="fas fa-triangle-exclamation"></i> Créer le véhicule
+            </button>
+          }
+          @if (!d.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
+            <button type="button" class="btn btn--secondary" (click)="createChauffeur(d)">
+              <i class="fas fa-triangle-exclamation"></i> Créer le chauffeur
+            </button>
+          }
+        </div>
+      }
+
       @if (d.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
         <div class="detail-actions">
           <button type="button" class="btn btn--success" [disabled]="processing()" (click)="approve()">
@@ -83,7 +98,11 @@
 
     <div class="detail-side">
       <h2 class="text-xs detail-side__title">Photo du compteur kilométrique</h2>
-      @if (photoCompteurUrl(); as url) {
+      @if (photoCompteurLoading()) {
+        <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+          <i class="fas fa-spinner fa-spin"></i> Chargement…
+        </div>
+      } @else if (photoCompteurUrl(); as url) {
         <img [src]="url" alt="Photo du compteur" class="detail-photo" />
       } @else {
         <div class="detail-photo-placeholder detail-photo-placeholder--missing">
@@ -92,7 +111,11 @@
       }
 
       <h2 class="text-xs detail-side__title">Photo de la facture précédente</h2>
-      @if (photoFactureUrl(); as url) {
+      @if (photoFactureLoading()) {
+        <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+          <i class="fas fa-spinner fa-spin"></i> Chargement…
+        </div>
+      } @else if (photoFactureUrl(); as url) {
         <img [src]="url" alt="Photo de la facture" class="detail-photo" />
       } @else {
         <div class="detail-photo-placeholder detail-photo-placeholder--missing">
@@ -104,6 +127,10 @@
         <h2 class="text-xs detail-side__title">{{ document.label }}</h2>
         @if (dynamicDocumentUrls().get(document.documentTypeId); as url) {
           <img [src]="url" [alt]="document.label" class="detail-photo" />
+        } @else {
+          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
+            <i class="fas fa-spinner fa-spin"></i> Chargement…
+          </div>
         }
       }
     </div>

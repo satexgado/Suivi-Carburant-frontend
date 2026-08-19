@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
-import { debounceTime, map, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { ReferenceDataService } from '../data/reference-data.service';
@@ -154,9 +154,21 @@ export class SaisieComponent implements OnInit {
   protected readonly previewLoading = signal(false);
   protected readonly previousKm = signal<number | null>(null);
 
+  // Same bug class as regionIdValue above (computed() can't see plain FormGroup
+  // value changes on its own) — formHasBasics was permanently stuck at its
+  // initial `false`, so the "Contrôle automatique" panel never left its
+  // "Renseignez…" placeholder even once matricule/date/kmAvant were filled in
+  // (audit finding — the live anomaly preview itself worked, only this gate
+  // never updated to reveal it).
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  // Must match buildPreviewRequest()'s own guard below: if this fires on fewer
+  // fields, the "Vérification…" panel falls through to "Aucune anomalie
+  // détectée" while montant/litres are still empty and no check ever ran
+  // (audit finding — a false-positive "clean" result).
   protected readonly formHasBasics = computed(() => {
-    const raw = this.form.getRawValue();
-    return !!(raw.matricule && raw.date && raw.kmAvant);
+    const raw = this.formValue();
+    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant && raw.litres);
   });
 
   ngOnInit(): void {
@@ -179,21 +191,39 @@ export class SaisieComponent implements OnInit {
 
   private buildPreviewRequest() {
     const raw = this.form.getRawValue();
-    if (!raw.matricule || !raw.date || !raw.kmAvant) {
+    // Must match previewAnomalies()'s server-side required fields exactly (date,
+    // matricule, kmAvant, montant, litres — see DemandeCarburantController). This
+    // used to only check matricule/date/kmAvant, so filling the form in its own
+    // field order (matricule → … → kmAvant, litres comes after) sent litres: 0,
+    // which fails the backend's min:0.01 rule — a 422 with no error handler on
+    // the subscribe() below, silently killing the live preview for the rest of
+    // the session (audit finding).
+    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant || !raw.litres) {
       return of(null);
     }
     this.previewLoading.set(true);
-    return this.demandeService.previewAnomalies({
-      date: raw.date,
-      matricule: raw.matricule,
-      regionId: raw.regionId ?? undefined,
-      siteId: raw.siteId ?? undefined,
-      kmAvant: raw.kmAvant,
-      montant: raw.montant ?? 0,
-      litres: raw.litres ?? 0,
-      hasPhotoCompteur: !!this.photoCompteurControl.value,
-      hasPhotoFacture: !!this.photoFactureControl.value,
-    });
+    return this.demandeService
+      .previewAnomalies({
+        date: raw.date,
+        matricule: raw.matricule,
+        regionId: raw.regionId ?? undefined,
+        siteId: raw.siteId ?? undefined,
+        kmAvant: raw.kmAvant,
+        montant: raw.montant,
+        litres: raw.litres,
+        hasPhotoCompteur: !!this.photoCompteurControl.value,
+        hasPhotoFacture: !!this.photoFactureControl.value,
+      })
+      .pipe(
+        // Belt-and-braces: any other unexpected error (network hiccup, etc.) must
+        // not propagate through switchMap either, or it would terminate this
+        // ngOnInit-lifetime subscription the same way — no further form change
+        // would ever re-trigger a preview for the rest of the session.
+        catchError(() => {
+          this.previewLoading.set(false);
+          return of(null);
+        })
+      );
   }
 
   protected onRegionChange(): void {

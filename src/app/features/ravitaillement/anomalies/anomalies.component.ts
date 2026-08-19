@@ -6,6 +6,7 @@ import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaille
 import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent } from '../../../shared';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
@@ -30,7 +31,7 @@ const OFFLINE_CACHE_KEY = 'anomalies-list';
 
 @Component({
   selector: 'app-anomalies',
-  imports: [DatePipe, DsCardComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent],
+  imports: [DatePipe, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent],
   templateUrl: './anomalies.component.html',
   styleUrl: './anomalies.component.scss',
 })
@@ -68,6 +69,17 @@ export class AnomaliesComponent implements OnInit {
   protected onPageChange(page: number): void {
     this.page = page;
     this.load();
+  }
+
+  protected statutVariant(statut: StatutDemande): DsBadgeVariant {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'success';
+      case StatutDemande.Rejete:
+        return 'danger';
+      default:
+        return 'neutral';
+    }
   }
 
   protected statutLabel(statut: StatutDemande): string {

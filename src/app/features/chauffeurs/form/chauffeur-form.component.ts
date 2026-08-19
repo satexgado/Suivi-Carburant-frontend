@@ -40,6 +40,13 @@ export class ChauffeurFormComponent implements OnInit {
 
       if (!idParam) {
         this.editingId.set(null);
+
+        // Arriving from a "Créer le chauffeur" action on a demande without a linked
+        // Chauffeur (mirrors vehicle-form's ?immatriculation= prefill).
+        const nom = this.route.snapshot.queryParamMap.get('nom');
+        if (nom) {
+          this.form.patchValue({ nom });
+        }
         return;
       }
 

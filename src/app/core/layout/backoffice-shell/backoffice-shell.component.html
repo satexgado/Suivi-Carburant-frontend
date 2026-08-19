@@ -3,7 +3,7 @@
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <aside class="sidebar" [class.sidebar--collapsed]="collapsed() && !isMobile()" [class.sidebar--open]="isMobile() && mobileOpen()">
     <div class="sidebar__header">
-      <span class="sidebar__logo">SC</span>
+      <img class="sidebar__logo" src="/logo.png" alt="Logo Alkan Sénégal" />
       @if (!collapsed() || isMobile()) {
         <div class="sidebar__brand">
           <span class="sidebar__brand-title">Suivi Carburant</span>
@@ -121,6 +121,9 @@
         >
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
+        @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementWrite, Permission.RavitaillementValidate])) {
+          <app-notification-bell />
+        }
         @if (currentUser(); as user) {
           <div class="topbar__user">
             <button
