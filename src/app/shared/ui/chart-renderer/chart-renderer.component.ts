@@ -91,29 +91,47 @@ export class ChartRendererComponent {
 
       const labels = this.buildLabels(series);
       const { textColor, gridColor } = this.themeColors(canvasRef.nativeElement);
-      this.chart?.destroy();
-      this.chart = new Chart(canvasRef.nativeElement, {
-        type: override ?? defaultType,
-        data: {
-          labels,
-          datasets: series.map((s) => ({
-            label: s.label,
-            type: override ?? s.type,
-            data: labels.map((l) => s.points.find((p) => p.label === l)?.value ?? 0),
-            backgroundColor: s.color,
-            borderColor: s.color,
-            fill: false,
-          })),
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { ticks: { color: textColor }, grid: { color: gridColor } },
-            y: { min: 0, ticks: { color: textColor }, grid: { color: gridColor } },
+
+      // Deferred to the next frame (audit finding, confirmed live via a diagnostic read):
+      // at the exact synchronous moment this effect runs, Angular hasn't necessarily flushed
+      // this render pass' [class.chart-renderer__canvas-wrap--compact] binding to the DOM's
+      // classList yet — compact() already reads true, but the wrap's actual className/height
+      // can still be the non-compact default for one more tick. Chart.js's responsive sizing
+      // measures the container synchronously at construction and, unlike resize(), never
+      // re-measures once locked in (also confirmed live — calling resize() afterwards did
+      // nothing), so a widget mounting in compact mode could get permanently stuck at the
+      // non-compact 360px height. Waiting a frame guarantees the class — and the correct
+      // 160px compact height — has landed first.
+      requestAnimationFrame(() => {
+        this.chart?.destroy();
+        // destroy() leaves the canvas' own inline width/height (from the previous instance's
+        // measurement) in place — Chart.js's next construction treats an already-sized canvas
+        // as explicitly sized and skips remeasuring the container. Clearing it forces the new
+        // instance to measure fresh, same as its very first-ever construction.
+        canvasRef.nativeElement.removeAttribute('style');
+        this.chart = new Chart(canvasRef.nativeElement, {
+          type: override ?? defaultType,
+          data: {
+            labels,
+            datasets: series.map((s) => ({
+              label: s.label,
+              type: override ?? s.type,
+              data: labels.map((l) => s.points.find((p) => p.label === l)?.value ?? 0),
+              backgroundColor: s.color,
+              borderColor: s.color,
+              fill: false,
+            })),
           },
-          plugins: { legend: { display: false } },
-        },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { ticks: { color: textColor }, grid: { color: gridColor } },
+              y: { min: 0, ticks: { color: textColor }, grid: { color: gridColor } },
+            },
+            plugins: { legend: { display: false } },
+          },
+        });
       });
     });
   }

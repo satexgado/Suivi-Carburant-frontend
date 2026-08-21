@@ -1,0 +1,26 @@
+<ds-card class="dashboard-widget">
+  @if (loading()) {
+    <div class="dashboard-widget__loading">
+      <i class="fas fa-spinner fa-spin"></i>
+    </div>
+  } @else if (errored()) {
+    <div class="dashboard-widget__error">
+      <i class="fas fa-exclamation-triangle"></i>
+      <p class="text-sm">Ce rapport n'est plus accessible.</p>
+      <button type="button" class="btn btn--secondary" (click)="onUnpin()">Retirer</button>
+    </div>
+  } @else if (report(); as r) {
+    @if (pinned()) {
+      <button
+        type="button"
+        class="icon-btn dashboard-widget__unpin"
+        title="Retirer du tableau de bord"
+        aria-label="Retirer du tableau de bord"
+        (click)="onUnpin()"
+      >
+        <i class="fas fa-times"></i>
+      </button>
+    }
+    <app-chart-renderer [series]="series()" [chartType]="r.chartType" [title]="r.name" [compact]="true" />
+  }
+</ds-card>

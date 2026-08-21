@@ -3,6 +3,19 @@
     <div class="form-section__header">
       <h1 class="text-3xl">Nouvelle demande de ravitaillement</h1>
       <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
+      <div
+        class="saisie-progress"
+        role="progressbar"
+        [attr.aria-valuenow]="progressCompleted()"
+        [attr.aria-valuemin]="0"
+        [attr.aria-valuemax]="progressTotal()"
+        [attr.aria-label]="'Progression du formulaire : ' + progressCompleted() + ' sur ' + progressTotal() + ' champs complétés'"
+      >
+        <div class="saisie-progress__track">
+          <div class="saisie-progress__fill" [style.width.%]="progressPercent()"></div>
+        </div>
+        <span class="text-xs saisie-progress__label">{{ progressCompleted() }} / {{ progressTotal() }} champs complétés</span>
+      </div>
     </div>
 
     <app-draft-recovery-banner
@@ -99,21 +112,21 @@
         </div>
 
         <div class="field">
-          <label for="domaineActiviteId">6. Domaine d'activité</label>
+          <label for="projetId">6. Projet</label>
           <select
-            id="domaineActiviteId"
+            id="projetId"
             class="select"
-            formControlName="domaineActiviteId"
-            [attr.aria-invalid]="form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched ? 'domaineActiviteId-error' : null"
+            formControlName="projetId"
+            [attr.aria-invalid]="form.controls.projetId.invalid && form.controls.projetId.touched ? true : null"
+            [attr.aria-describedby]="form.controls.projetId.invalid && form.controls.projetId.touched ? 'projetId-error' : null"
           >
             <option [ngValue]="null">Sélectionner…</option>
-            @for (domaine of referenceData()?.domainesActivite ?? []; track domaine.id) {
-              <option [ngValue]="domaine.id">{{ domaine.nom }}</option>
+            @for (projet of referenceData()?.projets ?? []; track projet.id) {
+              <option [ngValue]="projet.id">{{ projet.nom }}</option>
             }
           </select>
-          @if (form.controls.domaineActiviteId.invalid && form.controls.domaineActiviteId.touched) {
-            <span id="domaineActiviteId-error" class="field-error" role="alert">Domaine d'activité requis.</span>
+          @if (form.controls.projetId.invalid && form.controls.projetId.touched) {
+            <span id="projetId-error" class="field-error" role="alert">Projet requis.</span>
           }
         </div>
 
@@ -165,23 +178,25 @@
           @if (form.controls.montant.invalid && form.controls.montant.touched) {
             <span id="montant-error" class="field-error" role="alert">Montant requis (au moins 0,01 FCFA).</span>
           }
+          @if (estimatedLitres(); as litres) {
+            <span class="text-xs field-hint">≈ {{ litres }} L estimés</span>
+          }
         </div>
 
         <div class="field">
-          <label for="litres">10. Quantité de litres</label>
+          <label for="kmAParcourir">10. Kilomètre à parcourir</label>
           <input
-            id="litres"
+            id="kmAParcourir"
             type="number"
             min="0"
-            step="0.01"
             class="input mono"
-            placeholder="L"
-            formControlName="litres"
-            [attr.aria-invalid]="form.controls.litres.invalid && form.controls.litres.touched ? true : null"
-            [attr.aria-describedby]="form.controls.litres.invalid && form.controls.litres.touched ? 'litres-error' : null"
+            placeholder="km"
+            formControlName="kmAParcourir"
+            [attr.aria-invalid]="form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched ? true : null"
+            [attr.aria-describedby]="form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched ? 'kmAParcourir-error' : null"
           />
-          @if (form.controls.litres.invalid && form.controls.litres.touched) {
-            <span id="litres-error" class="field-error" role="alert">Quantité de litres requise (au moins 0,01 L).</span>
+          @if (form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched) {
+            <span id="kmAParcourir-error" class="field-error" role="alert">Kilomètre à parcourir requis (0 ou plus).</span>
           }
         </div>
       </div>
@@ -234,7 +249,7 @@
       <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
 
       @if (!formHasBasics()) {
-        <p class="text-sm saisie-side__note">Renseignez le matricule, la date, le kilométrage, le montant et les litres pour lancer le contrôle des anomalies.</p>
+        <p class="text-sm saisie-side__note">Renseignez le matricule, la date, le kilométrage et le montant pour lancer le contrôle des anomalies.</p>
       } @else if (previewLoading()) {
         <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
       } @else if (previewAnomalies().length === 0) {

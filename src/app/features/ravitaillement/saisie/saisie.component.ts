@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
@@ -11,6 +11,8 @@ import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
 import { MotifService } from '../../admin/reference-data/data/motif.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { DocumentTypeDynamique, ReferenceData, ReferenceDataOption } from '../../../core/models/ravitaillement/reference-data.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -37,9 +39,11 @@ export class SaisieComponent implements OnInit {
   private readonly motifService = inject(MotifService);
   private readonly notifications = inject(NotificationService);
   private readonly badges = inject(RavitaillementBadgeService);
+  private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formDraftService = inject(FormDraftService);
+  private readonly injector = inject(Injector);
   protected draft!: FormDraftHandle;
 
   protected readonly saving = signal(false);
@@ -48,18 +52,36 @@ export class SaisieComponent implements OnInit {
   protected readonly photoCompteurControl = this.fb.control<FileUploadValue | null>(null);
   protected readonly photoFactureControl = this.fb.control<FileUploadValue | null>(null);
 
+  // Progress meter (see progressCompleted/progressTotal below) needs these as real signals
+  // — same reason as regionIdValue/formValue further down: a plain FormControl.value read
+  // inside a computed() never re-runs on its own.
+  private readonly photoCompteurValue = toSignal(this.photoCompteurControl.valueChanges, {
+    initialValue: this.photoCompteurControl.value,
+  });
+  private readonly photoFactureValue = toSignal(this.photoFactureControl.valueChanges, {
+    initialValue: this.photoFactureControl.value,
+  });
+
   // One independent FileUploadValue control per active, non-locked DocumentType — appears/
   // disappears on the form as referenceData()'s documentTypesDynamiques changes (an admin
   // (de)activating a type), same "outside the reactive FormGroup" pattern as the 2 fixed
   // photo controls above. Created lazily so the same control instance is reused across
   // change-detection passes (a fresh instance per render would drop the user's selection).
   private readonly dynamicDocumentControls = new Map<number, FormControl<FileUploadValue | null>>();
+  // Signal counterpart of the map above, same lazy-creation reason as photoCompteurValue —
+  // documentControlFor() is first called from the template (not an injection context), so
+  // toSignal() here needs the injector captured in the constructor above.
+  private readonly dynamicDocumentValues = new Map<number, Signal<FileUploadValue | null>>();
 
   protected documentControlFor(docTypeId: number): FormControl<FileUploadValue | null> {
     let control = this.dynamicDocumentControls.get(docTypeId);
     if (!control) {
       control = this.fb.control<FileUploadValue | null>(null);
       this.dynamicDocumentControls.set(docTypeId, control);
+      this.dynamicDocumentValues.set(
+        docTypeId,
+        toSignal(control.valueChanges, { initialValue: null, injector: this.injector })
+      );
     }
     return control;
   }
@@ -74,11 +96,11 @@ export class SaisieComponent implements OnInit {
     chauffeur: this.fb.control<string>('', Validators.required),
     regionId: this.fb.control<number | null>(null, Validators.required),
     siteId: this.fb.control<number | null>(null, Validators.required),
-    domaineActiviteId: this.fb.control<number | null>(null, Validators.required),
+    projetId: this.fb.control<number | null>(null, Validators.required),
     motif: this.fb.control<string>('', Validators.required),
     kmAvant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    kmAParcourir: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     montant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
-    litres: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
   });
 
   // FormControl.value is a plain property, not a signal — computed() can't tell it changed
@@ -164,11 +186,64 @@ export class SaisieComponent implements OnInit {
 
   // Must match buildPreviewRequest()'s own guard below: if this fires on fewer
   // fields, the "Vérification…" panel falls through to "Aucune anomalie
-  // détectée" while montant/litres are still empty and no check ever ran
+  // détectée" while montant is still empty and no check ever ran
   // (audit finding — a false-positive "clean" result).
   protected readonly formHasBasics = computed(() => {
     const raw = this.formValue();
-    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant && raw.litres);
+    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant);
+  });
+
+  // Litres is no longer user-entered — server-computed from montant/prix_du_litre at
+  // creation time (see plan §Suite module carburant, phase C). This purely-informative
+  // client-side preview mirrors the exact same formula so the user sees an estimate
+  // before submitting; the authoritative value is always recomputed server-side.
+  protected readonly estimatedLitres = computed(() => {
+    const prixLitre = this.referenceData()?.prixLitre;
+    const montant = this.formValue().montant;
+    return prixLitre && montant ? Math.round((montant / prixLitre) * 100) / 100 : null;
+  });
+
+  /**
+   * Progress meter denominator: the 10 required FormGroup fields + the 2 fixed photo
+   * slots + every currently-active dynamic DocumentType flagged obligatoire — the same
+   * set the subtitle above already promises ("tous les champs sont obligatoires"), so the
+   * total tracks whatever an admin has configured rather than a number hardcoded here.
+   */
+  protected readonly progressTotal = computed(() => {
+    const dynamicRequired = (this.referenceData()?.documentTypesDynamiques ?? []).filter((d) => d.obligatoire).length;
+    return 10 + 2 + dynamicRequired;
+  });
+
+  protected readonly progressCompleted = computed(() => {
+    const raw = this.formValue();
+    let completed = 0;
+
+    if (raw.date) completed++;
+    if (raw.matricule) completed++;
+    if (raw.chauffeur) completed++;
+    if (raw.regionId !== null) completed++;
+    if (raw.siteId !== null) completed++;
+    if (raw.projetId !== null) completed++;
+    if (raw.motif) completed++;
+    if (raw.kmAvant !== null) completed++;
+    if (raw.kmAParcourir !== null) completed++;
+    if (raw.montant !== null) completed++;
+
+    if (this.photoCompteurValue()) completed++;
+    if (this.photoFactureValue()) completed++;
+
+    for (const docType of this.referenceData()?.documentTypesDynamiques ?? []) {
+      if (docType.obligatoire && this.dynamicDocumentValues.get(docType.id)?.()) {
+        completed++;
+      }
+    }
+
+    return completed;
+  });
+
+  protected readonly progressPercent = computed(() => {
+    const total = this.progressTotal();
+    return total > 0 ? Math.round((this.progressCompleted() / total) * 100) : 0;
   });
 
   ngOnInit(): void {
@@ -192,13 +267,9 @@ export class SaisieComponent implements OnInit {
   private buildPreviewRequest() {
     const raw = this.form.getRawValue();
     // Must match previewAnomalies()'s server-side required fields exactly (date,
-    // matricule, kmAvant, montant, litres — see DemandeCarburantController). This
-    // used to only check matricule/date/kmAvant, so filling the form in its own
-    // field order (matricule → … → kmAvant, litres comes after) sent litres: 0,
-    // which fails the backend's min:0.01 rule — a 422 with no error handler on
-    // the subscribe() below, silently killing the live preview for the rest of
-    // the session (audit finding).
-    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant || !raw.litres) {
+    // matricule, kmAvant, montant — see DemandeCarburantController; litres is
+    // server-computed from montant/prix_du_litre, no longer sent by the client).
+    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant) {
       return of(null);
     }
     this.previewLoading.set(true);
@@ -210,7 +281,6 @@ export class SaisieComponent implements OnInit {
         siteId: raw.siteId ?? undefined,
         kmAvant: raw.kmAvant,
         montant: raw.montant,
-        litres: raw.litres,
         hasPhotoCompteur: !!this.photoCompteurControl.value,
         hasPhotoFacture: !!this.photoFactureControl.value,
       })
@@ -254,11 +324,11 @@ export class SaisieComponent implements OnInit {
         chauffeur: raw.chauffeur,
         regionId: raw.regionId!,
         siteId: raw.siteId!,
-        domaineActiviteId: raw.domaineActiviteId!,
+        projetId: raw.projetId!,
         motif: raw.motif,
         kmAvant: raw.kmAvant!,
+        kmAParcourir: raw.kmAParcourir!,
         montant: raw.montant!,
-        litres: raw.litres!,
         photoCompteur: this.photoCompteurControl.value?.file,
         photoFacture: this.photoFactureControl.value?.file,
         documents: (this.referenceData()?.documentTypesDynamiques ?? [])
@@ -271,7 +341,15 @@ export class SaisieComponent implements OnInit {
           this.saving.set(false);
           this.draft.clear();
           this.resetForm();
-          this.badges.refreshAll();
+          // Gated individually — refreshAll() would 403 (and toast "Accès interdit") for a
+          // technicien-shaped account, which typically holds neither RavitaillementValidate
+          // nor AnomaliesRead (confirmed live: the exact same bug found on the dashboard).
+          if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
+            this.badges.refreshPending();
+          }
+          if (this.authService.hasPermission(Permission.AnomaliesRead)) {
+            this.badges.refreshAnomalies();
+          }
           this.router.navigate(['/demandes', demande.id]);
         },
         error: () => this.saving.set(false),
@@ -285,11 +363,11 @@ export class SaisieComponent implements OnInit {
       chauffeur: '',
       regionId: null,
       siteId: null,
-      domaineActiviteId: null,
+      projetId: null,
       motif: '',
       kmAvant: null,
+      kmAParcourir: null,
       montant: null,
-      litres: null,
     });
     this.photoCompteurControl.setValue(null);
     this.photoFactureControl.setValue(null);

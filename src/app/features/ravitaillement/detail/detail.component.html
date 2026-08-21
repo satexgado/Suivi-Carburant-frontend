@@ -12,7 +12,7 @@
     <div class="detail-main">
       <div class="detail-title">
         <h1 class="mono text-2xl">{{ d.matricule }}</h1>
-        <p class="text-sm detail-title__sub">{{ d.chauffeur }} · {{ d.region }}, {{ d.site }} · {{ d.domaineActivite }} · {{ d.date | date: 'dd/MM/yyyy' }}</p>
+        <p class="text-sm detail-title__sub">{{ d.chauffeur }} · {{ d.region }}, {{ d.site }} · {{ d.projet }} · {{ d.date | date: 'dd/MM/yyyy' }}</p>
       </div>
 
       <ds-card class="info-card">
@@ -32,6 +32,40 @@
           <div>
             <div class="text-xs info-grid__label">Quantité</div>
             <div class="text-sm mono info-grid__value">{{ d.litres }} L</div>
+          </div>
+          <div>
+            <div class="text-xs info-grid__label">Kilomètre à parcourir</div>
+            <div class="text-sm mono info-grid__value">{{ d.kmAParcourir ?? '—' }} km</div>
+          </div>
+          <div>
+            <div class="text-xs info-grid__label">Prix du litre</div>
+            @if (editingPrixLitre()) {
+              <div class="info-grid__edit-row">
+                <input
+                  type="number"
+                  class="input mono"
+                  min="0.01"
+                  step="1"
+                  [value]="editPrixLitreValue()"
+                  (input)="editPrixLitreValue.set($any($event.target).valueAsNumber)"
+                />
+                <button type="button" class="icon-btn" [disabled]="savingPrixLitre()" title="Valider" aria-label="Valider" (click)="confirmEditPrixLitre()">
+                  <i class="fas fa-check"></i>
+                </button>
+                <button type="button" class="icon-btn" [disabled]="savingPrixLitre()" title="Annuler" aria-label="Annuler" (click)="cancelEditPrixLitre()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            } @else {
+              <div class="text-sm mono info-grid__value">
+                {{ d.prixLitre }} FCFA/L
+                @if (canEditPrixLitre(d)) {
+                  <button type="button" class="icon-btn" title="Modifier le prix du litre" aria-label="Modifier le prix du litre" (click)="startEditPrixLitre(d)">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                }
+              </div>
+            }
           </div>
           @if (d.responsableName) {
             <div>

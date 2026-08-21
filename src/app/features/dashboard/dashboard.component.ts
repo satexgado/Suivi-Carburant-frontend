@@ -1,0 +1,355 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { AuthService } from '../../core/services/auth.service';
+import { RavitaillementBadgeService } from '../../core/services/ravitaillement-badge.service';
+import {
+  DASHBOARD_WIDGET_CATALOG,
+  DASHBOARD_WIDGET_GROUP_LABELS,
+  DashboardWidgetMeta,
+  WorkspaceProfileService,
+} from '../../core/services/workspace-profile.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { StatisticsService } from '../reporting/data/statistics.service';
+import { SavedReportsService } from '../reporting/data/saved-reports.service';
+import { DemandeCarburantService } from '../ravitaillement/data/demande-carburant.service';
+import { AnomalieService } from '../ravitaillement/data/anomalie.service';
+import { ActivityLogService } from '../admin/activity-log/data/activity-log.service';
+import { DemandeCarburant, StatutDemande } from '../../core/models/ravitaillement/demande-carburant.model';
+import { ActivityLog } from '../../core/models/admin/activity-log.model';
+import { Permission } from '../../core/models/auth/permission.enum';
+import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent, DsBadgeVariant } from '../../design-system/ui/ds-badge/ds-badge.component';
+import { EmptyStateComponent, PreviewDrawerComponent } from '../../shared';
+import { DashboardReportWidgetComponent } from './dashboard-report-widget.component';
+import { actionLabel, actionVariant } from '../../core/utils/activity-log.util';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
+
+interface KpiWidgetView {
+  meta: DashboardWidgetMeta;
+  value: number;
+  link: string;
+}
+
+const KPI_LINKS: Record<string, string> = {
+  'kpi-pending-validations': '/validation',
+  'kpi-anomalies': '/anomalies',
+  'kpi-vehicles': '/vehicles',
+  'kpi-monthly-spend': '/statistiques',
+};
+
+/**
+ * Optional landing screen (plan §Lot 3/B3, redesigned on user-supplied mockup) — does not
+ * replace /saisie's default redirect, reachable only via the nav. 4 KPI tiles + 4 fixed-shape
+ * sections (spend trend, validation queue, anomaly queue, activity feed), all individually
+ * toggleable via "Personnaliser"/"Réinitialiser" (DASHBOARD_WIDGET_CATALOG), plus any
+ * `report:{id}` widgets pinned from Statistiques et Analyse.
+ */
+@Component({
+  selector: 'app-dashboard',
+  imports: [
+    DatePipe,
+    RouterLink,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    DsCardComponent,
+    DsBadgeComponent,
+    PreviewDrawerComponent,
+    EmptyStateComponent,
+    DashboardReportWidgetComponent,
+  ],
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.scss',
+})
+export class DashboardComponent implements OnInit {
+  private readonly router = inject(Router);
+  protected readonly authService = inject(AuthService);
+  protected readonly badges = inject(RavitaillementBadgeService);
+  protected readonly workspaceProfile = inject(WorkspaceProfileService);
+  private readonly notifications = inject(NotificationService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly statisticsService = inject(StatisticsService);
+  private readonly savedReportsService = inject(SavedReportsService);
+  private readonly demandeCarburantService = inject(DemandeCarburantService);
+  private readonly anomalieService = inject(AnomalieService);
+  private readonly activityLogService = inject(ActivityLogService);
+
+  protected readonly Permission = Permission;
+  protected readonly actionLabel = actionLabel;
+  protected readonly actionVariant = actionVariant;
+
+  protected readonly pickerOpen = signal(false);
+
+  protected readonly todayLabel = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  protected readonly monthlySpend = signal<number | null>(null);
+  protected readonly monthlySpendDeltaPercent = signal<number | null>(null);
+  protected readonly spendTrendReportId = signal<number | null>(null);
+  protected readonly myDemandes = signal<DemandeCarburant[]>([]);
+  protected readonly pendingPreview = signal<DemandeCarburant[]>([]);
+  protected readonly anomaliesPreview = signal<DemandeCarburant[]>([]);
+  protected readonly recentActivity = signal<ActivityLog[]>([]);
+
+  protected readonly groupLabels = DASHBOARD_WIDGET_GROUP_LABELS;
+
+  protected readonly enabledKeys = computed(() => new Set(this.workspaceProfile.effectiveWidgets()));
+
+  protected readonly kpiWidgets = computed<KpiWidgetView[]>(() => {
+    const enabled = this.enabledKeys();
+    return this.availableCatalog()
+      .filter((w) => w.category === 'kpi' && enabled.has(w.key))
+      .map((meta) => ({ meta, value: this.kpiValue(meta.key), link: KPI_LINKS[meta.key] ?? '/' }));
+  });
+
+  /** Every section widget the user can see (permission-gated via availableCatalog()),
+   * including currently-disabled ones — grayed/dashed but never dropped from the list, so
+   * re-enabling one doesn't require guessing where it was. Reordered per
+   * WorkspaceProfileService.effectiveSectionOrder() (drag-and-drop in "Personnaliser"),
+   * falling back to catalog declaration order until the user customizes it; any widget not
+   * yet present in a stored order (e.g. added to the catalog after the user last
+   * reordered) is appended, never silently dropped. Drives BOTH the picker drawer's
+   * draggable list and, filtered to enabled, the dashboard's own section order below. */
+  protected readonly orderedSectionCatalog = computed<DashboardWidgetMeta[]>(() => {
+    const sections = this.availableCatalog().filter((w) => w.category === 'section');
+    const order = this.workspaceProfile.effectiveSectionOrder();
+    if (!order) {
+      return sections;
+    }
+    const byKey = new Map(sections.map((w) => [w.key, w]));
+    const ordered = order.map((key) => byKey.get(key)).filter((w): w is DashboardWidgetMeta => !!w);
+    const seen = new Set(ordered.map((w) => w.key));
+    return [...ordered, ...sections.filter((w) => !seen.has(w.key))];
+  });
+
+  /** The subset of orderedSectionCatalog() actually shown on the dashboard — same order, enabled only. */
+  protected readonly enabledSections = computed<DashboardWidgetMeta[]>(() => {
+    const enabled = this.enabledKeys();
+    return this.orderedSectionCatalog().filter((w) => enabled.has(w.key));
+  });
+
+  protected readonly reportWidgetIds = computed<number[]>(() =>
+    this.workspaceProfile
+      .effectiveWidgets()
+      .map((key) => key.match(/^report:(\d+)$/)?.[1])
+      .filter((id): id is string => !!id)
+      .map(Number)
+  );
+
+  protected readonly isEmpty = computed(
+    () => this.kpiWidgets().length === 0 && this.enabledSections().length === 0 && this.reportWidgetIds().length === 0
+  );
+
+  /** KPI tiles aren't draggable (see plan — the mockup only shows the 4 section widgets in
+   * the reorderable list), just filtered by permission for the "Personnaliser" drawer's
+   * first group, same as before this redesign. */
+  protected readonly pickerKpiWidgets = computed<DashboardWidgetMeta[]>(() =>
+    this.availableCatalog().filter((w) => w.category === 'kpi')
+  );
+
+  ngOnInit(): void {
+    // Gated individually rather than badges.refreshAll() — refreshPending()/refreshAnomalies()
+    // hit endpoints requiring RavitaillementValidate/AnomaliesRead, which a technicien-shaped
+    // account doesn't hold; calling them unconditionally 403s and the global error interceptor
+    // surfaces each as an "Accès interdit" toast (2 of them, confirmed live). Same permission
+    // as the corresponding KPI/section's own requiredPermission, so the refresh only ever fires
+    // when that data could actually be shown.
+    this.badges.refreshVehiclesActive();
+
+    if (this.authService.hasPermission(Permission.RavitaillementRead)) {
+      this.loadMonthlySpend();
+      this.loadSpendTrendReportId();
+      const currentUserId = this.authService.currentUser?.id;
+      if (currentUserId) {
+        this.demandeCarburantService.list({ created_by: currentUserId, per_page: 5 }).subscribe({
+          next: (response) => this.myDemandes.set(response.data),
+          error: () => {},
+        });
+      }
+    }
+    if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
+      this.badges.refreshPending();
+      this.demandeCarburantService.pendingList({ per_page: 5 }).subscribe({
+        next: (response) => this.pendingPreview.set(response.data),
+        error: () => {},
+      });
+    }
+    if (this.authService.hasPermission(Permission.AnomaliesRead)) {
+      this.badges.refreshAnomalies();
+      this.anomalieService.index({ per_page: 5 }).subscribe({
+        next: (response) => this.anomaliesPreview.set(response.data),
+        error: () => {},
+      });
+    }
+    if (this.authService.isFullAccess) {
+      this.activityLogService.list({ per_page: 5 }).subscribe({
+        next: (response) => this.recentActivity.set(response.data),
+        error: () => {},
+      });
+    }
+  }
+
+  /** Not memoized on purpose — hasPermission()/isFullAccess read a plain BehaviorSubject
+   * (see AuthService), not a signal, so wrapping this in computed() would never invalidate
+   * if permissions changed mid-session. Re-evaluated fresh on every call instead, same as
+   * WorkspaceProfileService.defaultWidgetOrder(). */
+  protected availableCatalog(): DashboardWidgetMeta[] {
+    return DASHBOARD_WIDGET_CATALOG.filter(
+      (w) =>
+        (!w.requiresFullAccess || this.authService.isFullAccess) &&
+        (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
+    );
+  }
+
+  protected isWidgetEnabled(key: string): boolean {
+    return this.enabledKeys().has(key);
+  }
+
+  protected toggleWidget(key: string, checked: boolean): void {
+    const current = this.workspaceProfile.effectiveWidgets();
+    const widgets = checked ? [...current, key] : current.filter((k) => k !== key);
+    this.workspaceProfile.updateWidgets(widgets).subscribe({
+      error: () => this.notifications.error('Impossible de mettre à jour le tableau de bord.'),
+    });
+  }
+
+  protected onSectionDrop(event: CdkDragDrop<DashboardWidgetMeta[]>): void {
+    const reordered = [...this.orderedSectionCatalog()];
+    moveItemInArray(reordered, event.previousIndex, event.currentIndex);
+    this.workspaceProfile.updateSectionOrder(reordered.map((w) => w.key)).subscribe({
+      error: () => this.notifications.error('Impossible de réordonner les sections.'),
+    });
+  }
+
+  protected onUnpinReport(id: number): void {
+    const key = `report:${id}`;
+    const current = this.workspaceProfile.effectiveWidgets();
+    this.workspaceProfile.updateWidgets(current.filter((k) => k !== key)).subscribe({
+      error: () => this.notifications.error('Impossible de mettre à jour le tableau de bord.'),
+    });
+  }
+
+  protected resetLayout(): void {
+    this.confirmDialog
+      .confirm({
+        title: 'Réinitialiser le tableau de bord',
+        message: 'Les indicateurs activés/désactivés et l\'ordre des sections personnalisé seront perdus. Continuer ?',
+        confirmLabel: 'Réinitialiser',
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.workspaceProfile.resetDashboardLayout().subscribe({
+          error: () => this.notifications.error('Impossible de réinitialiser le tableau de bord.'),
+        });
+      });
+  }
+
+  protected openDemande(id: number): void {
+    this.router.navigate(['/demandes', id]);
+  }
+
+  protected statutVariant(statut: StatutDemande): DsBadgeVariant {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'success';
+      case StatutDemande.Rejete:
+        return 'danger';
+      default:
+        return 'neutral';
+    }
+  }
+
+  protected statutLabel(statut: StatutDemande): string {
+    switch (statut) {
+      case StatutDemande.Valide:
+        return 'Validée';
+      case StatutDemande.Rejete:
+        return 'Rejetée';
+      default:
+        return 'En attente';
+    }
+  }
+
+  private kpiValue(key: string): number {
+    switch (key) {
+      case 'kpi-pending-validations':
+        return this.badges.pendingCount();
+      case 'kpi-anomalies':
+        return this.badges.anomalyCount();
+      case 'kpi-vehicles':
+        return this.badges.vehiclesActiveCount();
+      case 'kpi-monthly-spend':
+        return this.monthlySpend() ?? 0;
+      default:
+        return 0;
+    }
+  }
+
+  /** Sums 2 datasets in one /reporting/analyze call (current month + previous month, with
+   * january→december/year-1 rollover) rather than 2 requests — see plan's note on
+   * StatisticsQueryService::run() preserving dataset order (Collection::map doesn't reorder). */
+  private loadMonthlySpend(): void {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const prevMonth = month === 1 ? 12 : month - 1;
+    const prevYear = month === 1 ? year - 1 : year;
+
+    this.statisticsService
+      .analyze({
+        metric: 'demandes_montant_total',
+        dimension: 'statut',
+        datasets: [
+          {
+            libelle: 'Mois courant',
+            couleur: '#16A34A',
+            chartType: 'bar',
+            filters: [
+              { type: 'annee', value: [String(year)] },
+              { type: 'mois', value: [String(month)] },
+            ],
+            sort: null,
+            limit: null,
+          },
+          {
+            libelle: 'Mois précédent',
+            couleur: '#94A3B8',
+            chartType: 'bar',
+            filters: [
+              { type: 'annee', value: [String(prevYear)] },
+              { type: 'mois', value: [String(prevMonth)] },
+            ],
+            sort: null,
+            limit: null,
+          },
+        ],
+      }, { silent: true })
+      .subscribe({
+        next: (series) => {
+          const sum = (points?: { value: number }[]) => (points ?? []).reduce((total, p) => total + p.value, 0);
+          const current = sum(series[0]?.points);
+          const previous = sum(series[1]?.points);
+          this.monthlySpend.set(current);
+          this.monthlySpendDeltaPercent.set(previous > 0 ? Math.round(((current - previous) / previous) * 100) : null);
+        },
+        error: () => {},
+      });
+  }
+
+  private loadSpendTrendReportId(): void {
+    this.savedReportsService.listDefault().subscribe({
+      next: (reports) => {
+        const match = reports.find((r) => r.metric === 'demandes_montant_total' && r.dimension === 'mois');
+        this.spendTrendReportId.set(match?.id ?? null);
+      },
+      error: () => {},
+    });
+  }
+}

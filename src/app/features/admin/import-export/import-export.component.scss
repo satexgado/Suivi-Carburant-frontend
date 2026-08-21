@@ -1,12 +1,3 @@
-// Same treatment as every other screen's page-title h1 (e.g. .page-header h1 in
-// historique.component.scss) — was missing here (audit finding).
-.page-header h1 {
-  margin: 0 0 2px;
-  font-weight: var(--font-weight-extrabold);
-  letter-spacing: -0.02em;
-  color: var(--color-text-primary);
-}
-
 .import-export-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

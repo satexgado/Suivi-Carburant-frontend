@@ -62,7 +62,7 @@ export class OnboardingTourComponent implements OnInit {
   private resizeObserver: ResizeObserver | null = null;
 
   ngOnInit(): void {
-    this.locateCurrentTarget();
+    this.locateInitialTarget();
 
     this.router.events
       .pipe(
@@ -137,6 +137,9 @@ export class OnboardingTourComponent implements OnInit {
     this.onboardingService.complete().subscribe();
   }
 
+  /** Called on "Suivant" (next()) — forcing navigation here is a direct response to the user
+   * actively engaging with the tour, so it's expected. See locateInitialTarget() for why the
+   * very first mount must NOT do the same. */
   private locateCurrentTarget(): void {
     const step = this.currentStep();
     if (!step) {
@@ -151,6 +154,24 @@ export class OnboardingTourComponent implements OnInit {
     // Target never showed up (permission mismatch not caught above, or a slow/broken render) —
     // skip rather than stall the tour indefinitely.
     this.pollForTarget(step.targetSelector, 0, () => this.next());
+  }
+
+  /** The tour's very first mount — unlike locateCurrentTarget() (called from next(), a direct
+   * response to the user clicking "Suivant"), forcing navigation here would override wherever
+   * the user actually is (a deep link, a real nav click, a bookmark) before they've interacted
+   * with the tour at all. Bug found in practice: logging in and landing straight on /dashboard
+   * force-redirected to /vehicles because the old ngOnInit() unconditionally navigated to the
+   * first step's route. Same "the tour adapts to the user, not the other way around" rule
+   * handleExternalNavigation() already applies mid-tour — first step's targets (sidebar,
+   * search) are shell-level and found on any route anyway, so no navigation is lost for the
+   * common case; a route-specific first step simply finish()es instead of yanking the user
+   * away, same as skipping. */
+  private locateInitialTarget(): void {
+    const step = this.currentStep();
+    if (!step) {
+      return;
+    }
+    this.pollForTarget(step.targetSelector, 0, () => this.finish());
   }
 
   private pollForTarget(selector: string, attempt: number, onNotFound: () => void): void {

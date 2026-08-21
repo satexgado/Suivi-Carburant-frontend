@@ -37,6 +37,12 @@
           <input type="number" class="input" formControlName="normeKmParLitre" min="0.1" step="0.1" />
           <span class="text-xs settings-field__help">Distance de référence par litre utilisée dans l'export « canevas FUEL » pour calculer Normal KM et Restant.</span>
         </label>
+
+        <label class="settings-field">
+          Prix du litre (FCFA)
+          <input type="number" class="input" formControlName="prixLitre" min="0.01" step="1" />
+          <span class="text-xs settings-field__help">Prix au litre utilisé pour calculer automatiquement la quantité de litres d'une demande (litres = montant ÷ prix du litre). Figé sur chaque demande au moment de sa création.</span>
+        </label>
       </div>
 
       <button type="submit" class="btn btn--primary" [disabled]="saving() || form.invalid">

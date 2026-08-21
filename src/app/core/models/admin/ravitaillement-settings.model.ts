@@ -5,4 +5,5 @@ export interface RavitaillementSettings {
   consumptionHistoryWindow: number;
   consoMaxFallback: number;
   normeKmParLitre: number;
+  prixLitre: number;
 }

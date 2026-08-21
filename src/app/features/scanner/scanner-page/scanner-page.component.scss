@@ -1,17 +1,5 @@
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-
-  h1 {
-    margin: 0;
-    font-weight: var(--font-weight-extrabold);
-  }
-}
-
+// Override: tighter gap to the subtitle directly below + secondary (not
+// tertiary) text color — base rule lives in _primitives.scss.
 .page-header__subtitle {
   color: var(--color-text-secondary);
   margin: calc(-1 * var(--space-3)) 0 var(--space-5);

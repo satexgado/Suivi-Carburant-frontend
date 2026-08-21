@@ -13,6 +13,6 @@ export interface User {
   onboardingCompletedAt: string | null;
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */
   workspacePreferences: {
-    dashboardLayout: { widgets: string[] } | null;
+    dashboardLayout: { widgets?: string[] | null; sectionOrder?: string[] | null } | null;
   } | null;
 }

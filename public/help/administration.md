@@ -1,13 +1,13 @@
 ## À quoi sert cet écran
 
-Le module Administration regroupe les réglages qui définissent comment l'application fonctionne pour tout le monde : les données de référence utilisées dans les formulaires (régions, sites, motifs, domaines d'activité, types de véhicule, marques et modèles), les types de documents attendus en pièce jointe, les seuils de détection d'anomalies, les comptes utilisateurs, les rôles et permissions, et le journal de toutes les actions effectuées dans l'application.
+Le module Administration regroupe les réglages qui définissent comment l'application fonctionne pour tout le monde : les données de référence utilisées dans les formulaires (régions, sites, motifs, projets, types de véhicule, marques et modèles), les types de documents attendus en pièce jointe, les seuils de détection d'anomalies, les comptes utilisateurs, les rôles et permissions, et le journal de toutes les actions effectuées dans l'application.
 
 ## Actions principales
 
 - **Bibliothèque de fichiers** : consulter et gérer les fichiers (photos, documents) attachés aux demandes de ravitaillement.
 - **Types de documents** : définir les pièces jointes, obligatoires ou optionnelles, proposées sur l'écran Saisie en plus des photos du compteur et de la facture.
 - **Régions et sites** : gérer la hiérarchie région → site utilisée sur Saisie et dans les filtres.
-- **Motifs, domaines et types de véhicule** : gérer ces trois listes de référence à suggestions (Mode 3 : les plus fréquentes en premier, saisie libre possible).
+- **Motifs, projets et types de véhicule** : gérer ces trois listes de référence à suggestions (Mode 3 : les plus fréquentes en premier, saisie libre possible).
 - **Marques et modèles** : gérer les marques et modèles suggérés sur la fiche véhicule — chaque modèle est rattaché à une marque.
 - **Paramètres** : régler les seuils qui pilotent la détection automatique d'anomalies — voir le chapitre dédié « Paramètres » pour le détail de chaque réglage.
 - **Utilisateurs** : créer des comptes pour les membres de l'équipe et leur attribuer un rôle.

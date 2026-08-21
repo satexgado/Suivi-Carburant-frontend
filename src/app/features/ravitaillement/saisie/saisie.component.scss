@@ -37,6 +37,47 @@
   color: var(--color-text-tertiary);
 }
 
+// Live "≈ X L estimés" preview under Montant — litres is server-computed (montant ÷
+// prix du litre), no longer a user-entered field, so this is informational only.
+.field-hint {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-tertiary);
+}
+
+// Progress meter — 10 required FormGroup fields + 2 fixed photos + any active
+// obligatoire dynamic document type (see progressTotal()/progressCompleted()
+// in the component). Deliberately local, not ds-progress-bar — that one is a
+// fixed, indeterminate, viewport-top bar wired app-wide to LoadingService;
+// this is a determinate, in-flow meter for a single form.
+.saisie-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.saisie-progress__track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.saisie-progress__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  transition: width 0.2s ease;
+}
+
+.saisie-progress__label {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
 .saisie-form {
   display: flex;
   flex-direction: column;

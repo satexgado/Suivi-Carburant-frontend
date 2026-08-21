@@ -8,17 +8,19 @@ import { Permission } from '../models/auth/permission.enum';
 import { environment } from '../../../environments/environment';
 
 /** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
-export type DashboardWidgetGroup = 'indicateurs' | 'suivi-dossiers' | 'autres';
+export type DashboardWidgetGroup = 'indicateurs' | 'suivi' | 'autres';
 
 export const DASHBOARD_WIDGET_GROUP_LABELS: Record<DashboardWidgetGroup, string> = {
   indicateurs: 'Indicateurs clés',
-  'suivi-dossiers': 'Suivi des dossiers',
+  suivi: 'Suivi et activité',
   autres: 'Autres',
 };
 
 export interface DashboardWidgetMeta {
   key: string;
   label: string;
+  /** Font Awesome class — shown on the KPI tile itself and on every row of the "Personnaliser" drawer (same vocabulary for both). */
+  icon: string;
   /** Layout hint: 'kpi' widgets are packed into a shared row, 'section' widgets are full-width. */
   category: 'kpi' | 'section';
   /** Picker grouping in "Widgets disponibles" — see DASHBOARD_WIDGET_GROUP_LABELS. */
@@ -33,85 +35,115 @@ export interface DashboardWidgetMeta {
   requiredPermission?: Permission;
   /** Pre-selected on first load and after "Réinitialiser". Everything else is opt-in via "Widgets disponibles". */
   defaultEnabled?: boolean;
+  /** Excluded from the default set for a "pure submitter" profile — RavitaillementWrite held,
+   * but none of RavitaillementValidate/AnomaliesRead/full-access (a technicien-shaped
+   * permission set, detected by permission rather than role name so any equivalently-shaped
+   * custom role gets the same tailored defaults). Fleet-management/budget widgets, not part
+   * of a submitter's daily task — still fully toggleable via "Personnaliser", this only
+   * changes what shows up unprompted. See WorkspaceProfileService.defaultWidgetOrder(). */
+  demoteForSubmitters?: boolean;
 }
 
 /**
- * Every widget the dashboard's widget builder can show. DashboardComponent itself
- * was removed with the immatriculation domain (see plan step 1) — this catalog and
- * the "pin to dashboard" toggle on the Statistics page (still using this service)
- * are legacy Dossier/Client-typed content with no dashboard left to render them.
- * TODO: rebuild for the ravitaillement domain, or drop entirely, alongside the
- * Statistics module rebuild (plan §10).
+ * Every static widget the dashboard's widget builder can show, plus dynamic `report:{id}`
+ * widgets (validated separately, see AuthController::updateWorkspacePreferences). Rebuilt
+ * for the ravitaillement domain (plan §Lot 3/B3) — the previous catalog was legacy
+ * Dossier/Client-typed content left over from the removed immatriculation domain, with no
+ * dashboard ever built to render it.
  */
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
   {
-    key: 'kpi-dossiers',
-    label: 'Dossiers actifs',
+    key: 'kpi-pending-validations',
+    label: 'Demandes en attente',
+    icon: 'fas fa-check-double',
     category: 'kpi',
     group: 'indicateurs',
-    description: "Affiche le nombre de dossiers actuellement actifs, avec l'évolution par rapport au mois dernier.",
+    description: 'Nombre de demandes de ravitaillement en attente de validation.',
+    requiredPermission: Permission.RavitaillementValidate,
     defaultEnabled: true,
   },
   {
-    key: 'kpi-clients',
-    label: 'Clients',
+    key: 'kpi-anomalies',
+    label: 'Anomalies actives',
+    icon: 'fas fa-exclamation-triangle',
     category: 'kpi',
     group: 'indicateurs',
-    description: 'Affiche le nombre total de clients et ceux ajoutés ce mois-ci.',
+    description: 'Nombre de demandes portant au moins une anomalie non résolue.',
+    requiredPermission: Permission.AnomaliesRead,
     defaultEnabled: true,
   },
   {
-    key: 'kpi-vehicules',
-    label: 'Véhicules',
+    key: 'kpi-vehicles',
+    label: 'Véhicules actifs',
+    icon: 'fas fa-car',
     category: 'kpi',
     group: 'indicateurs',
-    description: 'Affiche le nombre total de véhicules enregistrés, tous propriétaires confondus.',
+    description: 'Nombre de véhicules actifs dans la flotte.',
+    requiredPermission: Permission.VehiclesRead,
+    defaultEnabled: true,
+    demoteForSubmitters: true,
+  },
+  {
+    key: 'kpi-monthly-spend',
+    label: 'Dépenses ce mois',
+    icon: 'fas fa-coins',
+    category: 'kpi',
+    group: 'indicateurs',
+    description: 'Montant total demandé sur le mois calendaire en cours, comparé au mois précédent.',
+    requiredPermission: Permission.RavitaillementRead,
+    defaultEnabled: true,
+    demoteForSubmitters: true,
+  },
+  {
+    key: 'section-spend-trend',
+    label: 'Tendance des dépenses',
+    icon: 'fas fa-coins',
+    category: 'section',
+    group: 'suivi',
+    description: 'Montant total demandé par mois, comparé à la même période l\'année dernière.',
+    requiredPermission: Permission.RavitaillementRead,
+    defaultEnabled: true,
+    demoteForSubmitters: true,
+  },
+  {
+    key: 'section-my-demandes',
+    label: 'Mes demandes',
+    icon: 'fas fa-user-clock',
+    category: 'section',
+    group: 'suivi',
+    description: 'Le statut de vos dernières demandes soumises — utile si vous n\'avez pas accès à la file de validation.',
+    requiredPermission: Permission.RavitaillementRead,
     defaultEnabled: true,
   },
   {
-    key: 'statusChart',
-    label: 'Dossiers par statut',
+    key: 'section-pending-queue',
+    label: 'À valider',
+    icon: 'fas fa-check-double',
     category: 'section',
-    group: 'suivi-dossiers',
-    description: 'Répartit les dossiers par étape (brouillon, en cours, finalisé...) pour repérer un goulot d\'étranglement en un coup d\'œil.',
+    group: 'suivi',
+    description: 'Les demandes en attente de validation depuis le plus longtemps.',
+    requiredPermission: Permission.RavitaillementValidate,
     defaultEnabled: true,
   },
   {
-    key: 'priorityList',
-    label: 'À traiter en priorité',
+    key: 'section-anomalies-queue',
+    label: 'Anomalies récentes',
+    icon: 'fas fa-exclamation-triangle',
     category: 'section',
-    group: 'suivi-dossiers',
-    description: "Liste les dossiers en attente d'action depuis le plus longtemps, à traiter en priorité.",
+    group: 'suivi',
+    description: 'Les dernières demandes ayant déclenché une anomalie.',
+    requiredPermission: Permission.AnomaliesRead,
     defaultEnabled: true,
   },
   {
-    key: 'todayActions',
-    label: "À traiter aujourd'hui",
+    key: 'section-activity-feed',
+    label: 'Activité récente',
+    icon: 'fas fa-history',
     category: 'section',
-    group: 'suivi-dossiers',
-    description: 'Regroupe les dossiers bloqués, les tarifs à revoir et les documents manquants qui demandent une action aujourd\'hui.',
-  },
-  {
-    key: 'recentItems',
-    label: "Reprendre où j'en étais",
-    category: 'section',
-    group: 'autres',
-    description: 'Retrouve rapidement les derniers dossiers et clients consultés.',
-  },
-  {
-    key: 'dossierVolume',
-    label: 'Volume de dossiers',
-    category: 'section',
-    group: 'autres',
-    description: 'Trace le volume de nouveaux dossiers créés sur les 14 derniers jours.',
-  },
-  {
-    key: 'agentWorkload',
-    label: 'Charge par agent',
-    category: 'section',
-    group: 'autres',
-    description: 'Compare le nombre de dossiers en cours géré par chaque agent.',
+    group: 'suivi',
+    description: 'Qui a soumis, validé ou rejeté quoi, tous modules confondus.',
     requiresFullAccess: true,
+    defaultEnabled: true,
   },
 ];
 
@@ -141,26 +173,55 @@ export class WorkspaceProfileService {
    */
   private readonly optimisticWidgets = signal<string[] | null>(null);
 
+  /** Same optimistic-update role as optimisticWidgets, for the 4 section widgets' custom
+   * order (drag-and-drop in the "Personnaliser" drawer) — a separate, independent axis from
+   * on/off (see AuthController::updateWorkspacePreferences). `undefined` = no pending
+   * override (as opposed to `null`, a deliberate "back to catalog order" reset). */
+  private readonly optimisticSectionOrder = signal<string[] | null | undefined>(undefined);
+
   /**
-   * Every updateWidgets()/resetDashboardLayout() PATCH is appended here rather than fired
-   * directly — the optimistic array above only fixes what each request's payload contains,
-   * not what order their responses land in. Two concurrent PATCHes to the same endpoint can
-   * resolve out of order over the network; whichever response arrives last unconditionally
-   * overwrites `currentUser`, so an in-flight-but-earlier request finishing after a later one
-   * would silently revert it. Chaining through this promise makes every PATCH wait for the
-   * previous one's response before firing, so responses always land in request order.
+   * Every updateWidgets()/updateSectionOrder()/resetDashboardLayout() PATCH is appended here
+   * rather than fired directly — the optimistic signals above only fix what each request's
+   * payload contains, not what order their responses land in. Two concurrent PATCHes to the
+   * same endpoint can resolve out of order over the network; whichever response arrives last
+   * unconditionally overwrites `currentUser`, so an in-flight-but-earlier request finishing
+   * after a later one would silently revert it. Chaining through this promise makes every
+   * PATCH wait for the previous one's response before firing, so responses always land in
+   * request order.
    */
   private requestChain: Promise<void> = Promise.resolve();
 
   /** Falls back to the default widget set until the user manually customizes the widget builder at least once. */
   readonly effectiveWidgets = computed(() => this.optimisticWidgets() ?? this.dashboardLayout()?.widgets ?? this.defaultWidgetOrder());
 
+  /** Falls back to `null` (caller resolves that as "catalog declaration order") until the
+   * user drags a section for the first time. */
+  readonly effectiveSectionOrder = computed<string[] | null>(() => {
+    const optimistic = this.optimisticSectionOrder();
+    return optimistic !== undefined ? optimistic : this.dashboardLayout()?.sectionOrder ?? null;
+  });
+
   /** Widgets shown on first load and after "Réinitialiser" — everything else is opt-in only via "Widgets disponibles".
-   * Full-access-only widgets (e.g. "Charge par agent") are excluded entirely for other roles, not just hidden. */
+   * Full-access-only widgets (e.g. "Charge par agent") are excluded entirely for other roles, not just hidden.
+   *
+   * "Pure submitter" profile (RavitaillementWrite held, none of Validate/AnomaliesRead/full-
+   * access) skips demoteForSubmitters widgets by default — fleet-management/budget KPIs a
+   * technicien-shaped account doesn't need to see unprompted (audit finding: a technicien
+   * landed on "Véhicules actifs"/"Dépenses ce mois" by default instead of "Mes demandes", the
+   * one widget actually relevant to their daily task). Detected purely by permission, not role
+   * name, so any custom role shaped the same way gets the same tailored defaults. Still fully
+   * toggleable via "Personnaliser" — this only changes the unprompted first-load set. */
   defaultWidgetOrder(): string[] {
+    const isSubmitterOnly =
+      this.authService.hasPermission(Permission.RavitaillementWrite) &&
+      !this.authService.hasPermission(Permission.RavitaillementValidate) &&
+      !this.authService.hasPermission(Permission.AnomaliesRead) &&
+      !this.authService.isFullAccess;
+
     return DASHBOARD_WIDGET_CATALOG.filter(
       (w) =>
         w.defaultEnabled &&
+        !(isSubmitterOnly && w.demoteForSubmitters) &&
         (!w.requiresFullAccess || this.authService.isFullAccess) &&
         (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
     ).map((w) => w.key);
@@ -171,13 +232,21 @@ export class WorkspaceProfileService {
     return this.enqueuePatch({ widgets });
   }
 
+  /** Drag-to-reorder the 4 section widgets — independent of updateWidgets()'s on/off axis,
+   * see AuthController::updateWorkspacePreferences's partial-update handling. */
+  updateSectionOrder(sectionOrder: string[]): Observable<User> {
+    this.optimisticSectionOrder.set(sectionOrder);
+    return this.enqueuePatch({ sectionOrder });
+  }
+
   resetDashboardLayout(): Observable<User> {
     this.optimisticWidgets.set(this.defaultWidgetOrder());
+    this.optimisticSectionOrder.set(null);
     return this.enqueuePatch(null);
   }
 
   /** Queues a PATCH behind whatever's already in flight — see requestChain above. */
-  private enqueuePatch(dashboardLayout: { widgets: string[] } | null): Observable<User> {
+  private enqueuePatch(dashboardLayout: { widgets?: string[]; sectionOrder?: string[] } | null): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.requestChain = this.requestChain.then(
         () =>
@@ -186,10 +255,12 @@ export class WorkspaceProfileService {
               next: (user) => {
                 this.authService.setCurrentUser(user);
                 this.optimisticWidgets.set(null);
+                this.optimisticSectionOrder.set(undefined);
                 subscriber.next(user);
               },
               error: (error) => {
                 this.optimisticWidgets.set(null);
+                this.optimisticSectionOrder.set(undefined);
                 subscriber.error(error);
                 resolveTurn();
               },

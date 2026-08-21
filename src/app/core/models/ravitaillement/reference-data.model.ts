@@ -17,8 +17,9 @@ export interface ReferenceData {
   regions: ReferenceDataOption[];
   sitesByRegion: Record<number, ReferenceDataOption[]>;
   motifs: ReferenceDataOption[];
-  domainesActivite: ReferenceDataOption[];
+  projets: ReferenceDataOption[];
   documentTypesDynamiques: DocumentTypeDynamique[];
   plafondMontant: number;
   consoMaxFallback: number;
+  prixLitre: number;
 }

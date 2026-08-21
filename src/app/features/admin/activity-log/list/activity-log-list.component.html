@@ -16,60 +16,51 @@
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'suppressions'" (click)="onChipFilterChange('suppressions')">Suppressions</button>
     </div>
 
-    <div class="filters" #filtersRef>
-      <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
-        <i class="fas fa-sliders-h"></i> Filtres
-        @if (activeFilterCount() > 0) {
-          <span class="filters__count">{{ activeFilterCount() }}</span>
-        }
-      </button>
-
-      <!-- Kept always in the DOM (visibility toggled via CSS, not @if): the actor <select> below
-           needs to reflect actorFilter() even when it's set from outside this popover (row click) —
-           destroying/recreating this panel each toggle re-creates the <select> and its @for options
-           in the same pass, and the browser drops a value assigned before matching options exist. -->
-      <div class="filters__panel" [class.filters__panel--hidden]="!filtersOpen()">
-          <div class="filters__field">
-            <label for="filter-actor">Utilisateur</label>
-            <select id="filter-actor" [value]="actorFilter()" (change)="onActorFilterChange($any($event.target).value)">
-              <option value="">Tous les utilisateurs</option>
-              @for (actor of actors(); track actor.id) {
-                <option [value]="actor.id">{{ actor.name }}</option>
-              }
-            </select>
-          </div>
-
-          <div class="filters__field">
-            <label for="filter-action">Action</label>
-            <select id="filter-action" [value]="actionFilter()" (change)="onActionFilterChange($any($event.target).value)">
-              <option value="">Toutes les actions</option>
-              @for (group of actionGroups(); track group.group) {
-                <optgroup [label]="group.group">
-                  @for (action of group.actions; track action) {
-                    <option [value]="action">{{ actionLabel(action) }}</option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </div>
-
-          <div class="filters__field">
-            <label for="filter-date-from">Du</label>
-            <input id="filter-date-from" type="date" [value]="dateFrom()" (change)="onDateFromChange($any($event.target).value)" />
-          </div>
-
-          <div class="filters__field">
-            <label for="filter-date-to">Au</label>
-            <input id="filter-date-to" type="date" [value]="dateTo()" (change)="onDateToChange($any($event.target).value)" />
-          </div>
-
-          @if (activeFilterCount() > 0) {
-            <button type="button" class="filters__clear" (click)="resetFilters()">
-              <i class="fas fa-times"></i> Réinitialiser les filtres
-            </button>
+    <!-- keepMounted: the actor <select> below needs to reflect actorFilter() even when it's
+         set from outside this popover (row click) — destroying/recreating it each toggle
+         re-creates the <select> and its @for options in the same pass, and the browser drops
+         a value assigned before matching options exist yet. -->
+    <ds-filter-popover [activeCount]="activeFilterCount()" [keepMounted]="true">
+      <div class="filters__field">
+        <label for="filter-actor">Utilisateur</label>
+        <select id="filter-actor" [value]="actorFilter()" (change)="onActorFilterChange($any($event.target).value)">
+          <option value="">Tous les utilisateurs</option>
+          @for (actor of actors(); track actor.id) {
+            <option [value]="actor.id">{{ actor.name }}</option>
           }
+        </select>
       </div>
-    </div>
+
+      <div class="filters__field">
+        <label for="filter-action">Action</label>
+        <select id="filter-action" [value]="actionFilter()" (change)="onActionFilterChange($any($event.target).value)">
+          <option value="">Toutes les actions</option>
+          @for (group of actionGroups(); track group.group) {
+            <optgroup [label]="group.group">
+              @for (action of group.actions; track action) {
+                <option [value]="action">{{ actionLabel(action) }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </div>
+
+      <div class="filters__field">
+        <label for="filter-date-from">Du</label>
+        <input id="filter-date-from" type="date" [value]="dateFrom()" (change)="onDateFromChange($any($event.target).value)" />
+      </div>
+
+      <div class="filters__field">
+        <label for="filter-date-to">Au</label>
+        <input id="filter-date-to" type="date" [value]="dateTo()" (change)="onDateToChange($any($event.target).value)" />
+      </div>
+
+      @if (activeFilterCount() > 0) {
+        <button type="button" class="filters__clear" (click)="resetFilters()">
+          <i class="fas fa-times"></i> Réinitialiser les filtres
+        </button>
+      }
+    </ds-filter-popover>
   </div>
 
   @if (!loading() && sparklinePoints().length > 0) {

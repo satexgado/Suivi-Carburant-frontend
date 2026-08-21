@@ -117,7 +117,7 @@ export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label
     { key: 'chauffeur', label: 'Chauffeur' },
     { key: 'region', label: 'Région' },
     { key: 'site', label: 'Site' },
-    { key: 'domaine_activite', label: "Domaine d'activité" },
+    { key: 'projet', label: 'Projet' },
     { key: 'motif', label: 'Motif' },
     { key: 'km_avant', label: 'Kilométrage avant' },
     { key: 'montant', label: 'Montant (FCFA)' },

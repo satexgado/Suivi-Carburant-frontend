@@ -17,7 +17,7 @@ export interface AdminMotif {
   nom: string;
 }
 
-export interface AdminDomaineActivite {
+export interface AdminProjet {
   id: number;
   nom: string;
 }

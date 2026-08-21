@@ -44,34 +44,23 @@
     }
   </div>
 
-  <div class="filters" #filtersRef>
-    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
-      <i class="fas fa-sliders-h"></i> Filtres
-      @if (activeFilterCount() > 0) {
-        <span class="filters__count">{{ activeFilterCount() }}</span>
-      }
-    </button>
-
-    @if (filtersOpen()) {
-      <div class="filters__panel">
-        <div class="filters__field">
-          <label for="filter-type">Type</label>
-          <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
-            <option value="">Tous</option>
-            @for (type of typesVehicule(); track type.id) {
-              <option [value]="type.nom">{{ type.nom }}</option>
-            }
-          </select>
-        </div>
-
-        @if (activeFilterCount() > 0) {
-          <button type="button" class="filters__clear" (click)="clearFilters()">
-            <i class="fas fa-times"></i> Réinitialiser les filtres
-          </button>
+  <ds-filter-popover [activeCount]="activeFilterCount()">
+    <div class="filters__field">
+      <label for="filter-type">Type</label>
+      <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
+        <option value="">Tous</option>
+        @for (type of typesVehicule(); track type.id) {
+          <option [value]="type.nom">{{ type.nom }}</option>
         }
-      </div>
+      </select>
+    </div>
+
+    @if (activeFilterCount() > 0) {
+      <button type="button" class="filters__clear" (click)="clearFilters()">
+        <i class="fas fa-times"></i> Réinitialiser les filtres
+      </button>
     }
-  </div>
+  </ds-filter-popover>
 
   <button
     type="button"

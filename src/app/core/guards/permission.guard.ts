@@ -28,11 +28,10 @@ export const permissionGuard: CanActivateFn = (route) => {
 
   // The fallback must be based on an actual permission the user holds, not a
   // role special-case: picking a fixed route loops forever for any account
-  // that fails that same permission check too — which includes every legacy
-  // JCI-activity role (super_admin included), since they were deliberately
-  // given zero Suivi Carburant permissions. Routes to whichever landing page
-  // best matches what the user can actually do (technicien -> saisie,
-  // responsable -> validation, read-only -> historique/vehicles).
+  // that fails that same permission check too — which includes a custom role
+  // granted zero permissions. Routes to whichever landing page best matches
+  // what the user can actually do (technicien -> saisie, responsable ->
+  // validation, read-only -> historique/vehicles).
   if (authService.hasPermission(Permission.RavitaillementWrite)) {
     router.navigate(['/saisie']);
   } else if (authService.hasPermission(Permission.RavitaillementValidate)) {

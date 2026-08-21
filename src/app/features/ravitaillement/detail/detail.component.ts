@@ -53,6 +53,12 @@ export class DetailComponent implements OnInit {
   /** Keyed by documentTypeId — dynamic document attachments (see plan addendum 9, part B). */
   protected readonly dynamicDocumentUrls = signal<Map<number, string>>(new Map());
 
+  // Inline edit of the frozen prix_litre_snapshot (see plan §Suite module carburant,
+  // phase D, requirement 4) — responsable/admin only, while the demande is en_attente.
+  protected readonly editingPrixLitre = signal(false);
+  protected readonly editPrixLitreValue = signal<number | null>(null);
+  protected readonly savingPrixLitre = signal(false);
+
   ngOnInit(): void {
     const state = history.state as { from?: string; vehicleId?: number; chauffeurId?: number } | undefined;
     if (state?.from === 'vehicule' && state.vehicleId) {
@@ -95,6 +101,38 @@ export class DetailComponent implements OnInit {
 
   protected createChauffeur(demande: DemandeCarburant): void {
     this.router.navigate(['/chauffeurs/new'], { queryParams: { nom: demande.chauffeur } });
+  }
+
+  protected canEditPrixLitre(demande: DemandeCarburant): boolean {
+    return (
+      demande.statut === StatutDemande.EnAttente &&
+      (this.authService.hasPermission(Permission.RavitaillementValidate) || this.authService.isFullAccess)
+    );
+  }
+
+  protected startEditPrixLitre(demande: DemandeCarburant): void {
+    this.editPrixLitreValue.set(demande.prixLitre);
+    this.editingPrixLitre.set(true);
+  }
+
+  protected cancelEditPrixLitre(): void {
+    this.editingPrixLitre.set(false);
+  }
+
+  protected confirmEditPrixLitre(): void {
+    const demande = this.demande();
+    const value = this.editPrixLitreValue();
+    if (!demande || value === null || value <= 0) return;
+    this.savingPrixLitre.set(true);
+    this.demandeService.updatePrixLitre(demande.id, value).subscribe({
+      next: (updated) => {
+        this.demande.set(updated);
+        this.editingPrixLitre.set(false);
+        this.savingPrixLitre.set(false);
+        this.notifications.success('Prix du litre modifié.');
+      },
+      error: () => this.savingPrixLitre.set(false),
+    });
   }
 
   protected approve(): void {

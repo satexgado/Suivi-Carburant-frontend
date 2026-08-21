@@ -1,0 +1,248 @@
+<div class="page-header">
+  <div>
+    <h1 class="text-3xl">Bonjour, {{ authService.currentUser?.name }}</h1>
+    <p class="text-sm page-header__subtitle">{{ todayLabel }} · Voici l'état du parc aujourd'hui</p>
+  </div>
+  <div class="dashboard__header-actions">
+    <button type="button" class="btn btn--secondary" (click)="resetLayout()">Réinitialiser</button>
+    <button type="button" class="btn btn--secondary" (click)="pickerOpen.set(true)">
+      <i class="fas fa-sliders-h"></i> Personnaliser
+    </button>
+    @if (authService.hasPermission(Permission.RavitaillementWrite)) {
+      <a routerLink="/saisie" class="btn btn--primary">
+        <i class="fas fa-plus"></i> Nouvelle saisie
+      </a>
+    }
+  </div>
+</div>
+
+@if (isEmpty()) {
+  <app-empty-state
+    icon="fas fa-tachometer-alt"
+    title="Tableau de bord vide"
+    message="Activez des indicateurs et des sections via « Personnaliser », ou épinglez un rapport depuis Statistiques et Analyse."
+  />
+} @else {
+  @if (kpiWidgets().length > 0) {
+    <div class="dashboard__kpis">
+      @for (kpi of kpiWidgets(); track kpi.meta.key) {
+        <a class="dashboard__kpi-card" [routerLink]="kpi.link">
+          <div class="dashboard__kpi-card-header">
+            <span class="text-sm dashboard__kpi-label">{{ kpi.meta.label }}</span>
+            <span class="dashboard__kpi-icon"><i [class]="kpi.meta.icon"></i></span>
+          </div>
+          <span class="text-2xl dashboard__kpi-value">{{ kpi.value }}{{ kpi.meta.key === 'kpi-monthly-spend' ? ' FCFA' : '' }}</span>
+          @if (kpi.meta.key === 'kpi-monthly-spend' && monthlySpendDeltaPercent() !== null) {
+            <span class="text-xs dashboard__kpi-delta" [class.dashboard__kpi-delta--down]="monthlySpendDeltaPercent()! <= 0">
+              <i [class]="monthlySpendDeltaPercent()! <= 0 ? 'fas fa-arrow-down' : 'fas fa-arrow-up'"></i>
+              {{ monthlySpendDeltaPercent()! <= 0 ? -monthlySpendDeltaPercent()! : monthlySpendDeltaPercent() }}% vs mois dernier
+            </span>
+          }
+        </a>
+      }
+    </div>
+  }
+
+  @if (enabledSections().length > 0) {
+    <div class="dashboard__sections">
+      @for (widget of enabledSections(); track widget.key) {
+        @switch (widget.key) {
+          @case ('section-spend-trend') {
+            @if (spendTrendReportId()) {
+              <ds-card class="dashboard__section">
+                <div class="dashboard__section-header">
+                  <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Dépenses carburant</h2>
+                  <a routerLink="/statistiques" class="text-sm dashboard__section-link">Voir les statistiques →</a>
+                </div>
+                <app-dashboard-report-widget [reportId]="spendTrendReportId()!" [pinned]="false" />
+              </ds-card>
+            }
+          }
+          @case ('section-my-demandes') {
+            <ds-card class="dashboard__section">
+              <div class="dashboard__section-header">
+                <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Mes demandes</h2>
+                <a routerLink="/historique" class="text-sm dashboard__section-link">Tout voir →</a>
+              </div>
+              @if (myDemandes().length === 0) {
+                <p class="text-sm">Aucune demande soumise récemment.</p>
+              } @else {
+                <ul class="history-list">
+                  @for (demande of myDemandes(); track demande.id) {
+                    <li
+                      class="history-item history-item--clickable dashboard-queue-item"
+                      [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0"
+                      role="button"
+                      tabindex="0"
+                      (click)="openDemande(demande.id)"
+                      (keydown.enter)="openDemande(demande.id)"
+                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
+                    >
+                      <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
+                      <span class="text-sm history-item__label">
+                        <strong>{{ demande.matricule }}</strong> — {{ demande.montant }} FCFA
+                      </span>
+                      <span class="dashboard-queue-item__meta">
+                        <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                        @if (demande.anomalies && demande.anomalies.length > 0) {
+                          <ds-badge variant="warning">⚠ {{ demande.anomalies.length }}</ds-badge>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </ds-card>
+          }
+          @case ('section-pending-queue') {
+            <ds-card class="dashboard__section">
+              <div class="dashboard__section-header">
+                <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> À valider</h2>
+                <a routerLink="/validation" class="text-sm dashboard__section-link">Tout voir →</a>
+              </div>
+              @if (pendingPreview().length === 0) {
+                <p class="text-sm">Aucune demande en attente.</p>
+              } @else {
+                <ul class="history-list">
+                  @for (demande of pendingPreview(); track demande.id) {
+                    <li
+                      class="history-item history-item--clickable dashboard-queue-item"
+                      [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0"
+                      role="button"
+                      tabindex="0"
+                      (click)="openDemande(demande.id)"
+                      (keydown.enter)="openDemande(demande.id)"
+                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
+                    >
+                      <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
+                      <span class="text-sm history-item__label">
+                        <strong>{{ demande.matricule }}</strong> · {{ demande.chauffeur }} — {{ demande.montant }} FCFA
+                      </span>
+                      <span class="dashboard-queue-item__meta">
+                        <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                        @if (demande.anomalies && demande.anomalies.length > 0) {
+                          <ds-badge variant="warning">⚠ {{ demande.anomalies.length }}</ds-badge>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </ds-card>
+          }
+          @case ('section-anomalies-queue') {
+            <ds-card class="dashboard__section">
+              <div class="dashboard__section-header">
+                <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Anomalies récentes</h2>
+                <a routerLink="/anomalies" class="text-sm dashboard__section-link">Tout voir →</a>
+              </div>
+              @if (anomaliesPreview().length === 0) {
+                <p class="text-sm">Aucune anomalie active.</p>
+              } @else {
+                <ul class="history-list">
+                  @for (demande of anomaliesPreview(); track demande.id) {
+                    <li
+                      class="history-item history-item--clickable dashboard-queue-item dashboard-queue-item--anomalie"
+                      role="button"
+                      tabindex="0"
+                      (click)="openDemande(demande.id)"
+                      (keydown.enter)="openDemande(demande.id)"
+                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
+                    >
+                      <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
+                      <span class="text-sm history-item__label">
+                        <strong>{{ demande.matricule }}</strong> · {{ demande.chauffeur }}
+                      </span>
+                      <span class="dashboard-queue-item__meta">
+                        <ds-badge variant="warning">⚠ {{ demande.anomalies?.length ?? 0 }}</ds-badge>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </ds-card>
+          }
+          @case ('section-activity-feed') {
+            @if (authService.isFullAccess) {
+              <ds-card class="dashboard__section">
+                <div class="dashboard__section-header">
+                  <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Activité récente</h2>
+                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Voir tout →</a>
+                </div>
+                @if (recentActivity().length === 0) {
+                  <p class="text-sm">Aucune activité enregistrée.</p>
+                } @else {
+                  <ul class="history-list">
+                    @for (log of recentActivity(); track log.id) {
+                      <li class="history-item">
+                        <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                        <span class="text-sm history-item__label">
+                          <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                          {{ log.description }}
+                        </span>
+                        <span class="text-xs history-item__author">{{ log.actorName }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </ds-card>
+            }
+          }
+        }
+      }
+    </div>
+  }
+
+  @if (reportWidgetIds().length > 0) {
+    <div class="dashboard__reports">
+      @for (id of reportWidgetIds(); track id) {
+        <app-dashboard-report-widget [reportId]="id" (unpin)="onUnpinReport(id)" />
+      }
+    </div>
+  }
+}
+
+<app-preview-drawer [open]="pickerOpen()" title="Personnaliser" (closed)="pickerOpen.set(false)">
+  <p class="text-sm dashboard__picker-hint">Choisissez et réordonnez les widgets affichés sur votre tableau de bord.</p>
+
+  <h3 class="dashboard__picker-group-title">{{ groupLabels.indicateurs }}</h3>
+  <p class="text-xs dashboard__picker-group-hint">Toujours affichés dans cet ordre — seules les sections ci-dessous sont réordonnables.</p>
+  <ul class="dashboard__picker-list">
+    @for (widget of pickerKpiWidgets(); track widget.key) {
+      <li class="toggle-row dashboard__picker-row" [class.dashboard__picker-row--disabled]="!isWidgetEnabled(widget.key)">
+        <i class="dashboard__picker-icon" [class]="widget.icon"></i>
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">{{ widget.label }}</span>
+          <span class="toggle-row__subtitle">{{ widget.description }}</span>
+        </div>
+        <div class="toggle-switch" (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))">
+          <input type="checkbox" [checked]="isWidgetEnabled(widget.key)" [attr.aria-label]="widget.label" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <h3 class="dashboard__picker-group-title">{{ groupLabels.suivi }}</h3>
+  <ul class="dashboard__picker-list" cdkDropList (cdkDropListDropped)="onSectionDrop($event)">
+    @for (widget of orderedSectionCatalog(); track widget.key) {
+      <li
+        class="toggle-row dashboard__picker-row"
+        cdkDrag
+        [cdkDragData]="widget.key"
+        [class.dashboard__picker-row--disabled]="!isWidgetEnabled(widget.key)"
+      >
+        <i cdkDragHandle class="fas fa-grip-vertical dashboard__picker-grip" aria-hidden="true"></i>
+        <i class="dashboard__picker-icon" [class]="widget.icon"></i>
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">{{ widget.label }}</span>
+          <span class="toggle-row__subtitle">{{ widget.description }}</span>
+        </div>
+        <div class="toggle-switch" (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))">
+          <input type="checkbox" [checked]="isWidgetEnabled(widget.key)" [attr.aria-label]="widget.label" />
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </div>
+      </li>
+    }
+  </ul>
+</app-preview-drawer>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { EmptyStateComponent, SparklineComponent, SparklinePoint, UserLinkComponent, UserLinkIconComponent } from '../../../../shared';
@@ -11,6 +11,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { DsFilterPopoverComponent } from '../../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
 import { actionLabel, actionVariant } from '../../../../core/utils/activity-log.util';
 
@@ -56,6 +57,7 @@ const GROUP_LABELS: Record<string, string> = {
     DsAvatarComponent,
     UserLinkComponent,
     UserLinkIconComponent,
+    DsFilterPopoverComponent,
   ],
   templateUrl: './activity-log-list.component.html',
   styleUrl: './activity-log-list.component.scss',
@@ -65,8 +67,6 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   private readonly userService = inject(AdminUserService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'activity-log-list';
-
-  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
@@ -86,9 +86,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   protected readonly chipFilter = signal<ChipFilter>('all');
 
   // Progressive disclosure: these 4 filters used to sit permanently inline in the
-  // toolbar — tucked behind the same .filters/.filters__panel popover pattern already
-  // established on the Clients list, not a new UI idiom.
-  protected readonly filtersOpen = signal(false);
+  // toolbar — tucked behind ds-filter-popover, same as every other filtered list screen.
   protected readonly activeFilterCount = computed(
     () => (this.actorFilter() ? 1 : 0) + (this.actionFilter() ? 1 : 0) + (this.dateFrom() ? 1 : 0) + (this.dateTo() ? 1 : 0)
   );
@@ -215,22 +213,6 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   protected onActorNameClick(log: ActivityLog): void {
     if (log.actorId === null) return;
     this.onActorFilterChange(String(log.actorId));
-  }
-
-  protected toggleFiltersPanel(): void {
-    this.filtersOpen.update((v) => !v);
-  }
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
-      this.filtersOpen.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    this.filtersOpen.set(false);
   }
 
   private dayLabel(dateKey: string): string {

@@ -21,7 +21,6 @@ export interface AnomalyPreviewPayload {
   siteId?: number;
   kmAvant: number;
   montant: number;
-  litres: number;
   hasPhotoCompteur?: boolean;
   hasPhotoFacture?: boolean;
 }
@@ -69,11 +68,11 @@ export class DemandeCarburantService extends BaseApiService {
     formData.append('chauffeur', payload.chauffeur);
     formData.append('regionId', String(payload.regionId));
     formData.append('siteId', String(payload.siteId));
-    formData.append('domaineActiviteId', String(payload.domaineActiviteId));
+    formData.append('projetId', String(payload.projetId));
     formData.append('motif', payload.motif);
     formData.append('kmAvant', String(payload.kmAvant));
+    formData.append('kmAParcourir', String(payload.kmAParcourir));
     formData.append('montant', String(payload.montant));
-    formData.append('litres', String(payload.litres));
     if (payload.photoCompteur) {
       formData.append('photoCompteur', payload.photoCompteur);
     }
@@ -96,5 +95,9 @@ export class DemandeCarburantService extends BaseApiService {
 
   reject(id: number): Observable<DemandeCarburant> {
     return this.http.post<DemandeCarburant>(`${this.url(id)}/reject`, {});
+  }
+
+  updatePrixLitre(id: number, prixLitre: number): Observable<DemandeCarburant> {
+    return this.http.patch<DemandeCarburant>(`${this.url(id)}/prix-litre`, { prixLitre });
   }
 }

@@ -17,6 +17,13 @@ export interface NavItem {
 
 export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
   {
+    label: 'Tableau de bord',
+    route: '/dashboard',
+    icon: 'fas fa-tachometer-alt',
+    // Outil transverse, comme Scanner de documents — aucune permission gate, chaque
+    // widget se garde lui-même (voir DASHBOARD_WIDGET_CATALOG).
+  },
+  {
     label: 'Saisie',
     route: '/saisie',
     icon: 'fas fa-edit',
@@ -95,7 +102,7 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         permissions: [Permission.ReferenceDataManage],
       },
       {
-        label: 'Motifs, domaines et types de véhicule',
+        label: 'Motifs, projets et types de véhicule',
         route: '/admin/reference-data-motifs',
         icon: 'fas fa-tags',
         permissions: [Permission.ReferenceDataManage],

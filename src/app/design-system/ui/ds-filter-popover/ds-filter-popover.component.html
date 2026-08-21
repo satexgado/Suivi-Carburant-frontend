@@ -1,0 +1,21 @@
+<div class="ds-filter-popover">
+  <button
+    type="button"
+    class="btn btn--secondary"
+    [class.btn--active]="open()"
+    (click)="toggle()"
+    [title]="label()"
+    [attr.aria-expanded]="open()"
+  >
+    <i [class]="icon()"></i> {{ label() }}
+    @if (activeCount() > 0) {
+      <span class="filters__count">{{ activeCount() }}</span>
+    }
+  </button>
+
+  @if (keepMounted() || open()) {
+    <div class="filters__panel" [class.filters__panel--hidden]="keepMounted() && !open()">
+      <ng-content />
+    </div>
+  }
+</div>

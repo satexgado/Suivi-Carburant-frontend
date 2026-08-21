@@ -7,6 +7,6 @@ export const ADMIN_REFERENCE_DATA_MOTIFS_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./reference-data-motifs.component').then((m) => m.ReferenceDataMotifsComponent),
     canActivate: [permissionGuard],
-    data: { title: "Motifs, domaines d'activité et types de véhicule", permissions: [Permission.ReferenceDataManage] },
+    data: { title: 'Motifs, projets et types de véhicule', permissions: [Permission.ReferenceDataManage] },
   },
 ];

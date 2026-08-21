@@ -1,0 +1,70 @@
+:host {
+  display: inline-block;
+}
+
+.ds-filter-popover {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.btn--active {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.filters__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  margin-left: var(--space-1);
+}
+
+.filters__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-4);
+  z-index: 40;
+}
+
+// Used only when `keepMounted` is true — see the component doc comment. Must come after
+// .filters__panel so `display: none` wins the cascade tie against that rule's `display: flex`.
+.filters__panel--hidden {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ds-filter-popover {
+    // The consuming screen's own toolbar container becomes the anchor instead — the
+    // trigger button itself can wrap to anywhere in a flex row on narrow viewports, so
+    // anchoring the panel to it directly can push it off-screen. Each screen using this
+    // component is responsible for giving its own toolbar container `position: relative`
+    // in this same breakpoint (Angular view encapsulation means this component can't
+    // reach out and style a class it doesn't own).
+    position: static;
+  }
+
+  .filters__panel {
+    top: calc(100% + var(--space-2));
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
+  }
+}

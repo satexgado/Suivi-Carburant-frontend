@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -14,9 +14,12 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
 interface DeleteBlockedUsage {
@@ -42,6 +45,7 @@ interface DeleteBlockedUsage {
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
+    DsFilterPopoverComponent,
   ],
   templateUrl: './fichier-list.component.html',
   styleUrl: './fichier-list.component.scss',
@@ -55,8 +59,8 @@ export class FichierListComponent implements OnInit, OnDestroy {
   private readonly scrollMemory = inject(ScrollMemoryService);
   private readonly sanitizer = inject(DomSanitizer);
   private static readonly SCROLL_KEY = 'fichier-list';
-
-  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
+  protected readonly authService = inject(AuthService);
+  protected readonly Permission = Permission;
 
   protected readonly rows = signal<Fichier[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -65,7 +69,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
-  protected readonly filtersOpen = signal(false);
   protected readonly mimeFilter = signal<'' | 'image' | 'pdf' | 'autre'>('');
   protected readonly activeFilterCount = computed(() => (this.mimeFilter() ? 1 : 0));
 
@@ -131,10 +134,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
-  protected toggleFiltersPanel(): void {
-    this.filtersOpen.update((v) => !v);
-  }
-
   protected onMimeFilterChange(value: string): void {
     this.mimeFilter.set(value as '' | 'image' | 'pdf' | 'autre');
     this.applyFilters();
@@ -152,18 +151,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
       page: 1,
     };
     this.load();
-  }
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
-      this.filtersOpen.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    this.filtersOpen.set(false);
   }
 
   protected readonly fileIcon = fileIcon;

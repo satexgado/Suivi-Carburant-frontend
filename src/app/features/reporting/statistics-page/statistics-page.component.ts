@@ -190,7 +190,7 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'annee', label: 'Année' },
       { value: 'region_id', label: 'Région' },
       { value: 'site_id', label: 'Site' },
-      { value: 'domaine_activite_id', label: "Domaine d'activité" },
+      { value: 'projet_id', label: 'Projet' },
       { value: 'motif', label: 'Motif' },
       { value: 'vehicle_id', label: 'Véhicule' },
       { value: 'chauffeur_id', label: 'Chauffeur' },
@@ -209,10 +209,10 @@ export class StatisticsPageComponent implements OnInit {
         options: referenceData.regions.map((r) => ({ value: String(r.id), label: r.nom })),
       },
       {
-        value: 'domaine_activite_id',
-        label: "Domaine d'activité",
+        value: 'projet_id',
+        label: 'Projet',
         kind: 'multiselect',
-        options: referenceData.domainesActivite.map((d) => ({ value: String(d.id), label: d.nom })),
+        options: referenceData.projets.map((d) => ({ value: String(d.id), label: d.nom })),
       },
       {
         value: 'motif',

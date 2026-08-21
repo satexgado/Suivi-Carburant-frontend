@@ -30,6 +30,10 @@ export const routes: Routes = [
     canActivate: [AuthGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'saisie' },
+      {
+        path: 'dashboard',
+        loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
+      },
       ...RAVITAILLEMENT_ROUTES,
       {
         path: 'vehicles',

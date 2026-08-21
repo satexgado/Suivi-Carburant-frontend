@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
 import { VehicleService } from '../data/vehicle.service';
@@ -18,6 +18,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
@@ -42,6 +43,7 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     DsOfflineBannerComponent,
     DsDropdownMenuComponent,
     DsBadgeComponent,
+    DsFilterPopoverComponent,
   ],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
@@ -61,8 +63,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
 
-  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
-
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);
   protected readonly offlineSyncedAt = signal<Date | null>(null);
@@ -74,7 +74,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
-  protected readonly filtersOpen = signal(false);
   protected readonly typeFilter = signal<string>('');
   protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0));
   protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
@@ -136,10 +135,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
-  protected toggleFiltersPanel(): void {
-    this.filtersOpen.update((v) => !v);
-  }
-
   protected onTypeFilterChange(value: string): void {
     this.typeFilter.set(value);
     this.applyFilters();
@@ -153,18 +148,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   private applyFilters(): void {
     this.filter = { ...this.filter, type: this.typeFilter() || undefined, page: 1 };
     this.load();
-  }
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
-      this.filtersOpen.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    this.filtersOpen.set(false);
   }
 
   protected onExportExcel(): void {

@@ -1,18 +1,20 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MotifService } from './data/motif.service';
-import { DomaineActiviteService } from './data/domaine-activite.service';
+import { ProjetService } from './data/projet.service';
 import { TypeVehiculeService } from './data/type-vehicule.service';
-import { AdminDomaineActivite, AdminMotif, AdminTypeVehicule } from '../../../core/models/admin/reference-data-admin.model';
+import { AdminProjet, AdminMotif, AdminTypeVehicule } from '../../../core/models/admin/reference-data-admin.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 /**
- * Admin CRUD for the Saisie form's Motif/Domaine d'activité/Type de véhicule
- * dropdowns (see plan §9, addendum 2, addendum 11) — split off from the former
- * combined "Régions, sites, motifs, domaines d'activité et types de véhicule"
- * screen. Régions/Sites now live on their own screen (see ReferenceDataComponent).
+ * Admin CRUD for the Saisie form's Motif/Projet/Type de véhicule
+ * dropdowns (see plan §9, addendum 2, addendum 11 ; Projet renamed from "Domaine
+ * d'activité" — see plan §Suite module carburant, phase A) — split off from the
+ * former combined "Régions, sites, motifs, domaines d'activité et types de
+ * véhicule" screen. Régions/Sites now live on their own screen (see
+ * ReferenceDataComponent).
  *
  * Rename is an inline edit directly in the row, same pattern as
  * ReferenceDataComponent (see that file's doc comment for the rationale).
@@ -25,24 +27,24 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 })
 export class ReferenceDataMotifsComponent implements OnInit {
   private readonly motifService = inject(MotifService);
-  private readonly domaineActiviteService = inject(DomaineActiviteService);
+  private readonly projetsService = inject(ProjetService);
   private readonly typeVehiculeService = inject(TypeVehiculeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly motifs = signal<AdminMotif[]>([]);
-  protected readonly domainesActivite = signal<AdminDomaineActivite[]>([]);
+  protected readonly projets = signal<AdminProjet[]>([]);
   protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
   protected readonly loading = signal(true);
 
   protected readonly newMotifName = signal('');
-  protected readonly newDomaineActiviteName = signal('');
+  protected readonly newProjetName = signal('');
   protected readonly newTypeVehiculeName = signal('');
 
   protected readonly editingMotifId = signal<number | null>(null);
   protected readonly editMotifName = signal('');
-  protected readonly editingDomaineActiviteId = signal<number | null>(null);
-  protected readonly editDomaineActiviteName = signal('');
+  protected readonly editingProjetId = signal<number | null>(null);
+  protected readonly editProjetName = signal('');
   protected readonly editingTypeVehiculeId = signal<number | null>(null);
   protected readonly editTypeVehiculeName = signal('');
 
@@ -59,7 +61,7 @@ export class ReferenceDataMotifsComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
-    this.domaineActiviteService.list().subscribe((domainesActivite) => this.domainesActivite.set(domainesActivite));
+    this.projetsService.list().subscribe((projets) => this.projets.set(projets));
     this.typeVehiculeService.list().subscribe((typesVehicule) => this.typesVehicule.set(typesVehicule));
   }
 
@@ -116,55 +118,55 @@ export class ReferenceDataMotifsComponent implements OnInit {
       });
   }
 
-  protected addDomaineActivite(): void {
-    const nom = this.newDomaineActiviteName().trim();
+  protected addProjet(): void {
+    const nom = this.newProjetName().trim();
     if (!nom) return;
-    this.domaineActiviteService.createOne(nom).subscribe({
+    this.projetsService.createOne(nom).subscribe({
       next: () => {
-        this.newDomaineActiviteName.set('');
-        this.notifications.success(`Domaine d'activité « ${nom} » créé.`);
+        this.newProjetName.set('');
+        this.notifications.success(`Projet « ${nom} » créé.`);
         this.reload();
       },
-      error: () => this.notifications.error("Impossible de créer ce domaine d'activité."),
+      error: () => this.notifications.error('Impossible de créer ce projet.'),
     });
   }
 
-  protected startEditDomaineActivite(domaine: AdminDomaineActivite): void {
-    this.editDomaineActiviteName.set(domaine.nom);
-    this.editingDomaineActiviteId.set(domaine.id);
+  protected startEditProjet(projet: AdminProjet): void {
+    this.editProjetName.set(projet.nom);
+    this.editingProjetId.set(projet.id);
   }
 
-  protected cancelEditDomaineActivite(): void {
-    this.editingDomaineActiviteId.set(null);
+  protected cancelEditProjet(): void {
+    this.editingProjetId.set(null);
   }
 
-  protected confirmEditDomaineActivite(domaine: AdminDomaineActivite): void {
-    const nom = this.editDomaineActiviteName().trim();
-    if (!nom || nom === domaine.nom) {
-      this.editingDomaineActiviteId.set(null);
+  protected confirmEditProjet(projet: AdminProjet): void {
+    const nom = this.editProjetName().trim();
+    if (!nom || nom === projet.nom) {
+      this.editingProjetId.set(null);
       return;
     }
-    this.domaineActiviteService.updateOne(domaine.id, nom).subscribe({
+    this.projetsService.updateOne(projet.id, nom).subscribe({
       next: () => {
-        this.notifications.success("Domaine d'activité renommé.");
-        this.editingDomaineActiviteId.set(null);
+        this.notifications.success('Projet renommé.');
+        this.editingProjetId.set(null);
         this.reload();
       },
-      error: () => this.notifications.error("Impossible de renommer ce domaine d'activité."),
+      error: () => this.notifications.error('Impossible de renommer ce projet.'),
     });
   }
 
-  protected deleteDomaineActivite(domaine: AdminDomaineActivite): void {
+  protected deleteProjet(projet: AdminProjet): void {
     this.confirmDialog
-      .confirm({ title: "Supprimer le domaine d'activité", message: `Supprimer le domaine d'activité « ${domaine.nom} » ?`, danger: true })
+      .confirm({ title: 'Supprimer le projet', message: `Supprimer le projet « ${projet.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.domaineActiviteService.delete(domaine.id).subscribe({
+        this.projetsService.delete(projet.id).subscribe({
           next: () => {
-            this.notifications.success("Domaine d'activité supprimé.");
+            this.notifications.success('Projet supprimé.');
             this.reload();
           },
-          error: (err) => this.notifications.error(err?.error?.message ?? "Impossible de supprimer ce domaine d'activité."),
+          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer ce projet.'),
         });
       });
   }

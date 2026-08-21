@@ -4,7 +4,7 @@ Cet écran sert à créer une nouvelle demande de ravitaillement carburant. Tous
 
 ## Actions principales
 
-- Renseigner la date, le matricule, le chauffeur, la région, le site, le domaine d'activité, le motif, le kilométrage avant ravitaillement, le montant demandé et la quantité de litres.
+- Renseigner la date, le matricule, le chauffeur, la région, le site, le projet, le motif, le kilométrage avant ravitaillement, le kilomètre à parcourir et le montant demandé. La quantité de litres n'est plus saisie manuellement : elle est calculée automatiquement (montant ÷ prix du litre en vigueur) et figée sur la demande dès sa création.
 - Joindre la photo du compteur kilométrique et la photo de la facture précédente, ainsi que tout document supplémentaire configuré par l'administrateur (types de documents).
 - Matricule, chauffeur et motif sont des champs à suggestions (Mode 3) : les valeurs les plus fréquentes apparaissent en premier, avec une recherche, et il reste possible de saisir une valeur inédite.
 - Le champ Site ne propose que les sites de la région choisie — sélectionnez d'abord la région.

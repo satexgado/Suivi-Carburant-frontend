@@ -18,8 +18,11 @@ export class StatisticsService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  analyze(payload: StatisticsAnalyzeRequest): Observable<ChartSeries[]> {
-    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/reporting/analyze`, payload).pipe(
+  /** `silent: true` marks a background call (e.g. the dashboard's KPI/trend-chart fetches, see
+   * DashboardComponent) that shouldn't count as genuine Statistiques et Analyse usage server-side. */
+  analyze(payload: StatisticsAnalyzeRequest, options?: { silent?: boolean }): Observable<ChartSeries[]> {
+    const headers = options?.silent ? { 'X-Skip-Activity-Log': '1' } : undefined;
+    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/reporting/analyze`, payload, headers ? { headers } : {}).pipe(
       map((entries) =>
         entries.map((entry) => ({
           label: entry.libelle,

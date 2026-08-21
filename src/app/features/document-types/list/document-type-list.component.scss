@@ -1,22 +1,6 @@
 // .icon-btn, .rule-list, .rule-row(*) all live in styles/_primitives.scss —
 // shared with process-template-list, the other Administration screen.
 
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-
-  h1 {
-    margin: 0;
-    font-weight: var(--font-weight-extrabold);
-    letter-spacing: -0.02em;
-    color: var(--color-text-primary);
-  }
-}
-
 // .list-toolbar, .sort-control, .toolbar/.toolbar__input live in
 // styles/_primitives.scss — shared with vehicle-list and
 // process-template-list.

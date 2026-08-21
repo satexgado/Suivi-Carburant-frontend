@@ -1,0 +1,245 @@
+.dashboard__header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// ---- KPI cards ----
+.dashboard__kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.dashboard__kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-md, var(--shadow-sm));
+  }
+}
+
+// Icon lives in its own header row with the label rather than position:absolute over the
+// value — a long FCFA amount (no thousands separator, see plan) can wrap to 2 lines, and an
+// absolutely-positioned icon doesn't reserve space from normal flow, so it geometrically
+// overlapped the wrapped second line (audit finding, confirmed live with a stress-test value).
+.dashboard__kpi-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dashboard__kpi-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-base);
+}
+
+.dashboard__kpi-value {
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-primary);
+  word-break: break-word;
+}
+
+.dashboard__kpi-label {
+  color: var(--color-text-secondary);
+}
+
+.dashboard__kpi-delta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+.dashboard__kpi-delta--down {
+  color: var(--color-success);
+}
+
+// ---- Sections (spend trend / à valider / anomalies récentes / activité) — one uniform grid
+// in the user's chosen order (see DashboardComponent.orderedSectionCatalog) rather than a
+// fixed pairing, so adjacent widgets pair up naturally regardless of how they're reordered.
+//
+// Fixed at exactly 2 columns rather than `repeat(auto-fit, minmax(420px, 1fr))` — auto-fit
+// packed in a 3rd (even a 4th) column on a wide-enough viewport (confirmed live: collapsing
+// the sidebar alone was enough to cross that threshold), and the "last item alone → span
+// full width" rule below only accounts for a 2-column layout: with 4 items across 3 columns
+// (3 + 1), the trailing item is nth-child(4) — even, not odd — so the rule never fired,
+// leaving it stranded next to a large empty gap instead of spanning. Capping at 2 columns
+// unconditionally (same "don't let content stretch arbitrarily wide" reasoning already
+// applied to .list-card's max-width in historique.component.scss) makes the column count
+// predictable regardless of viewport/sidebar state, so the odd/even math is always correct. ----
+.dashboard__sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+
+  // An odd number of enabled sections leaves the last one alone in its row, half-width, with
+  // the other half empty. Span it full-width instead.
+  .dashboard__section:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard__sections {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dashboard__section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.dashboard__section-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  i {
+    color: var(--color-accent);
+    font-size: var(--text-base);
+  }
+}
+
+.dashboard__section-link {
+  white-space: nowrap;
+  color: var(--color-accent);
+}
+
+// Base transparent + colored override on the anomaly modifier — same pattern as
+// .historique-row (historique.component.scss), avoids a layout shift between rows.
+.dashboard-queue-item {
+  border-left: 3px solid transparent;
+}
+
+.dashboard-queue-item--anomalie {
+  border-left-color: var(--color-warning);
+}
+
+.dashboard-queue-item__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+// ---- Pinned reports (report:{id} widgets) ----
+.dashboard__reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+// ---- "Personnaliser" drawer ----
+.dashboard__picker-hint {
+  color: var(--color-text-tertiary);
+  margin: 0 0 var(--space-4);
+}
+
+.dashboard__picker-group-title {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: var(--font-weight-semibold);
+
+  &:first-of-type {
+    margin-top: 0;
+  }
+}
+
+.dashboard__picker-group-hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-tertiary);
+}
+
+.dashboard__picker-list {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// .toggle-row is the shared primitive (_primitives.scss) — this only adds the icon/grip
+// columns and the disabled (grayed, dashed) state on top of it.
+.dashboard__picker-row {
+  gap: var(--space-3);
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.dashboard__picker-row--disabled {
+  opacity: 0.55;
+  background: transparent;
+  border: 1px dashed var(--color-border);
+}
+
+.dashboard__picker-icon {
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.dashboard__picker-grip {
+  flex-shrink: 0;
+  cursor: grab;
+  color: var(--color-text-tertiary);
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+// Standard CDK drag-drop reordering feedback — lifted item follows the pointer with a
+// shadow, the row it left behind collapses to a dashed placeholder at the drop target.
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.15));
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+  border: 1px dashed var(--color-border-strong);
+}
+
+.cdk-drag-animating {
+  transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.dashboard__picker-list.cdk-drop-list-dragging .dashboard__picker-row:not(.cdk-drag-placeholder) {
+  transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+}

@@ -1,5 +1,5 @@
 <div class="page-header">
-  <h1 class="text-3xl">Motifs, domaines d'activité et types de véhicule</h1>
+  <h1 class="text-3xl">Motifs, projets et types de véhicule</h1>
 </div>
 
 @if (loading()) {
@@ -52,45 +52,45 @@
     </ds-card>
 
     <ds-card class="ref-data-section">
-      <h2 class="text-lg ref-data-section__title">Domaines d'activité</h2>
+      <h2 class="text-lg ref-data-section__title">Projets</h2>
       <ul class="ref-data-list">
-        @for (domaine of domainesActivite(); track domaine.id) {
+        @for (projet of projets(); track projet.id) {
           <li class="ref-data-row">
-            @if (editingDomaineActiviteId() === domaine.id) {
+            @if (editingProjetId() === projet.id) {
               <input
                 type="text"
                 class="input ref-data-row__edit"
-                [ngModel]="editDomaineActiviteName()"
-                (ngModelChange)="editDomaineActiviteName.set($event)"
-                aria-label="Nouveau nom du domaine d'activité"
+                [ngModel]="editProjetName()"
+                (ngModelChange)="editProjetName.set($event)"
+                aria-label="Nouveau nom du projet"
               />
               <div class="ref-data-row__actions">
-                <button type="button" class="icon-btn" [disabled]="!editDomaineActiviteName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditDomaineActivite(domaine)">
+                <button type="button" class="icon-btn" [disabled]="!editProjetName().trim()" title="Valider" aria-label="Valider" (click)="confirmEditProjet(projet)">
                   <i class="fas fa-check"></i>
                 </button>
-                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditDomaineActivite()">
+                <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="cancelEditProjet()">
                   <i class="fas fa-times"></i>
                 </button>
               </div>
             } @else {
-              <span class="text-sm ref-data-row__label">{{ domaine.nom }}</span>
+              <span class="text-sm ref-data-row__label">{{ projet.nom }}</span>
               <div class="ref-data-row__actions">
-                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditDomaineActivite(domaine)">
+                <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditProjet(projet)">
                   <i class="fas fa-pen"></i>
                 </button>
-                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteDomaineActivite(domaine)">
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" aria-label="Supprimer" (click)="deleteProjet(projet)">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
             }
           </li>
         } @empty {
-          <li class="text-sm ref-data-empty">Aucun domaine d'activité.</li>
+          <li class="text-sm ref-data-empty">Aucun projet.</li>
         }
       </ul>
-      <form class="ref-data-add" (ngSubmit)="addDomaineActivite()">
-        <input type="text" class="input" placeholder="Nouveau domaine d'activité" [(ngModel)]="newDomaineActiviteName" name="newDomaineActiviteName" />
-        <button type="submit" class="btn btn--secondary" [disabled]="!newDomaineActiviteName().trim()">
+      <form class="ref-data-add" (ngSubmit)="addProjet()">
+        <input type="text" class="input" placeholder="Nouveau projet" [(ngModel)]="newProjetName" name="newProjetName" />
+        <button type="submit" class="btn btn--secondary" [disabled]="!newProjetName().trim()">
           <i class="fas fa-plus"></i> Ajouter
         </button>
       </form>

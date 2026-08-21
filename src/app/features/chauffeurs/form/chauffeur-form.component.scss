@@ -7,17 +7,6 @@
   margin: 0 auto;
 }
 
-.page-header {
-  margin-bottom: var(--space-5);
-
-  h1 {
-    margin: 0;
-    font-weight: var(--font-weight-extrabold);
-    letter-spacing: -0.02em;
-    color: var(--color-text-primary);
-  }
-}
-
 .form-sections {
   display: flex;
   flex-direction: column;

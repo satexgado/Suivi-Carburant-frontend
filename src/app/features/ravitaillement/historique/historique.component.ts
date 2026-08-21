@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
@@ -9,6 +9,7 @@ import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-b
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent } from '../../../shared';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
+import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
@@ -21,7 +22,7 @@ const OFFLINE_CACHE_KEY = 'historique-list';
 
 @Component({
   selector: 'app-historique',
-  imports: [DatePipe, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent],
+  imports: [DatePipe, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent, DsFilterPopoverComponent],
   templateUrl: './historique.component.html',
   styleUrl: './historique.component.scss',
 })
@@ -30,8 +31,6 @@ export class HistoriqueComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly offlineCache = inject(OfflineReadCacheService);
   protected readonly StatutDemande = StatutDemande;
-
-  @ViewChild('filtersRef') private readonly filtersRef?: ElementRef<HTMLElement>;
 
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);
@@ -45,7 +44,6 @@ export class HistoriqueComponent implements OnInit {
   protected readonly sansVehiculeFilter = signal(false);
   protected readonly sansChauffeurFilter = signal(false);
 
-  protected readonly filtersOpen = signal(false);
   protected readonly activeFilterCount = computed(() => (this.sansVehiculeFilter() ? 1 : 0) + (this.sansChauffeurFilter() ? 1 : 0));
 
   /** Fixed-length placeholder array for skeleton rows while loading() — same pattern as vehicle-list. */
@@ -84,22 +82,6 @@ export class HistoriqueComponent implements OnInit {
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
     this.load();
-  }
-
-  protected toggleFiltersPanel(): void {
-    this.filtersOpen.update((v) => !v);
-  }
-
-  @HostListener('document:click', ['$event.target'])
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (this.filtersOpen() && target instanceof Node && !this.filtersRef?.nativeElement.contains(target)) {
-      this.filtersOpen.set(false);
-    }
-  }
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    this.filtersOpen.set(false);
   }
 
   protected openDemande(demande: DemandeCarburant): void {

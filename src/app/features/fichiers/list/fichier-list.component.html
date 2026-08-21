@@ -28,34 +28,23 @@
     }
   </div>
 
-  <div class="filters" #filtersRef>
-    <button type="button" class="btn btn--secondary" [class.btn--active]="filtersOpen()" (click)="toggleFiltersPanel()" title="Filtres" [attr.aria-expanded]="filtersOpen()">
-      <i class="fas fa-sliders-h"></i> Filtres
-      @if (activeFilterCount() > 0) {
-        <span class="filters__count">{{ activeFilterCount() }}</span>
-      }
-    </button>
+  <ds-filter-popover [activeCount]="activeFilterCount()">
+    <div class="filters__field">
+      <label for="filter-mime">Type de fichier</label>
+      <select id="filter-mime" [value]="mimeFilter()" (change)="onMimeFilterChange($any($event.target).value)">
+        <option value="">Tous</option>
+        <option value="image">Image</option>
+        <option value="pdf">PDF</option>
+        <option value="autre">Autre</option>
+      </select>
+    </div>
 
-    @if (filtersOpen()) {
-      <div class="filters__panel">
-        <div class="filters__field">
-          <label for="filter-mime">Type de fichier</label>
-          <select id="filter-mime" [value]="mimeFilter()" (change)="onMimeFilterChange($any($event.target).value)">
-            <option value="">Tous</option>
-            <option value="image">Image</option>
-            <option value="pdf">PDF</option>
-            <option value="autre">Autre</option>
-          </select>
-        </div>
-
-        @if (activeFilterCount() > 0) {
-          <button type="button" class="filters__clear" (click)="clearFilters()">
-            <i class="fas fa-times"></i> Réinitialiser les filtres
-          </button>
-        }
-      </div>
+    @if (activeFilterCount() > 0) {
+      <button type="button" class="filters__clear" (click)="clearFilters()">
+        <i class="fas fa-times"></i> Réinitialiser les filtres
+      </button>
     }
-  </div>
+  </ds-filter-popover>
 </div>
 
 <ds-card class="list-card">
@@ -157,23 +146,27 @@
   } @else if (previewFichier(); as f) {
     <div class="fichier-preview__header">
       <span class="fichier-preview__icon"><i [class]="fileIcon(f.mimeType)"></i></span>
-      @if (renaming()) {
-        <div class="fichier-preview__rename">
-          <input type="text" class="input" [formControl]="renameControl" aria-label="Nouveau nom du fichier" />
-          <button type="button" class="btn btn--primary" [disabled]="!renameControl.value.trim()" (click)="submitRename()">
-            <i class="fas fa-check"></i>
-          </button>
-          <button type="button" class="btn btn--secondary" (click)="cancelRename()">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
+      @if (authService.hasPermission(Permission.ReferenceDataManage)) {
+        @if (renaming()) {
+          <div class="fichier-preview__rename">
+            <input type="text" class="input" [formControl]="renameControl" aria-label="Nouveau nom du fichier" />
+            <button type="button" class="btn btn--primary" [disabled]="!renameControl.value.trim()" (click)="submitRename()">
+              <i class="fas fa-check"></i>
+            </button>
+            <button type="button" class="btn btn--secondary" (click)="cancelRename()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+        } @else {
+          <h3 class="fichier-preview__name">
+            <button type="button" class="fichier-preview__name-btn" (click)="startRename()" title="Cliquer pour renommer">
+              {{ f.nomOriginal }}
+              <i class="fas fa-pen fichier-preview__name-edit-icon"></i>
+            </button>
+          </h3>
+        }
       } @else {
-        <h3 class="fichier-preview__name">
-          <button type="button" class="fichier-preview__name-btn" (click)="startRename()" title="Cliquer pour renommer">
-            {{ f.nomOriginal }}
-            <i class="fas fa-pen fichier-preview__name-edit-icon"></i>
-          </button>
-        </h3>
+        <h3 class="fichier-preview__name">{{ f.nomOriginal }}</h3>
       }
     </div>
 
@@ -240,20 +233,22 @@
       <button type="button" class="btn btn--secondary" (click)="downloadFichier(f)">
         <i class="fas fa-download"></i> Télécharger
       </button>
-      @if (!renaming()) {
-        <button type="button" class="btn btn--secondary" (click)="startRename()">
-          <i class="fas fa-pen"></i> Renommer
+      @if (authService.hasPermission(Permission.ReferenceDataManage)) {
+        @if (!renaming()) {
+          <button type="button" class="btn btn--secondary" (click)="startRename()">
+            <i class="fas fa-pen"></i> Renommer
+          </button>
+        }
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="f.usagesCount > 0"
+          [title]="f.usagesCount > 0 ? 'Ce fichier est encore utilisé sur au moins une demande' : 'Supprimer définitivement'"
+          (click)="deleteFichier(f)"
+        >
+          <i class="fas fa-trash"></i> Supprimer définitivement
         </button>
       }
-      <button
-        type="button"
-        class="btn btn--danger"
-        [disabled]="f.usagesCount > 0"
-        [title]="f.usagesCount > 0 ? 'Ce fichier est encore utilisé sur au moins une demande' : 'Supprimer définitivement'"
-        (click)="deleteFichier(f)"
-      >
-        <i class="fas fa-trash"></i> Supprimer définitivement
-      </button>
     </div>
   }
 </app-preview-drawer>

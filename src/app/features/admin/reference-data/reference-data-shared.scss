@@ -4,16 +4,6 @@
 // .scss rather than shared via a global stylesheet (same convention as
 // styles/_breakpoints.scss).
 
-// Same treatment as every other screen's page-title h1 (e.g. .page-header h1 in
-// historique.component.scss) — was missing here, leaving the title at the browser
-// default weight instead of the app-wide bold page title (audit finding).
-.page-header h1 {
-  margin: 0 0 2px;
-  font-weight: var(--font-weight-extrabold);
-  letter-spacing: -0.02em;
-  color: var(--color-text-primary);
-}
-
 .ref-data-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID, signal, effect } from '@angular/core';
+import { Injectable, Inject, PLATFORM_ID, signal, computed, effect } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 /**
@@ -6,14 +6,14 @@ import { isPlatformBrowser } from '@angular/common';
  * `online` mirrors the browser's own connectivity state — the only signal a page can read
  * without a live network probe. A GET to a Bloc-2 reference endpoint (données de référence
  * Saisie — régions/sites/motifs/domaines, types de documents, centre d'aide) that resolves
- * successfully while
- * `online()` is false can only have been served by the service worker's `freshness`
- * dataGroup cache (a real network call couldn't have succeeded) — that is the one case this
- * service can prove with certainty, so `markReferenceDataFromCache()` only ever fires then.
- * The rarer case — network nominally up but slow enough that the SW's own freshness timeout
- * already fell back to cache — isn't distinguishable through any public Angular SW API, so
- * it isn't covered by `referenceDataFromCache`; documented rather than faked with a timing
- * heuristic that would be unreliable to begin with (near-zero latency on localhost, for one).
+ * successfully while `online()` is false can only have been served by the service worker's
+ * `freshness` dataGroup cache (a real network call couldn't have succeeded) — that is the
+ * one case this service can prove with certainty, so `markReferenceDataFromCache()` only
+ * ever fires then. The rarer case — network nominally up but slow enough that the SW's own
+ * freshness timeout already fell back to cache — isn't distinguishable through any public
+ * Angular SW API, so it isn't covered by `referenceDataFromCache`; documented rather than
+ * faked with a timing heuristic that would be unreliable to begin with (near-zero latency
+ * on localhost, for one).
  */
 @Injectable({ providedIn: 'root' })
 export class NetworkStatusService {
@@ -24,6 +24,15 @@ export class NetworkStatusService {
 
   private readonly _referenceDataFromCache = signal(false);
   readonly referenceDataFromCache = this._referenceDataFromCache.asReadonly();
+
+  // How many ds-offline-banner instances are currently showing (usually 0 or 1 — only one
+  // screen is ever mounted at a time, but a counter tolerates more without special-casing).
+  // Lets the shell suppress its own ds-offline-badge while a screen's own banner is already
+  // telling the user they're offline (audit finding, step 14 B6: the two used to render
+  // simultaneously with overlapping-but-not-identical wording) — the banner is strictly
+  // more specific (names the screen's own last-sync time), so it wins.
+  private readonly _activeBannerCount = signal(0);
+  readonly bannerActive = computed(() => this._activeBannerCount() > 0);
 
   constructor(@Inject(PLATFORM_ID) platformId: object) {
     this.isBrowser = isPlatformBrowser(platformId);
@@ -47,5 +56,10 @@ export class NetworkStatusService {
     if (!this._online()) {
       this._referenceDataFromCache.set(true);
     }
+  }
+
+  /** Called by ds-offline-banner whenever its own `active` input flips — see bannerActive doc above. */
+  registerBannerActive(isActive: boolean): void {
+    this._activeBannerCount.update((count) => Math.max(0, count + (isActive ? 1 : -1)));
   }
 }
