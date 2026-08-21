@@ -104,6 +104,29 @@ export class VehicleDetailComponent implements OnInit {
     this.remoteUpdate.dismiss();
   }
 
+  /** Quick activate/deactivate toggle — bypasses the full edit form (see plan: same pattern as Admin/UserController::updateStatus()). */
+  protected toggleActif(): void {
+    const vehicle = this.vehicle();
+    if (!vehicle) {
+      return;
+    }
+    const nextActif = !vehicle.actif;
+    const verb = nextActif ? 'réactiver' : 'désactiver';
+    this.confirmDialog
+      .confirm({ title: 'Confirmer', message: `Voulez-vous ${verb} le véhicule "${vehicle.marque} ${vehicle.modele}" ?` })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.vehicleService.updateActif(vehicle.id, nextActif).subscribe((updated) => {
+          this.vehicle.set(updated);
+          // Re-arm the concurrent-edit watcher against the new updatedAt — otherwise the
+          // next poll compares against the stale baseline from load() and this self-triggered
+          // change falsely surfaces as "modified by someone else" (same as load()'s own start() call).
+          this.remoteUpdate.start(() => this.vehicleService.getUpdatedAt(vehicle.id), updated.updatedAt);
+          this.notifications.success(nextActif ? 'Véhicule réactivé.' : 'Véhicule désactivé.');
+        });
+      });
+  }
+
   protected deleteVehicle(): void {
     const vehicle = this.vehicle();
     if (!vehicle) {

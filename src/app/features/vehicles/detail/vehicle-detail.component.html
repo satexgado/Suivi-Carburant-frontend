@@ -54,11 +54,20 @@
       <span class="title-block__icon"><i class="fas fa-car"></i></span>
       <div class="title-block__meta">
         <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans plaque' }}</h1>
-        <p class="text-sm title-block__sub">{{ v.marque }} {{ v.modele }} · {{ v.type }}</p>
+        <p class="text-sm title-block__sub">
+          {{ v.marque }} {{ v.modele }} · {{ v.type }}
+          @if (!v.actif) {
+            <ds-badge variant="neutral">Inactif</ds-badge>
+          }
+        </p>
       </div>
     </div>
     <div class="header-actions">
       @if (authService.hasPermission(Permission.VehiclesWrite)) {
+        <button type="button" class="btn btn--secondary" (click)="toggleActif()">
+          <i class="fas" [class.fa-toggle-off]="v.actif" [class.fa-toggle-on]="!v.actif"></i>
+          {{ v.actif ? 'Désactiver' : 'Réactiver' }}
+        </button>
         <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>

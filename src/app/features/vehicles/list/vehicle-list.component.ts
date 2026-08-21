@@ -176,6 +176,24 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     return this.offlineMode();
   }
 
+  /** Quick activate/deactivate toggle — bypasses the full edit form (see plan: same pattern as Admin/UserController::updateStatus()). */
+  protected toggleActif(vehicle: Vehicle): void {
+    if (this.blockIfOffline()) {
+      return;
+    }
+    const nextActif = !vehicle.actif;
+    const verb = nextActif ? 'réactiver' : 'désactiver';
+    this.confirmDialog
+      .confirm({ title: 'Confirmer', message: `Voulez-vous ${verb} le véhicule "${vehicle.marque} ${vehicle.modele}" ?` })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.vehicleService.updateActif(vehicle.id, nextActif).subscribe((updated) => {
+          this.rows.update((rows) => rows.map((r) => (r.id === updated.id ? updated : r)));
+          this.notifications.success(nextActif ? 'Véhicule réactivé.' : 'Véhicule désactivé.');
+        });
+      });
+  }
+
   protected deleteVehicle(vehicle: Vehicle): void {
     if (this.blockIfOffline()) {
       return;

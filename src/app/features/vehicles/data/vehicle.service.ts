@@ -31,6 +31,11 @@ export class VehicleService extends BaseApiService {
     return this.update<Vehicle>(id, payload, { ifUnmodifiedSince: expectedUpdatedAt });
   }
 
+  /** Quick activate/deactivate toggle (list/detail screens) — bypasses the full edit form. */
+  updateActif(id: number, actif: boolean): Observable<Vehicle> {
+    return this.http.patch<Vehicle>(`${this.url(id)}/actif`, { actif });
+  }
+
   delete(id: number): Observable<void> {
     return this.remove(id);
   }

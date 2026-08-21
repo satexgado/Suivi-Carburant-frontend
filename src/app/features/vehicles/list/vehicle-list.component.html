@@ -132,6 +132,17 @@
                 </button>
                 @if (authService.hasPermission(Permission.VehiclesWrite)) {
                   <div class="ds-dropdown-menu__divider"></div>
+                  <button
+                    type="button"
+                    class="ds-dropdown-menu__item"
+                    [disabled]="offlineMode()"
+                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+                    (click)="toggleActif(vehicle)"
+                  >
+                    <i class="fas" [class.fa-toggle-off]="vehicle.actif" [class.fa-toggle-on]="!vehicle.actif"></i>
+                    {{ vehicle.actif ? 'Désactiver' : 'Réactiver' }}
+                  </button>
+                  <div class="ds-dropdown-menu__divider"></div>
                   <a
                     [routerLink]="offlineMode() ? null : ['/vehicles', 'new']"
                     [queryParams]="{ dup: vehicle.id }"
@@ -173,14 +184,14 @@
           @if (year(vehicle.dateMiseEnCirculation); as y) {
             <p class="text-sm vehicle-card__year">{{ y }}</p>
           }
-          @if (!vehicle.actif) {
-            <ds-badge variant="neutral">Inactif</ds-badge>
-          }
 
           <div class="vehicle-card__footer">
             <span class="text-xs vehicle-card__dossiers">
               {{ vehicle.demandesCarburantCount ?? 0 }} demande{{ (vehicle.demandesCarburantCount ?? 0) > 1 ? 's' : '' }}
             </span>
+            @if (!vehicle.actif) {
+              <ds-badge variant="info">Désactivé</ds-badge>
+            }
           </div>
         </ds-card>
       }
