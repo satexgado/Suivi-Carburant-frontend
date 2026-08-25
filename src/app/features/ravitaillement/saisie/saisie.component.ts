@@ -7,6 +7,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { ReferenceDataService } from '../data/reference-data.service';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
+import { TypeCarburant, Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
 import { MotifService } from '../../admin/reference-data/data/motif.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -93,6 +94,10 @@ export class SaisieComponent implements OnInit {
   protected readonly form = this.fb.group({
     date: [new Date().toISOString().slice(0, 10), Validators.required],
     matricule: this.fb.control<string>('', Validators.required),
+    // No static Validators.required — obligation is conditional (only when the matricule
+    // doesn't resolve to a real active Vehicle) and toggled dynamically, see the matricule
+    // resolution pipeline in ngOnInit() below.
+    typeCarburant: this.fb.control<string>(''),
     chauffeur: this.fb.control<string>('', Validators.required),
     regionId: this.fb.control<number | null>(null, Validators.required),
     siteId: this.fb.control<number | null>(null, Validators.required),
@@ -110,6 +115,21 @@ export class SaisieComponent implements OnInit {
   private readonly regionIdValue = toSignal(this.form.controls.regionId.valueChanges, {
     initialValue: this.form.controls.regionId.value,
   });
+
+  // Same reasoning as regionIdValue above, but for a different failure mode: once
+  // typeCarburant is disabled() (vehicle recognized, see the matricule resolution
+  // pipeline below), Angular's FormGroup.value/valueChanges EXCLUDES it — so reading it
+  // via formValue() (below) would see it vanish the moment it's auto-filled. A control's
+  // own valueChanges keeps firing regardless of its disabled state, so this dedicated
+  // signal is what formHasBasics/estimatedLitres/progressCompleted must read instead.
+  protected readonly typeCarburantValue = toSignal(this.form.controls.typeCarburant.valueChanges, {
+    initialValue: this.form.controls.typeCarburant.value,
+  });
+
+  // Resolved once the typed matricule matches a real active Vehicle — drives the
+  // typeCarburant field's auto-fill/lock (see ngOnInit()) and the "Référence véhicule"
+  // panel's recognition note.
+  protected readonly resolvedVehicle = signal<Vehicle | null>(null);
 
   protected readonly sitesForRegion = computed<ReferenceDataOption[]>(() => {
     const data = this.referenceData();
@@ -190,28 +210,35 @@ export class SaisieComponent implements OnInit {
   // (audit finding — a false-positive "clean" result).
   protected readonly formHasBasics = computed(() => {
     const raw = this.formValue();
-    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant);
+    const typeCarburantReady = !!this.resolvedVehicle() || !!this.typeCarburantValue();
+    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant && typeCarburantReady);
   });
 
   // Litres is no longer user-entered — server-computed from montant/prix_du_litre at
-  // creation time (see plan §Suite module carburant, phase C). This purely-informative
-  // client-side preview mirrors the exact same formula so the user sees an estimate
+  // creation time (see plan §Suite module carburant, phase C ; prix_du_litre split into
+  // essence/gasoil per plan §Suite module carburant — scission prix du litre). This
+  // purely-informative client-side preview mirrors the exact same formula (picking the
+  // price matching the resolved or manually-chosen fuel type) so the user sees an estimate
   // before submitting; the authoritative value is always recomputed server-side.
   protected readonly estimatedLitres = computed(() => {
-    const prixLitre = this.referenceData()?.prixLitre;
+    const data = this.referenceData();
+    const typeCarburant = this.typeCarburantValue();
     const montant = this.formValue().montant;
-    return prixLitre && montant ? Math.round((montant / prixLitre) * 100) / 100 : null;
+    if (!data || !typeCarburant || !montant) return null;
+    const prixLitre = typeCarburant === 'essence' ? data.prixLitreEssence : data.prixLitreGasoil;
+    return prixLitre ? Math.round((montant / prixLitre) * 100) / 100 : null;
   });
 
   /**
-   * Progress meter denominator: the 10 required FormGroup fields + the 2 fixed photo
-   * slots + every currently-active dynamic DocumentType flagged obligatoire — the same
-   * set the subtitle above already promises ("tous les champs sont obligatoires"), so the
-   * total tracks whatever an admin has configured rather than a number hardcoded here.
+   * Progress meter denominator: the 11 required FormGroup fields (10 + the new Type de
+   * carburant field) + the 2 fixed photo slots + every currently-active dynamic
+   * DocumentType flagged obligatoire — the same set the subtitle above already promises
+   * ("tous les champs sont obligatoires"), so the total tracks whatever an admin has
+   * configured rather than a number hardcoded here.
    */
   protected readonly progressTotal = computed(() => {
     const dynamicRequired = (this.referenceData()?.documentTypesDynamiques ?? []).filter((d) => d.obligatoire).length;
-    return 10 + 2 + dynamicRequired;
+    return 11 + 2 + dynamicRequired;
   });
 
   protected readonly progressCompleted = computed(() => {
@@ -220,6 +247,7 @@ export class SaisieComponent implements OnInit {
 
     if (raw.date) completed++;
     if (raw.matricule) completed++;
+    if (this.typeCarburantValue()) completed++;
     if (raw.chauffeur) completed++;
     if (raw.regionId !== null) completed++;
     if (raw.siteId !== null) completed++;
@@ -250,6 +278,43 @@ export class SaisieComponent implements OnInit {
     this.referenceDataService.get().subscribe((data) => this.referenceData.set(data));
     this.draft = this.formDraftService.attach('saisie-form', this.form, this.destroyRef);
 
+    // Resolves the typed matricule against a real active Vehicle (debounced, dedicated
+    // pipeline — scoped only to matricule so it doesn't re-fire on every unrelated
+    // keystroke elsewhere in the form, unlike the broader preview pipeline below). When
+    // resolved, the vehicle's own fuel type is trusted and the field is locked; the
+    // server applies the exact same trust rule independently (see
+    // DemandeCarburantController::resolveTypeCarburantAndPrixLitre()) so this is a UX
+    // convenience, not the security boundary. No exact-match lookup endpoint exists, so
+    // this filters a fuzzy search client-side for an exact (case-insensitive) plate match.
+    this.form.controls.matricule.valueChanges
+      .pipe(
+        debounceTime(400),
+        takeUntilDestroyed(this.destroyRef),
+        switchMap((matricule) => {
+          if (!matricule) return of(null);
+          return this.vehicleService.list({ search: matricule, per_page: 20, actif: true }).pipe(
+            map((response) => response.data.find((v) => v.immatriculation?.toLowerCase() === matricule.toLowerCase()) ?? null),
+            catchError(() => of(null))
+          );
+        })
+      )
+      .subscribe((vehicle) => {
+        this.resolvedVehicle.set(vehicle);
+        const control = this.form.controls.typeCarburant;
+        if (vehicle) {
+          // Not {emitEvent:false} — typeCarburantValue and the preview pipeline below both
+          // need this change to propagate (unlike vehicle-form's Marque→Modèle cascade,
+          // nothing here listens to typeCarburant's own valueChanges to react to it).
+          control.setValue(vehicle.typeCarburant);
+          control.disable();
+          control.clearValidators();
+        } else {
+          control.enable();
+          control.setValidators(Validators.required);
+        }
+        control.updateValueAndValidity();
+      });
+
     merge(this.form.valueChanges, this.photoCompteurControl.valueChanges, this.photoFactureControl.valueChanges)
       .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef), switchMap(() => this.buildPreviewRequest()))
       .subscribe((result) => {
@@ -268,8 +333,13 @@ export class SaisieComponent implements OnInit {
     const raw = this.form.getRawValue();
     // Must match previewAnomalies()'s server-side required fields exactly (date,
     // matricule, kmAvant, montant — see DemandeCarburantController; litres is
-    // server-computed from montant/prix_du_litre, no longer sent by the client).
-    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant) {
+    // server-computed from montant/prix_du_litre, no longer sent by the client). Also
+    // requires typeCarburant to be resolvable (vehicle recognized, or manually filled)
+    // exactly like formHasBasics above — otherwise the server's own abort_if(typeCarburant
+    // === null, 422, ...) would get silently swallowed by the catchError() below, the same
+    // false-negative-preview bug class already fixed once in this file (montant/litres 0).
+    const typeCarburantReady = !!this.resolvedVehicle() || !!raw.typeCarburant;
+    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant || !typeCarburantReady) {
       return of(null);
     }
     this.previewLoading.set(true);
@@ -281,6 +351,7 @@ export class SaisieComponent implements OnInit {
         siteId: raw.siteId ?? undefined,
         kmAvant: raw.kmAvant,
         montant: raw.montant,
+        typeCarburant: (raw.typeCarburant as 'essence' | 'gasoil') || undefined,
         hasPhotoCompteur: !!this.photoCompteurControl.value,
         hasPhotoFacture: !!this.photoFactureControl.value,
       })
@@ -329,6 +400,7 @@ export class SaisieComponent implements OnInit {
         kmAvant: raw.kmAvant!,
         kmAParcourir: raw.kmAParcourir!,
         montant: raw.montant!,
+        typeCarburant: (raw.typeCarburant as TypeCarburant) || undefined,
         photoCompteur: this.photoCompteurControl.value?.file,
         photoFacture: this.photoFactureControl.value?.file,
         documents: (this.referenceData()?.documentTypesDynamiques ?? [])
@@ -360,6 +432,7 @@ export class SaisieComponent implements OnInit {
     this.form.reset({
       date: new Date().toISOString().slice(0, 10),
       matricule: '',
+      typeCarburant: '',
       chauffeur: '',
       regionId: null,
       siteId: null,
@@ -369,6 +442,12 @@ export class SaisieComponent implements OnInit {
       kmAParcourir: null,
       montant: null,
     });
+    // form.reset() doesn't reliably restore a manually-disabled child control's enabled
+    // state, so the matricule-resolution lock is undone explicitly here.
+    this.resolvedVehicle.set(null);
+    this.form.controls.typeCarburant.enable();
+    this.form.controls.typeCarburant.setValidators(Validators.required);
+    this.form.controls.typeCarburant.updateValueAndValidity();
     this.photoCompteurControl.setValue(null);
     this.photoFactureControl.setValue(null);
     this.dynamicDocumentControls.forEach((control) => control.setValue(null));

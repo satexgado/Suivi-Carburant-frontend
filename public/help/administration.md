@@ -11,7 +11,7 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 - **Marques et modèles** : gérer les marques et modèles suggérés sur la fiche véhicule — chaque modèle est rattaché à une marque.
 - **Paramètres** : régler les seuils qui pilotent la détection automatique d'anomalies — voir le chapitre dédié « Paramètres » pour le détail de chaque réglage.
 - **Utilisateurs** : créer des comptes pour les membres de l'équipe et leur attribuer un rôle.
-- **Rôles & permissions** : définir ce que chaque rôle a le droit de voir et de faire dans l'application.
+- **Rôles & permissions** : créer un rôle (libellé, identifiant, description) et lui attribuer soit l'« Accès complet » (équivalent administrateur — obtient automatiquement toutes les permissions, actuelles et futures), soit un ensemble de permissions individuelles cochées, regroupées par domaine. Les rôles système (ceux fournis avec l'application) sont verrouillés — non modifiables ni supprimables, pour garantir qu'un accès complet reste toujours disponible. L'aperçu d'un rôle liste ses permissions et les utilisateurs qui le portent actuellement.
 - **Journal d'activité** : consulter l'historique de toutes les actions effectuées, par qui et quand.
 - **Import / Export** : importer des véhicules en masse et exporter les canevas Excel de suivi — voir le chapitre dédié « Import / Export Excel ».
 

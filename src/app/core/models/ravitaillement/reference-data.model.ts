@@ -21,5 +21,6 @@ export interface ReferenceData {
   documentTypesDynamiques: DocumentTypeDynamique[];
   plafondMontant: number;
   consoMaxFallback: number;
-  prixLitre: number;
+  prixLitreEssence: number;
+  prixLitreGasoil: number;
 }

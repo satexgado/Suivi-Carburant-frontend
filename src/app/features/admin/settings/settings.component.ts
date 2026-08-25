@@ -25,7 +25,8 @@ export class SettingsComponent implements OnInit {
     consumptionHistoryWindow: this.fb.control<number>(5, [Validators.required, Validators.min(2)]),
     consoMaxFallback: this.fb.control<number>(14, [Validators.required, Validators.min(0)]),
     normeKmParLitre: this.fb.control<number>(8, [Validators.required, Validators.min(0.1)]),
-    prixLitre: this.fb.control<number>(800, [Validators.required, Validators.min(0.01)]),
+    prixLitreEssence: this.fb.control<number>(800, [Validators.required, Validators.min(0.01)]),
+    prixLitreGasoil: this.fb.control<number>(800, [Validators.required, Validators.min(0.01)]),
   });
 
   ngOnInit(): void {

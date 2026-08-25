@@ -58,9 +58,29 @@
         </div>
 
         <div class="field">
+          <label for="typeCarburant">3. Type de carburant</label>
+          <select
+            id="typeCarburant"
+            class="select"
+            formControlName="typeCarburant"
+            [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
+            [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
+          >
+            <option value="" disabled>Sélectionner…</option>
+            <option value="essence">Essence</option>
+            <option value="gasoil">Gasoil</option>
+          </select>
+          @if (form.controls.typeCarburant.disabled) {
+            <span class="text-xs field-hint">Déterminé automatiquement par le véhicule reconnu.</span>
+          } @else if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
+            <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis pour un véhicule non reconnu.</span>
+          }
+        </div>
+
+        <div class="field">
           <ds-searchable-select
             id="chauffeur"
-            label="3. Nom du chauffeur / technicien"
+            label="4. Nom du chauffeur / technicien"
             formControlName="chauffeur"
             [required]="true"
             placeholder="Rechercher ou saisir un nom…"
@@ -73,7 +93,7 @@
         </div>
 
         <div class="field">
-          <label for="regionId">4. Région</label>
+          <label for="regionId">5. Région</label>
           <select
             id="regionId"
             class="select"
@@ -93,7 +113,7 @@
         </div>
 
         <div class="field">
-          <label for="siteId">5. Site</label>
+          <label for="siteId">6. Site</label>
           <select
             id="siteId"
             class="select"
@@ -112,7 +132,7 @@
         </div>
 
         <div class="field">
-          <label for="projetId">6. Projet</label>
+          <label for="projetId">7. Projet</label>
           <select
             id="projetId"
             class="select"
@@ -133,7 +153,7 @@
         <div class="field">
           <ds-searchable-select
             id="motif"
-            label="7. Motif"
+            label="8. Motif"
             formControlName="motif"
             [required]="true"
             placeholder="Rechercher ou saisir un motif…"
@@ -146,7 +166,7 @@
         </div>
 
         <div class="field">
-          <label for="kmAvant">8. Kilométrage avant ravitaillement</label>
+          <label for="kmAvant">9. Kilométrage avant ravitaillement</label>
           <input
             id="kmAvant"
             type="number"
@@ -163,7 +183,7 @@
         </div>
 
         <div class="field">
-          <label for="montant">9. Montant demandé (FCFA)</label>
+          <label for="montant">10. Montant demandé (FCFA)</label>
           <input
             id="montant"
             type="number"
@@ -184,7 +204,7 @@
         </div>
 
         <div class="field">
-          <label for="kmAParcourir">10. Kilomètre à parcourir</label>
+          <label for="kmAParcourir">11. Kilomètre à parcourir</label>
           <input
             id="kmAParcourir"
             type="number"
@@ -204,7 +224,7 @@
       <div class="form-grid form-grid--photos">
         <div class="field">
           <app-file-upload
-            label="11. Photo du compteur kilométrique"
+            label="12. Photo du compteur kilométrique"
             [formControl]="photoCompteurControl"
             accept="image/*"
             [maxSizeMo]="10"
@@ -212,7 +232,7 @@
         </div>
         <div class="field">
           <app-file-upload
-            label="12. Photo de la facture carburant précédente"
+            label="13. Photo de la facture carburant précédente"
             [formControl]="photoFactureControl"
             accept="image/*"
             [maxSizeMo]="10"
@@ -222,7 +242,7 @@
         @for (docType of referenceData()?.documentTypesDynamiques ?? []; track docType.id) {
           <div class="field">
             <app-file-upload
-              [label]="(13 + $index) + '. ' + docType.label + (docType.obligatoire ? ' *' : '')"
+              [label]="(14 + $index) + '. ' + docType.label + (docType.obligatoire ? ' *' : '')"
               [formControl]="documentControlFor(docType.id)"
               [accept]="acceptFor(docType)"
               [maxSizeMo]="docType.tailleMaxMo"
@@ -249,7 +269,7 @@
       <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
 
       @if (!formHasBasics()) {
-        <p class="text-sm saisie-side__note">Renseignez le matricule, la date, le kilométrage et le montant pour lancer le contrôle des anomalies.</p>
+        <p class="text-sm saisie-side__note">Renseignez le matricule, le type de carburant, la date, le kilométrage et le montant pour lancer le contrôle des anomalies.</p>
       } @else if (previewLoading()) {
         <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
       } @else if (previewAnomalies().length === 0) {
@@ -272,6 +292,11 @@
 
     <ds-card class="section-card">
       <h2 class="text-sm saisie-side__title">Référence véhicule</h2>
+      @if (resolvedVehicle(); as v) {
+        <div class="text-sm">Véhicule reconnu — <span class="mono saisie-side__value">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span></div>
+      } @else if (form.controls.matricule.value) {
+        <div class="text-sm saisie-side__note">Véhicule non reconnu — précisez le type de carburant.</div>
+      }
       @if (previousKm(); as km) {
         <div class="text-sm">Dernier relevé connu : <span class="mono saisie-side__value">{{ km }} km</span></div>
       } @else if (form.controls.matricule.value) {

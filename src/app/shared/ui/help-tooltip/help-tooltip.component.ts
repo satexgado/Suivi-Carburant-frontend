@@ -25,8 +25,6 @@ export class HelpTooltipComponent {
   /** Help-center chapter id (see help-chapters.ts) for an optional "En savoir plus" link. */
   readonly chapterId = input<string>();
   readonly label = input('Aide');
-  /** Help center route — backoffice screens use the default, portal screens pass '/portal/aide'. */
-  readonly basePath = input('/aide');
 
   protected readonly open = signal(false);
   /** Host-relative `left` offset (px) for the panel, clamped so it never crosses either

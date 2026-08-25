@@ -23,63 +23,63 @@
     <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque, modèle…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
-  <div class="sort-control">
-    <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
-      <option value="">Trier par…</option>
-      <option value="marque">Marque</option>
-      <option value="modele">Modèle</option>
-      <option value="immatriculation">Immatriculation</option>
-      <option value="date_mise_en_circulation">Date de mise en circulation</option>
-    </select>
-    @if (sortField()) {
-      <button
-        type="button"
-        class="icon-btn"
-        (click)="toggleSortDirection()"
-        [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
-        [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
-      >
-        <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
-      </button>
-    }
-  </div>
-
-  <ds-filter-popover [activeCount]="activeFilterCount()">
-    <div class="filters__field">
-      <label for="filter-type">Type</label>
-      <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
-        <option value="">Tous</option>
-        @for (type of typesVehicule(); track type.id) {
-          <option [value]="type.nom">{{ type.nom }}</option>
-        }
+  <div class="list-toolbar__filters">
+    <div class="sort-control">
+      <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
+        <option value="">Trier par…</option>
+        <option value="marque">Marque</option>
+        <option value="modele">Modèle</option>
+        <option value="immatriculation">Immatriculation</option>
+        <option value="date_mise_en_circulation">Date de mise en circulation</option>
       </select>
+      @if (sortField()) {
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="toggleSortDirection()"
+          [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+          [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+        >
+          <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
+        </button>
+      }
     </div>
 
-    @if (activeFilterCount() > 0) {
-      <button type="button" class="filters__clear" (click)="clearFilters()">
-        <i class="fas fa-times"></i> Réinitialiser les filtres
-      </button>
-    }
-  </ds-filter-popover>
+    <ds-filter-popover [activeCount]="activeFilterCount()">
+      <div class="filters__field">
+        <label for="filter-type">Type</label>
+        <select id="filter-type" [value]="typeFilter()" (change)="onTypeFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          @for (type of typesVehicule(); track type.id) {
+            <option [value]="type.nom">{{ type.nom }}</option>
+          }
+        </select>
+      </div>
 
-  <button
-    type="button"
-    class="btn btn--secondary"
+      <div class="filters__field">
+        <label for="filter-type-carburant">Type de carburant</label>
+        <select id="filter-type-carburant" [value]="typeCarburantFilter()" (change)="onTypeCarburantFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          <option value="essence">Essence</option>
+          <option value="gasoil">Gasoil</option>
+        </select>
+      </div>
+
+      @if (activeFilterCount() > 0) {
+        <button type="button" class="filters__clear" (click)="clearFilters()">
+          <i class="fas fa-times"></i> Réinitialiser les filtres
+        </button>
+      }
+    </ds-filter-popover>
+  </div>
+
+  <app-export-menu
+    [options]="exportOptions"
+    triggerLabel="Exporter"
+    [triggerTitle]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter les véhicules'"
     [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter en Excel les véhicules affichés'"
-    (click)="onExportExcel()"
-  >
-    <i class="fas fa-file-export"></i> Exporter en Excel
-  </button>
-  <button
-    type="button"
-    class="btn btn--secondary"
-    [disabled]="offlineMode()"
-    [title]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter tous les véhicules, sans filtre'"
-    (click)="onExportAll()"
-  >
-    <i class="fas fa-file-excel"></i> Exporter tout
-  </button>
+    (exportRequested)="onExportRequested($event)"
+  />
 </div>
 
 @if (!loading() && rows().length === 0) {
@@ -181,6 +181,7 @@
 
           <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
           <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
+          <p class="text-xs vehicle-card__fuel">{{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</p>
           @if (year(vehicle.dateMiseEnCirculation); as y) {
             <p class="text-sm vehicle-card__year">{{ y }}</p>
           }
@@ -217,6 +218,10 @@
       <div class="info-list__row">
         <dt class="text-xs">Type</dt>
         <dd class="text-sm">{{ v.type }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type de carburant</dt>
+        <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Numéro VIN</dt>

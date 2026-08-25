@@ -2,9 +2,9 @@
 
 Cet écran regroupe les réglages globaux qui pilotent la détection automatique d'anomalies sur les demandes de ravitaillement, le calcul automatique de la quantité de litres, ainsi qu'une valeur utilisée par l'export « canevas FUEL ». Ce sont des réglages **globaux** : ils s'appliquent à tous les véhicules, tous les sites et toutes les régions de la même façon — pas de réglage par véhicule ou par site.
 
-## Les 6 paramètres, un par un
+## Les 7 paramètres, un par un
 
-- **Prix du litre (FCFA)** — utilisé pour calculer automatiquement la quantité de litres d'une demande (litres = montant demandé ÷ prix du litre). Ce prix est figé sur chaque demande au moment de sa création : modifier ce réglage n'a aucun effet rétroactif sur les demandes déjà créées. Un responsable ou un administrateur peut corriger ce prix figé sur une demande individuelle tant qu'elle n'a pas été validée ou rejetée.
+- **Prix du litre — Essence (FCFA)** et **Prix du litre — Gasoil (FCFA)** — deux réglages indépendants utilisés pour calculer automatiquement la quantité de litres d'une demande (litres = montant demandé ÷ prix du litre correspondant). Le prix appliqué dépend du type de carburant du véhicule concerné (Essence ou Gasoil) — ou du type saisi manuellement quand la plaque tapée sur Saisie ne correspond à aucun véhicule reconnu. Ce prix est figé sur chaque demande au moment de sa création : modifier l'un ou l'autre réglage n'a aucun effet rétroactif sur les demandes déjà créées. Un responsable ou un administrateur peut corriger ce prix figé sur une demande individuelle tant qu'elle n'a pas été validée ou rejetée.
 
 - **Plafond autorisé (FCFA)** — montant au-delà duquel une demande déclenche l'anomalie « Montant supérieur au plafond ». Comparaison directe et immédiate : dès que le montant saisi dépasse ce plafond, l'anomalie se déclenche, sans dépendre d'aucun historique. Valeur par défaut : 300.
 

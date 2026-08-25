@@ -88,6 +88,10 @@
             <dd class="text-sm">{{ v.type }}</dd>
           </div>
           <div class="info-list__row">
+            <dt class="text-xs">Type de carburant</dt>
+            <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
+          </div>
+          <div class="info-list__row">
             <dt class="text-xs">Numéro VIN</dt>
             <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
           </div>

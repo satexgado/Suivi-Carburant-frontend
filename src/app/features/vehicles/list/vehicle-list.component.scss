@@ -2,6 +2,23 @@
 // styles/_primitives.scss — shared with document-type-list and
 // process-template-list.
 
+// Shared .toolbar caps the search box at 320px — with the toolbar down to 3
+// blocks (search, sort+filter, export) there's room to let it fill the space
+// freed by merging the 2 export buttons into 1 (see vehicle-list.component.ts).
+.toolbar {
+  max-width: none;
+  flex: 2 1 240px;
+}
+
+// Groups sort + filter as one visual/flex block (was 2 separate .list-toolbar
+// children) so the toolbar reads as 3 blocks, not 5.
+.list-toolbar__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .list-toolbar {
     // ds-filter-popover's own mobile breakpoint switches its panel to
@@ -9,6 +26,10 @@
     // instead — this is that ancestor (component-scoped override; Angular
     // view encapsulation means this only affects .list-toolbar here).
     position: relative;
+  }
+
+  .toolbar {
+    flex-basis: 100%;
   }
 }
 
@@ -84,6 +105,11 @@ ds-card.vehicle-card {
 }
 
 .vehicle-card__year {
+  margin: 2px 0 0;
+  color: var(--color-text-tertiary);
+}
+
+.vehicle-card__fuel {
   margin: 2px 0 0;
   color: var(--color-text-tertiary);
 }

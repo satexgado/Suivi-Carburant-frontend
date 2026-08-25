@@ -14,8 +14,6 @@ export class EmptyStateComponent {
   readonly actionLabel = input<string>();
   /** Help-center chapter id (help-chapters.ts) — renders an additional "En savoir plus" link. Purely additive, existing callers unaffected. */
   readonly helpChapter = input<string>();
-  /** '/aide' for backoffice screens (default), '/portal/aide' for portal screens. */
-  readonly helpBasePath = input('/aide');
 
   readonly action = output<void>();
 

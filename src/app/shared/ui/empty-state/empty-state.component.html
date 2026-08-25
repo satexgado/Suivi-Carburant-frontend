@@ -10,7 +10,7 @@
     </button>
   }
   @if (helpChapter()) {
-    <a [routerLink]="[helpBasePath()]" [queryParams]="{ chapter: helpChapter() }" class="empty-state__help-link">
+    <a routerLink="/aide" [queryParams]="{ chapter: helpChapter() }" class="empty-state__help-link">
       En savoir plus sur cet écran <i class="fas fa-arrow-right"></i>
     </a>
   }

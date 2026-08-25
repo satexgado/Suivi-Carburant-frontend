@@ -1,3 +1,8 @@
+export enum TypeCarburant {
+  Essence = 'essence',
+  Gasoil = 'gasoil',
+}
+
 export interface Vehicle {
   id: number;
   immatriculation?: string;
@@ -6,6 +11,7 @@ export interface Vehicle {
   modele: string;
   dateMiseEnCirculation?: string;
   type: string;
+  typeCarburant: TypeCarburant;
   actif: boolean;
   createdAt: string;
   updatedAt: string;

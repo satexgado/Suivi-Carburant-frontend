@@ -21,6 +21,7 @@ export interface AnomalyPreviewPayload {
   siteId?: number;
   kmAvant: number;
   montant: number;
+  typeCarburant?: 'essence' | 'gasoil';
   hasPhotoCompteur?: boolean;
   hasPhotoFacture?: boolean;
 }
@@ -73,6 +74,9 @@ export class DemandeCarburantService extends BaseApiService {
     formData.append('kmAvant', String(payload.kmAvant));
     formData.append('kmAParcourir', String(payload.kmAParcourir));
     formData.append('montant', String(payload.montant));
+    if (payload.typeCarburant) {
+      formData.append('typeCarburant', payload.typeCarburant);
+    }
     if (payload.photoCompteur) {
       formData.append('photoCompteur', payload.photoCompteur);
     }

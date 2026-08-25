@@ -19,6 +19,7 @@ import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-b
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
+import { ExportMenuComponent, ExportMenuOption } from '../../reporting/export-menu/export-menu.component';
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
@@ -44,6 +45,7 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     DsDropdownMenuComponent,
     DsBadgeComponent,
     DsFilterPopoverComponent,
+    ExportMenuComponent,
   ],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
@@ -75,11 +77,19 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly typeFilter = signal<string>('');
-  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0));
+  protected readonly typeCarburantFilter = signal<string>('');
+  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0) + (this.typeCarburantFilter() ? 1 : 0));
   protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
 
   /** Fixed-length placeholder array for skeleton cards while loading(). */
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
+
+  /** The 2 export scopes, now menu entries of one merged `app-export-menu` instead of
+   * 2 separate toolbar buttons (see onExportRequested()). */
+  protected readonly exportOptions: ExportMenuOption[] = [
+    { value: 'displayed', label: 'Exporter les résultats affichés', icon: 'fas fa-file-export' },
+    { value: 'all', label: 'Exporter tout (sans filtre)', icon: 'fas fa-file-excel' },
+  ];
 
   /** No fetch needed — the row already carries every field the preview shows (list response). */
   protected readonly previewOpen = signal(false);
@@ -140,30 +150,33 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  protected onTypeCarburantFilterChange(value: string): void {
+    this.typeCarburantFilter.set(value);
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.typeFilter.set('');
+    this.typeCarburantFilter.set('');
     this.applyFilters();
   }
 
   private applyFilters(): void {
-    this.filter = { ...this.filter, type: this.typeFilter() || undefined, page: 1 };
+    this.filter = {
+      ...this.filter,
+      type: this.typeFilter() || undefined,
+      type_carburant: this.typeCarburantFilter() || undefined,
+      page: 1,
+    };
     this.load();
   }
 
-  protected onExportExcel(): void {
+  protected onExportRequested(scope: string): void {
     if (this.blockIfOffline()) {
       return;
     }
-    this.importExportService.exportData('vehicles', this.filter).subscribe((blob) => {
-      downloadBlob(blob, 'vehicles_export.xlsx');
-    });
-  }
-
-  protected onExportAll(): void {
-    if (this.blockIfOffline()) {
-      return;
-    }
-    this.importExportService.exportData('vehicles', {}, true).subscribe((blob) => {
+    const all = scope === 'all';
+    this.importExportService.exportData('vehicles', all ? {} : this.filter, all).subscribe((blob) => {
       downloadBlob(blob, 'vehicles_export.xlsx');
     });
   }

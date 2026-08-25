@@ -13,6 +13,10 @@
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
   min-width: 100px;
+  // Grow to spread evenly across the row now that the result card is full width
+  // (see statistics-page reorg) — without this the 4 tiles stayed clumped at the
+  // left with dead space on the right.
+  flex: 1 1 160px;
 }
 
 .chart-summary__label {

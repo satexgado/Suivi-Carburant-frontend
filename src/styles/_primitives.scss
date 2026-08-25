@@ -1267,17 +1267,12 @@ ds-card.section-card {
 @media print {
   .sidebar,
   .topbar,
-  .analytics-panel,
   .chart-renderer__actions,
   .page-header,
   .reports-section-header,
   .chart-type-dropdown,
   .chart-renderer__toolbar-divider {
     display: none !important;
-  }
-
-  .analytics-layout {
-    grid-template-columns: 1fr !important;
   }
 
   .analytics-card {

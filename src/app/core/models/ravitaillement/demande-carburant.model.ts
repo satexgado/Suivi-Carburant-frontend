@@ -1,5 +1,6 @@
 import { BaseFilter } from '../common/base-filter.model';
 import { Anomalie } from './anomalie.model';
+import { TypeCarburant } from '../vehicle/vehicle.model';
 
 export enum StatutDemande {
   EnAttente = 'en_attente',
@@ -32,6 +33,7 @@ export interface DemandeCarburant {
   montant: number;
   litres: number;
   prixLitre: number;
+  typeCarburant: TypeCarburant | null;
   photoCompteurFichierId?: number;
   photoFactureFichierId?: number;
   statut: StatutDemande;
@@ -60,6 +62,7 @@ export interface DemandeCarburantPayload {
   kmAvant: number;
   kmAParcourir: number;
   montant: number;
+  typeCarburant?: TypeCarburant;
   photoCompteur?: File;
   photoFacture?: File;
   documents?: { documentTypeId: number; file: File }[];

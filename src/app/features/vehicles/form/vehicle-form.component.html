@@ -68,6 +68,24 @@
           </div>
 
           <div class="field">
+            <label for="typeCarburant">Type de carburant</label>
+            <select
+              id="typeCarburant"
+              class="select"
+              formControlName="typeCarburant"
+              [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
+              [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
+            >
+              <option value="" disabled>Sélectionner…</option>
+              <option value="essence">Essence</option>
+              <option value="gasoil">Gasoil</option>
+            </select>
+            @if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
+              <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis.</span>
+            }
+          </div>
+
+          <div class="field">
             <label for="dateMiseEnCirculation">Mise en circulation</label>
             <input id="dateMiseEnCirculation" type="date" class="input" formControlName="dateMiseEnCirculation" />
           </div>

@@ -389,7 +389,10 @@ export class StatisticsPageComponent implements OnInit {
     this.currentTableConfig.set(config);
   }
 
-  protected onExportRequested(format: ExportFormat): void {
+  protected onExportRequested(value: string): void {
+    // app-export-menu emits a generic string (see its `options` input) — this page never
+    // overrides `options`, so it only ever emits its default csv/xlsx/pdf values.
+    const format = value as ExportFormat;
     const tableConfig = this.showTableFacet() ? this.currentTableConfig() : null;
 
     if (tableConfig) {

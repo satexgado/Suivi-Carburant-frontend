@@ -39,9 +39,15 @@
         </label>
 
         <label class="settings-field">
-          Prix du litre (FCFA)
-          <input type="number" class="input" formControlName="prixLitre" min="0.01" step="1" />
-          <span class="text-xs settings-field__help">Prix au litre utilisé pour calculer automatiquement la quantité de litres d'une demande (litres = montant ÷ prix du litre). Figé sur chaque demande au moment de sa création.</span>
+          Prix du litre — Essence (FCFA)
+          <input type="number" class="input" formControlName="prixLitreEssence" min="0.01" step="1" />
+          <span class="text-xs settings-field__help">Prix au litre appliqué aux véhicules essence (et aux demandes manuelles marquées Essence). Figé sur chaque demande au moment de sa création.</span>
+        </label>
+
+        <label class="settings-field">
+          Prix du litre — Gasoil (FCFA)
+          <input type="number" class="input" formControlName="prixLitreGasoil" min="0.01" step="1" />
+          <span class="text-xs settings-field__help">Prix au litre appliqué aux véhicules gasoil (et aux demandes manuelles marquées Gasoil). Figé sur chaque demande au moment de sa création.</span>
         </label>
       </div>
 

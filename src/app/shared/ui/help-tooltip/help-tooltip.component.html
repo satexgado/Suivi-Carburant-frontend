@@ -19,7 +19,7 @@
   >
     <p>{{ text() }}</p>
     @if (chapterId()) {
-      <a [routerLink]="[basePath()]" [queryParams]="{ chapter: chapterId() }" class="help-tooltip__link" (click)="close()">
+      <a routerLink="/aide" [queryParams]="{ chapter: chapterId() }" class="help-tooltip__link" (click)="close()">
         En savoir plus <i class="fas fa-arrow-right"></i>
       </a>
     }

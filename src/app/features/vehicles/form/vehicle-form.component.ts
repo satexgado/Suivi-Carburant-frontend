@@ -53,6 +53,7 @@ export class VehicleFormComponent implements OnInit {
     modele: ['', [Validators.required, Validators.maxLength(100)]],
     dateMiseEnCirculation: [''],
     type: this.fb.control<string>('', Validators.required),
+    typeCarburant: this.fb.control<string>('', Validators.required),
     actif: this.fb.control<boolean>(true),
   });
 
@@ -169,6 +170,7 @@ export class VehicleFormComponent implements OnInit {
       modele: raw.modele,
       dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
       type: raw.type,
+      typeCarburant: raw.typeCarburant as Vehicle['typeCarburant'],
       actif: raw.actif,
     };
 
@@ -194,6 +196,7 @@ export class VehicleFormComponent implements OnInit {
       modele: '',
       dateMiseEnCirculation: '',
       type: '',
+      typeCarburant: '',
       actif: true,
     });
   }
@@ -209,19 +212,21 @@ export class VehicleFormComponent implements OnInit {
         modele: vehicle.modele,
         dateMiseEnCirculation: vehicle.dateMiseEnCirculation ?? '',
         type: vehicle.type,
+        typeCarburant: vehicle.typeCarburant,
         actif: vehicle.actif,
       },
       { emitEvent: false }
     );
   }
 
-  /** "Dupliquer" — prefills marque/modele/type, leaves the physical vehicle's unique identifiers (immatriculation, vin, dateMiseEnCirculation) empty. */
+  /** "Dupliquer" — prefills marque/modele/type/typeCarburant, leaves the physical vehicle's unique identifiers (immatriculation, vin, dateMiseEnCirculation) empty. */
   private patchFormForDuplicate(vehicle: Vehicle): void {
     this.form.patchValue(
       {
         marque: vehicle.marque,
         modele: vehicle.modele,
         type: vehicle.type,
+        typeCarburant: vehicle.typeCarburant,
       },
       { emitEvent: false }
     );
