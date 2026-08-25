@@ -104,4 +104,12 @@ export class DemandeCarburantService extends BaseApiService {
   updatePrixLitre(id: number, prixLitre: number): Observable<DemandeCarburant> {
     return this.http.patch<DemandeCarburant>(`${this.url(id)}/prix-litre`, { prixLitre });
   }
+
+  linkVehicle(id: number, vehicleId: number): Observable<DemandeCarburant> {
+    return this.http.patch<DemandeCarburant>(`${this.url(id)}/vehicle`, { vehicleId });
+  }
+
+  linkChauffeur(id: number, chauffeurId: number): Observable<DemandeCarburant> {
+    return this.http.patch<DemandeCarburant>(`${this.url(id)}/chauffeur`, { chauffeurId });
+  }
 }

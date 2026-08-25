@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Observable, map } from 'rxjs';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
@@ -11,10 +13,17 @@ import { RavitaillementBadgeService } from '../../../core/services/ravitaillemen
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import {
+  DsSearchableSelectComponent,
+  SearchableSelectOption,
+  SearchableSelectSuggestions,
+} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { VehicleService } from '../../vehicles/data/vehicle.service';
+import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
 
 @Component({
   selector: 'app-demande-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent],
+  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
 })
@@ -26,6 +35,8 @@ export class DetailComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly badges = inject(RavitaillementBadgeService);
+  private readonly vehicleService = inject(VehicleService);
+  private readonly chauffeurService = inject(ChauffeurService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
   protected readonly StatutDemande = StatutDemande;
@@ -58,6 +69,40 @@ export class DetailComponent implements OnInit {
   protected readonly editingPrixLitre = signal(false);
   protected readonly editPrixLitreValue = signal<number | null>(null);
   protected readonly savingPrixLitre = signal(false);
+
+  // Lier un véhicule/chauffeur déjà existant à une demande orpheline — alternative à
+  // "Créer le véhicule/chauffeur" pour le cas où la fiche existe déjà mais que le texte
+  // tapé sur Saisie ne correspondait pas exactement (faute de frappe, espace manquant…).
+  protected readonly linkingVehicle = signal(false);
+  protected readonly linkingChauffeur = signal(false);
+  protected readonly savingVehicleLink = signal(false);
+  protected readonly savingChauffeurLink = signal(false);
+  protected readonly vehicleLinkControl = new FormControl<number | null>(null);
+  protected readonly chauffeurLinkControl = new FormControl<number | null>(null);
+
+  protected readonly existingVehicleSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.vehicleService
+      .list({ search: query, per_page: 20, actif: true })
+      .pipe(map((response) => response.data.map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation}` }))));
+
+  protected readonly existingVehicleGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.vehicleService.suggestions();
+
+  protected readonly existingVehicleLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.vehicleService
+      .list({ page: offset / limit + 1, per_page: limit, actif: true })
+      .pipe(map((response) => response.data.map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation}` }))));
+
+  protected readonly existingChauffeurSearch = (query: string): Observable<SearchableSelectOption[]> =>
+    this.chauffeurService
+      .list({ search: query, per_page: 20, actif: true })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: c.nom }))));
+
+  protected readonly existingChauffeurGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.chauffeurService.suggestions();
+
+  protected readonly existingChauffeurLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
+    this.chauffeurService
+      .list({ page: offset / limit + 1, per_page: limit, actif: true })
+      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: c.nom }))));
 
   ngOnInit(): void {
     const state = history.state as { from?: string; vehicleId?: number; chauffeurId?: number } | undefined;
@@ -101,6 +146,66 @@ export class DetailComponent implements OnInit {
 
   protected createChauffeur(demande: DemandeCarburant): void {
     this.router.navigate(['/chauffeurs/new'], { queryParams: { nom: demande.chauffeur } });
+  }
+
+  protected cancelLinkVehicle(): void {
+    this.linkingVehicle.set(false);
+    this.vehicleLinkControl.reset();
+  }
+
+  protected confirmLinkVehicle(demande: DemandeCarburant): void {
+    const vehicleId = this.vehicleLinkControl.value;
+    if (!vehicleId) return;
+    this.confirmDialog
+      .confirm({
+        title: 'Lier le véhicule',
+        message: `Lier ce véhicule à la demande de « ${demande.matricule} » ? Toute autre demande non liée portant le même matricule sera aussi mise à jour.`,
+        confirmLabel: 'Lier',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.savingVehicleLink.set(true);
+        this.demandeService.linkVehicle(demande.id, vehicleId).subscribe({
+          next: (updated) => {
+            this.demande.set(updated);
+            this.linkingVehicle.set(false);
+            this.vehicleLinkControl.reset();
+            this.savingVehicleLink.set(false);
+            this.notifications.success('Véhicule lié à la demande.');
+          },
+          error: () => this.savingVehicleLink.set(false),
+        });
+      });
+  }
+
+  protected cancelLinkChauffeur(): void {
+    this.linkingChauffeur.set(false);
+    this.chauffeurLinkControl.reset();
+  }
+
+  protected confirmLinkChauffeur(demande: DemandeCarburant): void {
+    const chauffeurId = this.chauffeurLinkControl.value;
+    if (!chauffeurId) return;
+    this.confirmDialog
+      .confirm({
+        title: 'Lier le chauffeur',
+        message: `Lier ce chauffeur à la demande de « ${demande.matricule} » ? Toute autre demande non liée portant le même nom de chauffeur sera aussi mise à jour.`,
+        confirmLabel: 'Lier',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.savingChauffeurLink.set(true);
+        this.demandeService.linkChauffeur(demande.id, chauffeurId).subscribe({
+          next: (updated) => {
+            this.demande.set(updated);
+            this.linkingChauffeur.set(false);
+            this.chauffeurLinkControl.reset();
+            this.savingChauffeurLink.set(false);
+            this.notifications.success('Chauffeur lié à la demande.');
+          },
+          error: () => this.savingChauffeurLink.set(false),
+        });
+      });
   }
 
   protected canEditPrixLitre(demande: DemandeCarburant): boolean {

@@ -106,14 +106,64 @@
       @if (!d.vehicleId || !d.chauffeurId) {
         <div class="detail-actions">
           @if (!d.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
-            <button type="button" class="btn btn--secondary" (click)="createVehicle(d)">
-              <i class="fas fa-triangle-exclamation"></i> Créer le véhicule
-            </button>
+            @if (!linkingVehicle()) {
+              <button type="button" class="btn btn--secondary" (click)="createVehicle(d)">
+                <i class="fas fa-triangle-exclamation"></i> Créer le véhicule
+              </button>
+              <button type="button" class="btn btn--secondary" (click)="linkingVehicle.set(true)">
+                <i class="fas fa-link"></i> Lier un véhicule existant
+              </button>
+            } @else {
+              <div class="detail-link-picker">
+                <ds-searchable-select
+                  [formControl]="vehicleLinkControl"
+                  ariaLabel="Véhicule à lier"
+                  placeholder="Rechercher un véhicule…"
+                  [search]="existingVehicleSearch"
+                  [getSuggestions]="existingVehicleGetSuggestions"
+                  [loadPage]="existingVehicleLoadPage"
+                />
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  [disabled]="!vehicleLinkControl.value || savingVehicleLink()"
+                  (click)="confirmLinkVehicle(d)"
+                >
+                  Lier
+                </button>
+                <button type="button" class="btn btn--ghost" (click)="cancelLinkVehicle()">Annuler</button>
+              </div>
+            }
           }
           @if (!d.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
-            <button type="button" class="btn btn--secondary" (click)="createChauffeur(d)">
-              <i class="fas fa-triangle-exclamation"></i> Créer le chauffeur
-            </button>
+            @if (!linkingChauffeur()) {
+              <button type="button" class="btn btn--secondary" (click)="createChauffeur(d)">
+                <i class="fas fa-triangle-exclamation"></i> Créer le chauffeur
+              </button>
+              <button type="button" class="btn btn--secondary" (click)="linkingChauffeur.set(true)">
+                <i class="fas fa-link"></i> Lier un chauffeur existant
+              </button>
+            } @else {
+              <div class="detail-link-picker">
+                <ds-searchable-select
+                  [formControl]="chauffeurLinkControl"
+                  ariaLabel="Chauffeur à lier"
+                  placeholder="Rechercher un chauffeur…"
+                  [search]="existingChauffeurSearch"
+                  [getSuggestions]="existingChauffeurGetSuggestions"
+                  [loadPage]="existingChauffeurLoadPage"
+                />
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  [disabled]="!chauffeurLinkControl.value || savingChauffeurLink()"
+                  (click)="confirmLinkChauffeur(d)"
+                >
+                  Lier
+                </button>
+                <button type="button" class="btn btn--ghost" (click)="cancelLinkChauffeur()">Annuler</button>
+              </div>
+            }
           }
         </div>
       }
