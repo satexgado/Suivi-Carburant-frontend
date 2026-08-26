@@ -228,6 +228,7 @@
             [formControl]="photoCompteurControl"
             accept="image/*"
             [maxSizeMo]="10"
+            [allowScanner]="false"
           />
         </div>
         <div class="field">
@@ -236,6 +237,7 @@
             [formControl]="photoFactureControl"
             accept="image/*"
             [maxSizeMo]="10"
+            [allowScanner]="false"
           />
         </div>
 
@@ -246,6 +248,7 @@
               [formControl]="documentControlFor(docType.id)"
               [accept]="acceptFor(docType)"
               [maxSizeMo]="docType.tailleMaxMo"
+              [allowScanner]="false"
             />
           </div>
         }
