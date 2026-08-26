@@ -1,4 +1,6 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../../shared';
 import { AdminUserService } from '../data/admin-user.service';
@@ -57,6 +59,15 @@ export class AdminUserListComponent implements OnInit, OnDestroy {
   private filter: AdminUserFilter = { page: 1, per_page: 10 };
   private permissionCatalog: PermissionCatalogItem[] = [];
 
+  /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
+  private readonly searchChanges = new Subject<string>();
+  private readonly searchSubscription = this.searchChanges
+    .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed())
+    .subscribe((value) => {
+      this.filter = { ...this.filter, search: value, page: 1 };
+      this.load();
+    });
+
   protected readonly previewOpen = signal(false);
   protected readonly previewLoading = signal(false);
   protected readonly previewUser = signal<AdminUser | null>(null);
@@ -78,8 +89,7 @@ export class AdminUserListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.filter = { ...this.filter, search: value, page: 1 };
-    this.load();
+    this.searchChanges.next(value);
   }
 
   protected onRoleFilterChange(value: string): void {

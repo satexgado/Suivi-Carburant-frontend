@@ -1,4 +1,6 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../../shared';
 import { DocumentTypeService } from '../data/document-type.service';
@@ -45,6 +47,15 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
 
   private filter: DocumentTypeFilter = { page: 1, per_page: 10 };
 
+  /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
+  private readonly searchChanges = new Subject<string>();
+  private readonly searchSubscription = this.searchChanges
+    .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed())
+    .subscribe((value) => {
+      this.filter = { ...this.filter, search: value, page: 1 };
+      this.load();
+    });
+
   ngOnInit(): void {
     this.load(true);
   }
@@ -56,8 +67,7 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.filter = { ...this.filter, search: value, page: 1 };
-    this.load();
+    this.searchChanges.next(value);
   }
 
   protected onPageChange(page: number): void {

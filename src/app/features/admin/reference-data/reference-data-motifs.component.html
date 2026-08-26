@@ -44,7 +44,7 @@
         }
       </ul>
       <form class="ref-data-add" (ngSubmit)="addMotif()">
-        <input type="text" class="input" placeholder="Nouveau motif" [(ngModel)]="newMotifName" name="newMotifName" />
+        <input type="text" class="input" placeholder="Nouveau motif" aria-label="Nouveau motif" [(ngModel)]="newMotifName" name="newMotifName" />
         <button type="submit" class="btn btn--secondary" [disabled]="!newMotifName().trim()">
           <i class="fas fa-plus"></i> Ajouter
         </button>
@@ -89,7 +89,7 @@
         }
       </ul>
       <form class="ref-data-add" (ngSubmit)="addProjet()">
-        <input type="text" class="input" placeholder="Nouveau projet" [(ngModel)]="newProjetName" name="newProjetName" />
+        <input type="text" class="input" placeholder="Nouveau projet" aria-label="Nouveau projet" [(ngModel)]="newProjetName" name="newProjetName" />
         <button type="submit" class="btn btn--secondary" [disabled]="!newProjetName().trim()">
           <i class="fas fa-plus"></i> Ajouter
         </button>
@@ -134,7 +134,7 @@
         }
       </ul>
       <form class="ref-data-add" (ngSubmit)="addTypeVehicule()">
-        <input type="text" class="input" placeholder="Nouveau type de véhicule" [(ngModel)]="newTypeVehiculeName" name="newTypeVehiculeName" />
+        <input type="text" class="input" placeholder="Nouveau type de véhicule" aria-label="Nouveau type de véhicule" [(ngModel)]="newTypeVehiculeName" name="newTypeVehiculeName" />
         <button type="submit" class="btn btn--secondary" [disabled]="!newTypeVehiculeName().trim()">
           <i class="fas fa-plus"></i> Ajouter
         </button>

@@ -45,7 +45,7 @@
         }
       </ul>
       <form class="ref-data-add" (ngSubmit)="addRegion()">
-        <input type="text" class="input" placeholder="Nouvelle région" [(ngModel)]="newRegionName" name="newRegionName" />
+        <input type="text" class="input" placeholder="Nouvelle région" aria-label="Nouvelle région" [(ngModel)]="newRegionName" name="newRegionName" />
         <button type="submit" class="btn btn--secondary" [disabled]="!newRegionName().trim()">
           <i class="fas fa-plus"></i> Ajouter
         </button>
@@ -91,7 +91,7 @@
         }
       </ul>
       <form class="ref-data-add" (ngSubmit)="addSite()">
-        <input type="text" class="input" placeholder="Nouveau site" [(ngModel)]="newSiteName" name="newSiteName" />
+        <input type="text" class="input" placeholder="Nouveau site" aria-label="Nouveau site" [(ngModel)]="newSiteName" name="newSiteName" />
         <select class="input" [(ngModel)]="newSiteRegionId" name="newSiteRegionId" aria-label="Région du nouveau site">
           @for (region of regions(); track region.id) {
             <option [value]="region.id">{{ region.nom }}</option>

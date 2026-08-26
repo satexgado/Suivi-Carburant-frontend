@@ -34,8 +34,12 @@
               <div class="text-sm demande-card__value">{{ demande.motif }}</div>
             </div>
             <div>
-              <div class="text-xs demande-card__label">Km / Montant / Litres</div>
+              <div class="text-xs demande-card__label">kmAvant / Montant / Litres</div>
               <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
+            </div>
+            <div>
+              <div class="text-xs demande-card__label">kmAParcourir</div>
+              <div class="text-sm mono demande-card__value">{{ demande.kmAParcourir ?? '—' }} km</div>
             </div>
           </div>
           <div class="demande-card__actions">

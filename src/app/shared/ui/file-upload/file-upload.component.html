@@ -29,7 +29,16 @@
     <p class="file-upload__label">{{ fileLabel() }}</p>
     <p class="file-upload__hint">{{ hint() }}</p>
     @if (selectedFile(); as file) {
-      <p class="file-upload__meta">{{ file.size / 1024 | number: '1.0-0' }} Ko</p>
+      @if (isImagePreview() && previewUrl(); as url) {
+        <img [src]="url" [alt]="file.name" class="file-upload__thumbnail" />
+        <p class="file-upload__meta">{{ formatBytes(file.size) }}</p>
+      } @else {
+        <div class="file-upload__file-meta">
+          <i class="{{ fileIcon(file.type) }} file-upload__file-icon" aria-hidden="true"></i>
+          <span class="file-upload__file-name">{{ file.name }}</span>
+          <span class="file-upload__meta">{{ formatBytes(file.size) }}</span>
+        </div>
+      }
     }
   </div>
 

@@ -58,7 +58,8 @@
             <th>Date</th>
             <th>Demande</th>
             <th>Contexte</th>
-            <th>Km</th>
+            <th>kmAvant</th>
+            <th>kmAParcourir</th>
             <th>FCFA</th>
             <th>Litres</th>
             <th>État</th>
@@ -67,6 +68,7 @@
         <tbody>
           @for (i of skeletonRows; track i) {
             <tr class="historique-row">
+              <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
               <td><span class="skeleton skeleton--text"></span></td>
@@ -99,7 +101,8 @@
             <th>Date</th>
             <th>Demande</th>
             <th>Contexte</th>
-            <th class="historique-row__numeric">Km</th>
+            <th class="historique-row__numeric">kmAvant</th>
+            <th class="historique-row__numeric">kmAParcourir</th>
             <th class="historique-row__numeric">FCFA</th>
             <th class="historique-row__numeric">Litres</th>
             <th>État</th>
@@ -128,6 +131,7 @@
                 <span class="historique-row__secondary">{{ demande.projet }} · {{ demande.motif }}</span>
               </td>
               <td class="mono historique-row__numeric">{{ demande.kmAvant }}</td>
+              <td class="mono historique-row__numeric">{{ demande.kmAParcourir ?? '—' }}</td>
               <td class="mono historique-row__numeric">{{ demande.montant | fcfa:false }}</td>
               <td class="mono historique-row__numeric">{{ demande.litres }}</td>
               <td>
@@ -168,7 +172,7 @@
           }
           <div class="text-sm historique-card__line">{{ demande.chauffeur }} · {{ demande.date | date: 'dd/MM/yyyy' }}</div>
           <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
-          <div class="text-sm mono historique-card__line">{{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
+          <div class="text-sm mono historique-card__line">kmAvant: {{ demande.kmAvant }} km · kmAParcourir: {{ demande.kmAParcourir ?? '—' }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
         </li>
       }
     </ul>

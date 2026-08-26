@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
@@ -63,6 +65,15 @@ export class HistoriqueComponent implements OnInit {
 
   private filter: DemandeCarburantFilter = { page: 1, per_page: 20 };
 
+  /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
+  private readonly searchChanges = new Subject<string>();
+  private readonly searchSubscription = this.searchChanges
+    .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed())
+    .subscribe((value) => {
+      this.filter = { ...this.filter, search: value, page: 1 };
+      this.load();
+    });
+
   ngOnInit(): void {
     // Deep-link from the dashboard's "Demandes à régulariser" widget (plan Lot 4 §1) — pre-applies
     // the combined filter instead of landing on an unfiltered list.
@@ -75,8 +86,7 @@ export class HistoriqueComponent implements OnInit {
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.filter = { ...this.filter, search: value, page: 1 };
-    this.load();
+    this.searchChanges.next(value);
   }
 
   protected onStatutChange(value: string): void {

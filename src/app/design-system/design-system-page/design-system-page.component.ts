@@ -14,6 +14,7 @@ import {
 } from '../ui/ds-searchable-select/ds-searchable-select.component';
 import { DsCheckboxGroupComponent } from '../ui/ds-checkbox-group/ds-checkbox-group.component';
 import { DsDropdownMenuComponent } from '../ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { FileUploadComponent, FileUploadValue } from '../../shared/ui/file-upload/file-upload.component';
 import { DOCUMENT_EXTENSION_GROUPS } from '../../core/config/document-extension-groups';
 import { normalizeForSearch } from '../../core/utils/normalize-for-search.util';
 
@@ -55,6 +56,7 @@ interface AccordionDemoVariant {
     DsSearchableSelectComponent,
     DsCheckboxGroupComponent,
     DsDropdownMenuComponent,
+    FileUploadComponent,
     FormsModule,
     JsonPipe,
     RouterLink,
@@ -285,4 +287,9 @@ export class DesignSystemPageComponent {
   protected readonly extensionGroups = DOCUMENT_EXTENSION_GROUPS;
 
   protected readonly selectedExtensions = signal<string[]>(['pdf', 'jpg']);
+
+  // ---- app-file-upload demo — two instances to validate both preview paths: thumbnail
+  // (image) and icon+name+size (any other type). ----
+  protected readonly demoImageFile = signal<FileUploadValue | null>(null);
+  protected readonly demoDocumentFile = signal<FileUploadValue | null>(null);
 }

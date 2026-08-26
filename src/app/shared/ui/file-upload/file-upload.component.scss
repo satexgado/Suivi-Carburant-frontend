@@ -59,6 +59,35 @@
   font-size: var(--text-sm);
 }
 
+.file-upload__thumbnail {
+  display: block;
+  max-width: 100%;
+  max-height: 8rem;
+  margin: 0 auto var(--space-2);
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.file-upload__file-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.file-upload__file-icon {
+  font-size: 1.25rem;
+  color: var(--color-accent);
+}
+
+.file-upload__file-name {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  word-break: break-all;
+}
+
 .file-upload__clear {
   position: absolute;
   top: var(--space-2);

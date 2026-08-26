@@ -21,19 +21,13 @@
       </button>
 
       @if (hasSubmitted()) {
-        <label class="table-facet-toggle">
+        <div class="table-facet-toggle">
           <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
-          <button
-            type="button"
-            role="switch"
-            class="toggle-switch"
-            [class.toggle-switch--on]="showTableFacet()"
-            [attr.aria-checked]="showTableFacet()"
-            (click)="onToggleTableFacet()"
-          >
-            <span class="toggle-switch__thumb"></span>
-          </button>
-        </label>
+          <div class="toggle-switch" (click)="onToggleTableFacet()">
+            <input type="checkbox" [checked]="showTableFacet()" aria-label="Afficher aussi en tableau" />
+            <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+          </div>
+        </div>
 
         <button type="button" class="btn btn--secondary" (click)="onSaveReport()">
           <i class="fas fa-save"></i> Enregistrer ce rapport

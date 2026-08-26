@@ -1,5 +1,10 @@
 // .btn(*), .icon-btn, .segmented-control, .color-dot all live in styles/_primitives.scss.
 
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .chart-renderer {
   position: relative;
   display: flex;
@@ -121,6 +126,7 @@
 .chart-renderer__canvas-wrap {
   position: relative;
   height: 360px;
+  overflow: hidden;
 
   &--compact {
     height: 160px;

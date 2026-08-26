@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { forkJoin } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 import { EmptyStateComponent, SparklineComponent, SparklinePoint, UserLinkComponent, UserLinkIconComponent } from '../../../../shared';
 import { ActivityLogService } from '../data/activity-log.service';
 import { AdminUserService } from '../../users/data/admin-user.service';
@@ -129,6 +130,15 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
 
   private filter: ActivityLogFilter = { page: 1, per_page: 15 };
 
+  /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
+  private readonly searchChanges = new Subject<string>();
+  private readonly searchSubscription = this.searchChanges
+    .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed())
+    .subscribe((value) => {
+      this.filter = { ...this.filter, search: value, page: 1 };
+      this.load();
+    });
+
   ngOnInit(): void {
     // Deep-link from Paramètres' "Historique des réglages" (plan Lot 5 §4) — pre-selects
     // the "Paramètres" chip instead of landing on the unfiltered log.
@@ -166,8 +176,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
 
   protected onSearch(value: string): void {
     this.search.set(value);
-    this.filter = { ...this.filter, search: value, page: 1 };
-    this.load();
+    this.searchChanges.next(value);
   }
 
   protected onActorFilterChange(value: string): void {

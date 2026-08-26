@@ -246,6 +246,36 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Composants — Fichiers</h2>
+    <p class="text-base ds-section__desc">
+      Aperçu en direct du fichier sélectionné localement, avant tout envoi : miniature réelle pour
+      une image, icône + nom + taille pour les autres types (PDF, etc.) — pas d'aperçu PDF intégré.
+    </p>
+    <div class="ds-row ds-row--fields">
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Image (miniature)</p>
+        <app-file-upload
+          label="Photo du compteur"
+          accept="image/*"
+          [ngModel]="demoImageFile()"
+          (ngModelChange)="demoImageFile.set($event)"
+          name="demoImageFile"
+        />
+      </ds-card>
+      <ds-card>
+        <p class="text-sm ds-card-eyebrow">Document (icône + nom + taille)</p>
+        <app-file-upload
+          label="Document justificatif"
+          accept="application/pdf,*/*"
+          [ngModel]="demoDocumentFile()"
+          (ngModelChange)="demoDocumentFile.set($event)"
+          name="demoDocumentFile"
+        />
+      </ds-card>
+    </div>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Composants — Recherche combo</h2>
     <p class="text-base ds-section__desc">
       Remplace un <code class="mono">&lt;select&gt;</code> natif là où la liste d'options est potentiellement longue et

@@ -1,7 +1,8 @@
-import { DecimalPipe } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   forwardRef,
+  inject,
   input,
   signal,
   computed,
@@ -12,6 +13,8 @@ import {
 } from '@angular/forms';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { DocumentScannerComponent, ScanSessionResult } from '../document-scanner';
+import { fileIcon } from '../../../core/utils/file-icon.util';
+import { formatBytes } from '../../../core/utils/file-size.util';
 
 export interface FileUploadValue {
   file: File;
@@ -22,7 +25,7 @@ export interface FileUploadValue {
 
 @Component({
   selector: 'app-file-upload',
-  imports: [DecimalPipe, ModalShellComponent, DocumentScannerComponent],
+  imports: [ModalShellComponent, DocumentScannerComponent],
   templateUrl: './file-upload.component.html',
   styleUrl: './file-upload.component.scss',
   providers: [
@@ -54,12 +57,23 @@ export class FileUploadComponent implements ControlValueAccessor {
     return file ? file.name : this.label();
   });
 
+  protected readonly previewUrl = signal<string | null>(null);
+  protected readonly isImagePreview = computed(() => (this.selectedFile()?.type ?? '').startsWith('image/'));
+  protected readonly fileIcon = fileIcon;
+  protected readonly formatBytes = formatBytes;
+  private previewObjectUrl: string | null = null;
+
   private onChange: (value: FileUploadValue | null) => void = () => {};
   private onTouched: () => void = () => {};
   private isDisabled = false;
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.revokePreviewUrl());
+  }
+
   writeValue(value: FileUploadValue | null): void {
     this.selectedFile.set(value);
+    this.setPreview(value?.file ?? null);
   }
 
   registerOnChange(fn: (value: FileUploadValue | null) => void): void {
@@ -111,6 +125,7 @@ export class FileUploadComponent implements ControlValueAccessor {
     event.stopPropagation();
     this.errorMessage.set(null);
     this.selectedFile.set(null);
+    this.setPreview(null);
     this.onChange(null);
     this.onTouched();
   }
@@ -143,7 +158,25 @@ export class FileUploadComponent implements ControlValueAccessor {
 
     this.errorMessage.set(null);
     this.selectedFile.set(value);
+    this.setPreview(file);
     this.onChange(value);
     this.onTouched();
+  }
+
+  private setPreview(file: File | null): void {
+    this.revokePreviewUrl();
+    if (file && file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      this.previewObjectUrl = url;
+      this.previewUrl.set(url);
+    }
+  }
+
+  private revokePreviewUrl(): void {
+    if (this.previewObjectUrl) {
+      URL.revokeObjectURL(this.previewObjectUrl);
+      this.previewObjectUrl = null;
+    }
+    this.previewUrl.set(null);
   }
 }
