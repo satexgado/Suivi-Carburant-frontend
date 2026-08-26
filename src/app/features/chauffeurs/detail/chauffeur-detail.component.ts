@@ -15,11 +15,11 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { UserLinkComponent, RefreshToastComponent, FcfaPipe } from '../../../shared';
 
 @Component({
   selector: 'app-chauffeur-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent],
+  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent, FcfaPipe],
   templateUrl: './chauffeur-detail.component.html',
   styleUrl: './chauffeur-detail.component.scss',
 })
@@ -100,6 +100,25 @@ export class ChauffeurDetailComponent implements OnInit {
   /** ✕ dismiss on the refresh-toast — hides it without reloading. */
   protected dismissRemoteUpdate(): void {
     this.remoteUpdate.dismiss();
+  }
+
+  /** Quick activate/deactivate toggle — bypasses the full edit form (same pattern as vehicle-detail.component.ts). */
+  protected toggleActif(): void {
+    const chauffeur = this.chauffeur();
+    if (!chauffeur) {
+      return;
+    }
+    const nextActif = !chauffeur.actif;
+    const verb = nextActif ? 'réactiver' : 'désactiver';
+    this.confirmDialog
+      .confirm({ title: 'Confirmer', message: `Voulez-vous ${verb} le chauffeur "${chauffeur.nom}" ?` })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.chauffeurService.updateActif(chauffeur.id, nextActif).subscribe((updated) => {
+          this.chauffeur.set(updated);
+          this.notifications.success(nextActif ? 'Chauffeur réactivé.' : 'Chauffeur désactivé.');
+        });
+      });
   }
 
   protected deleteChauffeur(): void {

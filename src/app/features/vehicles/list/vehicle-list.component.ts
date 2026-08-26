@@ -78,7 +78,11 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   protected readonly typeFilter = signal<string>('');
   protected readonly typeCarburantFilter = signal<string>('');
-  protected readonly activeFilterCount = computed(() => (this.typeFilter() ? 1 : 0) + (this.typeCarburantFilter() ? 1 : 0));
+  /** '' = tous, 'true'/'false' as a select value string, converted to a real boolean|undefined in applyFilters(). */
+  protected readonly actifFilter = signal<string>('');
+  protected readonly activeFilterCount = computed(
+    () => (this.typeFilter() ? 1 : 0) + (this.typeCarburantFilter() ? 1 : 0) + (this.actifFilter() ? 1 : 0)
+  );
   protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
 
   /** Fixed-length placeholder array for skeleton cards while loading(). */
@@ -155,17 +159,25 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  protected onActifFilterChange(value: string): void {
+    this.actifFilter.set(value);
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.typeFilter.set('');
     this.typeCarburantFilter.set('');
+    this.actifFilter.set('');
     this.applyFilters();
   }
 
   private applyFilters(): void {
+    const actif = this.actifFilter();
     this.filter = {
       ...this.filter,
       type: this.typeFilter() || undefined,
       type_carburant: this.typeCarburantFilter() || undefined,
+      actif: actif === '' ? undefined : actif === 'true',
       page: 1,
     };
     this.load();
@@ -227,6 +239,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
           message: `${vehicle.marque} ${vehicle.modele} supprimé.`,
           delete$: () => svc.delete(vehicle.id),
           onDeleted: () => this.load(),
+          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

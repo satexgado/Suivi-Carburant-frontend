@@ -91,4 +91,12 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     route: '/admin/settings',
     permissions: [Permission.SettingsManage],
   },
+  {
+    id: 'permissions',
+    title: 'Catalogue des permissions',
+    icon: 'fas fa-key',
+    mdFile: 'permissions.md',
+    route: '/admin/roles',
+    roles: [AppUserRole.Admin],
+  },
 ];

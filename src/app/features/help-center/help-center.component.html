@@ -79,6 +79,8 @@
       }
     } @else if (loading()) {
       <p class="text-sm help-center__hint">Chargement…</p>
+    } @else if (contentError()) {
+      <p class="text-sm help-center__hint"><i class="fas fa-exclamation-triangle"></i> Impossible de charger ce chapitre. Réessayez.</p>
     } @else if (activeContent(); as content) {
       <div class="help-center__content-header">
         <h2 class="text-xl"><i [class]="content.chapter.icon"></i> {{ content.chapter.title }}</h2>

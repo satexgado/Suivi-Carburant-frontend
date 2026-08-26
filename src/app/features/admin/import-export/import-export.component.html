@@ -2,65 +2,46 @@
   <h1 class="text-3xl">Import / Export</h1>
 </div>
 
-<div class="segmented-control">
-  <button
-    type="button"
-    class="segmented-control__btn"
-    [class.segmented-control__btn--active]="entity() === 'vehicles'"
-    (click)="selectEntity('vehicles')"
-  >
-    Véhicules
-  </button>
-</div>
+<section class="import-export-domain">
+  <h2 class="text-xl import-export-domain__title"><i class="fas fa-car"></i> Véhicules</h2>
 
-<div class="import-export-grid">
-  <ds-card>
-    <h2 class="text-lg">Modèle</h2>
-    <p class="text-sm import-export-card__hint">Téléchargez le modèle Excel pour les {{ entityLabel() }}.</p>
-    <button type="button" class="btn btn--secondary" (click)="onDownloadTemplate()">
-      <i class="fas fa-download"></i> Télécharger le modèle
+  <div class="segmented-control">
+    <button
+      type="button"
+      class="segmented-control__btn"
+      [class.segmented-control__btn--active]="entity() === 'vehicles'"
+      (click)="selectEntity('vehicles')"
+    >
+      Véhicules
     </button>
-  </ds-card>
-
-  <ds-card>
-    <h2 class="text-lg">Exporter</h2>
-    <p class="text-sm import-export-card__hint">Exportez l'intégralité des {{ entityLabel() }} existants.</p>
-    <button type="button" class="btn btn--secondary" (click)="onExportAll()">
-      <i class="fas fa-file-export"></i> Exporter tout
-    </button>
-  </ds-card>
-</div>
-
-<ds-card class="import-export-ravitaillement">
-  <h2 class="text-lg">Exports ravitaillement</h2>
-  <p class="text-sm import-export-card__hint">Canevas Excel utilisés pour le suivi carburant, toutes demandes confondues.</p>
-  <div class="import-export-ravitaillement__actions">
-    <button type="button" class="btn btn--secondary" (click)="onExportFuel()">
-      <i class="fas fa-file-excel"></i> Exporter (FUEL)
-    </button>
-    <div class="import-export-ravitaillement__team">
-      <input
-        type="month"
-        class="input"
-        aria-label="Mois à exporter (Team)"
-        [value]="exportMonth()"
-        (change)="onExportMonthChange($any($event.target).value)"
-      />
-      <button type="button" class="btn btn--secondary" (click)="onExportTeam()">
-        <i class="fas fa-file-excel"></i> Exporter (Team)
-      </button>
-    </div>
   </div>
-</ds-card>
 
-<ds-card class="import-card">
-  <h2 class="text-lg">
-    Importer
-    <app-help-tooltip
-      text="Utilisez toujours le modèle téléchargé ci-dessus : l'ordre des colonnes doit correspondre exactement. Les lignes en erreur n'empêchent pas l'import des lignes valides."
-      chapterId="import-export"
-    />
-  </h2>
+  <div class="import-export-grid">
+    <ds-card>
+      <h3 class="text-lg">Modèle</h3>
+      <p class="text-sm import-export-card__hint">Téléchargez le modèle Excel pour les {{ entityLabel() }}.</p>
+      <button type="button" class="btn btn--secondary" (click)="onDownloadTemplate()">
+        <i class="fas fa-download"></i> Télécharger le modèle
+      </button>
+    </ds-card>
+
+    <ds-card>
+      <h3 class="text-lg">Exporter</h3>
+      <p class="text-sm import-export-card__hint">Exportez l'intégralité des {{ entityLabel() }} existants.</p>
+      <button type="button" class="btn btn--secondary" (click)="onExportAll()">
+        <i class="fas fa-file-export"></i> Exporter tout
+      </button>
+    </ds-card>
+  </div>
+
+  <ds-card class="import-card">
+    <h3 class="text-lg">
+      Importer
+      <app-help-tooltip
+        text="Utilisez toujours le modèle téléchargé ci-dessus : l'ordre des colonnes doit correspondre exactement. Les lignes en erreur n'empêchent pas l'import des lignes valides."
+        chapterId="import-export"
+      />
+    </h3>
 
   @if (!preview() && !activeLog()) {
     <app-file-upload
@@ -176,7 +157,7 @@
   }
 </ds-card>
 
-<h2 class="text-xl import-history__title">Historique des imports</h2>
+<h3 class="text-xl import-history__title">Historique des imports (véhicules)</h3>
 <ds-card class="list-card">
   @if (logs().length === 0) {
     <app-empty-state
@@ -205,3 +186,30 @@
 @if (logsMeta(); as m) {
   <ds-pagination [meta]="m" itemLabel="imports" (pageChange)="onLogsPageChange($event)" />
 }
+</section>
+
+<section class="import-export-domain">
+  <h2 class="text-xl import-export-domain__title"><i class="fas fa-gas-pump"></i> Ravitaillement</h2>
+
+  <ds-card class="import-export-ravitaillement">
+    <h3 class="text-lg">Exports ravitaillement</h3>
+    <p class="text-sm import-export-card__hint">Canevas Excel utilisés pour le suivi carburant, toutes demandes confondues. Aucun import correspondant — ces demandes sont toujours créées via la Saisie.</p>
+    <div class="import-export-ravitaillement__actions">
+      <button type="button" class="btn btn--secondary" (click)="onExportFuel()">
+        <i class="fas fa-file-excel"></i> Exporter (FUEL)
+      </button>
+      <div class="import-export-ravitaillement__team">
+        <input
+          type="month"
+          class="input"
+          aria-label="Mois à exporter (Team)"
+          [value]="exportMonth()"
+          (change)="onExportMonthChange($any($event.target).value)"
+        />
+        <button type="button" class="btn btn--secondary" (click)="onExportTeam()">
+          <i class="fas fa-file-excel"></i> Exporter (Team)
+        </button>
+      </div>
+    </div>
+  </ds-card>
+</section>

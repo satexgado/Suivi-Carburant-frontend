@@ -5,6 +5,7 @@ import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { VehicleService } from '../data/vehicle.service';
+import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { TypeVehiculeService } from '../../admin/reference-data/data/type-vehicule.service';
 import { MarqueService } from '../../admin/reference-data/data/marque.service';
 import { ModeleService } from '../../admin/reference-data/data/modele.service';
@@ -28,6 +29,7 @@ import { FormDraftHandle, FormDraftService } from '../../../core/services/form-d
 export class VehicleFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vehicleService = inject(VehicleService);
+  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly typeVehiculeService = inject(TypeVehiculeService);
   private readonly marqueService = inject(MarqueService);
   private readonly modeleService = inject(ModeleService);
@@ -37,6 +39,9 @@ export class VehicleFormComponent implements OnInit {
   private readonly formDraftService = inject(FormDraftService);
   private readonly destroyRef = inject(DestroyRef);
   protected draft!: FormDraftHandle;
+
+  /** Set when arriving via "Créer le véhicule" from a demande's detail page (see detail.component.ts::createVehicle()) — the newly created vehicle is auto-linked back to it on success instead of just navigating to the list. */
+  private returnToDemande: number | null = null;
 
   protected readonly saving = signal(false);
   protected readonly editingId = signal<number | null>(null);
@@ -138,6 +143,9 @@ export class VehicleFormComponent implements OnInit {
         if (immatriculation) {
           this.form.patchValue({ immatriculation });
         }
+
+        const state = history.state as { returnToDemande?: number } | undefined;
+        this.returnToDemande = state?.returnToDemande ?? null;
         return;
       }
 
@@ -179,9 +187,27 @@ export class VehicleFormComponent implements OnInit {
     const request = id ? this.vehicleService.updateOne(id, payload, this.loadedUpdatedAt()) : this.vehicleService.createOne(payload);
 
     request.subscribe({
-      next: () => {
+      next: (vehicle) => {
         this.notifications.success(id ? 'Véhicule modifié.' : 'Véhicule créé.');
         this.draft.clear();
+        if (!id && this.returnToDemande) {
+          const demandeId = this.returnToDemande;
+          // The vehicle's own creation may have already retroactively reattached this demande
+          // (and any sibling orphan sharing the same matricule string — see CreateVehicleAction) —
+          // this explicit link only matters when the submitted plate ended up different from the
+          // demande's matricule. Either way the user goes back to the demande, not the list.
+          this.demandeCarburantService.linkVehicle(demandeId, vehicle.id, true).subscribe({
+            next: () => {
+              this.notifications.success('Véhicule lié à la demande.');
+              this.router.navigate(['/demandes', demandeId]);
+            },
+            // 422 here almost always means the vehicle's own creation already retroactively
+            // reattached this demande (matching matricule) — navigate regardless so the user
+            // lands back on it either way, rather than racing the navigation ahead of this call.
+            error: () => this.router.navigate(['/demandes', demandeId]),
+          });
+          return;
+        }
         this.router.navigate(['/vehicles']);
       },
       error: () => this.saving.set(false),

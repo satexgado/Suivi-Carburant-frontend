@@ -6,7 +6,7 @@
 </div>
 
 @if (!loading() && rows().length === 0) {
-  <app-empty-state icon="fas fa-circle-check" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
+  <app-empty-state icon="fas fa-check-circle" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
 } @else {
   <div class="demande-list">
     @for (demande of rows(); track demande.id) {
@@ -35,7 +35,7 @@
             </div>
             <div>
               <div class="text-xs demande-card__label">Km / Montant / Litres</div>
-              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant }} FCFA · {{ demande.litres }} L</div>
+              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
             </div>
           </div>
           <div class="demande-card__actions">
@@ -54,7 +54,7 @@
         @if (demande.anomalies && demande.anomalies.length > 0) {
           <div class="demande-card__anomalies">
             @for (anomalie of demande.anomalies; track anomalie.type) {
-              <span class="anomaly-badge">🔴 {{ anomalie.label }}</span>
+              <ds-badge variant="danger">🔴 {{ anomalie.label }}</ds-badge>
             }
           </div>
         }

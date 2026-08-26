@@ -28,7 +28,7 @@
 
   &:hover {
     border-color: var(--color-accent);
-    box-shadow: var(--shadow-md, var(--shadow-sm));
+    box-shadow: var(--shadow);
   }
 }
 
@@ -135,6 +135,55 @@
   color: var(--color-accent);
 }
 
+.dashboard__section-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger-text);
+}
+
+// ---- "Répartition..." widgets (anomalies par gravité, Essence/Gasoil) — one
+// labeled proportional bar per category, same lightweight non-chart-library
+// approach as import-export.component.scss's .progress-bar. ----
+.dashboard-severity-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dashboard-severity-bar__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
+}
+
+.dashboard-severity-bar__track {
+  height: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.dashboard-severity-bar__fill {
+  height: 100%;
+  border-radius: var(--radius-sm);
+  transition: width 0.3s ease;
+
+  &--haute {
+    background: var(--color-danger);
+  }
+
+  &--moyenne {
+    background: var(--color-warning);
+  }
+
+  &--fuel {
+    background: var(--color-accent);
+  }
+}
+
 // Base transparent + colored override on the anomaly modifier — same pattern as
 // .historique-row (historique.component.scss), avoids a layout shift between rows.
 .dashboard-queue-item {
@@ -228,7 +277,7 @@
 .cdk-drag-preview {
   box-sizing: border-box;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.15));
+  box-shadow: var(--shadow);
 }
 
 .cdk-drag-placeholder {

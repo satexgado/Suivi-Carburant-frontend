@@ -45,7 +45,7 @@
         </div>
         <div class="anomaly-card__badges">
           @for (a of demande.anomalies; track a.type) {
-            <span class="anomaly-badge">🔴 {{ a.label }} — {{ a.description }}</span>
+            <ds-badge variant="danger">🔴 {{ a.label }} — {{ a.description }}</ds-badge>
           }
         </div>
       </ds-card>

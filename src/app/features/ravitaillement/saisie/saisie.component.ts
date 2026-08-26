@@ -22,12 +22,12 @@ import {
   SearchableSelectOption,
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { DraftRecoveryBannerComponent, FileUploadComponent, FileUploadValue } from '../../../shared';
+import { DraftRecoveryBannerComponent, FileUploadComponent, FileUploadValue, FcfaPipe } from '../../../shared';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 
 @Component({
   selector: 'app-saisie',
-  imports: [ReactiveFormsModule, DsCardComponent, DsSearchableSelectComponent, FileUploadComponent, DraftRecoveryBannerComponent],
+  imports: [ReactiveFormsModule, DsCardComponent, DsSearchableSelectComponent, FileUploadComponent, DraftRecoveryBannerComponent, FcfaPipe],
   templateUrl: './saisie.component.html',
   styleUrl: './saisie.component.scss',
 })

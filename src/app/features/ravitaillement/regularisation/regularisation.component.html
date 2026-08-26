@@ -1,0 +1,58 @@
+<div class="page-header">
+  <div>
+    <h1 class="text-3xl">Demandes à régulariser</h1>
+    <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s) sans véhicule ou chauffeur identifié</p>
+  </div>
+</div>
+
+@if (!loading() && rows().length === 0) {
+  <app-empty-state
+    icon="fas fa-check-circle"
+    title="Rien à régulariser"
+    message="Toutes les demandes sont liées à un véhicule et un chauffeur connus."
+  />
+} @else {
+  <ds-card class="list-card">
+    <ul class="rule-list">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (demande of rows(); track demande.id) {
+          <li class="rule-row regularisation-row" (click)="openDemande(demande)">
+            <span class="rule-row__icon"><i class="fas fa-exclamation-triangle regularisation-row__warning-icon"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label mono">{{ demande.matricule }} · {{ demande.chauffeur }}</span>
+              <span class="text-xs rule-row__meta">
+                {{ demande.date | date: 'd MMM y' }} · {{ demande.site }} · {{ demande.montant | fcfa }}
+              </span>
+            </div>
+            <div class="regularisation-row__actions">
+              @if (!demande.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
+                <button type="button" class="btn btn--secondary" (click)="createVehicle(demande, $event)">
+                  <i class="fas fa-exclamation-triangle"></i> Créer le véhicule
+                </button>
+              }
+              @if (!demande.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
+                <button type="button" class="btn btn--secondary" (click)="createChauffeur(demande, $event)">
+                  <i class="fas fa-exclamation-triangle"></i> Créer le chauffeur
+                </button>
+              }
+            </div>
+          </li>
+        }
+      }
+    </ul>
+  </ds-card>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
+  }
+}

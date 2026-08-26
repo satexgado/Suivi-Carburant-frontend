@@ -22,4 +22,6 @@ export interface Fichier {
 
 export interface FichierFilter extends BaseFilter {
   mime_family?: 'image' | 'pdf' | 'autre';
+  /** Zero usages across every attachment relation — backs the "Fichiers orphelins à nettoyer" dashboard widget. */
+  orphelins?: boolean;
 }

@@ -1,1 +1,26 @@
 @use './reference-data-shared';
+
+// .toolbar/.toolbar__input, .sort-control, .ds-pagination live in
+// styles/_primitives.scss / ds-pagination — only what's unique to this
+// screen's search+sort toolbar stays here.
+.ref-data-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+
+  .toolbar {
+    max-width: none;
+    flex: 1 1 200px;
+  }
+}
+
+.skeleton--ref-label {
+  flex: 1;
+  max-width: 140px;
+}
+
+.skeleton--ref-meta {
+  width: 80px;
+}

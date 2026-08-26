@@ -1,3 +1,28 @@
+// Groups everything for one domain (Véhicules import/export vs. Ravitaillement's
+// reporting-only exports) under its own heading — these were previously a flat stack
+// of cards that all read as belonging to the "Véhicules" segmented-control above them
+// (audit finding: the ravitaillement exports have no import counterpart and aren't
+// scoped by `entity()` at all).
+.import-export-domain {
+  margin-bottom: var(--space-6);
+
+  &:not(:last-child) {
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.import-export-domain__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+
+  i {
+    color: var(--color-text-tertiary);
+  }
+}
+
 .import-export-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -8,8 +8,9 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent, FcfaPipe } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
@@ -31,10 +32,12 @@ const OFFLINE_CACHE_KEY = 'validation-list';
     DatePipe,
     EmptyStateComponent,
     DsCardComponent,
+    DsBadgeComponent,
     DsPaginationComponent,
     DsOfflineBannerComponent,
     ModalShellComponent,
     ImageLightboxComponent,
+    FcfaPipe,
   ],
   templateUrl: './validation.component.html',
   styleUrl: './validation.component.scss',
@@ -108,7 +111,7 @@ export class ValidationComponent implements OnInit {
       return;
     }
     this.confirmDialog
-      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ?`, danger: true })
+      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ? Cette décision est définitive.`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.processingId.set(demande.id);

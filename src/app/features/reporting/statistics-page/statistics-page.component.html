@@ -47,6 +47,7 @@
       <app-chart-builder
         [metrics]="metrics"
         [dimensions]="dimensions()"
+        [dimensionsByMetric]="dimensionsByMetric"
         [filterTypes]="filterTypes()"
         [initialValue]="chartBuilderInitial()"
         (submitted)="onSubmitted($event)"

@@ -3,6 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { User } from '../../../core/models/auth/user.model';
 
 @Component({
   selector: 'app-profile-info-form',
@@ -16,6 +17,8 @@ export class ProfileInfoFormComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
 
   protected readonly saving = signal(false);
+  /** Read-only — identifiers a user might not know they can log in with (audit finding: the login placeholder mentions email/identifiant/téléphone, but none were ever shown anywhere for the current user to check). */
+  protected readonly user = signal<User | null>(null);
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
@@ -26,6 +29,7 @@ export class ProfileInfoFormComponent implements OnInit {
 
   ngOnInit(): void {
     const user = this.authService.currentUser;
+    this.user.set(user);
     if (user) {
       this.form.patchValue({ name: user.name });
     }

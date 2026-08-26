@@ -5,7 +5,7 @@ import { RemoteUpdateWatcherService } from '../../../core/services/remote-update
 import { VehicleService } from '../data/vehicle.service';
 import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
 import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
-import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { Vehicle, VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
 import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
@@ -16,11 +16,11 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { UserLinkComponent, RefreshToastComponent } from '../../../shared';
+import { UserLinkComponent, RefreshToastComponent, FcfaPipe } from '../../../shared';
 
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent],
+  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent, FcfaPipe],
   templateUrl: './vehicle-detail.component.html',
   styleUrl: './vehicle-detail.component.scss',
 })
@@ -46,6 +46,8 @@ export class VehicleDetailComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly activity = signal<ActivityLog[]>([]);
   protected readonly demandes = signal<DemandeCarburant[]>([]);
+  protected readonly consumption = signal<VehicleConsumption | null>(null);
+  protected readonly consumptionError = signal(false);
 
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
@@ -60,8 +62,14 @@ export class VehicleDetailComponent implements OnInit {
       }
       if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
         this.loadDemandes(id);
+        this.loadConsumption(id);
       }
     });
+  }
+
+  protected monthLabel(month: string): string {
+    const [year, m] = month.split('-').map(Number);
+    return new Date(year, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   }
 
   protected statutVariant(statut: StatutDemande): DsBadgeVariant {
@@ -174,6 +182,13 @@ export class VehicleDetailComponent implements OnInit {
     this.demandeCarburantService.list({ vehicle_id: id, per_page: 10 }).subscribe({
       next: (response) => this.demandes.set(response.data),
       error: () => this.demandes.set([]),
+    });
+  }
+
+  private loadConsumption(id: number): void {
+    this.vehicleService.getConsumption(id).subscribe({
+      next: (consumption) => this.consumption.set(consumption),
+      error: () => this.consumptionError.set(true),
     });
   }
 }

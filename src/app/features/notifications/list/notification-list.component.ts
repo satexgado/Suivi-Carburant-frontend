@@ -22,6 +22,7 @@ export class NotificationListComponent implements OnInit {
   protected readonly rows = signal<AppNotification[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);
+  protected readonly loadError = signal(false);
 
   private page = 1;
   private static readonly PER_PAGE = 15;
@@ -50,13 +51,17 @@ export class NotificationListComponent implements OnInit {
 
   private load(): void {
     this.loading.set(true);
+    this.loadError.set(false);
     this.center.list(this.page, NotificationListComponent.PER_PAGE).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set(true);
+      },
     });
   }
 }

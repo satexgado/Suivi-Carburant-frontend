@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
@@ -58,6 +58,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly route = inject(ActivatedRoute);
   private static readonly SCROLL_KEY = 'fichier-list';
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -70,7 +71,8 @@ export class FichierListComponent implements OnInit, OnDestroy {
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
 
   protected readonly mimeFilter = signal<'' | 'image' | 'pdf' | 'autre'>('');
-  protected readonly activeFilterCount = computed(() => (this.mimeFilter() ? 1 : 0));
+  protected readonly orphelinsFilter = signal(false);
+  protected readonly activeFilterCount = computed(() => (this.mimeFilter() ? 1 : 0) + (this.orphelinsFilter() ? 1 : 0));
 
   protected readonly formatBytes = formatBytes;
 
@@ -100,6 +102,11 @@ export class FichierListComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    // Deep-link from the dashboard's "Fichiers orphelins à nettoyer" widget (plan Lot 4 §4).
+    if (this.route.snapshot.queryParamMap.get('orphelins') === '1') {
+      this.orphelinsFilter.set(true);
+      this.filter = { ...this.filter, orphelins: true };
+    }
     this.load(true);
   }
 
@@ -139,8 +146,14 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  protected onOrphelinsFilterChange(value: boolean): void {
+    this.orphelinsFilter.set(value);
+    this.applyFilters();
+  }
+
   protected clearFilters(): void {
     this.mimeFilter.set('');
+    this.orphelinsFilter.set(false);
     this.applyFilters();
   }
 
@@ -148,6 +161,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
     this.filter = {
       ...this.filter,
       mime_family: this.mimeFilter() || undefined,
+      orphelins: this.orphelinsFilter() || undefined,
       page: 1,
     };
     this.load();
@@ -245,6 +259,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
           message: `${fichier.nomOriginal} supprimé.`,
           delete$: () => svc.delete(fichier.id),
           onDeleted: () => this.load(),
+          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

@@ -1,3 +1,23 @@
+@if (user(); as u) {
+  <dl class="info-list profile-identifiers">
+    <div class="info-list__row">
+      <dt class="text-xs">Identifiant</dt>
+      <dd class="text-sm mono">{{ u.username }}</dd>
+    </div>
+    <div class="info-list__row">
+      <dt class="text-xs">Email</dt>
+      <dd class="text-sm">{{ u.email }}</dd>
+    </div>
+    <div class="info-list__row">
+      <dt class="text-xs">Téléphone</dt>
+      <dd class="text-sm">{{ u.telephone || '—' }}</dd>
+    </div>
+  </dl>
+  <p class="text-xs profile-identifiers__hint">
+    <i class="fas fa-info-circle"></i> Utilisez l'un de ces identifiants (avec votre mot de passe) pour vous connecter.
+  </p>
+}
+
 <form [formGroup]="form" (ngSubmit)="submit()">
   <div class="field">
     <label for="name">Nom <span class="required">*</span></label>

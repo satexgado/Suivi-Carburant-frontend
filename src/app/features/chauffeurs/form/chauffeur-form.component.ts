@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChauffeurService } from '../data/chauffeur.service';
+import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -15,6 +16,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 export class ChauffeurFormComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly chauffeurService = inject(ChauffeurService);
+  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -23,6 +25,9 @@ export class ChauffeurFormComponent implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
   protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
+
+  /** Set when arriving via "Créer le chauffeur" from a demande's detail page (see detail.component.ts::createChauffeur()) — the newly created chauffeur is auto-linked back to it on success instead of just navigating to the list. */
+  private returnToDemande: number | null = null;
 
   protected readonly form = this.fb.group({
     nom: ['', [Validators.required, Validators.maxLength(150)]],
@@ -47,6 +52,9 @@ export class ChauffeurFormComponent implements OnInit {
         if (nom) {
           this.form.patchValue({ nom });
         }
+
+        const state = history.state as { returnToDemande?: number } | undefined;
+        this.returnToDemande = state?.returnToDemande ?? null;
         return;
       }
 
@@ -80,8 +88,26 @@ export class ChauffeurFormComponent implements OnInit {
       : this.chauffeurService.createOne(payload);
 
     request.subscribe({
-      next: () => {
+      next: (chauffeur) => {
         this.notifications.success(id ? 'Chauffeur modifié.' : 'Chauffeur créé.');
+        if (!id && this.returnToDemande) {
+          const demandeId = this.returnToDemande;
+          // The chauffeur's own creation may have already retroactively reattached this demande
+          // (and any sibling orphan sharing the same chauffeur name — see ChauffeurController::store()) —
+          // this explicit link only matters when the submitted name ended up different from the
+          // demande's chauffeur string. Either way the user goes back to the demande, not the list.
+          this.demandeCarburantService.linkChauffeur(demandeId, chauffeur.id, true).subscribe({
+            next: () => {
+              this.notifications.success('Chauffeur lié à la demande.');
+              this.router.navigate(['/demandes', demandeId]);
+            },
+            // 422 here almost always means the chauffeur's own creation already retroactively
+            // reattached this demande (matching nom) — navigate regardless so the user lands
+            // back on it either way, rather than racing the navigation ahead of this call.
+            error: () => this.router.navigate(['/demandes', demandeId]),
+          });
+          return;
+        }
         this.router.navigate(['/chauffeurs']);
       },
       error: () => this.saving.set(false),

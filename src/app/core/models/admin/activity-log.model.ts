@@ -15,6 +15,8 @@ export interface ActivityLog {
 export interface ActivityLogFilter extends BaseFilter {
   action?: string;
   group?: string;
+  /** Comma-separated group prefixes (e.g. "roles,users,settings") — several `group` values at once. Backs the "Activité de sécurité récente" dashboard widget. */
+  groups?: string;
   verb?: string;
   actor_id?: number;
   /** Powers the "Activité" card on Client/Vehicle/Titulaire detail screens — see ActivityLog::record()'s subject param. */

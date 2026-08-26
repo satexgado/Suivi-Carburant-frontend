@@ -79,6 +79,8 @@ export interface DemandeCarburantFilter extends BaseFilter {
   created_by?: number;
   sans_vehicule?: boolean;
   sans_chauffeur?: boolean;
+  /** Missing EITHER link — unlike sans_vehicule/sans_chauffeur above, which AND together when both set. Backs the "Demandes à régulariser" dashboard widget. */
+  non_lie?: boolean;
   date_from?: string;
   date_to?: string;
 }

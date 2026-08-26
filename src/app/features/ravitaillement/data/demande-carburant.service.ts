@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
+import { SKIP_ERROR_HANDLING } from '../../../core/services/http/api-error.util';
 import {
   DemandeCarburant,
   DemandeCarburantFilter,
@@ -105,11 +106,21 @@ export class DemandeCarburantService extends BaseApiService {
     return this.http.patch<DemandeCarburant>(`${this.url(id)}/prix-litre`, { prixLitre });
   }
 
-  linkVehicle(id: number, vehicleId: number): Observable<DemandeCarburant> {
-    return this.http.patch<DemandeCarburant>(`${this.url(id)}/vehicle`, { vehicleId });
+  /**
+   * `skipErrorHandling`: set by vehicle-form/chauffeur-form's auto-link-after-creation call —
+   * the vehicle/chauffeur's own creation may already have retroactively reattached this demande
+   * by matching matricule/nom (see CreateVehicleAction / ChauffeurController::store()), which
+   * makes this explicit link redundant and rejected with a 422 that isn't a real failure to
+   * report. The manual "Lier un véhicule/chauffeur existant" flow on detail.component.ts leaves
+   * this false — there, a rejection is genuine user-facing feedback.
+   */
+  linkVehicle(id: number, vehicleId: number, skipErrorHandling = false): Observable<DemandeCarburant> {
+    const headers = skipErrorHandling ? { [SKIP_ERROR_HANDLING]: '1' } : undefined;
+    return this.http.patch<DemandeCarburant>(`${this.url(id)}/vehicle`, { vehicleId }, { headers });
   }
 
-  linkChauffeur(id: number, chauffeurId: number): Observable<DemandeCarburant> {
-    return this.http.patch<DemandeCarburant>(`${this.url(id)}/chauffeur`, { chauffeurId });
+  linkChauffeur(id: number, chauffeurId: number, skipErrorHandling = false): Observable<DemandeCarburant> {
+    const headers = skipErrorHandling ? { [SKIP_ERROR_HANDLING]: '1' } : undefined;
+    return this.http.patch<DemandeCarburant>(`${this.url(id)}/chauffeur`, { chauffeurId }, { headers });
   }
 }

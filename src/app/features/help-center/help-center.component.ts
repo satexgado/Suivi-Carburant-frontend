@@ -38,6 +38,9 @@ export class HelpCenterComponent implements OnInit {
   protected readonly activeChapterId = signal<string | null>(null);
   protected readonly activeContent = signal<HelpChapterContent | null>(null);
   protected readonly loading = signal(false);
+  /** Distinguishes a genuine fetch failure from "no chapter visible for this profile" —
+   * both previously rendered the exact same catch-all message (audit finding). */
+  protected readonly contentError = signal(false);
 
   protected readonly searchTerm = signal('');
   protected readonly searchResults = signal<HelpSearchResult[] | null>(null);
@@ -57,12 +60,17 @@ export class HelpCenterComponent implements OnInit {
     this.searchTerm.set('');
     this.searchResults.set(null);
     this.loading.set(true);
+    this.contentError.set(false);
     this.helpContentService.getChapter(chapter).subscribe({
       next: (content) => {
         this.activeContent.set(content);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.contentError.set(true);
+        this.activeContent.set(null);
+      },
     });
   }
 

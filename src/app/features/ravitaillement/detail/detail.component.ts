@@ -20,10 +20,11 @@ import {
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
+import { FcfaPipe } from '../../../shared';
 
 @Component({
   selector: 'app-demande-detail',
-  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent],
+  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent, FcfaPipe],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
 })
@@ -139,13 +140,23 @@ export class DetailComponent implements OnInit {
     }
   }
 
-  /** Same navigation target/permission gate as the removed Historique row action — see plan §H point 5. */
+  /**
+   * Same navigation target/permission gate as the removed Historique row action — see plan
+   * §H point 5. `returnToDemande` state lets vehicle-form/chauffeur-form auto-link the newly
+   * created record back to this demande on success, instead of just navigating to the list.
+   */
   protected createVehicle(demande: DemandeCarburant): void {
-    this.router.navigate(['/vehicles/new'], { queryParams: { immatriculation: demande.matricule } });
+    this.router.navigate(['/vehicles/new'], {
+      queryParams: { immatriculation: demande.matricule },
+      state: { returnToDemande: demande.id },
+    });
   }
 
   protected createChauffeur(demande: DemandeCarburant): void {
-    this.router.navigate(['/chauffeurs/new'], { queryParams: { nom: demande.chauffeur } });
+    this.router.navigate(['/chauffeurs/new'], {
+      queryParams: { nom: demande.chauffeur },
+      state: { returnToDemande: demande.id },
+    });
   }
 
   protected cancelLinkVehicle(): void {
@@ -264,7 +275,7 @@ export class DetailComponent implements OnInit {
     const demande = this.demande();
     if (!demande) return;
     this.confirmDialog
-      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ?`, danger: true })
+      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ? Cette décision est définitive.`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.processing.set(true);

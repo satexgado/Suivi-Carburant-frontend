@@ -14,6 +14,7 @@
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'connexions'" (click)="onChipFilterChange('connexions')">Connexions</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'dossiers'" (click)="onChipFilterChange('dossiers')">Dossiers</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'suppressions'" (click)="onChipFilterChange('suppressions')">Suppressions</button>
+      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'settings'" (click)="onChipFilterChange('settings')">Paramètres</button>
     </div>
 
     <!-- keepMounted: the actor <select> below needs to reflect actorFilter() even when it's

@@ -66,6 +66,20 @@
   }
 }
 
+.section-card__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger-text);
+}
+
+.consumption-months__title {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 // ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
 .skeleton--icon-box { width: 48px; height: 48px; border-radius: var(--radius-md); }
 .skeleton--plate { width: 130px; height: 18px; margin-bottom: 4px; }

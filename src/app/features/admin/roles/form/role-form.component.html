@@ -88,6 +88,11 @@
                       (change)="togglePermission(item.id)"
                     />
                     {{ item.label }}
+                    @if (item.description) {
+                      <span (click)="$event.preventDefault(); $event.stopPropagation()">
+                        <app-help-tooltip [text]="item.description" />
+                      </span>
+                    }
                   </label>
                 }
               </div>

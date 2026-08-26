@@ -6,6 +6,7 @@ import { DocumentType } from '../../../core/models/document-type/document-type.m
 import { DocumentTypeFilter } from '../../../core/models/document-type/document-type-filter.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
@@ -23,6 +24,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 })
 export class DocumentTypeListComponent implements OnInit, OnDestroy {
   private readonly documentTypeService = inject(DocumentTypeService);
+  private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -94,6 +96,7 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
           message: `${documentType.label} supprimé.`,
           delete$: () => svc.delete(documentType.id),
           onDeleted: () => this.load(),
+          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

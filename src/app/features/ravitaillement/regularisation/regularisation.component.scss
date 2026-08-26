@@ -1,0 +1,42 @@
+// .rule-list, .rule-row(*), .icon-btn, .skeleton(*) all live in styles/_primitives.scss.
+
+ds-card.list-card {
+  display: block;
+}
+
+.regularisation-row {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.regularisation-row__warning-icon {
+  color: var(--color-warning);
+}
+
+.regularisation-row__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+// ---- Loading skeleton ----
+.skeleton--icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.skeleton--label {
+  width: 220px;
+  margin-bottom: 4px;
+}
+
+.skeleton--meta {
+  width: 160px;
+  height: 12px;
+}

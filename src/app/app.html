@@ -4,6 +4,21 @@
 
 <app-undo-toast />
 
+<app-refresh-toast
+  *ngIf="appUpdate.updateReady()"
+  message="Mise à jour disponible — cliquer pour recharger."
+  (refresh)="appUpdate.activateUpdate()"
+  (dismiss)="appUpdate.dismissUpdate()"
+/>
+
+<app-refresh-toast
+  *ngIf="appUpdate.unrecoverable()"
+  variant="danger"
+  [message]="appUpdate.unrecoverableMessage()"
+  (refresh)="appUpdate.activateUpdate()"
+  (dismiss)="appUpdate.dismissUnrecoverable()"
+/>
+
 <div class="spinner-overlay" role="status" aria-live="polite" aria-label="Chargement en cours" *ngIf="loading$ | async">
     <div class="wrapper">
         <div class="box-wrap">

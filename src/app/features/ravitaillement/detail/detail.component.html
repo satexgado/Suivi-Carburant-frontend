@@ -27,7 +27,7 @@
           </div>
           <div>
             <div class="text-xs info-grid__label">Montant demandé</div>
-            <div class="text-sm mono info-grid__value">{{ d.montant }} FCFA</div>
+            <div class="text-sm mono info-grid__value">{{ d.montant | fcfa }}</div>
           </div>
           <div>
             <div class="text-xs info-grid__label">Quantité</div>
@@ -108,7 +108,7 @@
           @if (!d.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
             @if (!linkingVehicle()) {
               <button type="button" class="btn btn--secondary" (click)="createVehicle(d)">
-                <i class="fas fa-triangle-exclamation"></i> Créer le véhicule
+                <i class="fas fa-exclamation-triangle"></i> Créer le véhicule
               </button>
               <button type="button" class="btn btn--secondary" (click)="linkingVehicle.set(true)">
                 <i class="fas fa-link"></i> Lier un véhicule existant
@@ -138,7 +138,7 @@
           @if (!d.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
             @if (!linkingChauffeur()) {
               <button type="button" class="btn btn--secondary" (click)="createChauffeur(d)">
-                <i class="fas fa-triangle-exclamation"></i> Créer le chauffeur
+                <i class="fas fa-exclamation-triangle"></i> Créer le chauffeur
               </button>
               <button type="button" class="btn btn--secondary" (click)="linkingChauffeur.set(true)">
                 <i class="fas fa-link"></i> Lier un chauffeur existant

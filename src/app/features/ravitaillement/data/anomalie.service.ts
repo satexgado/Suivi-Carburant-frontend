@@ -9,6 +9,7 @@ import { environment } from '../../../../environments/environment';
 export interface AnomalyCounts {
   total: number;
   byType: Record<AnomalyType, number>;
+  bySeverite: { haute: number; moyenne: number };
 }
 
 @Injectable({ providedIn: 'root' })

@@ -59,6 +59,10 @@
     </div>
     <div class="header-actions">
       @if (authService.hasPermission(Permission.ChauffeursManage)) {
+        <button type="button" class="btn btn--secondary" (click)="toggleActif()">
+          <i class="fas" [class.fa-toggle-off]="c.actif" [class.fa-toggle-on]="!c.actif"></i>
+          {{ c.actif ? 'Désactiver' : 'Réactiver' }}
+        </button>
         <a [routerLink]="['/chauffeurs', c.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
@@ -137,7 +141,7 @@
                   <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM y' }}</span>
                   <span class="text-sm history-item__label">
                     <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
-                    {{ demande.matricule }} · {{ demande.montant }} FCFA · {{ demande.motif }}
+                    <span class="mono">{{ demande.matricule }}</span> · {{ demande.montant | fcfa }} · {{ demande.motif }}
                   </span>
                 </li>
               }

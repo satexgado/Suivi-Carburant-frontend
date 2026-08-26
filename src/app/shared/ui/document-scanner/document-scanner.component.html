@@ -13,11 +13,17 @@
       }
       @case ('crop') {
         @if (pendingSourceCanvas(); as source) {
+          <button type="button" class="btn btn--secondary document-scanner__back-btn" (click)="backToCapture()">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent
+          </button>
           <app-scanner-crop-step [sourceCanvas]="source" (cropConfirmed)="onCropConfirmed($event)" />
         }
       }
       @case ('enhance') {
         @if (pendingWarpedCanvas(); as warped) {
+          <button type="button" class="btn btn--secondary document-scanner__back-btn" (click)="backToCrop()">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Précédent
+          </button>
           <app-scanner-enhance-step [warpedCanvas]="warped" (filtersConfirmed)="onFiltersConfirmed($event)" />
         }
       }

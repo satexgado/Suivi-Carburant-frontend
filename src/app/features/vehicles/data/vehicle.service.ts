@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
-import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { Vehicle, VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 import { SearchableSelectSuggestions } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
@@ -34,6 +34,11 @@ export class VehicleService extends BaseApiService {
   /** Quick activate/deactivate toggle (list/detail screens) — bypasses the full edit form. */
   updateActif(id: number, actif: boolean): Observable<Vehicle> {
     return this.http.patch<Vehicle>(`${this.url(id)}/actif`, { actif });
+  }
+
+  /** "Fiche de consommation" aggregate for the vehicle detail page. */
+  getConsumption(id: number): Observable<VehicleConsumption> {
+    return this.http.get<VehicleConsumption>(`${this.url(id)}/consumption`);
   }
 
   delete(id: number): Observable<void> {

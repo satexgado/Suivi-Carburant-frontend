@@ -16,12 +16,13 @@ import { SavedReportsService } from '../reporting/data/saved-reports.service';
 import { DemandeCarburantService } from '../ravitaillement/data/demande-carburant.service';
 import { AnomalieService } from '../ravitaillement/data/anomalie.service';
 import { ActivityLogService } from '../admin/activity-log/data/activity-log.service';
+import { FichierService } from '../fichiers/data/fichier.service';
 import { DemandeCarburant, StatutDemande } from '../../core/models/ravitaillement/demande-carburant.model';
 import { ActivityLog } from '../../core/models/admin/activity-log.model';
 import { Permission } from '../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../design-system/ui/ds-badge/ds-badge.component';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../shared';
+import { EmptyStateComponent, PreviewDrawerComponent, FcfaPipe } from '../../shared';
 import { DashboardReportWidgetComponent } from './dashboard-report-widget.component';
 import { actionLabel, actionVariant } from '../../core/utils/activity-log.util';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -30,13 +31,20 @@ interface KpiWidgetView {
   meta: DashboardWidgetMeta;
   value: number;
   link: string;
+  queryParams: Record<string, string>;
 }
 
-const KPI_LINKS: Record<string, string> = {
-  'kpi-pending-validations': '/validation',
-  'kpi-anomalies': '/anomalies',
-  'kpi-vehicles': '/vehicles',
-  'kpi-monthly-spend': '/statistiques',
+/** [routerLink] does not parse an embedded `?query` in a plain string — it percent-encodes
+ * the whole thing as one path segment (confirmed live: kpi-unlinked-demandes's href came out
+ * as "/historique%3Fnon_lie%3D1"). Path and query params are kept separate here and bound to
+ * [routerLink]/[queryParams] independently instead. */
+const KPI_LINKS: Record<string, { path: string; queryParams?: Record<string, string> }> = {
+  'kpi-pending-validations': { path: '/validation' },
+  'kpi-anomalies': { path: '/anomalies' },
+  'kpi-vehicles': { path: '/vehicles' },
+  'kpi-monthly-spend': { path: '/statistiques' },
+  'kpi-unlinked-demandes': { path: '/historique/a-regulariser' },
+  'kpi-orphan-files': { path: '/admin/fichiers', queryParams: { orphelins: '1' } },
 };
 
 /**
@@ -59,6 +67,7 @@ const KPI_LINKS: Record<string, string> = {
     PreviewDrawerComponent,
     EmptyStateComponent,
     DashboardReportWidgetComponent,
+    FcfaPipe,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -75,6 +84,7 @@ export class DashboardComponent implements OnInit {
   private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly anomalieService = inject(AnomalieService);
   private readonly activityLogService = inject(ActivityLogService);
+  private readonly fichierService = inject(FichierService);
 
   protected readonly Permission = Permission;
   protected readonly actionLabel = actionLabel;
@@ -96,6 +106,28 @@ export class DashboardComponent implements OnInit {
   protected readonly pendingPreview = signal<DemandeCarburant[]>([]);
   protected readonly anomaliesPreview = signal<DemandeCarburant[]>([]);
   protected readonly recentActivity = signal<ActivityLog[]>([]);
+  /** Distinguishes a genuine fetch failure from a legitimately empty section — each of the
+   * 4 preview lists above previously rendered identically ("Aucune X") whether the request
+   * failed or truly returned nothing (audit finding). */
+  protected readonly myDemandesError = signal(false);
+  protected readonly pendingPreviewError = signal(false);
+  protected readonly anomaliesPreviewError = signal(false);
+  protected readonly recentActivityError = signal(false);
+
+  protected readonly unlinkedDemandesCount = signal<number | null>(null);
+  protected readonly orphanFilesCount = signal<number | null>(null);
+  protected readonly anomaliesBySeverite = signal<{ haute: number; moyenne: number } | null>(null);
+  protected readonly anomaliesBySeveriteError = signal(false);
+  protected readonly vehiclesByFuel = signal<{ label: string; value: number }[] | null>(null);
+  protected readonly vehiclesByFuelError = signal(false);
+  protected readonly securityActivity = signal<ActivityLog[]>([]);
+  protected readonly securityActivityError = signal(false);
+
+  protected readonly anomaliesBySeveriteTotal = computed(() => {
+    const counts = this.anomaliesBySeverite();
+    return counts ? counts.haute + counts.moyenne : 0;
+  });
+  protected readonly vehiclesByFuelTotal = computed(() => (this.vehiclesByFuel() ?? []).reduce((sum, p) => sum + p.value, 0));
 
   protected readonly groupLabels = DASHBOARD_WIDGET_GROUP_LABELS;
 
@@ -105,7 +137,10 @@ export class DashboardComponent implements OnInit {
     const enabled = this.enabledKeys();
     return this.availableCatalog()
       .filter((w) => w.category === 'kpi' && enabled.has(w.key))
-      .map((meta) => ({ meta, value: this.kpiValue(meta.key), link: KPI_LINKS[meta.key] ?? '/' }));
+      .map((meta) => {
+        const target = KPI_LINKS[meta.key] ?? { path: '/' };
+        return { meta, value: this.kpiValue(meta.key), link: target.path, queryParams: target.queryParams ?? {} };
+      });
   });
 
   /** Every section widget the user can see (permission-gated via availableCatalog()),
@@ -169,7 +204,7 @@ export class DashboardComponent implements OnInit {
       if (currentUserId) {
         this.demandeCarburantService.list({ created_by: currentUserId, per_page: 5 }).subscribe({
           next: (response) => this.myDemandes.set(response.data),
-          error: () => {},
+          error: () => this.myDemandesError.set(true),
         });
       }
     }
@@ -177,21 +212,28 @@ export class DashboardComponent implements OnInit {
       this.badges.refreshPending();
       this.demandeCarburantService.pendingList({ per_page: 5 }).subscribe({
         next: (response) => this.pendingPreview.set(response.data),
-        error: () => {},
+        error: () => this.pendingPreviewError.set(true),
       });
+      this.loadUnlinkedDemandesCount();
     }
     if (this.authService.hasPermission(Permission.AnomaliesRead)) {
       this.badges.refreshAnomalies();
       this.anomalieService.index({ per_page: 5 }).subscribe({
         next: (response) => this.anomaliesPreview.set(response.data),
-        error: () => {},
+        error: () => this.anomaliesPreviewError.set(true),
       });
+      this.loadAnomaliesBySeverite();
+    }
+    if (this.authService.hasPermission(Permission.ReferenceDataManage)) {
+      this.loadOrphanFilesCount();
     }
     if (this.authService.isFullAccess) {
       this.activityLogService.list({ per_page: 5 }).subscribe({
         next: (response) => this.recentActivity.set(response.data),
-        error: () => {},
+        error: () => this.recentActivityError.set(true),
       });
+      this.loadVehiclesByFuel();
+      this.loadSecurityActivity();
     }
   }
 
@@ -241,7 +283,6 @@ export class DashboardComponent implements OnInit {
         title: 'Réinitialiser le tableau de bord',
         message: 'Les indicateurs activés/désactivés et l\'ordre des sections personnalisé seront perdus. Continuer ?',
         confirmLabel: 'Réinitialiser',
-        danger: true,
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
@@ -287,6 +328,10 @@ export class DashboardComponent implements OnInit {
         return this.badges.vehiclesActiveCount();
       case 'kpi-monthly-spend':
         return this.monthlySpend() ?? 0;
+      case 'kpi-unlinked-demandes':
+        return this.unlinkedDemandesCount() ?? 0;
+      case 'kpi-orphan-files':
+        return this.orphanFilesCount() ?? 0;
       default:
         return 0;
     }
@@ -340,6 +385,63 @@ export class DashboardComponent implements OnInit {
           this.monthlySpendDeltaPercent.set(previous > 0 ? Math.round(((current - previous) / previous) * 100) : null);
         },
         error: () => {},
+      });
+  }
+
+  /** "Demandes à régulariser" KPI — count-only, reuses list()'s pagination meta rather than a dedicated endpoint. */
+  private loadUnlinkedDemandesCount(): void {
+    this.demandeCarburantService.list({ non_lie: true, per_page: 1 }).subscribe({
+      next: (response) => this.unlinkedDemandesCount.set(response.meta.total),
+      error: () => {},
+    });
+  }
+
+  /** "Fichiers orphelins" KPI — same count-only pattern as above. */
+  private loadOrphanFilesCount(): void {
+    this.fichierService.list({ orphelins: true, per_page: 1 }).subscribe({
+      next: (response) => this.orphanFilesCount.set(response.meta.total),
+      error: () => {},
+    });
+  }
+
+  private loadAnomaliesBySeverite(): void {
+    this.anomalieService.counts().subscribe({
+      next: (counts) => this.anomaliesBySeverite.set(counts.bySeverite),
+      error: () => this.anomaliesBySeveriteError.set(true),
+    });
+  }
+
+  /** Reuses the existing `vehicles_count` metric × `type_carburant` dimension (already
+   * supported server-side — see MetricCatalog.php/DimensionCatalog.php — just never
+   * surfaced anywhere on the frontend before this widget). */
+  private loadVehiclesByFuel(): void {
+    this.statisticsService
+      .analyze(
+        {
+          metric: 'vehicles_count',
+          dimension: 'type_carburant',
+          datasets: [{ libelle: 'Véhicules', couleur: '#16A34A', chartType: 'bar', filters: [], sort: null, limit: null }],
+        },
+        { silent: true }
+      )
+      .subscribe({
+        next: (series) =>
+          this.vehiclesByFuel.set(
+            (series[0]?.points ?? []).map((p) => ({ label: p.label === 'essence' ? 'Essence' : p.label === 'gasoil' ? 'Gasoil' : p.label, value: p.value }))
+          ),
+        error: () => this.vehiclesByFuelError.set(true),
+      });
+  }
+
+  /** Last 7 days of roles/users/settings actions — see ActivityLogController's `groups` filter. */
+  private loadSecurityActivity(): void {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    this.activityLogService
+      .list({ groups: 'roles,users,settings', date_from: sevenDaysAgo.toISOString().slice(0, 10), per_page: 5 })
+      .subscribe({
+        next: (response) => this.securityActivity.set(response.data),
+        error: () => this.securityActivityError.set(true),
       });
   }
 

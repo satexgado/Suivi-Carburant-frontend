@@ -2,13 +2,53 @@
   <h1 class="text-3xl">Marques et modèles</h1>
 </div>
 
-@if (loading()) {
-  <p class="text-sm">Chargement…</p>
-} @else {
-  <div class="ref-data-grid">
-    <ds-card class="ref-data-section">
-      <h2 class="text-lg ref-data-section__title">Marques</h2>
-      <ul class="ref-data-list">
+<div class="ref-data-grid">
+  <ds-card class="ref-data-section">
+    <h2 class="text-lg ref-data-section__title">Marques</h2>
+
+    <div class="ref-data-toolbar">
+      <form class="toolbar" (ngSubmit)="onMarqueSearch(marqueSearchInput.value)">
+        <i class="fas fa-search"></i>
+        <input
+          #marqueSearchInput
+          type="search"
+          class="toolbar__input"
+          placeholder="Rechercher une marque…"
+          aria-label="Rechercher une marque"
+          [value]="marqueSearch()"
+          (input)="onMarqueSearch(marqueSearchInput.value)"
+        />
+      </form>
+
+      <div class="sort-control">
+        <select [value]="marqueSortField() ?? ''" (change)="onMarqueSortFieldChange($any($event.target).value)" aria-label="Trier les marques par">
+          <option value="">Trier par…</option>
+          <option value="nom">Nom</option>
+          <option value="modelesCount">Nombre de modèles</option>
+        </select>
+        @if (marqueSortField()) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="toggleMarqueSortDirection()"
+            [title]="marqueSortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+            [attr.aria-label]="marqueSortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+          >
+            <i class="fas" [class.fa-sort-amount-up]="marqueSortDirection() === 'asc'" [class.fa-sort-amount-down]="marqueSortDirection() === 'desc'"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <ul class="ref-data-list">
+      @if (marquesLoading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="ref-data-row">
+            <span class="skeleton skeleton--text skeleton--ref-label"></span>
+            <span class="skeleton skeleton--text skeleton--ref-meta"></span>
+          </li>
+        }
+      } @else {
         @for (marque of marques(); track marque.id) {
           <li class="ref-data-row">
             @if (editingMarqueId() === marque.id) {
@@ -41,20 +81,69 @@
             }
           </li>
         } @empty {
-          <li class="text-sm ref-data-empty">Aucune marque.</li>
+          <li class="text-sm ref-data-empty">{{ marqueSearch() ? 'Aucune marque ne correspond à cette recherche.' : 'Aucune marque.' }}</li>
         }
-      </ul>
-      <form class="ref-data-add" (ngSubmit)="addMarque()">
-        <input type="text" class="input" placeholder="Nouvelle marque" [(ngModel)]="newMarqueName" name="newMarqueName" />
-        <button type="submit" class="btn btn--secondary" [disabled]="!newMarqueName().trim()">
-          <i class="fas fa-plus"></i> Ajouter
-        </button>
-      </form>
-    </ds-card>
+      }
+    </ul>
 
-    <ds-card class="ref-data-section">
-      <h2 class="text-lg ref-data-section__title">Modèles</h2>
-      <ul class="ref-data-list">
+    @if (marquesMeta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="marques" (pageChange)="onMarquePageChange($event)" />
+    }
+
+    <form class="ref-data-add" (ngSubmit)="addMarque()">
+      <input type="text" class="input" placeholder="Nouvelle marque" [(ngModel)]="newMarqueName" name="newMarqueName" />
+      <button type="submit" class="btn btn--secondary" [disabled]="!newMarqueName().trim()">
+        <i class="fas fa-plus"></i> Ajouter
+      </button>
+    </form>
+  </ds-card>
+
+  <ds-card class="ref-data-section">
+    <h2 class="text-lg ref-data-section__title">Modèles</h2>
+
+    <div class="ref-data-toolbar">
+      <form class="toolbar" (ngSubmit)="onModeleSearch(modeleSearchInput.value)">
+        <i class="fas fa-search"></i>
+        <input
+          #modeleSearchInput
+          type="search"
+          class="toolbar__input"
+          placeholder="Rechercher un modèle…"
+          aria-label="Rechercher un modèle"
+          [value]="modeleSearch()"
+          (input)="onModeleSearch(modeleSearchInput.value)"
+        />
+      </form>
+
+      <div class="sort-control">
+        <select [value]="modeleSortField() ?? ''" (change)="onModeleSortFieldChange($any($event.target).value)" aria-label="Trier les modèles par">
+          <option value="">Trier par…</option>
+          <option value="nom">Nom</option>
+          <option value="marqueNom">Marque</option>
+        </select>
+        @if (modeleSortField()) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="toggleModeleSortDirection()"
+            [title]="modeleSortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+            [attr.aria-label]="modeleSortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
+          >
+            <i class="fas" [class.fa-sort-amount-up]="modeleSortDirection() === 'asc'" [class.fa-sort-amount-down]="modeleSortDirection() === 'desc'"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <ul class="ref-data-list">
+      @if (modelesLoading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="ref-data-row">
+            <span class="skeleton skeleton--text skeleton--ref-label"></span>
+            <span class="skeleton skeleton--text skeleton--ref-meta"></span>
+          </li>
+        }
+      } @else {
         @for (modele of modeles(); track modele.id) {
           <li class="ref-data-row">
             @if (editingModeleId() === modele.id) {
@@ -87,20 +176,25 @@
             }
           </li>
         } @empty {
-          <li class="text-sm ref-data-empty">Aucun modèle.</li>
+          <li class="text-sm ref-data-empty">{{ modeleSearch() ? 'Aucun modèle ne correspond à cette recherche.' : 'Aucun modèle.' }}</li>
         }
-      </ul>
-      <form class="ref-data-add" (ngSubmit)="addModele()">
-        <input type="text" class="input" placeholder="Nouveau modèle" [(ngModel)]="newModeleName" name="newModeleName" />
-        <select class="input" [(ngModel)]="newModeleMarqueId" name="newModeleMarqueId" aria-label="Marque du nouveau modèle">
-          @for (marque of marques(); track marque.id) {
-            <option [value]="marque.id">{{ marque.nom }}</option>
-          }
-        </select>
-        <button type="submit" class="btn btn--secondary" [disabled]="!newModeleName().trim() || !newModeleMarqueId()">
-          <i class="fas fa-plus"></i> Ajouter
-        </button>
-      </form>
-    </ds-card>
-  </div>
-}
+      }
+    </ul>
+
+    @if (modelesMeta(); as m) {
+      <ds-pagination [meta]="m" itemLabel="modèles" (pageChange)="onModelePageChange($event)" />
+    }
+
+    <form class="ref-data-add" (ngSubmit)="addModele()">
+      <input type="text" class="input" placeholder="Nouveau modèle" [(ngModel)]="newModeleName" name="newModeleName" />
+      <select class="input" [(ngModel)]="newModeleMarqueId" name="newModeleMarqueId" aria-label="Marque du nouveau modèle">
+        @for (marque of marqueOptions(); track marque.id) {
+          <option [value]="marque.id">{{ marque.nom }}</option>
+        }
+      </select>
+      <button type="submit" class="btn btn--secondary" [disabled]="!newModeleName().trim() || !newModeleMarqueId()">
+        <i class="fas fa-plus"></i> Ajouter
+      </button>
+    </form>
+  </ds-card>
+</div>

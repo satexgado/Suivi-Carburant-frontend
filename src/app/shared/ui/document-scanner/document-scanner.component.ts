@@ -119,6 +119,26 @@ export class DocumentScannerComponent {
     this.currentStep.set('pages');
   }
 
+  /**
+   * "Précédent" on the Recadrage step — back to Import to retake the photo. Unlike
+   * cancelSession(), this only discards the in-progress source image, never the
+   * already-confirmed `pages()` array (see plan Lot 3 §2 — the audit found the only
+   * way back from crop/enhance used to be "Annuler", which wipes the whole session).
+   */
+  protected backToCapture(): void {
+    this.pendingSourceCanvas.set(null);
+    this.currentStep.set('capture');
+  }
+
+  /**
+   * "Précédent" on the Amélioration step — back to Recadrage on the SAME source photo
+   * (pendingSourceCanvas is left untouched, so app-scanner-crop-step re-renders it for
+   * a fresh crop rather than forcing a re-capture).
+   */
+  protected backToCrop(): void {
+    this.currentStep.set('crop');
+  }
+
   protected cancelSession(): void {
     const hasWorkInProgress = this.pages().length > 0 || this.pendingSourceCanvas() !== null;
     if (!hasWorkInProgress) {

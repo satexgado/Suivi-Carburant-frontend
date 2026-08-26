@@ -28,6 +28,12 @@ export const RAVITAILLEMENT_ROUTES: Routes = [
     data: { title: 'Historique', permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate] },
   },
   {
+    path: 'historique/a-regulariser',
+    loadComponent: () => import('./regularisation/regularisation.component').then((m) => m.RegularisationComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Demandes à régulariser', permissions: [Permission.RavitaillementValidate] },
+  },
+  {
     path: 'demandes/:id',
     loadComponent: () => import('./detail/detail.component').then((m) => m.DetailComponent),
     canActivate: [permissionGuard],

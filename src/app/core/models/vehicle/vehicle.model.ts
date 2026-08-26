@@ -18,3 +18,19 @@ export interface Vehicle {
   /** Present only on list/detail responses (see VehicleController@index/@show). */
   demandesCarburantCount?: number;
 }
+
+/** "Fiche de consommation" aggregate — see VehicleController::consumption(). */
+export interface VehicleConsumptionMonth {
+  month: string;
+  litres: number;
+  montant: number;
+  demandesCount: number;
+}
+
+export interface VehicleConsumption {
+  totalLitres: number;
+  totalMontant: number;
+  demandesCount: number;
+  anomaliesCount: number;
+  byMonth: VehicleConsumptionMonth[];
+}

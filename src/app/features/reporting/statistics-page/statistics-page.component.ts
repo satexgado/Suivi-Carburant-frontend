@@ -66,6 +66,20 @@ const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   vehicles_count: 'vehicles',
 };
 
+/** Mirrors MetricCatalog.php's allowedDimensions per metric — kept in sync manually since the backend doesn't expose this catalog over the API (audit finding: the chart-builder used to offer every dimension for every metric, letting a user pick a combo the backend would then reject with a 422). */
+const DEMANDE_DIMENSIONS = ['annee', 'mois', 'statut', 'region_id', 'site_id', 'projet_id', 'motif', 'vehicle_id', 'chauffeur_id', 'type_carburant'];
+const ANOMALIE_DIMENSIONS = ['type'];
+const VEHICLE_DIMENSIONS = ['marque', 'type', 'type_carburant'];
+
+const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
+  demandes_count: DEMANDE_DIMENSIONS,
+  demandes_montant_total: DEMANDE_DIMENSIONS,
+  demandes_litres_total: DEMANDE_DIMENSIONS,
+  demandes_delai_validation_moyen: DEMANDE_DIMENSIONS,
+  anomalies_count: ANOMALIE_DIMENSIONS,
+  vehicles_count: VEHICLE_DIMENSIONS,
+};
+
 const STATUT_DEMANDE_LABELS: Record<StatutDemande, string> = {
   [StatutDemande.EnAttente]: 'En attente',
   [StatutDemande.Valide]: 'Validée',
@@ -118,6 +132,7 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly ready = signal(false);
   protected readonly metrics = METRICS;
   protected readonly dimensions = signal<ChartOption[]>([]);
+  protected readonly dimensionsByMetric = DIMENSIONS_BY_METRIC;
   protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
 
   /** Re-mounts <app-chart-builder> with a new initialValue — its own initialValue input is only read once in its ngOnInit, so "Personnaliser ce rapport" must force a fresh instance. */
@@ -350,6 +365,7 @@ export class StatisticsPageComponent implements OnInit {
           key: `saved-reports:${report.id}`,
           message: `${report.name} supprimé.`,
           delete$: () => svc.delete(report.id),
+          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

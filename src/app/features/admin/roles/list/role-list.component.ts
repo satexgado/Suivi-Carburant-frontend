@@ -118,6 +118,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
           message: `${role.label} supprimé.`,
           delete$: () => svc.delete(role.id),
           onDeleted: () => this.load(),
+          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

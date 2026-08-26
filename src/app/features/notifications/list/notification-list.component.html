@@ -18,6 +18,14 @@
         </li>
       }
     </ul>
+  } @else if (loadError()) {
+    <app-empty-state
+      icon="fas fa-exclamation-triangle"
+      title="Impossible de charger les notifications"
+      message="Une erreur est survenue. Réessayez."
+      actionLabel="Réessayer"
+      (action)="onPageChange(1)"
+    />
   } @else if (rows().length === 0) {
     <app-empty-state icon="fas fa-bell" title="Aucune notification" message="Vous n'avez reçu aucune notification pour le moment." />
   } @else {

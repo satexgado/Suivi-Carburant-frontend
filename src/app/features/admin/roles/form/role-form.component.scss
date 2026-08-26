@@ -91,6 +91,9 @@ ds-card.form-section {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2) var(--space-4);
 
+  // Custom breakpoint (not the standard 640/768/900 scale in _breakpoints.scss) —
+  // same recurring 560px exception used by _primitives.scss's .checkbox-group__items
+  // and document-type-form.component.scss's .form-grid, below the smallest named step.
   @media (max-width: 560px) {
     grid-template-columns: 1fr;
   }

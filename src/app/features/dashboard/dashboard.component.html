@@ -26,12 +26,12 @@
   @if (kpiWidgets().length > 0) {
     <div class="dashboard__kpis">
       @for (kpi of kpiWidgets(); track kpi.meta.key) {
-        <a class="dashboard__kpi-card" [routerLink]="kpi.link">
+        <a class="dashboard__kpi-card" [routerLink]="kpi.link" [queryParams]="kpi.queryParams">
           <div class="dashboard__kpi-card-header">
             <span class="text-sm dashboard__kpi-label">{{ kpi.meta.label }}</span>
             <span class="dashboard__kpi-icon"><i [class]="kpi.meta.icon"></i></span>
           </div>
-          <span class="text-2xl dashboard__kpi-value">{{ kpi.value }}{{ kpi.meta.key === 'kpi-monthly-spend' ? ' FCFA' : '' }}</span>
+          <span class="text-2xl dashboard__kpi-value">{{ kpi.meta.key === 'kpi-monthly-spend' ? (kpi.value | fcfa) : kpi.value }}</span>
           @if (kpi.meta.key === 'kpi-monthly-spend' && monthlySpendDeltaPercent() !== null) {
             <span class="text-xs dashboard__kpi-delta" [class.dashboard__kpi-delta--down]="monthlySpendDeltaPercent()! <= 0">
               <i [class]="monthlySpendDeltaPercent()! <= 0 ? 'fas fa-arrow-down' : 'fas fa-arrow-up'"></i>
@@ -64,7 +64,9 @@
                 <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Mes demandes</h2>
                 <a routerLink="/historique" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
-              @if (myDemandes().length === 0) {
+              @if (myDemandesError()) {
+                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger vos demandes récentes.</p>
+              } @else if (myDemandes().length === 0) {
                 <p class="text-sm">Aucune demande soumise récemment.</p>
               } @else {
                 <ul class="history-list">
@@ -80,7 +82,7 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong>{{ demande.matricule }}</strong> — {{ demande.montant }} FCFA
+                        <strong class="mono">{{ demande.matricule }}</strong> — {{ demande.montant | fcfa }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
@@ -100,7 +102,9 @@
                 <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> À valider</h2>
                 <a routerLink="/validation" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
-              @if (pendingPreview().length === 0) {
+              @if (pendingPreviewError()) {
+                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger les demandes en attente.</p>
+              } @else if (pendingPreview().length === 0) {
                 <p class="text-sm">Aucune demande en attente.</p>
               } @else {
                 <ul class="history-list">
@@ -116,7 +120,7 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong>{{ demande.matricule }}</strong> · {{ demande.chauffeur }} — {{ demande.montant }} FCFA
+                        <strong class="mono">{{ demande.matricule }}</strong> · {{ demande.chauffeur }} — {{ demande.montant | fcfa }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
@@ -136,7 +140,9 @@
                 <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Anomalies récentes</h2>
                 <a routerLink="/anomalies" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
-              @if (anomaliesPreview().length === 0) {
+              @if (anomaliesPreviewError()) {
+                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger les anomalies.</p>
+              } @else if (anomaliesPreview().length === 0) {
                 <p class="text-sm">Aucune anomalie active.</p>
               } @else {
                 <ul class="history-list">
@@ -151,7 +157,7 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong>{{ demande.matricule }}</strong> · {{ demande.chauffeur }}
+                        <strong class="mono">{{ demande.matricule }}</strong> · {{ demande.chauffeur }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge variant="warning">⚠ {{ demande.anomalies?.length ?? 0 }}</ds-badge>
@@ -169,11 +175,99 @@
                   <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Activité récente</h2>
                   <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Voir tout →</a>
                 </div>
-                @if (recentActivity().length === 0) {
+                @if (recentActivityError()) {
+                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger l'activité récente.</p>
+                } @else if (recentActivity().length === 0) {
                   <p class="text-sm">Aucune activité enregistrée.</p>
                 } @else {
                   <ul class="history-list">
                     @for (log of recentActivity(); track log.id) {
+                      <li class="history-item">
+                        <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
+                        <span class="text-sm history-item__label">
+                          <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
+                          {{ log.description }}
+                        </span>
+                        <span class="text-xs history-item__author">{{ log.actorName }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </ds-card>
+            }
+          }
+          @case ('section-anomalies-by-severity') {
+            <ds-card class="dashboard__section">
+              <div class="dashboard__section-header">
+                <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Répartition des anomalies par gravité</h2>
+                <a routerLink="/anomalies" class="text-sm dashboard__section-link">Tout voir →</a>
+              </div>
+              @if (anomaliesBySeveriteError()) {
+                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la répartition.</p>
+              } @else if (anomaliesBySeverite(); as counts) {
+                @if (anomaliesBySeveriteTotal() === 0) {
+                  <p class="text-sm">Aucune anomalie active.</p>
+                } @else {
+                  <div class="dashboard-severity-bars">
+                    <div class="dashboard-severity-bar">
+                      <span class="dashboard-severity-bar__label"><ds-badge variant="danger">Haute</ds-badge> {{ counts.haute }}</span>
+                      <div class="dashboard-severity-bar__track">
+                        <div class="dashboard-severity-bar__fill dashboard-severity-bar__fill--haute" [style.width.%]="anomaliesBySeveriteTotal() ? (counts.haute / anomaliesBySeveriteTotal()) * 100 : 0"></div>
+                      </div>
+                    </div>
+                    <div class="dashboard-severity-bar">
+                      <span class="dashboard-severity-bar__label"><ds-badge variant="warning">Moyenne</ds-badge> {{ counts.moyenne }}</span>
+                      <div class="dashboard-severity-bar__track">
+                        <div class="dashboard-severity-bar__fill dashboard-severity-bar__fill--moyenne" [style.width.%]="anomaliesBySeveriteTotal() ? (counts.moyenne / anomaliesBySeveriteTotal()) * 100 : 0"></div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            </ds-card>
+          }
+          @case ('section-vehicles-by-fuel') {
+            @if (authService.isFullAccess) {
+              <ds-card class="dashboard__section">
+                <div class="dashboard__section-header">
+                  <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Répartition Essence / Gasoil</h2>
+                  <a routerLink="/vehicles" class="text-sm dashboard__section-link">Tout voir →</a>
+                </div>
+                @if (vehiclesByFuelError()) {
+                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la répartition.</p>
+                } @else if (vehiclesByFuel(); as points) {
+                  @if (points.length === 0) {
+                    <p class="text-sm">Aucun véhicule actif.</p>
+                  } @else {
+                    <div class="dashboard-severity-bars">
+                      @for (point of points; track point.label) {
+                        <div class="dashboard-severity-bar">
+                          <span class="dashboard-severity-bar__label">{{ point.label }} {{ point.value }}</span>
+                          <div class="dashboard-severity-bar__track">
+                            <div class="dashboard-severity-bar__fill dashboard-severity-bar__fill--fuel" [style.width.%]="vehiclesByFuelTotal() ? (point.value / vehiclesByFuelTotal()) * 100 : 0"></div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+              </ds-card>
+            }
+          }
+          @case ('section-security-activity') {
+            @if (authService.isFullAccess) {
+              <ds-card class="dashboard__section">
+                <div class="dashboard__section-header">
+                  <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Activité de sécurité récente</h2>
+                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Voir tout →</a>
+                </div>
+                @if (securityActivityError()) {
+                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger l'activité de sécurité.</p>
+                } @else if (securityActivity().length === 0) {
+                  <p class="text-sm">Aucune action sensible sur les 7 derniers jours.</p>
+                } @else {
+                  <ul class="history-list">
+                    @for (log of securityActivity(); track log.id) {
                       <li class="history-item">
                         <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
                         <span class="text-sm history-item__label">

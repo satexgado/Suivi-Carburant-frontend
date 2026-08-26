@@ -1,18 +1,5 @@
 @use '../../../../styles/breakpoints' as bp;
 
-// Override: this screen's header aligns its right-side filters row to the
-// title's baseline, not vertical center (base rule in _primitives.scss).
-.page-header {
-  align-items: flex-end;
-}
-
-.page-header__filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 .historique-filter__checkbox {
   display: flex;
   align-items: center;
@@ -24,7 +11,7 @@
 }
 
 @media (max-width: 768px) {
-  .page-header__filters {
+  .list-toolbar {
     // ds-filter-popover's own mobile breakpoint switches its panel to
     // position:static and anchors against the nearest positioned ancestor
     // instead — this is that ancestor.

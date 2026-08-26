@@ -65,6 +65,15 @@
         </select>
       </div>
 
+      <div class="filters__field">
+        <label for="filter-actif">Statut</label>
+        <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          <option value="true">Actifs</option>
+          <option value="false">Inactifs</option>
+        </select>
+      </div>
+
       @if (activeFilterCount() > 0) {
         <button type="button" class="filters__clear" (click)="clearFilters()">
           <i class="fas fa-times"></i> Réinitialiser les filtres

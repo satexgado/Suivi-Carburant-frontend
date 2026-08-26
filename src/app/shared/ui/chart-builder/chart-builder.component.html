@@ -17,7 +17,7 @@
     <label for="chart-builder-qualite">Dimension <span class="required">*</span></label>
     <select id="chart-builder-qualite" class="select" formControlName="qualite">
       <option value="" disabled>Choisir une dimension</option>
-      @for (d of dimensions(); track d.value) {
+      @for (d of availableDimensions(); track d.value) {
         <option [value]="d.value">{{ d.label }}</option>
       }
     </select>

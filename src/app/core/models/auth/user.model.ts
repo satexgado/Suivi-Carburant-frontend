@@ -4,6 +4,8 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  username: string;
+  telephone: string | null;
   role: UserRole;
   /** Resolved server-side from the dynamic-RBAC role's permission set (or every Permission value, if isFullAccess). */
   permissions: string[];

@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { TimeoutError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { ApiError } from '../../core/models/common/api-response.model';
 
 // "Mot de passe oublié ?" contact-agency panel (PublicAgenceService, AgenceContact) was
 // removed along with the client portal / PortalProfileController — see plan step 1.
@@ -55,7 +56,10 @@ export class LoginComponent {
         this.errorMessage.set(
           err instanceof TimeoutError
             ? "Le serveur ne répond pas. Vérifiez votre connexion et réessayez."
-            : 'Identifiants incorrects'
+            // The error interceptor already normalizes a 422 into an ApiError whose message
+            // distinguishes "identifiants incorrects" from "compte désactivé" (see
+            // AuthController::login()) — surface it instead of a single generic message.
+            : (err as ApiError)?.message || 'Identifiants incorrects'
         );
       }
     });

@@ -7,10 +7,11 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { RolePayload } from '../../../../core/models/admin/role.model';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
+import { HelpTooltipComponent } from '../../../../shared';
 
 @Component({
   selector: 'app-role-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, HelpTooltipComponent],
   templateUrl: './role-form.component.html',
   styleUrl: './role-form.component.scss',
 })

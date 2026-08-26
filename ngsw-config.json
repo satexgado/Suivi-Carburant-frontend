@@ -30,9 +30,9 @@
     {
       "name": "reference-data",
       "urls": [
-        "https://api.mak2s.com/api/ravitaillement/reference-data*",
-        "https://api.mak2s.com/api/document-types*",
-        "https://api.mak2s.com/api/document-types/**"
+        "https://api.carbureasy.com/api/ravitaillement/reference-data*",
+        "https://api.carbureasy.com/api/document-types*",
+        "https://api.carbureasy.com/api/document-types/**"
       ],
       "cacheConfig": {
         "strategy": "freshness",

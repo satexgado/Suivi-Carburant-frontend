@@ -1,5 +1,10 @@
 <div class="page-header">
   <h1 class="text-3xl">Paramètres</h1>
+  @if (authService.isFullAccess) {
+    <a [routerLink]="['/admin/activity-log']" [queryParams]="{ group: 'settings' }" class="btn btn--secondary">
+      <i class="fas fa-history"></i> Historique des réglages
+    </a>
+  }
 </div>
 
 @if (loading()) {

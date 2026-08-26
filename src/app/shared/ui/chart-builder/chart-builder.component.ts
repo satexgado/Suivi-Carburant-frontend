@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CHART_TYPE_ICONS,
@@ -50,6 +51,8 @@ export class ChartBuilderComponent implements OnInit {
 
   metrics = input.required<ChartOption[]>();
   dimensions = input.required<ChartOption[]>();
+  /** Metric key -> allowed dimension values (mirrors MetricCatalog.php's `allowedDimensions`). Optional — when empty/unset, every dimension is offered for every metric (no constraint). */
+  dimensionsByMetric = input<Record<string, string[]>>({});
   filterTypes = input<ChartFilterTypeConfig[]>([]);
   chartTypes = input<ChartType[]>(['bar', 'line', 'scatter']);
   initialValue = input<ChartFormData | null>(null);
@@ -69,6 +72,17 @@ export class ChartBuilderComponent implements OnInit {
   /** Which multiselect filters have their checkbox list open — same identity-based pattern as expandedDatasets. */
   protected readonly expandedFilterValues = signal<Set<FilterGroup>>(new Set());
 
+  private readonly metricValue = toSignal(this.form.controls.metric.valueChanges, { initialValue: this.form.controls.metric.value });
+
+  /** Dimensions valid for the currently selected metric — every dimension when the metric has no entry in dimensionsByMetric (unconstrained). */
+  protected readonly availableDimensions = computed(() => {
+    const allowed = this.dimensionsByMetric()[this.metricValue()];
+    if (!allowed) {
+      return this.dimensions();
+    }
+    return this.dimensions().filter((d) => allowed.includes(d.value));
+  });
+
   ngOnInit(): void {
     const initial = this.initialValue();
     if (initial) {
@@ -76,6 +90,19 @@ export class ChartBuilderComponent implements OnInit {
     } else {
       this.addDataset();
     }
+
+    // Dimension choice depends on the metric — clear it if it stops being valid for the newly picked metric (skip the very first emission, which fires the initial/seeded value).
+    let first = true;
+    this.form.controls.metric.valueChanges.subscribe(() => {
+      if (first) {
+        first = false;
+        return;
+      }
+      const qualite = this.form.controls.qualite;
+      if (qualite.value && !this.availableDimensions().some((d) => d.value === qualite.value)) {
+        qualite.setValue('');
+      }
+    });
   }
 
   protected get datasets(): FormArray<DatasetGroup> {

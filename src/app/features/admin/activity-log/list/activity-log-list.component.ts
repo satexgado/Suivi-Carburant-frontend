@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { EmptyStateComponent, SparklineComponent, SparklinePoint, UserLinkComponent, UserLinkIconComponent } from '../../../../shared';
@@ -22,7 +23,7 @@ interface ActionGroup {
 
 /** Quick-filter chips for the most frequent lookups — orthogonal to the detailed popover
  * filters below (action/actor/dates), which stay for finer combinations. */
-type ChipFilter = 'all' | 'connexions' | 'dossiers' | 'suppressions';
+type ChipFilter = 'all' | 'connexions' | 'dossiers' | 'suppressions' | 'settings';
 
 interface DayGroup {
   label: string;
@@ -43,6 +44,7 @@ const GROUP_LABELS: Record<string, string> = {
   'process-templates': 'Modèles de processus',
   'import-export': 'Import / Export',
   reporting: 'Statistiques et Analyse',
+  settings: 'Paramètres',
 };
 
 @Component({
@@ -66,6 +68,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   private readonly activityLogService = inject(ActivityLogService);
   private readonly userService = inject(AdminUserService);
   private readonly scrollMemory = inject(ScrollMemoryService);
+  private readonly route = inject(ActivatedRoute);
   private static readonly SCROLL_KEY = 'activity-log-list';
 
   protected readonly actionLabel = actionLabel;
@@ -127,6 +130,13 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   private filter: ActivityLogFilter = { page: 1, per_page: 15 };
 
   ngOnInit(): void {
+    // Deep-link from Paramètres' "Historique des réglages" (plan Lot 5 §4) — pre-selects
+    // the "Paramètres" chip instead of landing on the unfiltered log.
+    if (this.route.snapshot.queryParamMap.get('group') === 'settings') {
+      this.chipFilter.set('settings');
+      this.filter = { ...this.filter, group: 'settings' };
+    }
+
     this.loading.set(true);
     forkJoin({
       logs: this.activityLogService.list(this.filter),
@@ -175,7 +185,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   /** Quick-filter chips — combined in AND with the popover filters and search above. */
   protected onChipFilterChange(chip: ChipFilter): void {
     this.chipFilter.set(chip);
-    const group = chip === 'dossiers' ? 'dossiers' : chip === 'connexions' ? 'auth' : undefined;
+    const group = chip === 'dossiers' ? 'dossiers' : chip === 'connexions' ? 'auth' : chip === 'settings' ? 'settings' : undefined;
     const verb = chip === 'suppressions' ? 'deleted' : undefined;
     this.filter = { ...this.filter, group, verb, page: 1 };
     this.load();

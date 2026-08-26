@@ -1,13 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { RavitaillementSettingsService } from './data/ravitaillement-settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 /** Global anomaly-detection thresholds admin screen (see plan §3/§9). */
 @Component({
   selector: 'app-ravitaillement-settings',
-  imports: [ReactiveFormsModule, DsCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -15,6 +17,7 @@ export class SettingsComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly settingsService = inject(RavitaillementSettingsService);
   private readonly notifications = inject(NotificationService);
+  protected readonly authService = inject(AuthService);
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);

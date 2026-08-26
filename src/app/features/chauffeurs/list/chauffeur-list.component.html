@@ -14,43 +14,96 @@
     <i class="fas fa-search"></i>
     <input #searchInput type="search" class="toolbar__input" placeholder="Nom, téléphone…" aria-label="Rechercher un chauffeur" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
+
+  <ds-filter-popover [activeCount]="activeFilterCount()">
+    <div class="filters__field">
+      <label for="filter-actif">Statut</label>
+      <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
+        <option value="">Tous</option>
+        <option value="true">Actifs</option>
+        <option value="false">Inactifs</option>
+      </select>
+    </div>
+
+    <div class="filters__field">
+      <label for="filter-site">Site</label>
+      <select id="filter-site" [value]="siteFilter()" (change)="onSiteFilterChange($any($event.target).value)">
+        <option value="">Tous</option>
+        @for (site of sites(); track site.id) {
+          <option [value]="site.id">{{ site.nom }}</option>
+        }
+      </select>
+    </div>
+
+    @if (activeFilterCount() > 0) {
+      <button type="button" class="filters__clear" (click)="clearFilters()">
+        <i class="fas fa-times"></i> Réinitialiser les filtres
+      </button>
+    }
+  </ds-filter-popover>
 </div>
 
 @if (!loading() && rows().length === 0) {
-  <app-empty-state
-    icon="fas fa-id-badge"
-    title="Aucun chauffeur"
-    message="Ajoutez un chauffeur pour pouvoir le sélectionner dans le formulaire de saisie."
-    actionLabel="+ Ajouter un chauffeur"
-  />
+  @if (activeFilterCount() > 0 || search()) {
+    <app-empty-state
+      icon="fas fa-id-badge"
+      title="Aucun résultat"
+      message="Aucun chauffeur ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+    />
+  } @else {
+    <app-empty-state
+      icon="fas fa-id-badge"
+      title="Aucun chauffeur"
+      message="Ajoutez un chauffeur pour pouvoir le sélectionner dans le formulaire de saisie."
+      actionLabel="+ Ajouter un chauffeur"
+    />
+  }
 } @else {
-  <ds-card class="section-card">
+  <ds-card class="list-card">
     <ul class="rule-list">
-      @for (chauffeur of rows(); track chauffeur.id) {
-        <li class="rule-row">
-          <span class="rule-row__icon"><i class="fas fa-id-badge"></i></span>
-          <div class="rule-row__body">
-            <span class="text-base rule-row__label">{{ chauffeur.nom }}</span>
-            <span class="text-xs rule-row__meta">
-              {{ chauffeur.telephone || 'Sans téléphone' }}
-              @if (chauffeur.site) {
-                · {{ chauffeur.site.nom }}
-              }
-            </span>
-          </div>
-          @if (!chauffeur.actif) {
-            <ds-badge variant="neutral">Inactif</ds-badge>
-          }
-          <div class="rule-row__actions">
-            <a [routerLink]="[chauffeur.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
-            @if (authService.hasPermission(Permission.ChauffeursManage)) {
-              <a [routerLink]="[chauffeur.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
-              <button type="button" class="icon-btn" title="Supprimer" aria-label="Supprimer" (click)="deleteChauffeur(chauffeur)">
-                <i class="fas fa-trash"></i>
-              </button>
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="rule-row">
+            <span class="skeleton skeleton--icon"></span>
+            <div class="rule-row__body">
+              <span class="skeleton skeleton--text skeleton--label"></span>
+              <span class="skeleton skeleton--text skeleton--meta"></span>
+            </div>
+          </li>
+        }
+      } @else {
+        @for (chauffeur of rows(); track chauffeur.id) {
+          <li class="rule-row">
+            <span class="rule-row__icon"><i class="fas fa-id-badge"></i></span>
+            <div class="rule-row__body">
+              <span class="text-base rule-row__label">{{ chauffeur.nom }}</span>
+              <span class="text-xs rule-row__meta">
+                {{ chauffeur.telephone || 'Sans téléphone' }}
+                @if (chauffeur.site) {
+                  · {{ chauffeur.site.nom }}
+                }
+              </span>
+            </div>
+            @if (!chauffeur.actif) {
+              <ds-badge variant="neutral">Inactif</ds-badge>
             }
-          </div>
-        </li>
+            <div class="rule-row__actions">
+              <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="openChauffeurPreview(chauffeur)">
+                <i class="fas fa-search-plus"></i>
+              </button>
+              <a [routerLink]="[chauffeur.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+              @if (authService.hasPermission(Permission.ChauffeursManage)) {
+                <button type="button" class="icon-btn" title="{{ chauffeur.actif ? 'Désactiver' : 'Réactiver' }}" [attr.aria-label]="chauffeur.actif ? 'Désactiver' : 'Réactiver'" (click)="toggleActif(chauffeur)">
+                  <i class="fas" [class.fa-toggle-off]="chauffeur.actif" [class.fa-toggle-on]="!chauffeur.actif"></i>
+                </button>
+                <a [routerLink]="[chauffeur.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
+                <button type="button" class="icon-btn" title="Supprimer" aria-label="Supprimer" (click)="deleteChauffeur(chauffeur)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              }
+            </div>
+          </li>
+        }
       }
     </ul>
   </ds-card>
@@ -59,3 +112,37 @@
     <ds-pagination [meta]="m" itemLabel="chauffeurs" (pageChange)="onPageChange($event)" />
   }
 }
+
+<app-preview-drawer [open]="previewOpen()" title="Aperçu du chauffeur" (closed)="closePreview()">
+  @if (previewChauffeur(); as c) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ c.nom }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Site</dt>
+        <dd class="text-sm">{{ c.site?.nom || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Statut</dt>
+        <dd class="text-sm">
+          <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+        </dd>
+      </div>
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.demandesCarburantCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Demandes</span>
+      </div>
+    </div>
+    <a [routerLink]="[c.id]" class="preview-full-link" (click)="closePreview()">
+      Voir le chauffeur complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

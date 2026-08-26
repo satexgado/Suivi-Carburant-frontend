@@ -53,6 +53,18 @@
   }
 }
 
+.refresh-toast--danger {
+  border-left-color: var(--color-danger);
+}
+
+.refresh-toast--danger .refresh-toast__action {
+  color: var(--color-danger-text);
+
+  &:hover {
+    color: var(--color-danger);
+  }
+}
+
 @keyframes refresh-toast-slide-in {
   from {
     opacity: 0;

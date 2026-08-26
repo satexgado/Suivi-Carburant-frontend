@@ -39,6 +39,13 @@
       </select>
     </div>
 
+    <div class="filters__field">
+      <label class="fichier-filter__checkbox">
+        <input type="checkbox" [checked]="orphelinsFilter()" (change)="onOrphelinsFilterChange($any($event.target).checked)" />
+        Orphelins (0 usage)
+      </label>
+    </div>
+
     @if (activeFilterCount() > 0) {
       <button type="button" class="filters__clear" (click)="clearFilters()">
         <i class="fas fa-times"></i> Réinitialiser les filtres

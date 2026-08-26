@@ -302,7 +302,7 @@
       } @else if (form.controls.matricule.value) {
         <div class="text-sm saisie-side__note">Aucun historique pour ce véhicule.</div>
       }
-      <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant ?? '—' }} FCFA</span></div>
+      <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant | fcfa }}</span></div>
       <div class="text-sm">Consommation seuil : <span class="mono saisie-side__value">{{ referenceData()?.consoMaxFallback ?? '—' }} L/100km</span></div>
     </ds-card>
   </div>

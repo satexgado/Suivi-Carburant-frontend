@@ -4,11 +4,13 @@ import { BehaviorSubject } from 'rxjs';
 import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
 import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
+import { RefreshToastComponent } from './shared/ui/refresh-toast/refresh-toast.component';
 import { ThemeService } from './core/services/theme.service';
+import { AppUpdateService } from './core/services/app-update.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent],
+  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent, RefreshToastComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   // Global overlays (app-confirm-dialog, app-undo-toast) are mounted here as siblings of
@@ -20,6 +22,7 @@ import { ThemeService } from './core/services/theme.service';
 export class App {
   protected readonly title = signal('gestion-activites-frontend');
   protected readonly themeService = inject(ThemeService);
+  protected readonly appUpdate = inject(AppUpdateService);
 
   constructor(private router: Router) {}
 

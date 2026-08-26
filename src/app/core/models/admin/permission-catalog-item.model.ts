@@ -3,5 +3,6 @@ export interface PermissionCatalogItem {
   id: number;
   name: string;
   label: string;
+  description: string | null;
   group: string | null;
 }
