@@ -1,7 +1,7 @@
 <ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
 
 <div class="page-header">
-  <h1 class="text-3xl">Tableau de bord des anomalies</h1>
+  <h1 class="text-3xl">Anomalies</h1>
   <p class="text-sm page-header__subtitle">{{ counts()?.total ?? 0 }} demande(s) présentant au moins une anomalie</p>
 </div>
 
@@ -37,15 +37,21 @@
               <div class="text-sm mono anomaly-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
             </div>
             <div>
-              <div class="text-xs anomaly-card__label">Zone</div>
+              <div class="text-xs anomaly-card__label">Localisation</div>
               <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.projet }}</div>
             </div>
           </div>
           <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
         </div>
-        <div class="anomaly-card__badges">
+        <div class="anomaly-card__anomalies">
           @for (a of demande.anomalies; track a.type) {
-            <ds-badge variant="danger">🔴 {{ a.label }} — {{ a.description }}</ds-badge>
+            <div class="anomaly-row">
+              <span>🔴</span>
+              <div>
+                <div class="text-sm anomaly-row__label">{{ a.label }}</div>
+                <div class="text-xs anomaly-row__text">{{ a.description }}</div>
+              </div>
+            </div>
           }
         </div>
       </ds-card>

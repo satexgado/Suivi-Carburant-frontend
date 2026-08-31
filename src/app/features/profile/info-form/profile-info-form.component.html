@@ -1,91 +1,105 @@
-@if (user(); as u) {
-  <dl class="info-list profile-identifiers">
-    <div class="info-list__row">
-      <dt class="text-xs">Identifiant</dt>
-      <dd class="text-sm mono">{{ u.username }}</dd>
-    </div>
-    <div class="info-list__row">
-      <dt class="text-xs">Email</dt>
-      <dd class="text-sm">{{ u.email }}</dd>
-    </div>
-    <div class="info-list__row">
-      <dt class="text-xs">Téléphone</dt>
-      <dd class="text-sm">{{ u.telephone || '—' }}</dd>
-    </div>
-  </dl>
-  <p class="text-xs profile-identifiers__hint">
-    <i class="fas fa-info-circle"></i> Utilisez l'un de ces identifiants (avec votre mot de passe) pour vous connecter.
-  </p>
-}
-
 <form [formGroup]="form" (ngSubmit)="submit()">
-  <div class="field">
-    <label for="name">Nom <span class="required">*</span></label>
-    <input
-      id="name"
-      type="text"
-      class="input"
-      formControlName="name"
-      [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched ? true : null"
-      [attr.aria-describedby]="form.controls.name.invalid && form.controls.name.touched ? 'name-error' : null"
-    />
-    @if (form.controls.name.invalid && form.controls.name.touched) {
-      <span id="name-error" class="field-error" role="alert">Nom requis.</span>
+  <ds-card class="form-section">
+    <div class="form-section__header">
+      <i class="fas fa-id-badge"></i>
+      <h2>Informations personnelles</h2>
+    </div>
+
+    @if (user(); as u) {
+      <dl class="info-list profile-identifiers">
+        <div class="info-list__row">
+          <dt class="text-xs">Identifiant</dt>
+          <dd class="text-sm mono">{{ u.username }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Email</dt>
+          <dd class="text-sm">{{ u.email }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Téléphone</dt>
+          <dd class="text-sm">{{ u.telephone || '—' }}</dd>
+        </div>
+      </dl>
+      <p class="text-xs profile-identifiers__hint">
+        <i class="fas fa-info-circle"></i> Utilisez l'un de ces identifiants (avec votre mot de passe) pour vous connecter.
+      </p>
     }
-  </div>
-
-  <div class="form-grid">
-    <div class="field">
-      <label for="password">Nouveau mot de passe</label>
-      <input
-        id="password"
-        type="password"
-        class="input"
-        formControlName="password"
-        autocomplete="new-password"
-        [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched ? true : null"
-        [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
-      />
-      @if (form.controls.password.invalid && form.controls.password.touched) {
-        <span id="password-error" class="field-error" role="alert">Minimum 8 caractères.</span>
-      }
-      <span class="hint">Laisser vide pour conserver le mot de passe actuel.</span>
-    </div>
 
     <div class="field">
-      <label for="passwordConfirmation">Confirmer le nouveau mot de passe</label>
+      <label for="name">Nom <span class="required">*</span></label>
       <input
-        id="passwordConfirmation"
-        type="password"
+        id="name"
+        type="text"
         class="input"
-        formControlName="passwordConfirmation"
-        autocomplete="new-password"
-        [attr.aria-invalid]="form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched ? true : null"
-        [attr.aria-describedby]="form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched ? 'passwordConfirmation-error' : null"
+        formControlName="name"
+        [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched ? true : null"
+        [attr.aria-describedby]="form.controls.name.invalid && form.controls.name.touched ? 'name-error' : null"
       />
-      @if (form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched) {
-        <span id="passwordConfirmation-error" class="field-error" role="alert">Les mots de passe ne correspondent pas.</span>
+      @if (form.controls.name.invalid && form.controls.name.touched) {
+        <span id="name-error" class="field-error" role="alert">Nom requis.</span>
       }
     </div>
-  </div>
+  </ds-card>
 
-  @if (form.controls.password.value) {
-    <div class="field">
-      <label for="currentPassword">Mot de passe actuel <span class="required">*</span></label>
-      <input
-        id="currentPassword"
-        type="password"
-        class="input"
-        formControlName="currentPassword"
-        autocomplete="current-password"
-        [attr.aria-invalid]="form.controls.currentPassword.invalid && form.controls.currentPassword.touched ? true : null"
-        [attr.aria-describedby]="form.controls.currentPassword.invalid && form.controls.currentPassword.touched ? 'currentPassword-error' : null"
-      />
-      @if (form.controls.currentPassword.invalid && form.controls.currentPassword.touched) {
-        <span id="currentPassword-error" class="field-error" role="alert">Requis pour changer de mot de passe.</span>
-      }
+  <ds-card class="form-section">
+    <div class="form-section__header">
+      <i class="fas fa-lock"></i>
+      <h2>Sécurité</h2>
     </div>
-  }
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="password">Nouveau mot de passe</label>
+        <input
+          id="password"
+          type="password"
+          class="input"
+          formControlName="password"
+          autocomplete="new-password"
+          [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched ? true : null"
+          [attr.aria-describedby]="form.controls.password.invalid && form.controls.password.touched ? 'password-error' : null"
+        />
+        @if (form.controls.password.invalid && form.controls.password.touched) {
+          <span id="password-error" class="field-error" role="alert">Minimum 8 caractères.</span>
+        }
+        <span class="hint">Laisser vide pour conserver le mot de passe actuel.</span>
+      </div>
+
+      <div class="field">
+        <label for="passwordConfirmation">Confirmer le nouveau mot de passe</label>
+        <input
+          id="passwordConfirmation"
+          type="password"
+          class="input"
+          formControlName="passwordConfirmation"
+          autocomplete="new-password"
+          [attr.aria-invalid]="form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched ? true : null"
+          [attr.aria-describedby]="form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched ? 'passwordConfirmation-error' : null"
+        />
+        @if (form.controls.passwordConfirmation.hasError('mismatch') && form.controls.passwordConfirmation.touched) {
+          <span id="passwordConfirmation-error" class="field-error" role="alert">Les mots de passe ne correspondent pas.</span>
+        }
+      </div>
+    </div>
+
+    @if (form.controls.password.value) {
+      <div class="field">
+        <label for="currentPassword">Mot de passe actuel <span class="required">*</span></label>
+        <input
+          id="currentPassword"
+          type="password"
+          class="input"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+          [attr.aria-invalid]="form.controls.currentPassword.invalid && form.controls.currentPassword.touched ? true : null"
+          [attr.aria-describedby]="form.controls.currentPassword.invalid && form.controls.currentPassword.touched ? 'currentPassword-error' : null"
+        />
+        @if (form.controls.currentPassword.invalid && form.controls.currentPassword.touched) {
+          <span id="currentPassword-error" class="field-error" role="alert">Requis pour changer de mot de passe.</span>
+        }
+      </div>
+    }
+  </ds-card>
 
   <div class="form-footer">
     @if (form.invalid && form.touched) {

@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
-import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { DemandeCarburant, RejectDemandePayload } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -15,6 +15,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
+import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
@@ -37,6 +38,7 @@ const OFFLINE_CACHE_KEY = 'validation-list';
     DsOfflineBannerComponent,
     ModalShellComponent,
     ImageLightboxComponent,
+    RejectDemandeModalComponent,
     FcfaPipe,
   ],
   templateUrl: './validation.component.html',
@@ -74,6 +76,9 @@ export class ValidationComponent implements OnInit {
   protected readonly lightboxUrl = signal<string | null>(null);
   protected readonly lightboxAlt = signal('');
 
+  protected readonly rejectModalOpen = signal(false);
+  protected readonly rejectModalDemande = signal<DemandeCarburant | null>(null);
+
   private page = 1;
 
   ngOnInit(): void {
@@ -110,21 +115,33 @@ export class ValidationComponent implements OnInit {
     if (this.blockIfOffline()) {
       return;
     }
-    this.confirmDialog
-      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ? Cette décision est définitive.`, danger: true })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.processingId.set(demande.id);
-        this.demandeService.reject(demande.id).subscribe({
-          next: () => {
-            this.notifications.success(`Demande « ${demande.matricule} » rejetée.`);
-            this.processingId.set(null);
-            this.load();
-            this.badges.refreshPending();
-          },
-          error: () => this.processingId.set(null),
-        });
-      });
+    this.rejectModalDemande.set(demande);
+    this.rejectModalOpen.set(true);
+  }
+
+  protected closeRejectModal(): void {
+    this.rejectModalOpen.set(false);
+    this.rejectModalDemande.set(null);
+  }
+
+  protected confirmReject(payload: RejectDemandePayload): void {
+    const demande = this.rejectModalDemande();
+    if (!demande) return;
+    this.rejectModalOpen.set(false);
+    this.processingId.set(demande.id);
+    this.demandeService.reject(demande.id, payload).subscribe({
+      next: () => {
+        this.notifications.success(`Demande « ${demande.matricule} » rejetée.`);
+        this.processingId.set(null);
+        this.rejectModalDemande.set(null);
+        this.load();
+        this.badges.refreshPending();
+      },
+      error: () => {
+        this.processingId.set(null);
+        this.rejectModalDemande.set(null);
+      },
+    });
   }
 
   protected openDocuments(demande: DemandeCarburant): void {

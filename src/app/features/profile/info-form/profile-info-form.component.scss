@@ -1,5 +1,39 @@
 // .field(*), .input, .btn(*), .hint, .info-list(*) all live in styles/_primitives.scss.
 
+// Duplicated from profile.component.scss — needed here too since the info/security
+// split moved these cards into this component's own template (view encapsulation).
+ds-card.form-section {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+
+.form-section__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+
+  i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-md);
+    background: var(--color-accent-tint);
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    flex-shrink: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
 .profile-identifiers {
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-4);

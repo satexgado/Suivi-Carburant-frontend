@@ -26,7 +26,7 @@
               <div class="text-sm mono demande-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
             </div>
             <div>
-              <div class="text-xs demande-card__label">Site</div>
+              <div class="text-xs demande-card__label">Localisation</div>
               <div class="text-sm demande-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.projet }}</div>
             </div>
             <div>
@@ -125,3 +125,11 @@
 </app-modal-shell>
 
 <app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />
+
+<app-reject-demande-modal
+  [open]="rejectModalOpen()"
+  [matricule]="rejectModalDemande()?.matricule ?? ''"
+  [chauffeur]="rejectModalDemande()?.chauffeur ?? ''"
+  (confirmed)="confirmReject($event)"
+  (closed)="closeRejectModal()"
+/>

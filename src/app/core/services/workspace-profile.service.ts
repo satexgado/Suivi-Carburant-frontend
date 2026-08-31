@@ -209,6 +209,10 @@ export class WorkspaceProfileService {
 
   readonly dashboardLayout = computed(() => this.prefs()?.dashboardLayout ?? null);
 
+  /** Landing page after login (see permission.guard.ts's resolveFallbackRoute(), which this
+   * preference takes priority over when set and still permitted). */
+  readonly homeRoute = computed<string | null>(() => this.prefs()?.homeRoute ?? null);
+
   /**
    * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
    * enqueued, cleared once that request's response is applied. Two "Ajouter" clicks fired
@@ -283,6 +287,21 @@ export class WorkspaceProfileService {
   updateSectionOrder(sectionOrder: string[]): Observable<User> {
     this.optimisticSectionOrder.set(sectionOrder);
     return this.enqueuePatch({ sectionOrder });
+  }
+
+  /** Independent of dashboardLayout — a simple direct PATCH, no optimistic/request-chaining
+   * machinery needed since this field isn't updated in rapid succession like widgets are. */
+  updateHomeRoute(route: string | null): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { homeRoute: route }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
   }
 
   resetDashboardLayout(): Observable<User> {

@@ -90,7 +90,7 @@
       <ds-pagination [meta]="m" itemLabel="marques" (pageChange)="onMarquePageChange($event)" />
     }
 
-    <form class="ref-data-add" (ngSubmit)="addMarque()">
+    <form class="ref-data-add mt-2" (ngSubmit)="addMarque()">
       <input type="text" class="input" placeholder="Nouvelle marque" aria-label="Nouvelle marque" [(ngModel)]="newMarqueName" name="newMarqueName" />
       <button type="submit" class="btn btn--secondary" [disabled]="!newMarqueName().trim()">
         <i class="fas fa-plus"></i> Ajouter
@@ -185,7 +185,7 @@
       <ds-pagination [meta]="m" itemLabel="modèles" (pageChange)="onModelePageChange($event)" />
     }
 
-    <form class="ref-data-add" (ngSubmit)="addModele()">
+    <form class="ref-data-add mt-2" (ngSubmit)="addModele()">
       <input type="text" class="input" placeholder="Nouveau modèle" aria-label="Nouveau modèle" [(ngModel)]="newModeleName" name="newModeleName" />
       <select class="input" [(ngModel)]="newModeleMarqueId" name="newModeleMarqueId" aria-label="Marque du nouveau modèle">
         @for (marque of marqueOptions(); track marque.id) {

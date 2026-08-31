@@ -136,7 +136,7 @@
               <td class="mono historique-row__numeric">{{ demande.litres }}</td>
               <td>
                 <span class="historique-row__state">
-                  <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                  <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
                   @if (demande.anomalies && demande.anomalies.length > 0) {
                     <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
                   }
@@ -154,7 +154,7 @@
           <div class="historique-card__top">
             <span class="mono historique-card__plate">{{ demande.matricule }}</span>
             <span class="historique-card__badges">
-              <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+              <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
               @if (demande.anomalies && demande.anomalies.length > 0) {
                 <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
               }

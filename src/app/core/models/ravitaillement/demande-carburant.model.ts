@@ -37,6 +37,9 @@ export interface DemandeCarburant {
   photoCompteurFichierId?: number;
   photoFactureFichierId?: number;
   statut: StatutDemande;
+  motifRejet?: string;
+  motifRejetLabel?: string;
+  motifRejetPrecision?: string;
   responsableId?: number;
   responsableName?: string;
   decidedAt?: string;
@@ -67,6 +70,20 @@ export interface DemandeCarburantPayload {
   photoFacture?: File;
   documents?: { documentTypeId: number; file: File }[];
 }
+
+export interface RejectDemandePayload {
+  motifRejet: string;
+  precision?: string;
+}
+
+/** Mirrors backend App\Enums\RejectionReason — kept in sync manually, same caveat as AnomalyType. */
+export const REJECTION_REASONS: { value: string; label: string }[] = [
+  { value: 'piece_manquante', label: 'Pièce manquante ou illisible' },
+  { value: 'kilometrage_incorrect', label: 'Kilométrage incorrect' },
+  { value: 'montant_hors_plafond', label: 'Montant hors plafond' },
+  { value: 'motif_non_justifie', label: 'Motif non justifié' },
+  { value: 'doublon', label: 'Doublon' },
+];
 
 export interface DemandeCarburantFilter extends BaseFilter {
   statut?: StatutDemande;

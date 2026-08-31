@@ -5,7 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Observable, map } from 'rxjs';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { FichierService } from '../../fichiers/data/fichier.service';
-import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { DemandeCarburant, RejectDemandePayload, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -21,10 +21,20 @@ import {
 import { VehicleService } from '../../vehicles/data/vehicle.service';
 import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
 import { FcfaPipe } from '../../../shared';
+import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
 
 @Component({
   selector: 'app-demande-detail',
-  imports: [RouterLink, DatePipe, ReactiveFormsModule, DsCardComponent, DsBadgeComponent, DsSearchableSelectComponent, FcfaPipe],
+  imports: [
+    RouterLink,
+    DatePipe,
+    ReactiveFormsModule,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsSearchableSelectComponent,
+    FcfaPipe,
+    RejectDemandeModalComponent,
+  ],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
 })
@@ -58,6 +68,7 @@ export class DetailComponent implements OnInit {
   protected readonly demande = signal<DemandeCarburant | null>(null);
   protected readonly loading = signal(true);
   protected readonly processing = signal(false);
+  protected readonly rejectModalOpen = signal(false);
   protected readonly photoCompteurUrl = signal<string | null>(null);
   protected readonly photoFactureUrl = signal<string | null>(null);
   protected readonly photoCompteurLoading = signal(false);
@@ -272,23 +283,27 @@ export class DetailComponent implements OnInit {
   }
 
   protected reject(): void {
+    this.rejectModalOpen.set(true);
+  }
+
+  protected closeRejectModal(): void {
+    this.rejectModalOpen.set(false);
+  }
+
+  protected confirmReject(payload: RejectDemandePayload): void {
     const demande = this.demande();
     if (!demande) return;
-    this.confirmDialog
-      .confirm({ title: 'Rejeter la demande', message: `Rejeter la demande de « ${demande.matricule} » ? Cette décision est définitive.`, danger: true })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.processing.set(true);
-        this.demandeService.reject(demande.id).subscribe({
-          next: (updated) => {
-            this.demande.set(updated);
-            this.processing.set(false);
-            this.notifications.success('Demande rejetée.');
-            this.badges.refreshPending();
-          },
-          error: () => this.processing.set(false),
-        });
-      });
+    this.rejectModalOpen.set(false);
+    this.processing.set(true);
+    this.demandeService.reject(demande.id, payload).subscribe({
+      next: (updated) => {
+        this.demande.set(updated);
+        this.processing.set(false);
+        this.notifications.success('Demande rejetée.');
+        this.badges.refreshPending();
+      },
+      error: () => this.processing.set(false),
+    });
   }
 
   private load(id: number): void {

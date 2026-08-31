@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
+import { homeRedirectGuard } from './core/guards/home-redirect.guard';
 import { AuthResolver } from './core/services/auth.resolver';
 import { BackofficeShellComponent } from './core/layout/backoffice-shell/backoffice-shell.component';
 import { RAVITAILLEMENT_ROUTES } from './features/ravitaillement/ravitaillement.routes';
@@ -29,7 +30,7 @@ export const routes: Routes = [
     component: BackofficeShellComponent,
     canActivate: [AuthGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'saisie' },
+      { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       {
         path: 'dashboard',
         loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),

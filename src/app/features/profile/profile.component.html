@@ -3,11 +3,53 @@
     <h1 class="text-3xl">Mon profil</h1>
   </div>
 
+  <app-profile-info-form />
+
   <ds-card class="form-section">
     <div class="form-section__header">
-      <i class="fas fa-id-badge"></i>
-      <h2>Informations personnelles</h2>
+      <i class="fas fa-sliders-h"></i>
+      <h2>Préférences</h2>
     </div>
-    <app-profile-info-form />
+
+    <div class="field">
+      <label id="theme-label">Thème</label>
+      <div class="segmented-control" role="group" aria-labelledby="theme-label">
+        <button
+          type="button"
+          class="segmented-control__btn"
+          [class.segmented-control__btn--active]="themeService.theme() === 'light'"
+          [attr.aria-pressed]="themeService.theme() === 'light'"
+          (click)="setTheme('light')"
+        >
+          <i class="fas fa-sun"></i> Clair
+        </button>
+        <button
+          type="button"
+          class="segmented-control__btn"
+          [class.segmented-control__btn--active]="themeService.theme() === 'dark'"
+          [attr.aria-pressed]="themeService.theme() === 'dark'"
+          (click)="setTheme('dark')"
+        >
+          <i class="fas fa-moon"></i> Sombre
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="homeRoute">Écran d'accueil</label>
+      <select
+        id="homeRoute"
+        class="select"
+        [value]="homeRoute() ?? ''"
+        [disabled]="savingHomeRoute()"
+        (change)="onHomeRouteChange($any($event.target).value)"
+      >
+        <option value="">Par défaut</option>
+        @for (option of homeRouteOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+      <span class="hint">Page affichée après connexion.</span>
+    </div>
   </ds-card>
 </div>

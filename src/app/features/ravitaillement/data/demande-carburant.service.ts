@@ -6,6 +6,7 @@ import {
   DemandeCarburant,
   DemandeCarburantFilter,
   DemandeCarburantPayload,
+  RejectDemandePayload,
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
@@ -98,8 +99,8 @@ export class DemandeCarburantService extends BaseApiService {
     return this.http.post<DemandeCarburant>(`${this.url(id)}/validate`, {});
   }
 
-  reject(id: number): Observable<DemandeCarburant> {
-    return this.http.post<DemandeCarburant>(`${this.url(id)}/reject`, {});
+  reject(id: number, payload: RejectDemandePayload): Observable<DemandeCarburant> {
+    return this.http.post<DemandeCarburant>(`${this.url(id)}/reject`, payload);
   }
 
   updatePrixLitre(id: number, prixLitre: number): Observable<DemandeCarburant> {

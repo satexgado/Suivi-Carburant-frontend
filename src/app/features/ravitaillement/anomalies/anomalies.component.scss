@@ -65,9 +65,29 @@
   color: var(--color-text-primary);
 }
 
-.anomaly-card__badges {
+.anomaly-card__anomalies {
   display: flex;
+  flex-direction: column;
   gap: var(--space-2);
-  flex-wrap: wrap;
   margin-top: var(--space-3);
+}
+
+// Duplicated from detail.component.scss — same small screen-local block convention
+// already used elsewhere in this codebase (e.g. .detail-photo* in validation.component.scss).
+.anomaly-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-tint);
+}
+
+.anomaly-row__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.anomaly-row__text {
+  color: var(--color-danger-text);
 }

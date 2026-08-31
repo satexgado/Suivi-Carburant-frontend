@@ -16,5 +16,6 @@ export interface User {
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */
   workspacePreferences: {
     dashboardLayout: { widgets?: string[] | null; sectionOrder?: string[] | null } | null;
+    homeRoute?: string | null;
   } | null;
 }

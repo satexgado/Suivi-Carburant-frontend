@@ -85,6 +85,17 @@
               <div class="text-sm info-grid__value">{{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</div>
             </div>
           }
+          @if (d.statut === StatutDemande.Rejete && d.motifRejetLabel) {
+            <div>
+              <div class="text-xs info-grid__label">Motif de rejet</div>
+              <div class="text-sm info-grid__value">
+                {{ d.motifRejetLabel }}
+                @if (d.motifRejetPrecision) {
+                  <br /><span class="text-xs">{{ d.motifRejetPrecision }}</span>
+                }
+              </div>
+            </div>
+          }
         </div>
       </ds-card>
 
@@ -219,6 +230,14 @@
       }
     </div>
   </div>
+
+  <app-reject-demande-modal
+    [open]="rejectModalOpen()"
+    [matricule]="d.matricule"
+    [chauffeur]="d.chauffeur"
+    (confirmed)="confirmReject($event)"
+    (closed)="closeRejectModal()"
+  />
 } @else {
   <p>Demande introuvable.</p>
 }

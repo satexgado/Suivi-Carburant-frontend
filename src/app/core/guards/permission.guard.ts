@@ -5,6 +5,37 @@ import { AppRouteData } from '../config/route-data.types';
 import { Permission } from '../models/auth/permission.enum';
 
 /**
+ * The fallback must be based on an actual permission the user holds, not a
+ * role special-case: picking a fixed route loops forever for any account
+ * that fails that same permission check too — which includes a custom role
+ * granted zero permissions. Routes to whichever landing page best matches
+ * what the user can actually do (technicien -> saisie, responsable ->
+ * validation, read-only -> historique/vehicles). Shared by permissionGuard
+ * (permission-denied recovery) and the root-path redirect (initial landing,
+ * see app.routes.ts), which also layers a per-user `homeRoute` preference
+ * (WorkspaceProfileService) on top of this same cascade.
+ *
+ * Returns `null` (never a fixed route) when the user holds no AutoSuivi
+ * permission at all (e.g. a legacy-only account) — the caller must log the
+ * user out rather than strand them on a route they can never pass.
+ */
+export function resolveFallbackRoute(authService: AuthService): string | null {
+  if (authService.hasPermission(Permission.RavitaillementWrite)) {
+    return '/saisie';
+  }
+  if (authService.hasPermission(Permission.RavitaillementValidate)) {
+    return '/validation';
+  }
+  if (authService.hasPermission(Permission.RavitaillementRead)) {
+    return '/historique';
+  }
+  if (authService.hasPermission(Permission.VehiclesRead)) {
+    return '/vehicles';
+  }
+  return null;
+}
+
+/**
  * Route guard checking `route.data.permissions` against the current user
  * (any-match) and, when set, `route.data.requiresFullAccess` against
  * `authService.isFullAccess` — the admin module's sole gate, deliberately
@@ -26,24 +57,13 @@ export const permissionGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  // The fallback must be based on an actual permission the user holds, not a
-  // role special-case: picking a fixed route loops forever for any account
-  // that fails that same permission check too — which includes a custom role
-  // granted zero permissions. Routes to whichever landing page best matches
-  // what the user can actually do (technicien -> saisie, responsable ->
-  // validation, read-only -> historique/vehicles).
-  if (authService.hasPermission(Permission.RavitaillementWrite)) {
-    router.navigate(['/saisie']);
-  } else if (authService.hasPermission(Permission.RavitaillementValidate)) {
-    router.navigate(['/validation']);
-  } else if (authService.hasPermission(Permission.RavitaillementRead)) {
-    router.navigate(['/historique']);
-  } else if (authService.hasPermission(Permission.VehiclesRead)) {
-    router.navigate(['/vehicles']);
+  const fallback = resolveFallbackRoute(authService);
+  if (fallback) {
+    router.navigate([fallback]);
   } else {
-    // No AutoSuivi permission at all (e.g. a legacy-only account): there is
-    // no valid landing page for them in this app. Log out rather than strand
-    // them on a route they can never pass.
+    // No AutoSuivi permission at all: there is no valid landing page for
+    // them in this app. Log out rather than strand them on a route they can
+    // never pass.
     //
     // Must be a real logout() (POST /logout, invalidating the server-side
     // session), not clearSession() alone: clearSession() only wipes client

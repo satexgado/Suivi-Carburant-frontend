@@ -4,10 +4,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { User } from '../../../core/models/auth/user.model';
+import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 @Component({
   selector: 'app-profile-info-form',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DsCardComponent],
   templateUrl: './profile-info-form.component.html',
   styleUrl: './profile-info-form.component.scss',
 })
