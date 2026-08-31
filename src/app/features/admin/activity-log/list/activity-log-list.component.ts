@@ -24,7 +24,7 @@ interface ActionGroup {
 
 /** Quick-filter chips for the most frequent lookups — orthogonal to the detailed popover
  * filters below (action/actor/dates), which stay for finer combinations. */
-type ChipFilter = 'all' | 'connexions' | 'dossiers' | 'suppressions' | 'settings';
+type ChipFilter = 'all' | 'connexions' | 'suppressions' | 'settings';
 
 interface DayGroup {
   label: string;
@@ -198,7 +198,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   /** Quick-filter chips — combined in AND with the popover filters and search above. */
   protected onChipFilterChange(chip: ChipFilter): void {
     this.chipFilter.set(chip);
-    const group = chip === 'dossiers' ? 'dossiers' : chip === 'connexions' ? 'auth' : chip === 'settings' ? 'settings' : undefined;
+    const group = chip === 'connexions' ? 'auth' : chip === 'settings' ? 'settings' : undefined;
     const verb = chip === 'suppressions' ? 'deleted' : undefined;
     this.filter = { ...this.filter, group, verb, page: 1 };
     this.load();

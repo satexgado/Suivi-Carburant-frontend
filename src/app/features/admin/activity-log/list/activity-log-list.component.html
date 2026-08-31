@@ -12,7 +12,6 @@
     <div class="chip-filters" role="group" aria-label="Filtres rapides">
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'all'" (click)="onChipFilterChange('all')">Tout</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'connexions'" (click)="onChipFilterChange('connexions')">Connexions</button>
-      <button type="button" class="chip" [class.chip--active]="chipFilter() === 'dossiers'" (click)="onChipFilterChange('dossiers')">Dossiers</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'suppressions'" (click)="onChipFilterChange('suppressions')">Suppressions</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'settings'" (click)="onChipFilterChange('settings')">Paramètres</button>
     </div>
