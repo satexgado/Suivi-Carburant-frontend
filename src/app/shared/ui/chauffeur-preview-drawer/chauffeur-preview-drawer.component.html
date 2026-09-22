@@ -1,0 +1,37 @@
+<app-preview-drawer [open]="entityPreview.chauffeurOpen()" title="Aperçu du chauffeur" (closed)="entityPreview.closeChauffeur()">
+  @if (entityPreview.chauffeurLoading()) {
+    <div class="preview-spinner">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  } @else if (entityPreview.chauffeur(); as c) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Nom</dt>
+        <dd class="text-sm">{{ c.nom }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Téléphone</dt>
+        <dd class="text-sm">{{ c.telephone || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Site</dt>
+        <dd class="text-sm">{{ c.site?.nom || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Statut</dt>
+        <dd class="text-sm">
+          <ds-badge [variant]="c.actif ? 'success' : 'neutral'">{{ c.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+        </dd>
+      </div>
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ c.demandesCarburantCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Demandes</span>
+      </div>
+    </div>
+    <a [routerLink]="['/chauffeurs', c.id]" class="preview-full-link" (click)="entityPreview.closeChauffeur()">
+      Voir le chauffeur complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

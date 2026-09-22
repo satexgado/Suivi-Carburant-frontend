@@ -26,6 +26,7 @@ import { EmptyStateComponent, PreviewDrawerComponent, FcfaPipe } from '../../sha
 import { DashboardReportWidgetComponent } from './dashboard-report-widget.component';
 import { actionLabel, actionVariant } from '../../core/utils/activity-log.util';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { EntityPreviewService } from '../../core/services/entity-preview.service';
 
 interface KpiWidgetView {
   meta: DashboardWidgetMeta;
@@ -75,6 +76,7 @@ const KPI_LINKS: Record<string, { path: string; queryParams?: Record<string, str
 export class DashboardComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly badges = inject(RavitaillementBadgeService);
   protected readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly notifications = inject(NotificationService);

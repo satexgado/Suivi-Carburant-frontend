@@ -17,6 +17,7 @@ import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.
 import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
 interface ValidationListSnapshot {
@@ -49,6 +50,7 @@ export class ValidationComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly badges = inject(RavitaillementBadgeService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   private readonly offlineCache = inject(OfflineReadCacheService);
   private readonly fichierService = inject(FichierService);
 

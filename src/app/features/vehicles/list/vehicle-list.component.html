@@ -136,7 +136,7 @@
             <div class="vehicle-card__actions">
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
-                <button type="button" class="ds-dropdown-menu__item" (click)="openVehiclePreview(vehicle)">
+                <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openVehicle(vehicle)">
                   <i class="fas fa-search-plus"></i> Aperçu rapide
                 </button>
                 @if (authService.hasPermission(Permission.VehiclesWrite)) {
@@ -212,43 +212,3 @@
     <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 }
-
-<app-preview-drawer [open]="previewOpen()" title="Aperçu du véhicule" (closed)="closePreview()">
-  @if (previewVehicle(); as v) {
-    <dl class="info-list">
-      <div class="info-list__row">
-        <dt class="text-xs">Immatriculation</dt>
-        <dd class="text-sm mono">{{ v.immatriculation || '—' }}</dd>
-      </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Marque / Modèle</dt>
-        <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
-      </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Type</dt>
-        <dd class="text-sm">{{ v.type }}</dd>
-      </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Type de carburant</dt>
-        <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
-      </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Numéro VIN</dt>
-        <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
-      </div>
-      <div class="info-list__row">
-        <dt class="text-xs">Mise en circulation</dt>
-        <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
-      </div>
-    </dl>
-    <div class="stat-tiles">
-      <div class="stat-tile">
-        <span class="text-2xl stat-tile__value">{{ v.demandesCarburantCount ?? '—' }}</span>
-        <span class="text-xs stat-tile__label">Demandes</span>
-      </div>
-    </div>
-    <a [routerLink]="[v.id]" class="preview-full-link" (click)="closePreview()">
-      Voir le véhicule complet <i class="fas fa-arrow-right"></i>
-    </a>
-  }
-</app-preview-drawer>

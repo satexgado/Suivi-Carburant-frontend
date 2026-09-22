@@ -22,4 +22,6 @@ export type { UndoToastOptions } from './ui/undo-toast/undo-toast.service';
 export { UserLinkComponent } from './ui/user-link/user-link.component';
 export { UserLinkIconComponent } from './ui/user-link-icon/user-link-icon.component';
 export { RefreshToastComponent } from './ui/refresh-toast/refresh-toast.component';
+export { VehiclePreviewDrawerComponent } from './ui/vehicle-preview-drawer/vehicle-preview-drawer.component';
+export { ChauffeurPreviewDrawerComponent } from './ui/chauffeur-preview-drawer/chauffeur-preview-drawer.component';
 export { FcfaPipe } from './pipes/fcfa.pipe';

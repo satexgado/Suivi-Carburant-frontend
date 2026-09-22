@@ -15,11 +15,24 @@
           <div class="demande-card__fields">
             <div>
               <div class="text-xs demande-card__label">Matricule</div>
-              <div class="text-sm mono demande-card__value"><a [routerLink]="['/demandes', demande.id]" [state]="{ from: 'validation' }">{{ demande.matricule }}</a></div>
+              <div class="text-sm mono demande-card__value">
+                <a [routerLink]="['/demandes', demande.id]" [state]="{ from: 'validation' }">{{ demande.matricule }}</a>
+                @if (demande.vehicleId) {
+                  <button type="button" class="icon-btn" title="Aperçu du véhicule" aria-label="Aperçu du véhicule" (click)="entityPreview.openVehicle(demande.vehicleId)">
+                    <i class="fas fa-search-plus"></i>
+                  </button>
+                }
+              </div>
             </div>
             <div>
               <div class="text-xs demande-card__label">Chauffeur</div>
-              <div class="text-sm demande-card__value">{{ demande.chauffeur }}</div>
+              <div class="text-sm demande-card__value">
+                @if (demande.chauffeurId) {
+                  <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                } @else {
+                  {{ demande.chauffeur }}
+                }
+              </div>
             </div>
             <div>
               <div class="text-xs demande-card__label">Date</div>

@@ -5,12 +5,12 @@
   <p class="text-sm page-header__subtitle">{{ counts()?.total ?? 0 }} demande(s) présentant au moins une anomalie</p>
 </div>
 
-<div class="filter-chips">
-  <button type="button" class="chip" [class.chip--active]="activeFilter() === 'tous'" (click)="setFilter('tous')">
+<div class="filter-chips" role="group" aria-label="Filtrer par type d'anomalie">
+  <button type="button" class="chip" [class.chip--active]="activeFilter() === 'tous'" [attr.aria-pressed]="activeFilter() === 'tous'" (click)="setFilter('tous')">
     Toutes ({{ counts()?.total ?? 0 }})
   </button>
   @for (type of anomalyTypes; track type) {
-    <button type="button" class="chip" [class.chip--active]="activeFilter() === type" (click)="setFilter(type)">
+    <button type="button" class="chip" [class.chip--active]="activeFilter() === type" [attr.aria-pressed]="activeFilter() === type" (click)="setFilter(type)">
       {{ anomalyLabels[type] }} ({{ counts()?.byType?.[type] ?? 0 }})
     </button>
   }
@@ -21,16 +21,35 @@
 } @else {
   <div class="anomaly-list">
     @for (demande of rows(); track demande.id) {
-      <ds-card class="anomaly-card" (click)="openDemande(demande)">
+      <ds-card
+        class="anomaly-card"
+        role="button"
+        tabindex="0"
+        (click)="openDemande(demande)"
+        (keydown.enter)="openDemande(demande)"
+        (keydown.space)="$event.preventDefault(); openDemande(demande)"
+      >
         <div class="anomaly-card__header">
           <div class="anomaly-card__fields">
             <div>
               <div class="text-xs anomaly-card__label">Matricule</div>
-              <div class="text-sm mono anomaly-card__value">{{ demande.matricule }}</div>
+              <div class="text-sm mono anomaly-card__value">
+                @if (demande.vehicleId) {
+                  <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                } @else {
+                  {{ demande.matricule }}
+                }
+              </div>
             </div>
             <div>
               <div class="text-xs anomaly-card__label">Chauffeur</div>
-              <div class="text-sm anomaly-card__value">{{ demande.chauffeur }}</div>
+              <div class="text-sm anomaly-card__value">
+                @if (demande.chauffeurId) {
+                  <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                } @else {
+                  {{ demande.chauffeur }}
+                }
+              </div>
             </div>
             <div>
               <div class="text-xs anomaly-card__label">Date</div>

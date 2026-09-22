@@ -92,8 +92,8 @@
             <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
           </div>
           <div class="info-list__row">
-            <dt class="text-xs">Numéro VIN</dt>
-            <dd class="text-sm mono">{{ v.vin || '—' }}</dd>
+            <dt class="text-xs">Puissance</dt>
+            <dd class="text-sm">{{ v.puissance ? v.puissance + ' ch' : '—' }}</dd>
           </div>
           <div class="info-list__row">
             <dt class="text-xs">Mise en circulation</dt>
@@ -189,7 +189,12 @@
                   <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM y' }}</span>
                   <span class="text-sm history-item__label">
                     <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
-                    {{ demande.montant | fcfa }} · {{ demande.motif }}
+                    @if (demande.chauffeurId) {
+                      <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                    } @else {
+                      {{ demande.chauffeur }}
+                    }
+                    · {{ demande.montant | fcfa }} · {{ demande.motif }}
                   </span>
                 </li>
               }

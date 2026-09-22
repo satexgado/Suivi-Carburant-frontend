@@ -59,21 +59,29 @@
 
         <div class="field">
           <label for="typeCarburant">3. Type de carburant</label>
-          <select
-            id="typeCarburant"
-            class="select"
-            formControlName="typeCarburant"
-            [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
-            [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
-          >
-            <option value="" disabled>Sélectionner…</option>
-            <option value="essence">Essence</option>
-            <option value="gasoil">Gasoil</option>
-          </select>
           @if (form.controls.typeCarburant.disabled) {
+            <!-- Plain read-only readout rather than a disabled <select> — a disabled native
+                 <select>'s text can render illegibly (browser/OS-level rendering of disabled
+                 form widgets, not something CSS color alone can override — audit finding). -->
+            <div id="typeCarburant" class="input" role="status" style="display: flex; align-items: center; color: var(--color-text-secondary);">
+              {{ typeCarburantValue() === 'essence' ? 'Essence' : 'Gasoil' }}
+            </div>
             <span class="text-xs field-hint">Déterminé automatiquement par le véhicule reconnu.</span>
-          } @else if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
-            <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis pour un véhicule non reconnu.</span>
+          } @else {
+            <select
+              id="typeCarburant"
+              class="select"
+              formControlName="typeCarburant"
+              [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
+              [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
+            >
+              <option value="" disabled>Sélectionner…</option>
+              <option value="essence">Essence</option>
+              <option value="gasoil">Gasoil</option>
+            </select>
+            @if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
+              <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis pour un véhicule non reconnu.</span>
+            }
           }
         </div>
 

@@ -2,7 +2,8 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { VehicleService } from '../data/vehicle.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { VehicleFilter } from '../../../core/models/vehicle/vehicle-filter.model';
@@ -40,7 +41,6 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
   imports: [
     RouterLink,
     EmptyStateComponent,
-    PreviewDrawerComponent,
     DsCardComponent,
     DsPaginationComponent,
     DsOfflineBannerComponent,
@@ -54,6 +54,7 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
 })
 export class VehicleListComponent implements OnInit, OnDestroy {
   private readonly vehicleService = inject(VehicleService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly router = inject(Router);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'vehicle-list';
@@ -97,10 +98,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     { value: 'all', label: 'Exporter tout (sans filtre)', icon: 'fas fa-file-excel' },
   ];
 
-  /** No fetch needed — the row already carries every field the preview shows (list response). */
-  protected readonly previewOpen = signal(false);
-  protected readonly previewVehicle = signal<Vehicle | null>(null);
-
   private filter: VehicleFilter = { page: 1, per_page: 12 };
 
   /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
@@ -124,15 +121,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   protected year(dateMiseEnCirculation?: string): string | null {
     return dateMiseEnCirculation ? new Date(dateMiseEnCirculation).getFullYear().toString() : null;
-  }
-
-  protected openVehiclePreview(vehicle: Vehicle): void {
-    this.previewVehicle.set(vehicle);
-    this.previewOpen.set(true);
-  }
-
-  protected closePreview(): void {
-    this.previewOpen.set(false);
   }
 
   protected onSearch(value: string): void {

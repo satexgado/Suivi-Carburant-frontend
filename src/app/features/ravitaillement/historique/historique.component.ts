@@ -15,6 +15,7 @@ import { EmptyStateComponent, FcfaPipe } from '../../../shared';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
 interface HistoriqueListSnapshot {
@@ -35,6 +36,7 @@ export class HistoriqueComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
   protected readonly StatutDemande = StatutDemande;

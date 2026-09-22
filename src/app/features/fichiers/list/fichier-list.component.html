@@ -97,7 +97,14 @@
             }
           } @else {
             @for (fichier of rows(); track fichier.id) {
-              <tr class="fichier-row" (click)="openPreview(fichier)">
+              <tr
+                class="fichier-row"
+                role="button"
+                tabindex="0"
+                (click)="openPreview(fichier)"
+                (keydown.enter)="openPreview(fichier)"
+                (keydown.space)="$event.preventDefault(); openPreview(fichier)"
+              >
                 <td><span class="fichier-icon"><i [class]="fileIcon(fichier.mimeType)"></i></span></td>
                 <td class="text-sm fichier-name">{{ fichier.nomOriginal }}</td>
                 <td class="text-sm">{{ fichier.mimeType }}</td>
@@ -127,7 +134,14 @@
         }
       } @else {
         @for (fichier of rows(); track fichier.id) {
-          <li class="fichier-card" (click)="openPreview(fichier)">
+          <li
+            class="fichier-card"
+            role="button"
+            tabindex="0"
+            (click)="openPreview(fichier)"
+            (keydown.enter)="openPreview(fichier)"
+            (keydown.space)="$event.preventDefault(); openPreview(fichier)"
+          >
             <span class="fichier-icon"><i [class]="fileIcon(fichier.mimeType)"></i></span>
             <div class="fichier-card__body">
               <span class="text-sm fichier-card__name">{{ fichier.nomOriginal }}</span>

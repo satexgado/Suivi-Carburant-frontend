@@ -1,0 +1,43 @@
+<app-preview-drawer [open]="entityPreview.vehicleOpen()" title="Aperçu du véhicule" (closed)="entityPreview.closeVehicle()">
+  @if (entityPreview.vehicleLoading()) {
+    <div class="preview-spinner">
+      <i class="fas fa-circle-notch fa-spin"></i>
+    </div>
+  } @else if (entityPreview.vehicle(); as v) {
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Immatriculation</dt>
+        <dd class="text-sm mono">{{ v.immatriculation || '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Marque / Modèle</dt>
+        <dd class="text-sm">{{ v.marque }} {{ v.modele }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type</dt>
+        <dd class="text-sm">{{ v.type }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type de carburant</dt>
+        <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Puissance</dt>
+        <dd class="text-sm">{{ v.puissance ? v.puissance + ' ch' : '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Mise en circulation</dt>
+        <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
+      </div>
+    </dl>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <span class="text-2xl stat-tile__value">{{ v.demandesCarburantCount ?? '—' }}</span>
+        <span class="text-xs stat-tile__label">Demandes</span>
+      </div>
+    </div>
+    <a [routerLink]="['/vehicles', v.id]" class="preview-full-link" (click)="entityPreview.closeVehicle()">
+      Voir le véhicule complet <i class="fas fa-arrow-right"></i>
+    </a>
+  }
+</app-preview-drawer>

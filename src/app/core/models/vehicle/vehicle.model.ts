@@ -6,7 +6,7 @@ export enum TypeCarburant {
 export interface Vehicle {
   id: number;
   immatriculation?: string;
-  vin?: string;
+  puissance?: number;
   marque: string;
   modele: string;
   dateMiseEnCirculation?: string;

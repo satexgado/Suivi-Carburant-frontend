@@ -82,7 +82,13 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong class="mono">{{ demande.matricule }}</strong> — {{ demande.montant | fcfa }}
+                        <strong class="mono">
+                          @if (demande.vehicleId) {
+                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                          } @else {
+                            {{ demande.matricule }}
+                          }
+                        </strong> — {{ demande.montant | fcfa }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
@@ -120,7 +126,19 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong class="mono">{{ demande.matricule }}</strong> · {{ demande.chauffeur }} — {{ demande.montant | fcfa }}
+                        <strong class="mono">
+                          @if (demande.vehicleId) {
+                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                          } @else {
+                            {{ demande.matricule }}
+                          }
+                        </strong> ·
+                        @if (demande.chauffeurId) {
+                          <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                        } @else {
+                          {{ demande.chauffeur }}
+                        }
+                        — {{ demande.montant | fcfa }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
@@ -157,7 +175,18 @@
                     >
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
-                        <strong class="mono">{{ demande.matricule }}</strong> · {{ demande.chauffeur }}
+                        <strong class="mono">
+                          @if (demande.vehicleId) {
+                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                          } @else {
+                            {{ demande.matricule }}
+                          }
+                        </strong> ·
+                        @if (demande.chauffeurId) {
+                          <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                        } @else {
+                          {{ demande.chauffeur }}
+                        }
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge variant="warning">⚠ {{ demande.anomalies?.length ?? 0 }}</ds-badge>

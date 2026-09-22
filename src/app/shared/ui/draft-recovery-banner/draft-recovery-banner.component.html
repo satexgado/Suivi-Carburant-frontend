@@ -1,7 +1,7 @@
 @if (visible()) {
   <div class="draft-recovery-banner" role="status">
     <i class="fas fa-history" aria-hidden="true"></i>
-    <span>Nous avons retrouvé vos modifications non enregistrées de {{ timeAgo() }}. Les restaurer ?</span>
+    <span>Nous avons retrouvé vos modifications non enregistrées ({{ timeAgo() }}). Les restaurer ?</span>
     <div class="draft-recovery-banner__actions">
       <button type="button" class="btn btn--secondary" (click)="discard.emit()">Ignorer</button>
       <button type="button" class="btn btn--primary" (click)="restore.emit()">Restaurer</button>

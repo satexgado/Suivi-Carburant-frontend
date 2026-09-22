@@ -12,6 +12,7 @@ import { actionLabel, actionVariant } from '../../../core/utils/activity-log.uti
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -33,6 +34,7 @@ export class ChauffeurDetailComponent implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly Permission = Permission;
 
   /** Concurrent-edit detection — see load()/reloadAfterRemoteUpdate() below. */

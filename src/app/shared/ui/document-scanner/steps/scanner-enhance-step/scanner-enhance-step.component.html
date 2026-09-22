@@ -1,6 +1,14 @@
 <div class="enhance-step">
   <div class="enhance-step__layout">
-    <div class="enhance-step__preview" (click)="openLightbox()">
+    <div
+      class="enhance-step__preview"
+      role="button"
+      tabindex="0"
+      aria-label="Agrandir l'aperçu"
+      (click)="openLightbox()"
+      (keydown.enter)="openLightbox()"
+      (keydown.space)="$event.preventDefault(); openLightbox()"
+    >
       <canvas #previewCanvas class="enhance-step__preview-canvas"></canvas>
       <span class="enhance-step__preview-zoom-hint" aria-hidden="true"><i class="fas fa-search-plus"></i></span>
     </div>

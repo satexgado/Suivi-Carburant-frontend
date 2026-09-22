@@ -2,7 +2,8 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { RouterLink } from '@angular/router';
-import { EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { EmptyStateComponent } from '../../../shared';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { ChauffeurService } from '../data/chauffeur.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
 import { ChauffeurFilter } from '../../../core/models/chauffeur/chauffeur-filter.model';
@@ -36,7 +37,6 @@ const OFFLINE_CACHE_KEY = 'chauffeurs-list';
   imports: [
     RouterLink,
     EmptyStateComponent,
-    PreviewDrawerComponent,
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
@@ -48,6 +48,7 @@ const OFFLINE_CACHE_KEY = 'chauffeurs-list';
 })
 export class ChauffeurListComponent implements OnInit, OnDestroy {
   private readonly chauffeurService = inject(ChauffeurService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly undoToast = inject(UndoToastService);
@@ -76,10 +77,6 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
-
-  /** No fetch needed — the row already carries every field the preview shows (list response). */
-  protected readonly previewOpen = signal(false);
-  protected readonly previewChauffeur = signal<Chauffeur | null>(null);
 
   private filter: ChauffeurFilter = { page: 1, per_page: 20 };
 
@@ -138,15 +135,6 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
       page: 1,
     };
     this.load();
-  }
-
-  protected openChauffeurPreview(chauffeur: Chauffeur): void {
-    this.previewChauffeur.set(chauffeur);
-    this.previewOpen.set(true);
-  }
-
-  protected closePreview(): void {
-    this.previewOpen.set(false);
   }
 
   /** Quick activate/deactivate toggle — bypasses the full edit form (same pattern as vehicle-list.component.ts). */

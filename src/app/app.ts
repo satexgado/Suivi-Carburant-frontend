@@ -5,12 +5,22 @@ import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
 import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
 import { RefreshToastComponent } from './shared/ui/refresh-toast/refresh-toast.component';
+import { VehiclePreviewDrawerComponent } from './shared/ui/vehicle-preview-drawer/vehicle-preview-drawer.component';
+import { ChauffeurPreviewDrawerComponent } from './shared/ui/chauffeur-preview-drawer/chauffeur-preview-drawer.component';
 import { ThemeService } from './core/services/theme.service';
 import { AppUpdateService } from './core/services/app-update.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SharedModule, ConfirmDialogComponent, UndoToastComponent, RefreshToastComponent],
+  imports: [
+    RouterOutlet,
+    SharedModule,
+    ConfirmDialogComponent,
+    UndoToastComponent,
+    RefreshToastComponent,
+    VehiclePreviewDrawerComponent,
+    ChauffeurPreviewDrawerComponent,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   // Global overlays (app-confirm-dialog, app-undo-toast) are mounted here as siblings of

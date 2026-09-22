@@ -141,7 +141,13 @@
                   <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM y' }}</span>
                   <span class="text-sm history-item__label">
                     <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
-                    <span class="mono">{{ demande.matricule }}</span> · {{ demande.montant | fcfa }} · {{ demande.motif }}
+                    <span class="mono">
+                      @if (demande.vehicleId) {
+                        <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                      } @else {
+                        {{ demande.matricule }}
+                      }
+                    </span> · {{ demande.montant | fcfa }} · {{ demande.motif }}
                   </span>
                 </li>
               }

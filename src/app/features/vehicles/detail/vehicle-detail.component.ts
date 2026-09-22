@@ -13,6 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -35,6 +36,7 @@ export class VehicleDetailComponent implements OnInit {
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly Permission = Permission;
 
   /** Concurrent-edit detection — see load()/reloadAfterRemoteUpdate() below. */

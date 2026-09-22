@@ -9,6 +9,7 @@ import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 
 /**
  * "Demandes à régulariser" (plan Lot 5 §1) — every demande missing a linked vehicle and/or
@@ -29,6 +30,7 @@ export class RegularisationComponent implements OnInit {
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly Permission = Permission;
 
   protected readonly rows = signal<DemandeCarburant[]>([]);

@@ -11,8 +11,21 @@
   <div class="detail-layout">
     <div class="detail-main">
       <div class="detail-title">
-        <h1 class="mono text-2xl">{{ d.matricule }}</h1>
-        <p class="text-sm detail-title__sub">{{ d.chauffeur }} · {{ d.region }}, {{ d.site }} · {{ d.projet }} · {{ d.date | date: 'dd/MM/yyyy' }}</p>
+        <h1 class="mono text-2xl">
+          @if (d.vehicleId) {
+            <button type="button" class="entity-link" (click)="entityPreview.openVehicle(d.vehicleId)">{{ d.matricule }}</button>
+          } @else {
+            {{ d.matricule }}
+          }
+        </h1>
+        <p class="text-sm detail-title__sub">
+          @if (d.chauffeurId) {
+            <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(d.chauffeurId)">{{ d.chauffeur }}</button>
+          } @else {
+            {{ d.chauffeur }}
+          }
+          · {{ d.region }}, {{ d.site }} · {{ d.projet }} · {{ d.date | date: 'dd/MM/yyyy' }}
+        </p>
       </div>
 
       <ds-card class="info-card">

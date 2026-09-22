@@ -110,18 +110,30 @@
         </thead>
         <tbody>
           @for (demande of rows(); track demande.id) {
-            <tr class="historique-row" [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0" (click)="openDemande(demande)">
+            <tr
+              class="historique-row"
+              [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0"
+              role="button"
+              tabindex="0"
+              (click)="openDemande(demande)"
+              (keydown.enter)="openDemande(demande)"
+              (keydown.space)="$event.preventDefault(); openDemande(demande)"
+            >
               <td class="mono">{{ demande.date | date: 'dd/MM/yyyy' }}</td>
               <td>
                 <span class="historique-row__primary mono">
-                  {{ demande.matricule }}
-                  @if (!demande.vehicleId) {
+                  @if (demande.vehicleId) {
+                    <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                  } @else {
+                    {{ demande.matricule }}
                     <i class="fas fa-exclamation-triangle historique-row__unlinked-icon" title="Aucun véhicule lié"></i>
                   }
                 </span>
                 <span class="historique-row__secondary">
-                  {{ demande.chauffeur }}
-                  @if (!demande.chauffeurId) {
+                  @if (demande.chauffeurId) {
+                    <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                  } @else {
+                    {{ demande.chauffeur }}
                     <i class="fas fa-exclamation-triangle historique-row__unlinked-icon" title="Aucun chauffeur lié"></i>
                   }
                 </span>
@@ -150,9 +162,23 @@
 
     <ul class="historique-cards">
       @for (demande of rows(); track demande.id) {
-        <li class="historique-card" [class.historique-card--anomalie]="demande.anomalies && demande.anomalies.length > 0" (click)="openDemande(demande)">
+        <li
+          class="historique-card"
+          [class.historique-card--anomalie]="demande.anomalies && demande.anomalies.length > 0"
+          role="button"
+          tabindex="0"
+          (click)="openDemande(demande)"
+          (keydown.enter)="openDemande(demande)"
+          (keydown.space)="$event.preventDefault(); openDemande(demande)"
+        >
           <div class="historique-card__top">
-            <span class="mono historique-card__plate">{{ demande.matricule }}</span>
+            <span class="mono historique-card__plate">
+              @if (demande.vehicleId) {
+                <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+              } @else {
+                {{ demande.matricule }}
+              }
+            </span>
             <span class="historique-card__badges">
               <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
               @if (demande.anomalies && demande.anomalies.length > 0) {
@@ -170,7 +196,14 @@
               <i class="fas fa-exclamation-triangle" title="Aucun chauffeur lié"></i> Aucun chauffeur lié
             </div>
           }
-          <div class="text-sm historique-card__line">{{ demande.chauffeur }} · {{ demande.date | date: 'dd/MM/yyyy' }}</div>
+          <div class="text-sm historique-card__line">
+            @if (demande.chauffeurId) {
+              <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+            } @else {
+              {{ demande.chauffeur }}
+            }
+            · {{ demande.date | date: 'dd/MM/yyyy' }}
+          </div>
           <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
           <div class="text-sm mono historique-card__line">kmAvant: {{ demande.kmAvant }} km · kmAParcourir: {{ demande.kmAParcourir ?? '—' }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
         </li>

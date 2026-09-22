@@ -1,24 +1,3 @@
-.app-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-}
-.spacer {
-  flex: 1 1 auto;
-}
-.sidenav-container {
-  height: calc(100vh - 64px);
-}
-.sidenav {
-  width: 250px;
-}
-.content {
-  padding: 20px;
-}
-.active-link {
-  background-color: rgba(0,0,0,0.1);
-}
-
 $w-size: 200px;
 $w-margin: -$w-size/2;
 $b-size: 70%; //This is % based on $w-size. Use any value you want (that makes sense) and any unit that you would like (test it)

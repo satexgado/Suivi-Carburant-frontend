@@ -11,6 +11,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 import { EmptyStateComponent } from '../../../shared';
 import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 
 const ANOMALY_LABELS: Record<AnomalyType, string> = {
@@ -39,6 +40,7 @@ export class AnomaliesComponent implements OnInit {
   private readonly anomalieService = inject(AnomalieService);
   private readonly router = inject(Router);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  protected readonly entityPreview = inject(EntityPreviewService);
 
   protected readonly anomalyLabels = ANOMALY_LABELS;
   protected readonly anomalyTypes = Object.values(AnomalyType);

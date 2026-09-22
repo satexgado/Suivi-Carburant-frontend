@@ -211,7 +211,7 @@ export class SaisieComponent implements OnInit {
   protected readonly formHasBasics = computed(() => {
     const raw = this.formValue();
     const typeCarburantReady = !!this.resolvedVehicle() || !!this.typeCarburantValue();
-    return !!(raw.matricule && raw.date && raw.kmAvant && raw.montant && typeCarburantReady);
+    return !!(raw.matricule && raw.date && raw.kmAvant && raw.kmAParcourir && raw.montant && typeCarburantReady);
   });
 
   // Litres is no longer user-entered — server-computed from montant/prix_du_litre at
@@ -339,7 +339,7 @@ export class SaisieComponent implements OnInit {
     // === null, 422, ...) would get silently swallowed by the catchError() below, the same
     // false-negative-preview bug class already fixed once in this file (montant/litres 0).
     const typeCarburantReady = !!this.resolvedVehicle() || !!raw.typeCarburant;
-    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.montant || !typeCarburantReady) {
+    if (!raw.matricule || !raw.date || !raw.kmAvant || !raw.kmAParcourir || !raw.montant || !typeCarburantReady) {
       return of(null);
     }
     this.previewLoading.set(true);
@@ -350,6 +350,7 @@ export class SaisieComponent implements OnInit {
         regionId: raw.regionId ?? undefined,
         siteId: raw.siteId ?? undefined,
         kmAvant: raw.kmAvant,
+        kmAParcourir: raw.kmAParcourir,
         montant: raw.montant,
         typeCarburant: (raw.typeCarburant as 'essence' | 'gasoil') || undefined,
         hasPhotoCompteur: !!this.photoCompteurControl.value,

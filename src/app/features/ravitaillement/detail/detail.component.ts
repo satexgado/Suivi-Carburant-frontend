@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
+import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -46,6 +47,7 @@ export class DetailComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly badges = inject(RavitaillementBadgeService);
+  protected readonly entityPreview = inject(EntityPreviewService);
   private readonly vehicleService = inject(VehicleService);
   private readonly chauffeurService = inject(ChauffeurService);
   protected readonly authService = inject(AuthService);

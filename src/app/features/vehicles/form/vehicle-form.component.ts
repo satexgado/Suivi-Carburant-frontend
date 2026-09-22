@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
@@ -48,12 +48,9 @@ export class VehicleFormComponent implements OnInit {
   /** Concurrent-edit detection — captured on load, sent as If-Unmodified-Since on submit. */
   protected readonly loadedUpdatedAt = signal<string | undefined>(undefined);
 
-  /** 17 alphanumeric characters, excluding I/O/Q (ISO 3779) — matches the hint text next to the field. Optional: Validators.pattern only fires on a non-empty value. */
-  private static readonly VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/i;
-
   protected readonly form = this.fb.group({
     immatriculation: [''],
-    vin: ['', Validators.pattern(VehicleFormComponent.VIN_PATTERN)],
+    puissance: new FormControl<number | null>(null, [Validators.min(1), Validators.max(2000)]),
     marque: ['', [Validators.required, Validators.maxLength(100)]],
     modele: ['', [Validators.required, Validators.maxLength(100)]],
     dateMiseEnCirculation: [''],
@@ -173,7 +170,7 @@ export class VehicleFormComponent implements OnInit {
 
     const payload: Partial<Vehicle> = {
       immatriculation: raw.immatriculation || undefined,
-      vin: raw.vin || undefined,
+      puissance: raw.puissance ?? undefined,
       marque: raw.marque,
       modele: raw.modele,
       dateMiseEnCirculation: raw.dateMiseEnCirculation || undefined,
@@ -217,7 +214,7 @@ export class VehicleFormComponent implements OnInit {
   private resetForm(): void {
     this.form.reset({
       immatriculation: '',
-      vin: '',
+      puissance: null,
       marque: '',
       modele: '',
       dateMiseEnCirculation: '',
@@ -233,7 +230,7 @@ export class VehicleFormComponent implements OnInit {
     this.form.patchValue(
       {
         immatriculation: vehicle.immatriculation ?? '',
-        vin: vehicle.vin ?? '',
+        puissance: vehicle.puissance ?? null,
         marque: vehicle.marque,
         modele: vehicle.modele,
         dateMiseEnCirculation: vehicle.dateMiseEnCirculation ?? '',
@@ -245,7 +242,7 @@ export class VehicleFormComponent implements OnInit {
     );
   }
 
-  /** "Dupliquer" — prefills marque/modele/type/typeCarburant, leaves the physical vehicle's unique identifiers (immatriculation, vin, dateMiseEnCirculation) empty. */
+  /** "Dupliquer" — prefills marque/modele/type/typeCarburant/puissance (a model spec, not a per-vehicle identifier), leaves the physical vehicle's unique identifiers (immatriculation, dateMiseEnCirculation) empty. */
   private patchFormForDuplicate(vehicle: Vehicle): void {
     this.form.patchValue(
       {
@@ -253,6 +250,7 @@ export class VehicleFormComponent implements OnInit {
         modele: vehicle.modele,
         type: vehicle.type,
         typeCarburant: vehicle.typeCarburant,
+        puissance: vehicle.puissance ?? null,
       },
       { emitEvent: false }
     );

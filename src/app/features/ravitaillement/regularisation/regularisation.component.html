@@ -26,10 +26,29 @@
         }
       } @else {
         @for (demande of rows(); track demande.id) {
-          <li class="rule-row regularisation-row" (click)="openDemande(demande)">
+          <li
+            class="rule-row regularisation-row"
+            role="button"
+            tabindex="0"
+            (click)="openDemande(demande)"
+            (keydown.enter)="openDemande(demande)"
+            (keydown.space)="$event.preventDefault(); openDemande(demande)"
+          >
             <span class="rule-row__icon"><i class="fas fa-exclamation-triangle regularisation-row__warning-icon"></i></span>
             <div class="rule-row__body">
-              <span class="text-base rule-row__label mono">{{ demande.matricule }} · {{ demande.chauffeur }}</span>
+              <span class="text-base rule-row__label mono">
+          @if (demande.vehicleId) {
+            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+          } @else {
+            {{ demande.matricule }}
+          }
+          ·
+          @if (demande.chauffeurId) {
+            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+          } @else {
+            {{ demande.chauffeur }}
+          }
+        </span>
               <span class="text-xs rule-row__meta">
                 {{ demande.date | date: 'd MMM y' }} · {{ demande.site }} · {{ demande.montant | fcfa }}
               </span>

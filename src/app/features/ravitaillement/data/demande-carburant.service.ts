@@ -22,6 +22,7 @@ export interface AnomalyPreviewPayload {
   regionId?: number;
   siteId?: number;
   kmAvant: number;
+  kmAParcourir: number;
   montant: number;
   typeCarburant?: 'essence' | 'gasoil';
   hasPhotoCompteur?: boolean;
