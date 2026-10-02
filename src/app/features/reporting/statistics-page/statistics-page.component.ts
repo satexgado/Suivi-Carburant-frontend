@@ -12,7 +12,8 @@ import {
   ChartType,
 } from '../../../core/models/common/chart.model';
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
-import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
+import { TYPE_CARBURANT_LABELS } from '../../../core/models/vehicle/vehicle.model';
+import { STATUT_DEMANDE_LABELS, resolveSeriesLabels } from '../report-labels.util';
 import { ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
@@ -92,19 +93,22 @@ const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
   vehicles_count: VEHICLE_DIMENSIONS,
 };
 
-const STATUT_DEMANDE_LABELS: Record<StatutDemande, string> = {
-  [StatutDemande.EnAttente]: 'En attente',
-  [StatutDemande.Valide]: 'Validée',
-  [StatutDemande.Rejete]: 'Rejetée',
-};
+/**
+ * Filter types that actually change the result of each metric — mirrors FilterApplier.php (the entity of the metric decides),
+ * kept in sync manually like DIMENSIONS_BY_METRIC. The server silently ignores any other filter, so the builder never offers one.
+ * Only filters this page proposes are listed (the server also knows site, véhicule, chauffeur, marque… — not offered here).
+ */
+const DEMANDE_FILTERS = ['annee', 'mois', 'statut', 'region_id', 'projet_id', 'motif', 'type_carburant'];
+const ANOMALIE_FILTERS = ['annee', 'mois'];
+const VEHICLE_FILTERS = ['annee', 'mois', 'type_carburant'];
 
-const ANOMALY_TYPE_LABELS: Record<AnomalyType, string> = {
-  [AnomalyType.KmRegression]: 'Kilométrage en régression',
-  [AnomalyType.MissingInvoice]: 'Facture manquante',
-  [AnomalyType.MissingOdometerPhoto]: 'Photo du compteur manquante',
-  [AnomalyType.AmountOverCeiling]: 'Montant supérieur au plafond',
-  [AnomalyType.HighConsumption]: 'Consommation anormale',
-  [AnomalyType.ConcurrentZones]: 'Utilisation simultanée dans deux zones',
+const FILTERS_BY_METRIC: Record<string, string[]> = {
+  demandes_count: DEMANDE_FILTERS,
+  demandes_montant_total: DEMANDE_FILTERS,
+  demandes_litres_total: DEMANDE_FILTERS,
+  demandes_delai_validation_moyen: DEMANDE_FILTERS,
+  anomalies_count: ANOMALIE_FILTERS,
+  vehicles_count: VEHICLE_FILTERS,
 };
 
 /**
@@ -147,6 +151,7 @@ export class StatisticsPageComponent implements OnInit {
   protected readonly metrics = METRICS.filter((m) => this.authService.hasPermission(METRIC_PERMISSION[m.value]));
   protected readonly dimensions = signal<ChartOption[]>([]);
   protected readonly dimensionsByMetric = DIMENSIONS_BY_METRIC;
+  protected readonly filterTypesByMetric = FILTERS_BY_METRIC;
   protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
 
   /** Re-mounts <app-chart-builder> with a new initialValue — its own initialValue input is only read once in its ngOnInit, so "Personnaliser ce rapport" must force a fresh instance. */
@@ -194,7 +199,7 @@ export class StatisticsPageComponent implements OnInit {
 
   // Progressive disclosure: both panels used to render permanently inline above/beside
   // the chart. Now tucked behind app-preview-drawer (already used elsewhere for
-  // dossier-assignment quick previews) — the report picker starts OPEN (it's the
+  // quick previews of a vehicle, a chauffeur or a demande) — the report picker starts OPEN (it's the
   // fastest path to a first chart — pick a default report — before any custom config
   // exists to look at), the builder starts closed, and both close once a chart is
   // actually showing.
@@ -223,6 +228,7 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'motif', label: 'Motif' },
       { value: 'vehicle_id', label: 'Véhicule' },
       { value: 'chauffeur_id', label: 'Chauffeur' },
+      { value: 'type_carburant', label: 'Type de carburant' },
       { value: 'type', label: 'Type' },
       { value: 'marque', label: 'Marque' },
     ]);
@@ -248,6 +254,12 @@ export class StatisticsPageComponent implements OnInit {
         label: 'Motif',
         kind: 'multiselect',
         options: referenceData.motifs.map((m) => ({ value: m.nom, label: m.nom })),
+      },
+      {
+        value: 'type_carburant',
+        label: 'Type de carburant',
+        kind: 'multiselect',
+        options: Object.entries(TYPE_CARBURANT_LABELS).map(([value, label]) => ({ value, label })),
       },
     ]);
   }
@@ -289,7 +301,7 @@ export class StatisticsPageComponent implements OnInit {
 
     this.statisticsService.analyze({ metric: formData.metric, dimension: formData.qualite, datasets: formData.datasets }).subscribe({
       next: (series) => {
-        this.series.set(this.resolveLabels(series, formData.qualite));
+        this.series.set(resolveSeriesLabels(series, formData.qualite, formData.metric));
         this.loading.set(false);
       },
       error: () => {
@@ -329,7 +341,7 @@ export class StatisticsPageComponent implements OnInit {
 
     this.savedReportsService.run(report.id).subscribe({
       next: (series) => {
-        this.series.set(this.resolveLabels(series, report.dimension));
+        this.series.set(resolveSeriesLabels(series, report.dimension, report.metric));
         this.loading.set(false);
       },
       error: () => {
@@ -498,23 +510,6 @@ export class StatisticsPageComponent implements OnInit {
           this.notifications.error("L'export a échoué.");
         }
       });
-  }
-
-  /** ChartRendererComponent stays domain-agnostic — only this page knows statut/type values are enum keys needing translation. */
-  private resolveLabels(series: ChartSeries[], dimension: string): ChartSeries[] {
-    if (dimension === 'statut') {
-      return series.map((s) => ({
-        ...s,
-        points: s.points.map((p) => ({ ...p, label: STATUT_DEMANDE_LABELS[p.label as StatutDemande] ?? p.label })),
-      }));
-    }
-    if (dimension === 'type' && this.activeMetric === 'anomalies_count') {
-      return series.map((s) => ({
-        ...s,
-        points: s.points.map((p) => ({ ...p, label: ANOMALY_TYPE_LABELS[p.label as AnomalyType] ?? p.label })),
-      }));
-    }
-    return series;
   }
 
   private buildTitle(metric: string, dimension: string): string {

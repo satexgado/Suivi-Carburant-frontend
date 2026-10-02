@@ -54,6 +54,8 @@ export class ChartBuilderComponent implements OnInit {
   /** Metric key -> allowed dimension values (mirrors MetricCatalog.php's `allowedDimensions`). Optional — when empty/unset, every dimension is offered for every metric (no constraint). */
   dimensionsByMetric = input<Record<string, string[]>>({});
   filterTypes = input<ChartFilterTypeConfig[]>([]);
+  /** Metric key -> filter types that actually apply to it (mirrors FilterApplier.php). Optional — when empty/unset, every filter type is offered for every metric. */
+  filterTypesByMetric = input<Record<string, string[]>>({});
   chartTypes = input<ChartType[]>(['bar', 'line', 'scatter']);
   initialValue = input<ChartFormData | null>(null);
 
@@ -83,6 +85,18 @@ export class ChartBuilderComponent implements OnInit {
     return this.dimensions().filter((d) => allowed.includes(d.value));
   });
 
+  /** Filter types that have an effect for the currently selected metric — the filter selects only offer these (a filter the server would ignore is never proposed). */
+  protected readonly availableFilterTypes = computed(() => {
+    const allowed = this.filterTypesByMetric()[this.metricValue()];
+    if (!allowed) {
+      return this.filterTypes();
+    }
+    return this.filterTypes().filter((f) => allowed.includes(f.value));
+  });
+
+  /** Set when picking a metric dropped filters that do not apply to it, so the removal is never silent. */
+  protected readonly removedFiltersNotice = signal<string | null>(null);
+
   ngOnInit(): void {
     const initial = this.initialValue();
     if (initial) {
@@ -91,18 +105,32 @@ export class ChartBuilderComponent implements OnInit {
       this.addDataset();
     }
 
-    // Dimension choice depends on the metric — clear it if it stops being valid for the newly picked metric (skip the very first emission, which fires the initial/seeded value).
-    let first = true;
+    // Dimension and filter choices depend on the metric — clear what stops being valid for the newly picked metric.
+    // (The seeded value above was emitted before this subscription, so every emission here is a real change.)
     this.form.controls.metric.valueChanges.subscribe(() => {
-      if (first) {
-        first = false;
-        return;
-      }
       const qualite = this.form.controls.qualite;
       if (qualite.value && !this.availableDimensions().some((d) => d.value === qualite.value)) {
         qualite.setValue('');
       }
+      this.dropInapplicableFilters();
     });
+  }
+
+  /** Removes, in every series, the filters whose type has no effect for the selected metric, and says so. */
+  private dropInapplicableFilters(): number {
+    const allowed = this.availableFilterTypes().map((f) => f.value);
+    let removed = 0;
+    this.datasets.controls.forEach((dataset) => {
+      const filters = this.filtersOf(dataset);
+      for (let i = filters.length - 1; i >= 0; i--) {
+        if (!allowed.includes(filters.at(i).controls.type.value)) {
+          filters.removeAt(i);
+          removed++;
+        }
+      }
+    });
+    this.removedFiltersNotice.set(removed > 0 ? `${removed} filtre${removed > 1 ? 's' : ''} retiré${removed > 1 ? 's' : ''} : sans effet pour cette métrique.` : null);
+    return removed;
   }
 
   protected get datasets(): FormArray<DatasetGroup> {
@@ -270,6 +298,7 @@ export class ChartBuilderComponent implements OnInit {
       limit: d.limit ? Number(d.limit) : null,
     }));
 
+    this.removedFiltersNotice.set(null);
     this.submitted.emit({ metric: raw.metric, qualite: raw.qualite, chartType: raw.chartType, datasets });
   }
 
@@ -300,7 +329,7 @@ export class ChartBuilderComponent implements OnInit {
   }
 
   private createFilter(): FilterGroup {
-    const firstType = this.filterTypes()[0]?.value ?? '';
+    const firstType = this.availableFilterTypes()[0]?.value ?? '';
     return this.buildFilterGroup(firstType, this.filterKindOf(firstType) === 'multiselect' ? [] : '');
   }
 
@@ -349,5 +378,8 @@ export class ChartBuilderComponent implements OnInit {
         )
       );
     });
+
+    // A saved report may carry a filter its metric ignores (the server skips it silently): do not show it as if it applied.
+    this.dropInapplicableFilters();
   }
 }

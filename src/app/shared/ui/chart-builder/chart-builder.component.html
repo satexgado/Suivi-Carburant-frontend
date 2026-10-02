@@ -23,6 +23,10 @@
     </select>
   </div>
 
+  @if (removedFiltersNotice(); as notice) {
+    <p class="chart-builder__notice text-sm" role="status"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ notice }}</p>
+  }
+
   <div class="field">
     <label id="chart-builder-chart-type-label">Type de graphique</label>
     <div class="segmented-control" role="group" aria-labelledby="chart-builder-chart-type-label">
@@ -141,7 +145,7 @@
               @for (filter of filtersOf(dataset).controls; track filter; let fi = $index) {
                 <div class="filter-row" [formGroup]="filter">
                   <select class="select" formControlName="type" aria-label="Type de filtre">
-                    @for (ft of filterTypes(); track ft.value) {
+                    @for (ft of availableFilterTypes(); track ft.value) {
                       <option [value]="ft.value">{{ ft.label }}</option>
                     }
                   </select>

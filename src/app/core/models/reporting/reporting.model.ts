@@ -105,10 +105,11 @@ export interface AsyncExportResponse {
 /** Mirrors ReportColumnCatalog::for() — the backend is the enforcement point (Gate/permission checks per column), this is only used to render the column-picker checklist before the first fetch. */
 export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label: string }[]> = {
   vehicles: [
-    { key: 'immatriculation', label: 'Matricule' },
+    { key: 'immatriculation', label: 'Immatriculation' },
     { key: 'marque', label: 'Marque' },
     { key: 'modele', label: 'Modèle' },
     { key: 'type', label: 'Type' },
+    { key: 'type_carburant', label: 'Type de carburant' },
     { key: 'date_mise_en_circulation', label: 'Mise en circulation' },
   ],
   'demandes-carburant': [
@@ -119,6 +120,7 @@ export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label
     { key: 'site', label: 'Site' },
     { key: 'projet', label: 'Projet' },
     { key: 'motif', label: 'Motif' },
+    { key: 'type_carburant', label: 'Type de carburant' },
     { key: 'km_avant', label: 'Kilométrage avant' },
     { key: 'montant', label: 'Montant (FCFA)' },
     { key: 'litres', label: 'Litres' },

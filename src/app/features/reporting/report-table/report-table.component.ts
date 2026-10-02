@@ -8,6 +8,7 @@ import { REPORT_COLUMNS_BY_ENTITY, ReportEntity, ReportTableRow } from '../../..
 import { ReportTableService } from '../data/report-table.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { typeCarburantLabel } from '../../../core/models/vehicle/vehicle.model';
 
 const STATUT_DEMANDE_LABELS: Record<StatutDemande, { label: string; variant: DsBadgeVariant }> = {
   [StatutDemande.EnAttente]: { label: 'En attente', variant: 'neutral' },
@@ -125,6 +126,9 @@ export class ReportTableComponent implements OnChanges {
   private formatCell(value: unknown, key: string): string {
     if (value === null || value === undefined) {
       return '—';
+    }
+    if (key === 'type_carburant') {
+      return typeCarburantLabel(String(value));
     }
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
       return this.datePipe.transform(value, 'd MMM y') ?? String(value);

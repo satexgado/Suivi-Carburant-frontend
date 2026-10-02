@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { AuthService } from '../../core/services/auth.service';
+import { typeCarburantLabel } from '../../core/models/vehicle/vehicle.model';
 import { RavitaillementBadgeService } from '../../core/services/ravitaillement-badge.service';
 import {
   DASHBOARD_WIDGET_CATALOG,
@@ -553,7 +554,7 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: (series) =>
           this.vehiclesByFuel.set(
-            (series[0]?.points ?? []).map((p) => ({ label: p.label === 'essence' ? 'Essence' : p.label === 'gasoil' ? 'Gasoil' : p.label, value: p.value }))
+            (series[0]?.points ?? []).map((p) => ({ label: typeCarburantLabel(p.label), value: p.value }))
           ),
         error: () => this.vehiclesByFuelError.set(true),
       });

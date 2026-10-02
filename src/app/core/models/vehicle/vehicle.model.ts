@@ -3,6 +3,16 @@ export enum TypeCarburant {
   Gasoil = 'gasoil',
 }
 
+export const TYPE_CARBURANT_LABELS: Record<TypeCarburant, string> = {
+  [TypeCarburant.Essence]: 'Essence',
+  [TypeCarburant.Gasoil]: 'Gasoil',
+};
+
+/** « Essence » / « Gasoil » for the raw enum value; any other value (e.g. the server's « Non renseigné ») is returned as is. */
+export function typeCarburantLabel(value: string): string {
+  return TYPE_CARBURANT_LABELS[value as TypeCarburant] ?? value;
+}
+
 export interface Vehicle {
   id: number;
   immatriculation?: string;

@@ -3,6 +3,7 @@ import { forkJoin } from 'rxjs';
 import { ChartRendererComponent } from '../../shared/ui/chart-renderer/chart-renderer.component';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
 import { SavedReportsService } from '../reporting/data/saved-reports.service';
+import { resolveSeriesLabels } from '../reporting/report-labels.util';
 import { SavedReport } from '../../core/models/reporting/reporting.model';
 import { ChartSeries } from '../../core/models/common/chart.model';
 
@@ -39,7 +40,7 @@ export class DashboardReportWidgetComponent implements OnInit {
     }).subscribe({
       next: ({ report, series }) => {
         this.report.set(report);
-        this.series.set(series);
+        this.series.set(resolveSeriesLabels(series, report.dimension, report.metric));
         this.loading.set(false);
       },
       // Report deleted, or the pinning user's permission on its metric/dimension was revoked

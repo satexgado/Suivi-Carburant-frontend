@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ReportEntity, ReportTableResult } from '../../../core/models/reporting/reporting.model';
 
-/** Bloc-2 tabular report — column selection + the same filters as the list screens (ReportTableController delegates to Client/Vehicle/DossierController::applyFilters()). */
+/** Bloc-2 tabular report — column selection + the same filters as the list screens (ReportTableController delegates to Vehicle/DemandeCarburantController::applyFilters()). */
 @Injectable({ providedIn: 'root' })
 export class ReportTableService {
   private readonly http = inject(HttpClient);
