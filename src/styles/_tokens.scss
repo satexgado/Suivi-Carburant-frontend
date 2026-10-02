@@ -82,6 +82,8 @@
   --shadow-sm: 0 1px 2px rgba(15, 27, 42, .06);
   --shadow: 0 4px 14px -4px rgba(15, 27, 42, .10);
   --shadow-lg: 0 24px 48px -18px rgba(15, 27, 42, .24);
+  // Floating toasts (notification stack, refresh toast): the large shadow plus a hairline and a close drop.
+  --shadow-toast: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / .04), 0 12px 32px rgb(0 0 0 / .28);
 
   // ---- Overlay scrim — modal/drawer backdrop, same value everywhere it's used
   // (preview-drawer, mobile sidebar overlays) regardless of theme. ----

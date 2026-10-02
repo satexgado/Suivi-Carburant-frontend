@@ -4,7 +4,7 @@
     <div class="unlinked__body">
       <h2 class="unlinked__title">{{ title() }}</h2>
       <p class="unlinked__text">
-        « {{ typed() }} » saisi ne correspond à aucune fiche.
+        « <span class="mono">{{ typed() }}</span> » saisi ne correspond à aucune fiche.
         @if (suggestions().length > 0) {
           {{ suggestions().length > 1 ? 'Fiches proches' : 'Fiche proche' }} :
           @for (s of suggestions(); track s.id; let last = $last) {

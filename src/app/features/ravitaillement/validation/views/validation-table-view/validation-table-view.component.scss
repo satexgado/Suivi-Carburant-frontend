@@ -103,7 +103,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .tv__num {
@@ -157,7 +157,7 @@
 
   i {
     width: 18px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     color: var(--color-text-secondary);
   }
 }
@@ -226,7 +226,7 @@
 
 .tv__unlinked {
   color: var(--color-warning);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .tv__sub {

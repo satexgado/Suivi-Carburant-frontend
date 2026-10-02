@@ -16,13 +16,13 @@
   border: 1px solid var(--color-border-strong);
   border-left: 4px solid var(--color-accent);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / 0.04), 0 12px 32px rgb(0 0 0 / 0.28);
+  box-shadow: var(--shadow-toast);
   animation: refresh-toast-slide-in 0.2s ease-out;
 }
 
 .refresh-toast__message {
   color: var(--color-text-primary);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   flex: 1;
 }
 

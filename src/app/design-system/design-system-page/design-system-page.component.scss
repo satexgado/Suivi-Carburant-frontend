@@ -121,9 +121,9 @@
   background: var(--color-surface-2);
 }
 
-// Same veil as the real overlay (rgba(0,0,0,.5)) laid over the page background.
+// Same veil as the real overlay (--color-backdrop) laid over the page background.
 .ds-loader-ground--overlay {
-  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), var(--color-bg);
+  background: linear-gradient(var(--color-backdrop), var(--color-backdrop)), var(--color-bg);
 }
 
 .ds-loader-card__label {
@@ -145,7 +145,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-backdrop);
   backdrop-filter: blur(3px);
   z-index: 9999;
   cursor: pointer;

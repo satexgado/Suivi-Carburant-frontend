@@ -69,7 +69,7 @@
 
 .btn--primary {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
 
   &:hover:not(:disabled) {
     background: var(--color-accent-hover);
@@ -206,7 +206,8 @@
 
   &--active {
     background: var(--color-accent-tint);
-    color: var(--color-accent);
+    // accent-2 (the "links / active" accent): --color-accent on its own tint was 4.36:1 in dark mode.
+    color: var(--color-accent-2);
   }
 }
 
@@ -881,7 +882,7 @@ ds-card.section-card {
 
 .document-row__icon--done {
   background: var(--color-success);
-  color: #fff;
+  color: var(--color-on-success);
 }
 
 .document-row__body {
@@ -1269,7 +1270,7 @@ ds-card.section-card {
 
   &:hover {
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
   }
 
   &:focus-visible {
@@ -1434,7 +1435,7 @@ ds-card.section-card {
   z-index: 1000;
   padding: var(--space-2) var(--space-4);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-weight: var(--font-weight-semibold);
   border-radius: var(--radius-sm);
   text-decoration: none;

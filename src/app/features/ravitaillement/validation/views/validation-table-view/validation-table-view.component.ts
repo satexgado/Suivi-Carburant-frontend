@@ -150,7 +150,7 @@ export class ValidationTableViewComponent {
 
   protected onSearch(value: string): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.searchChange.emit(value.trim()), 300);
+    this.searchTimer = setTimeout(() => this.searchChange.emit(value.trim()), 250);
   }
 
   protected onSite(value: string): void {
