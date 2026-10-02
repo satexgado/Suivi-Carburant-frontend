@@ -23,6 +23,7 @@ import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.co
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 interface DeleteBlockedUsage {
   demandeCarburantId: number;
@@ -38,7 +39,7 @@ interface DeleteBlockedUsage {
  */
 @Component({
   selector: 'app-fichier-list',
-  imports: [
+  imports: [PluralPipe, 
     RouterLink,
     DatePipe,
     ReactiveFormsModule,

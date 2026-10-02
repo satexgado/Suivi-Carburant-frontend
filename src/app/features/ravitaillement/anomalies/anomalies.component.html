@@ -1,83 +1,131 @@
-<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
-
-<div class="page-header">
+<div class="page-header anomalies-header">
   <h1 class="text-3xl">Anomalies</h1>
-  <p class="text-sm page-header__subtitle">{{ counts()?.total ?? 0 }} demande(s) présentant au moins une anomalie</p>
+  @if (pendingCount() > 0) {
+    <span class="anomalies-pending-pill">{{ pendingCount() }} en attente de décision</span>
+  }
 </div>
 
-<div class="filter-chips" role="group" aria-label="Filtrer par type d'anomalie">
-  <button type="button" class="chip" [class.chip--active]="activeFilter() === 'tous'" [attr.aria-pressed]="activeFilter() === 'tous'" (click)="setFilter('tous')">
-    Toutes ({{ counts()?.total ?? 0 }})
-  </button>
-  @for (type of anomalyTypes; track type) {
-    <button type="button" class="chip" [class.chip--active]="activeFilter() === type" [attr.aria-pressed]="activeFilter() === type" (click)="setFilter(type)">
-      {{ anomalyLabels[type] }} ({{ counts()?.byType?.[type] ?? 0 }})
+<div class="anomalies-controls">
+  <div class="segmented-control" role="group" aria-label="Filtrer par statut">
+    <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'en_attente'" [attr.aria-pressed]="statutFilter() === 'en_attente'" (click)="setStatutFilter('en_attente')">
+      En attente <span class="anomalies-tab-count">{{ counts()?.byStatut?.en_attente ?? 0 }}</span>
     </button>
-  }
+    <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'traitees'" [attr.aria-pressed]="statutFilter() === 'traitees'" (click)="setStatutFilter('traitees')">
+      Traitées <span class="anomalies-tab-count">{{ counts()?.byStatut?.traitees ?? 0 }}</span>
+    </button>
+    <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'toutes'" [attr.aria-pressed]="statutFilter() === 'toutes'" (click)="setStatutFilter('toutes')">
+      Toutes <span class="anomalies-tab-count">{{ counts()?.byStatut?.toutes ?? 0 }}</span>
+    </button>
+  </div>
+
+  <select class="select anomalies-filter" aria-label="Filtrer par type d'anomalie" [value]="activeFilter()" (change)="setFilter($any($event.target).value)">
+    <option value="tous">Type : tous</option>
+    @for (type of anomalyTypes; track type) {
+      <option [value]="type">{{ anomalyLabels[type] }} ({{ counts()?.byType?.[type] ?? 0 }})</option>
+    }
+  </select>
+
+  <select class="select anomalies-filter" aria-label="Filtrer par région" [value]="regionFilter()" (change)="setRegionFilter($any($event.target).value)">
+    <option value="">Région : toutes</option>
+    @for (region of regionOptions(); track region.id) {
+      <option [value]="region.id">{{ region.nom }}</option>
+    }
+  </select>
 </div>
 
 @if (!loading() && rows().length === 0) {
   <app-empty-state icon="fas fa-check-circle" title="Aucune demande pour ce filtre" message="Aucune anomalie ne correspond à ce filtre." />
 } @else {
-  <div class="anomaly-list">
-    @for (demande of rows(); track demande.id) {
-      <ds-card
-        class="anomaly-card"
-        role="button"
-        tabindex="0"
-        (click)="openDemande(demande)"
-        (keydown.enter)="openDemande(demande)"
-        (keydown.space)="$event.preventDefault(); openDemande(demande)"
-      >
-        <div class="anomaly-card__header">
-          <div class="anomaly-card__fields">
-            <div>
-              <div class="text-xs anomaly-card__label">Matricule</div>
-              <div class="text-sm mono anomaly-card__value">
+  <div class="anomaly-table" role="table" [attr.aria-busy]="loading()">
+    <div class="anomaly-table__row anomaly-table__row--head" role="row">
+      <span role="columnheader">Date</span>
+      <span role="columnheader">Demande</span>
+      <span role="columnheader">Anomalie</span>
+      <span role="columnheader" class="anomaly-table__amount">Montant</span>
+      <span role="columnheader" class="anomaly-table__action-header"><span class="sr-only">Action</span></span>
+    </div>
+
+    @if (loading()) {
+      <!-- Same grid as the real rows (band + 6 rows) so nothing shifts when the data arrives. -->
+      <span class="sr-only" role="status">Chargement des anomalies…</span>
+      <div class="anomaly-band anomaly-band--skeleton" role="presentation">
+        <span class="skeleton skeleton--text skeleton--band"></span>
+      </div>
+      @for (i of skeletonRows; track i) {
+        <div class="anomaly-table__row" role="presentation">
+          <span class="skeleton skeleton--text skeleton--date"></span>
+          <span class="anomaly-table__demande">
+            <span class="skeleton skeleton--text skeleton--plate"></span>
+            <span class="skeleton skeleton--text skeleton--meta"></span>
+          </span>
+          <span class="anomaly-table__anomaly">
+            <span class="skeleton skeleton--text skeleton--label"></span>
+            <span class="skeleton skeleton--text skeleton--detail"></span>
+          </span>
+          <span class="anomaly-table__amount"><span class="skeleton skeleton--text skeleton--amount"></span></span>
+          <span class="anomaly-table__action"><span class="skeleton skeleton--btn"></span></span>
+        </div>
+      }
+    } @else {
+    @for (group of groups(); track group.key) {
+      @if (group.rows.length > 0) {
+        <div class="anomaly-band" [class.anomaly-band--haute]="group.key === 'haute'" [class.anomaly-band--moyenne]="group.key === 'moyenne'" role="row">
+          <i [class]="'fas ' + group.icon" aria-hidden="true"></i>
+          <span role="columnheader">{{ group.label }} · {{ group.rows.length }}</span>
+        </div>
+
+        @for (demande of group.rows; track demande.id) {
+          <div class="anomaly-table__row" role="row">
+            <span role="cell" class="text-sm mono anomaly-table__date" [attr.title]="demande.date | date: 'dd/MM/yyyy'">{{ demande.date | date: 'dd/MM' }}</span>
+            <span role="cell" class="anomaly-table__demande">
+              <span class="text-sm mono anomaly-table__plate">
                 @if (demande.vehicleId) {
-                  <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                  <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
                 } @else {
                   {{ demande.matricule }}
+                  <i class="fas fa-exclamation-triangle anomaly-table__unlinked" title="Aucun véhicule lié" aria-label="Aucun véhicule lié"></i>
                 }
-              </div>
-            </div>
-            <div>
-              <div class="text-xs anomaly-card__label">Chauffeur</div>
-              <div class="text-sm anomaly-card__value">
+                @if (demande.statut !== 'en_attente') {
+                  <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
+                }
+              </span>
+              <span class="text-xs anomaly-table__meta">
                 @if (demande.chauffeurId) {
-                  <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                  <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)" title="Aperçu du chauffeur">{{ demande.chauffeur }}</button>
                 } @else {
                   {{ demande.chauffeur }}
+                  <i class="fas fa-exclamation-triangle anomaly-table__unlinked" title="Aucun chauffeur lié" aria-label="Aucun chauffeur lié"></i>
                 }
-              </div>
-            </div>
-            <div>
-              <div class="text-xs anomaly-card__label">Date</div>
-              <div class="text-sm mono anomaly-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
-            </div>
-            <div>
-              <div class="text-xs anomaly-card__label">Localisation</div>
-              <div class="text-sm anomaly-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.projet }}</div>
-            </div>
+                · {{ demande.region }}
+              </span>
+            </span>
+            <span role="cell" class="anomaly-table__anomaly">
+              @if (primaryAnomaly(demande); as principale) {
+                <span class="text-sm anomaly-table__label">
+                  {{ principale.label }}
+                  @if ((demande.anomalies?.length ?? 0) > 1) {
+                    <span class="anomaly-table__more" [attr.title]="'Autres anomalies sur cette demande'">· +{{ (demande.anomalies?.length ?? 1) - 1 }}</span>
+                  }
+                </span>
+                <span class="text-xs anomaly-table__detail">{{ principale.detail || principale.description }}</span>
+              }
+            </span>
+            <span role="cell" class="text-sm mono anomaly-table__amount">{{ demande.montant | fcfa: false }}</span>
+            <span role="cell" class="anomaly-table__action">
+              @if (canOpenDemande) {
+                <button type="button" class="btn btn--sm btn--secondary" (click)="openDemande(demande)">
+                  {{ demande.statut === 'en_attente' ? 'Examiner' : 'Voir' }}
+                </button>
+              }
+            </span>
           </div>
-          <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
-        </div>
-        <div class="anomaly-card__anomalies">
-          @for (a of demande.anomalies; track a.type) {
-            <div class="anomaly-row">
-              <span>🔴</span>
-              <div>
-                <div class="text-sm anomaly-row__label">{{ a.label }}</div>
-                <div class="text-xs anomaly-row__text">{{ a.description }}</div>
-              </div>
-            </div>
-          }
-        </div>
-      </ds-card>
+        }
+      }
+    }
     }
   </div>
 
-  @if (meta(); as m) {
+  @if (!loading() && meta(); as m) {
     <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
   }
 }

@@ -1,0 +1,52 @@
+@let current = active();
+
+<section class="documents" aria-label="Pièces justificatives">
+  <div class="documents__tabs" role="tablist" aria-label="Documents de la demande">
+    @for (tab of tabs(); track tab.key) {
+      <button
+        type="button"
+        role="tab"
+        class="documents__tab"
+        [class.documents__tab--active]="tab.key === current.key"
+        [class.documents__tab--absent]="!tab.present"
+        [attr.aria-selected]="tab.key === current.key"
+        (click)="select(tab.key)"
+      >
+        {{ tab.label }}
+        @if (!tab.present) {
+          <span class="documents__tab-note">· absente</span>
+        }
+      </button>
+    }
+  </div>
+
+  <div class="documents__viewer" role="tabpanel" [attr.aria-label]="current.label">
+    @if (current.loading && current.present) {
+      <div class="documents__placeholder"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement…</div>
+    } @else if (unreadable()) {
+      <div class="documents__placeholder documents__placeholder--missing">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Fichier illisible
+      </div>
+    } @else if (current.url; as url) {
+      <img class="documents__image" [src]="url" [alt]="current.label" (click)="enlargeActive()" (error)="markUnreadable()" />
+      <button type="button" class="documents__fullscreen" title="Plein écran" aria-label="Afficher en plein écran" (click)="enlargeActive()">
+        <i class="fas fa-expand" aria-hidden="true"></i>
+      </button>
+    } @else {
+      <div class="documents__placeholder documents__placeholder--missing">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ current.missingLabel }}
+      </div>
+    }
+
+    @if (current.key === 'compteur') {
+      <div class="documents__entered">
+        <span>Saisi</span>
+        <strong>{{ demande().kmAvant | fcfa: false }} km</strong>
+      </div>
+    }
+  </div>
+
+  @if (current.key === 'compteur') {
+    <p class="documents__hint">Comparez le chiffre lu sur la photo à la valeur saisie.</p>
+  }
+</section>

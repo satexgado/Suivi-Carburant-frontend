@@ -1,0 +1,55 @@
+@let d = demande();
+
+@if (d.statut === StatutDemande.Rejete && d.motifRejetLabel) {
+  <section class="rejected" aria-label="Motif du rejet">
+    <h2 class="rejected__title">Motif du rejet</h2>
+    <p class="rejected__text"><strong>{{ d.motifRejetLabel }}</strong>@if (d.motifRejetPrecision) { — {{ d.motifRejetPrecision }} }</p>
+  </section>
+}
+
+<section class="identity-card" aria-label="Informations de la demande">
+  <div class="identity">
+    <div>
+      <div class="identity__label">Chauffeur</div>
+      <div class="identity__value">
+        @if (d.chauffeurId) {
+          <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(d.chauffeurId)">{{ d.chauffeur }}</button>
+        } @else {
+          {{ d.chauffeur }}
+          <i class="fas fa-exclamation-triangle identity__warn" title="Aucun chauffeur lié" aria-label="Aucun chauffeur lié"></i>
+        }
+      </div>
+    </div>
+    <div>
+      <div class="identity__label">Lieu</div>
+      <div class="identity__value">{{ d.site }}@if (d.region) { · {{ d.region }} }</div>
+    </div>
+    <div>
+      <div class="identity__label">Projet</div>
+      <div class="identity__value">{{ d.projet }}</div>
+    </div>
+    <div>
+      <div class="identity__label">Motif</div>
+      <div class="identity__value">{{ d.motif }}</div>
+    </div>
+    <div>
+      <div class="identity__label">Responsable</div>
+      <div class="identity__value">{{ d.responsableName || '—' }}</div>
+    </div>
+    <div>
+      <div class="identity__label">Décision</div>
+      <div class="identity__value identity__value--muted">
+        @if (d.statut === StatutDemande.EnAttente) {
+          En attente depuis {{ waitingDays(d) }} j
+        } @else if (d.decidedAt) {
+          {{ statutLabel(d.statut) }} le {{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          {{ statutLabel(d.statut) }}
+        }
+      </div>
+      @if (d.statut === StatutDemande.Valide && d.motifValidation) {
+        <div class="identity__note">Motif : {{ d.motifValidation }}</div>
+      }
+    </div>
+  </div>
+</section>

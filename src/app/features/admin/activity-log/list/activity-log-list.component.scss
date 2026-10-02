@@ -114,11 +114,11 @@ ds-card.list-card {
   margin-bottom: var(--space-2);
 }
 
+// A3 — normal case, 13px (overrides the .text-xs utility class on the <span> in the template).
 .activity-sparkline__label {
   display: block;
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -140,10 +140,10 @@ ds-card.list-card {
   gap: 2px;
 }
 
+// A3 — normal case, 13px (overrides the .text-xs utility class on the <span> in the template).
 .activity-sparkline__stat-label {
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
 }
 

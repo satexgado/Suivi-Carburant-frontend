@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { AuthService } from '../../core/services/auth.service';
 import { RavitaillementBadgeService } from '../../core/services/ravitaillement-badge.service';
@@ -35,8 +35,21 @@ interface KpiWidgetView {
   queryParams: Record<string, string>;
 }
 
+/** Audit v2, B1 — the dashboard's "À faire" banner: one tile per actionable queue relevant
+ * to the current user's permissions, each with a direct action rather than just a count. */
+interface TodoTile {
+  key: string;
+  icon: string;
+  label: string;
+  /** null = count not known (still loading or the request failed) — rendered "—", never a false 0. */
+  value: number | null;
+  subtext: string;
+  link: string;
+  queryParams?: Record<string, string>;
+}
+
 /** [routerLink] does not parse an embedded `?query` in a plain string — it percent-encodes
- * the whole thing as one path segment (confirmed live: kpi-unlinked-demandes's href came out
+ * the whole thing as one path segment (confirmed live: the "à régulariser" href came out
  * as "/historique%3Fnon_lie%3D1"). Path and query params are kept separate here and bound to
  * [routerLink]/[queryParams] independently instead. */
 const KPI_LINKS: Record<string, { path: string; queryParams?: Record<string, string> }> = {
@@ -44,8 +57,15 @@ const KPI_LINKS: Record<string, { path: string; queryParams?: Record<string, str
   'kpi-anomalies': { path: '/anomalies' },
   'kpi-vehicles': { path: '/vehicles' },
   'kpi-monthly-spend': { path: '/statistiques' },
-  'kpi-unlinked-demandes': { path: '/historique/a-regulariser' },
-  'kpi-orphan-files': { path: '/admin/fichiers', queryParams: { orphelins: '1' } },
+  'kpi-orphan-files': { path: '/fichiers', queryParams: { orphelins: '1' } },
+};
+
+/** Destination and one-line hint of each "À faire" tile (the widgets themselves live in DASHBOARD_WIDGET_CATALOG). */
+const TODO_TILE_TARGETS: Record<string, { path: string; subtext: string; queryParams?: Record<string, string> }> = {
+  'todo-a-valider': { path: '/validation', subtext: 'Demandes de carburant en attente de décision.' },
+  'todo-anomalies-hautes': { path: '/anomalies', subtext: 'Gravité haute, non encore traitées.' },
+  'todo-a-regulariser': { path: '/historique/a-regulariser', subtext: 'Demandes sans véhicule ou chauffeur lié.' },
+  'todo-rejetees-mine': { path: '/historique', subtext: 'À corriger et refaire.', queryParams: { rejetees_mine: '1' } },
 };
 
 /**
@@ -74,7 +94,6 @@ const KPI_LINKS: Record<string, { path: string; queryParams?: Record<string, str
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  private readonly router = inject(Router);
   protected readonly authService = inject(AuthService);
   protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly badges = inject(RavitaillementBadgeService);
@@ -118,6 +137,8 @@ export class DashboardComponent implements OnInit {
 
   protected readonly unlinkedDemandesCount = signal<number | null>(null);
   protected readonly orphanFilesCount = signal<number | null>(null);
+  protected readonly rejectedMineCount = signal<number | null>(null);
+  protected readonly anomaliesHautesEnAttenteCount = signal<number | null>(null);
   protected readonly anomaliesBySeverite = signal<{ haute: number; moyenne: number } | null>(null);
   protected readonly anomaliesBySeveriteError = signal(false);
   protected readonly vehiclesByFuel = signal<{ label: string; value: number }[] | null>(null);
@@ -180,7 +201,16 @@ export class DashboardComponent implements OnInit {
   );
 
   protected readonly isEmpty = computed(
-    () => this.kpiWidgets().length === 0 && this.enabledSections().length === 0 && this.reportWidgetIds().length === 0
+    () =>
+      this.todoTiles().length === 0 &&
+      this.kpiWidgets().length === 0 &&
+      this.enabledSections().length === 0 &&
+      this.reportWidgetIds().length === 0
+  );
+
+  /** The "À faire" tiles as listed in the "Personnaliser" drawer (first group). */
+  protected readonly pickerTodoWidgets = computed<DashboardWidgetMeta[]>(() =>
+    this.availableCatalog().filter((w) => w.category === 'todo')
   );
 
   /** KPI tiles aren't draggable (see plan — the mockup only shows the 4 section widgets in
@@ -190,6 +220,42 @@ export class DashboardComponent implements OnInit {
     this.availableCatalog().filter((w) => w.category === 'kpi')
   );
 
+  /** Not memoized on hasPermission() for the same reason as availableCatalog() above —
+   * re-evaluated on every access, cheap since it only reads already-loaded signals. */
+  protected readonly todoTiles = computed<TodoTile[]>(() => {
+    const enabled = this.enabledKeys();
+    return this.availableCatalog()
+      .filter((w) => w.category === 'todo' && enabled.has(w.key))
+      .map((meta) => {
+        const target = TODO_TILE_TARGETS[meta.key];
+        return {
+          key: meta.key,
+          icon: meta.icon,
+          label: meta.label,
+          value: this.todoValue(meta.key),
+          subtext: target.subtext,
+          link: target.path,
+          queryParams: target.queryParams,
+        };
+      });
+  });
+
+  /** Count behind one "À faire" tile — null until loaded or when the request failed (shown "—"). */
+  private todoValue(key: string): number | null {
+    switch (key) {
+      case 'todo-a-valider':
+        return this.badges.pendingCount();
+      case 'todo-anomalies-hautes':
+        return this.anomaliesHautesEnAttenteCount();
+      case 'todo-a-regulariser':
+        return this.unlinkedDemandesCount();
+      case 'todo-rejetees-mine':
+        return this.rejectedMineCount();
+      default:
+        return null;
+    }
+  }
+
   ngOnInit(): void {
     // Gated individually rather than badges.refreshAll() — refreshPending()/refreshAnomalies()
     // hit endpoints requiring RavitaillementValidate/AnomaliesRead, which a technicien-shaped
@@ -197,43 +263,47 @@ export class DashboardComponent implements OnInit {
     // surfaces each as an "Accès interdit" toast (2 of them, confirmed live). Same permission
     // as the corresponding KPI/section's own requiredPermission, so the refresh only ever fires
     // when that data could actually be shown.
-    this.badges.refreshVehiclesActive();
+    // Same permission as the "kpi-vehicles" widget (GET /vehicles needs vehicles:read) — an
+    // unconditional call 403'd for every account without it (audit B-03).
+    if (this.authService.hasPermission(Permission.VehiclesRead)) {
+      this.badges.refreshVehiclesActive();
+    }
 
     if (this.authService.hasPermission(Permission.RavitaillementRead)) {
       this.loadMonthlySpend();
       this.loadSpendTrendReportId();
-      const currentUserId = this.authService.currentUser?.id;
-      if (currentUserId) {
-        this.demandeCarburantService.list({ created_by: currentUserId, per_page: 5 }).subscribe({
-          next: (response) => this.myDemandes.set(response.data),
-          error: () => this.myDemandesError.set(true),
-        });
-      }
+      this.loadMyDemandes();
     }
     if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
       this.badges.refreshPending();
-      this.demandeCarburantService.pendingList({ per_page: 5 }).subscribe({
-        next: (response) => this.pendingPreview.set(response.data),
-        error: () => this.pendingPreviewError.set(true),
-      });
+      this.loadPendingPreview();
+    }
+    // Backs the "À régulariser" tile (VehiclesWrite/ChauffeursManage). The backend list() accepts
+    // that pair for this non_lie-only query (see DemandeCarburantController::index()), so no
+    // Read/Validate check is needed to avoid a 403 toast.
+    if (this.authService.hasPermission(Permission.VehiclesWrite) || this.authService.hasPermission(Permission.ChauffeursManage)) {
       this.loadUnlinkedDemandesCount();
     }
     if (this.authService.hasPermission(Permission.AnomaliesRead)) {
       this.badges.refreshAnomalies();
-      this.anomalieService.index({ per_page: 5 }).subscribe({
-        next: (response) => this.anomaliesPreview.set(response.data),
-        error: () => this.anomaliesPreviewError.set(true),
-      });
+      this.loadAnomaliesPreview();
       this.loadAnomaliesBySeverite();
+      this.loadAnomaliesHautesEnAttente();
     }
-    if (this.authService.hasPermission(Permission.ReferenceDataManage)) {
+    // list() requires RavitaillementRead/Validate for this (non non_lie) query, a permission
+    // distinct from RavitaillementWrite.
+    if (
+      this.authService.hasPermission(Permission.RavitaillementWrite) &&
+      (this.authService.hasPermission(Permission.RavitaillementRead) || this.authService.hasPermission(Permission.RavitaillementValidate))
+    ) {
+      this.loadRejectedMine();
+    }
+    // The file library (GET /fichiers) needs ravitaillement:read on top of the tile's own permission.
+    if (this.authService.hasPermission(Permission.ReferenceDataManage) && this.authService.hasPermission(Permission.RavitaillementRead)) {
       this.loadOrphanFilesCount();
     }
     if (this.authService.isFullAccess) {
-      this.activityLogService.list({ per_page: 5 }).subscribe({
-        next: (response) => this.recentActivity.set(response.data),
-        error: () => this.recentActivityError.set(true),
-      });
+      this.loadRecentActivity();
       this.loadVehiclesByFuel();
       this.loadSecurityActivity();
     }
@@ -247,7 +317,8 @@ export class DashboardComponent implements OnInit {
     return DASHBOARD_WIDGET_CATALOG.filter(
       (w) =>
         (!w.requiresFullAccess || this.authService.isFullAccess) &&
-        (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
+        (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission)) &&
+        (!w.requiredAnyPermission?.length || this.authService.hasAnyPermission(w.requiredAnyPermission))
     );
   }
 
@@ -294,10 +365,6 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  protected openDemande(id: number): void {
-    this.router.navigate(['/demandes', id]);
-  }
-
   protected statutVariant(statut: StatutDemande): DsBadgeVariant {
     switch (statut) {
       case StatutDemande.Valide:
@@ -330,8 +397,6 @@ export class DashboardComponent implements OnInit {
         return this.badges.vehiclesActiveCount();
       case 'kpi-monthly-spend':
         return this.monthlySpend() ?? 0;
-      case 'kpi-unlinked-demandes':
-        return this.unlinkedDemandesCount() ?? 0;
       case 'kpi-orphan-files':
         return this.orphanFilesCount() ?? 0;
       default:
@@ -406,7 +471,65 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  private loadAnomaliesBySeverite(): void {
+  /** "Anomalies hautes en attente" B1 tile — reuses the statut/severite filters added to
+   * AnomaliesController::index() for T5 (Étape 6). */
+  private loadAnomaliesHautesEnAttente(): void {
+    this.anomalieService.index({ statut: 'en_attente', severite: 'haute', per_page: 1 }).subscribe({
+      next: (response) => this.anomaliesHautesEnAttenteCount.set(response.meta.total),
+      error: () => {},
+    });
+  }
+
+  /** "Mes demandes rejetées à reprendre" B1 tile — count-only, same pattern as loadUnlinkedDemandesCount(). */
+  private loadRejectedMine(): void {
+    const currentUserId = this.authService.currentUser?.id;
+    if (!currentUserId) {
+      return;
+    }
+    this.demandeCarburantService.list({ created_by: currentUserId, statut: StatutDemande.Rejete, per_page: 1 }).subscribe({
+      next: (response) => this.rejectedMineCount.set(response.meta.total),
+      error: () => {},
+    });
+  }
+
+  protected loadMyDemandes(): void {
+    const currentUserId = this.authService.currentUser?.id;
+    if (!currentUserId) {
+      return;
+    }
+    this.myDemandesError.set(false);
+    this.demandeCarburantService.list({ created_by: currentUserId, per_page: 5 }).subscribe({
+      next: (response) => this.myDemandes.set(response.data),
+      error: () => this.myDemandesError.set(true),
+    });
+  }
+
+  protected loadPendingPreview(): void {
+    this.pendingPreviewError.set(false);
+    this.demandeCarburantService.pendingList({ per_page: 5 }).subscribe({
+      next: (response) => this.pendingPreview.set(response.data),
+      error: () => this.pendingPreviewError.set(true),
+    });
+  }
+
+  protected loadAnomaliesPreview(): void {
+    this.anomaliesPreviewError.set(false);
+    this.anomalieService.index({ per_page: 5 }).subscribe({
+      next: (response) => this.anomaliesPreview.set(response.data),
+      error: () => this.anomaliesPreviewError.set(true),
+    });
+  }
+
+  protected loadRecentActivity(): void {
+    this.recentActivityError.set(false);
+    this.activityLogService.list({ per_page: 5 }).subscribe({
+      next: (response) => this.recentActivity.set(response.data),
+      error: () => this.recentActivityError.set(true),
+    });
+  }
+
+  protected loadAnomaliesBySeverite(): void {
+    this.anomaliesBySeveriteError.set(false);
     this.anomalieService.counts().subscribe({
       next: (counts) => this.anomaliesBySeverite.set(counts.bySeverite),
       error: () => this.anomaliesBySeveriteError.set(true),
@@ -416,7 +539,8 @@ export class DashboardComponent implements OnInit {
   /** Reuses the existing `vehicles_count` metric × `type_carburant` dimension (already
    * supported server-side — see MetricCatalog.php/DimensionCatalog.php — just never
    * surfaced anywhere on the frontend before this widget). */
-  private loadVehiclesByFuel(): void {
+  protected loadVehiclesByFuel(): void {
+    this.vehiclesByFuelError.set(false);
     this.statisticsService
       .analyze(
         {
@@ -436,7 +560,8 @@ export class DashboardComponent implements OnInit {
   }
 
   /** Last 7 days of roles/users/settings actions — see ActivityLogController's `groups` filter. */
-  private loadSecurityActivity(): void {
+  protected loadSecurityActivity(): void {
+    this.securityActivityError.set(false);
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     this.activityLogService

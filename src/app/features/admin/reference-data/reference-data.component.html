@@ -29,7 +29,7 @@
               </div>
             } @else {
               <span class="text-sm ref-data-row__label">{{ region.nom }}</span>
-              <span class="text-xs ref-data-row__meta">{{ region.sitesCount }} site(s)</span>
+              <span class="text-xs ref-data-row__meta">{{ region.sitesCount }} site{{ region.sitesCount | plural }}</span>
               <div class="ref-data-row__actions">
                 <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditRegion(region)">
                   <i class="fas fa-pen"></i>

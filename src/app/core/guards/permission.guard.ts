@@ -5,6 +5,31 @@ import { AppRouteData } from '../config/route-data.types';
 import { Permission } from '../models/auth/permission.enum';
 
 /**
+ * Landing page per permission, in priority order — the single source of truth read by
+ * resolveFallbackRoute() and by the role editor's "this role opens no screen" warning, so the two
+ * never drift apart. The admin-catalog permissions (vehicles:write, document-types:manage,
+ * reference-data:manage, settings:manage) DO open real screens (À régulariser, Types de documents,
+ * Régions et sites, Paramètres) but used to have no landing entry, so an account holding only one of
+ * them was signed out right after logging in (audit B-07).
+ */
+const LANDING_BY_PERMISSION: readonly { permission: Permission; route: string }[] = [
+  { permission: Permission.RavitaillementWrite, route: '/saisie' },
+  { permission: Permission.RavitaillementValidate, route: '/validation' },
+  { permission: Permission.RavitaillementRead, route: '/historique' },
+  { permission: Permission.AnomaliesRead, route: '/anomalies' },
+  { permission: Permission.VehiclesRead, route: '/vehicles' },
+  { permission: Permission.ChauffeursRead, route: '/chauffeurs' },
+  { permission: Permission.ChauffeursManage, route: '/chauffeurs' },
+  { permission: Permission.VehiclesWrite, route: '/historique/a-regulariser' },
+  { permission: Permission.SettingsManage, route: '/admin/settings' },
+  { permission: Permission.ReferenceDataManage, route: '/admin/reference-data' },
+  { permission: Permission.DocumentTypesManage, route: '/admin/document-types' },
+];
+
+/** Permissions that give a landing page on their own. */
+export const SCREEN_OPENING_PERMISSIONS: readonly string[] = LANDING_BY_PERMISSION.map((entry) => entry.permission);
+
+/**
  * The fallback must be based on an actual permission the user holds, not a
  * role special-case: picking a fixed route loops forever for any account
  * that fails that same permission check too — which includes a custom role
@@ -15,24 +40,12 @@ import { Permission } from '../models/auth/permission.enum';
  * see app.routes.ts), which also layers a per-user `homeRoute` preference
  * (WorkspaceProfileService) on top of this same cascade.
  *
- * Returns `null` (never a fixed route) when the user holds no AutoSuivi
- * permission at all (e.g. a legacy-only account) — the caller must log the
- * user out rather than strand them on a route they can never pass.
+ * Returns `null` (never a fixed route) when the user holds none of the permissions above
+ * (e.g. a zero-permission custom role) — the caller must log the user out (with an explanatory
+ * message, see logoutWithoutAccess) rather than strand them on a route they can never pass.
  */
 export function resolveFallbackRoute(authService: AuthService): string | null {
-  if (authService.hasPermission(Permission.RavitaillementWrite)) {
-    return '/saisie';
-  }
-  if (authService.hasPermission(Permission.RavitaillementValidate)) {
-    return '/validation';
-  }
-  if (authService.hasPermission(Permission.RavitaillementRead)) {
-    return '/historique';
-  }
-  if (authService.hasPermission(Permission.VehiclesRead)) {
-    return '/vehicles';
-  }
-  return null;
+  return LANDING_BY_PERMISSION.find((entry) => authService.hasPermission(entry.permission))?.route ?? null;
 }
 
 /**
@@ -73,10 +86,18 @@ export const permissionGuard: CanActivateFn = (route) => {
     // redirects right back to this same failing permission check) — an
     // infinite redirect loop for exactly the accounts this branch exists to
     // handle safely.
-    authService.logout().subscribe({
-      next: () => router.navigate(['/login']),
-      error: () => router.navigate(['/login']),
-    });
+    logoutWithoutAccess(authService, router);
   }
   return false;
 };
+
+/**
+ * Real logout for an account whose role opens no screen at all, landing on /login with
+ * `?reason=no-access` so the login form can explain what happened — before, the user only
+ * saw the button stuck on "Connexion…" (audit B-07). The query param also makes the
+ * navigation a real one when the user is already sitting on /login.
+ */
+export function logoutWithoutAccess(authService: AuthService, router: Router): void {
+  const goToLogin = () => router.navigate(['/login'], { queryParams: { reason: 'no-access' } });
+  authService.logout().subscribe({ next: goToLogin, error: goToLogin });
+}

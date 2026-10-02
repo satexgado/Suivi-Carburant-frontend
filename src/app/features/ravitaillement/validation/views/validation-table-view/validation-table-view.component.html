@@ -1,0 +1,147 @@
+<div class="tv">
+  <div class="tv__toolbar">
+    <label class="tv__search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" class="tv__search-input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
+    </label>
+    <select class="select tv__site" aria-label="Filtrer par site" [value]="siteId() ?? ''" (change)="onSite($any($event.target).value)">
+      <option value="">Site : tous</option>
+      @for (site of sites(); track site.id) {
+        <option [value]="site.id">{{ site.nom }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="tv__card" role="table" aria-label="File de validation">
+    <div class="tv__row tv__row--head" role="row">
+      <span role="columnheader"></span>
+      <span role="columnheader">Demande</span>
+      <span role="columnheader" class="tv__col-date">Date</span>
+      <span role="columnheader" class="tv__num">Montant</span>
+      <span role="columnheader" class="tv__num tv__col-litres">Litres</span>
+      <span role="columnheader" class="tv__num tv__col-parcouru">Parcouru</span>
+      <span role="columnheader" class="tv__num tv__col-conso">Conso.</span>
+      <span role="columnheader" class="tv__col-plafond">Plafond</span>
+    </div>
+
+    @for (group of groups(); track group.key) {
+      <div class="tv__group" role="row">
+        <button type="button" class="tv__group-toggle" [attr.aria-expanded]="!collapsed().has(group.key)" (click)="toggleGroup(group.key)">
+          <i class="fas" [class.fa-chevron-down]="!collapsed().has(group.key)" [class.fa-chevron-right]="collapsed().has(group.key)" aria-hidden="true"></i>
+          <strong>{{ group.title }}</strong>
+          <span class="tv__count" [class.tv__count--ready]="group.key === 'pretes'">{{ group.count }}</span>
+          <span class="tv__hint">{{ group.hint }}</span>
+        </button>
+        @if (group.key === 'pretes' && group.rows.length > 0) {
+          <button type="button" class="btn btn--success btn--sm" [disabled]="batch().count === 0" (click)="validateBatch.emit()">
+            <i class="fas fa-check-double" aria-hidden="true"></i>
+            Valider les {{ batch().count }} · {{ batch().montant | fcfa }}
+          </button>
+        }
+      </div>
+
+      @if (!collapsed().has(group.key)) {
+        @if (group.rows.length === 0) {
+          <p class="tv__empty">{{ group.key === 'examiner' ? 'Aucune demande à examiner.' : 'Aucune demande prête à valider.' }}</p>
+        }
+        @for (row of visible(group); track row.id) {
+          @let top = topAnomaly(row);
+          <div
+            class="tv__row tv__row--item"
+            [class.tv__row--open]="row.id === selectedId()"
+            role="row"
+            tabindex="0"
+            [attr.aria-expanded]="row.id === selectedId()"
+            (click)="select.emit(row)"
+            (keydown.enter)="select.emit(row)"
+            (keydown.space)="$event.preventDefault(); select.emit(row)"
+          >
+            <span role="cell" class="tv__lead">
+              @if (group.key === 'pretes') {
+                <input type="checkbox" [checked]="selectedIds().has(row.id)" [attr.aria-label]="'Inclure ' + row.matricule + ' dans la validation groupée'" (click)="onToggle($event, row.id)" />
+              } @else {
+                <i class="fas" [class.fa-chevron-down]="row.id === selectedId()" [class.fa-chevron-right]="row.id !== selectedId()" aria-hidden="true"></i>
+              }
+            </span>
+            <span role="cell" class="tv__demande">
+              <span class="tv__plate-line">
+                <span class="mono tv__plate">{{ row.matricule }}</span>
+                @if (top) {
+                  <span class="tv__badge" [class.tv__badge--haute]="top.severite === 'haute'">{{ shortLabel(top) }}@if ((row.anomalies?.length ?? 0) > 1) { +{{ (row.anomalies?.length ?? 1) - 1 }} }</span>
+                }
+                @if (!row.vehicleId || !row.chauffeurId) {
+                  <i class="fas fa-unlink tv__unlinked" title="Chauffeur ou véhicule non lié" aria-label="Chauffeur ou véhicule non lié"></i>
+                }
+              </span>
+              <span class="tv__sub">{{ row.chauffeur }} · {{ row.site }}</span>
+            </span>
+            <span role="cell" class="mono tv__col-date">{{ row.date | date: 'dd/MM' }}</span>
+            <span role="cell" class="mono tv__num" [class.tv__num--alert]="plafondTone(row.metrics?.plafondPercent) === 'over'">{{ row.montant | fcfa: false }}</span>
+            <span role="cell" class="mono tv__num tv__col-litres">{{ row.litres }}</span>
+            <span role="cell" class="mono tv__num tv__col-parcouru" [class.tv__num--alert]="(row.metrics?.parcouru ?? 0) < 0">
+              {{ row.metrics?.parcouru == null ? '—' : (row.metrics!.parcouru! > 0 ? '+' : '') + row.metrics!.parcouru }}
+            </span>
+            <span role="cell" class="mono tv__num tv__col-conso" [class.tv__num--warn]="consumptionAlert(row)">{{ row.metrics?.consommation == null ? '—' : row.metrics!.consommation }}</span>
+            <span role="cell" class="tv__col-plafond">
+              @if (row.metrics?.plafondPercent != null) {
+                <span class="tv__bar" role="img" [attr.aria-label]="'Plafond atteint à ' + row.metrics!.plafondPercent + ' %'">
+                  <span class="tv__bar-fill" [class.tv__bar-fill--warn]="plafondTone(row.metrics!.plafondPercent) === 'warn'" [class.tv__bar-fill--over]="plafondTone(row.metrics!.plafondPercent) === 'over'" [style.width.%]="fill(row.metrics!.plafondPercent)"></span>
+                </span>
+                <span class="mono tv__pct">{{ row.metrics!.plafondPercent!.toFixed(0) }} %</span>
+              }
+            </span>
+          </div>
+
+          @if (row.id === selectedId()) {
+            @let d = detail()?.id === row.id ? detail() : null;
+            <div class="tv__detail" role="row">
+              <div class="tv__detail-main">
+                <p class="tv__sentence">
+                  @if (top) {
+                    <strong [class.tv__strong--haute]="top.severite === 'haute'" [class.tv__strong--moyenne]="top.severite !== 'haute'">{{ top.label }}.</strong>
+                    {{ top.detail || top.description }}
+                  } @else {
+                    <strong class="tv__strong--ok">Aucune anomalie.</strong> Montant sous le plafond, relevé et pièces cohérents.
+                  }
+                </p>
+                <p class="tv__context">
+                  {{ row.site }}@if (row.region) { · {{ row.region }} } · {{ row.projet }} · {{ row.motif }} · saisie à {{ row.createdAt | date: 'HH:mm' }}@if (d?.createdByName) { par {{ d!.createdByName }} }
+                </p>
+                @if (hasHaute(row)) {
+                  <label class="tv__motif">
+                    <span>Motif requis pour valider malgré l'anomalie haute</span>
+                    <input type="text" class="input" maxlength="150" placeholder="Ex. erreur de saisie confirmée par photo…" [value]="motif()" (input)="motif.set($any($event.target).value)" (click)="$event.stopPropagation()" />
+                  </label>
+                }
+                <div class="tv__actions">
+                  <button type="button" class="btn btn--success" [disabled]="processingId() === row.id || (hasHaute(row) && !motif().trim())" (click)="onApprove(row)">
+                    <i class="fas fa-check" aria-hidden="true"></i> Valider <kbd class="btn__kbd">V</kbd>
+                  </button>
+                  <button type="button" class="btn btn--danger" [disabled]="processingId() === row.id" (click)="reject.emit(row)">
+                    <i class="fas fa-times" aria-hidden="true"></i> Rejeter <kbd class="btn__kbd">R</kbd>
+                  </button>
+                  <a class="tv__link" [routerLink]="['/demandes', row.id]" [state]="fullState()">Ouvrir le détail</a>
+                </div>
+              </div>
+              <div class="tv__thumbs">
+                @for (thumb of [{ label: 'compteur', url: photoCompteurUrl() }, { label: 'facture', url: photoFactureUrl() }]; track thumb.label) {
+                  @if (thumb.url; as url) {
+                    <button type="button" class="tv__thumb" [attr.aria-label]="'Agrandir la photo ' + thumb.label" (click)="enlarge.emit({ url, alt: 'Photo ' + thumb.label })">
+                      <img [src]="url" [alt]="'Photo ' + thumb.label" />
+                    </button>
+                  } @else {
+                    <span class="tv__thumb tv__thumb--empty"><span class="mono">{{ thumb.label }}</span></span>
+                  }
+                }
+              </div>
+            </div>
+          }
+        }
+
+        @if (hiddenCount(group) > 0) {
+          <button type="button" class="tv__more" (click)="showAll(group.key)">Afficher les {{ hiddenCount(group) }} autres</button>
+        }
+      }
+    }
+  </div>
+</div>

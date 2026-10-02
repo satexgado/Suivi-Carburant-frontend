@@ -43,6 +43,14 @@
   }
 }
 
+// Touch screens: 32px targets are too small for a thumb (audit) — 44px, the usual minimum.
+@media (pointer: coarse) {
+  .ds-pagination__btn {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
 .ds-pagination__btn--active {
   background: var(--color-accent);
   border-color: var(--color-accent);

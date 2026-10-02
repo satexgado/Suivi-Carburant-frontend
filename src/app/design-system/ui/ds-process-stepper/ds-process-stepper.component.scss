@@ -46,6 +46,18 @@
   color: var(--color-danger);
 }
 
+// S8 — a step with invalid fields after a failed submit attempt (see saisie.component.ts's
+// stepViews()); marker uses the solid danger color rather than cancelled's tint so it reads
+// as an active problem, not a past/skipped step.
+.ds-process-stepper__item--error .ds-process-stepper__marker {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.ds-process-stepper__item--error .ds-process-stepper__label {
+  color: var(--color-danger-text);
+}
+
 .ds-process-stepper__label {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);

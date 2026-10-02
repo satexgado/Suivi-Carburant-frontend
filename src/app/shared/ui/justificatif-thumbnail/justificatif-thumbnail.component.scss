@@ -1,0 +1,32 @@
+.justificatif-thumbnail {
+  width: 100%;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  max-height: 260px;
+}
+
+.justificatif-thumbnail--clickable {
+  cursor: zoom-in;
+}
+
+.justificatif-thumbnail-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}
+
+.justificatif-thumbnail-placeholder--missing {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  border: 1px dashed var(--color-danger);
+}
+
+.justificatif-thumbnail-placeholder--loading {
+  background: var(--color-surface-2);
+  color: var(--color-text-tertiary);
+}

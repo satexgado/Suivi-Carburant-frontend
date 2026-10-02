@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
@@ -18,7 +18,6 @@ import { TypeVehiculeService } from '../../admin/reference-data/data/type-vehicu
 import { AdminTypeVehicule } from '../../../core/models/admin/reference-data-admin.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
-import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
@@ -26,8 +25,13 @@ import { ExportMenuComponent, ExportMenuOption } from '../../reporting/export-me
 import { ImportExportService } from '../../admin/import-export/data/import-export.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
+import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+
+type ClientSortField = 'derniereDemandeDate' | 'consommationMoyenne' | 'anomalies30j';
 
 interface VehicleListSnapshot {
   rows: Vehicle[];
@@ -43,11 +47,13 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     EmptyStateComponent,
     DsCardComponent,
     DsPaginationComponent,
-    DsOfflineBannerComponent,
     DsDropdownMenuComponent,
     DsBadgeComponent,
     DsFilterPopoverComponent,
     ExportMenuComponent,
+    DatePipe,
+    DecimalPipe,
+    NgTemplateOutlet,
   ],
   templateUrl: './vehicle-list.component.html',
   styleUrl: './vehicle-list.component.scss',
@@ -64,9 +70,37 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  private readonly networkStatus = inject(NetworkStatusService);
   private readonly typeVehiculeService = inject(TypeVehiculeService);
   protected readonly authService = inject(AuthService);
+  private readonly workspaceProfile = inject(WorkspaceProfileService);
   protected readonly Permission = Permission;
+
+  /** T8 — grid (default) or table, persisted per user via WorkspaceProfileService. Local
+   * signal seeded from the stored preference so a toggle is reflected immediately, without
+   * waiting for the PATCH round trip. */
+  protected readonly viewMode = signal<'grid' | 'table'>(this.workspaceProfile.vehiclesViewMode());
+
+  /** T8 — the 3 aggregate columns (last fill-up, average consumption, 30-day anomalies) are
+   * not real Vehicle columns, so the backend can't ORDER BY them; they sort client-side over
+   * the currently loaded page only (12 rows), while Plaque/Modèle keep using the server sort. */
+  protected readonly clientSort = signal<{ field: ClientSortField; direction: 'asc' | 'desc' } | null>(null);
+
+  protected readonly displayedRows = computed(() => {
+    const rows = this.rows();
+    const sort = this.clientSort();
+    if (!sort || this.viewMode() !== 'table') return rows;
+    const sign = sort.direction === 'asc' ? 1 : -1;
+    // Rows without a value (never refueled / no usable distance) always sink to the bottom.
+    return [...rows].sort((a, b) => {
+      const av = a[sort.field] ?? null;
+      const bv = b[sort.field] ?? null;
+      if (av === null && bv === null) return 0;
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      return av < bv ? -sign : av > bv ? sign : 0;
+    });
+  });
 
   /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
   protected readonly offlineMode = signal(false);
@@ -109,6 +143,15 @@ export class VehicleListComponent implements OnInit, OnDestroy {
       this.load();
     });
 
+  /** F1 — auto-retry: reload once the browser comes back online while this screen is
+   * still showing a stale cached snapshot, instead of leaving it stale until the user
+   * manually refreshes. */
+  private readonly reconnectEffect = effect(() => {
+    if (this.networkStatus.online() && this.networkStatus.staleScreens().has(OFFLINE_CACHE_KEY)) {
+      this.load();
+    }
+  });
+
   ngOnInit(): void {
     this.load(true);
     this.typeVehiculeService.list().subscribe((types) => this.typesVehicule.set(types));
@@ -117,6 +160,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
   ngOnDestroy(): void {
     this.scrollMemory.save(VehicleListComponent.SCROLL_KEY, window.scrollY);
+    this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
   }
 
   protected year(dateMiseEnCirculation?: string): string | null {
@@ -131,6 +175,38 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
     this.load();
+  }
+
+  protected setViewMode(mode: 'grid' | 'table'): void {
+    if (this.viewMode() === mode) return;
+    this.viewMode.set(mode);
+    this.clientSort.set(null);
+    this.load();
+    this.workspaceProfile.updateVehiclesViewMode(mode).subscribe({
+      error: () => this.notifications.error("Impossible d'enregistrer votre préférence d'affichage."),
+    });
+  }
+
+  /** Table header click — Plaque/Modèle sort server-side (same state as the "Trier par" select),
+   * the aggregate columns sort client-side (see clientSort). Re-clicking flips the direction. */
+  protected onHeaderSort(field: 'immatriculation' | 'modele' | ClientSortField): void {
+    if (field === 'immatriculation' || field === 'modele') {
+      this.clientSort.set(null);
+      if (this.sortField() === field) {
+        this.toggleSortDirection();
+      } else {
+        this.onSortFieldChange(field);
+      }
+      return;
+    }
+    const current = this.clientSort();
+    this.clientSort.set({ field, direction: current?.field === field && current.direction === 'desc' ? 'asc' : 'desc' });
+  }
+
+  protected sortIndicator(field: string): 'asc' | 'desc' | null {
+    const client = this.clientSort();
+    if (client) return client.field === field ? client.direction : null;
+    return this.sortField() === field ? this.sortDirection() : null;
   }
 
   protected onSortFieldChange(field: string): void {
@@ -224,7 +300,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     this.confirmDialog
       .confirm({
         title: 'Supprimer le véhicule',
-        message: `Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`,
+        message: `Supprimer le véhicule ${vehicle.immatriculation ?? 'sans matricule'} (${vehicle.marque} ${vehicle.modele}) ?`,
         danger: true,
       })
       .subscribe((confirmed) => {
@@ -242,15 +318,25 @@ export class VehicleListComponent implements OnInit, OnDestroy {
       });
   }
 
+  protected readonly loadError = signal(false);
+
+  protected retry(): void {
+    this.load();
+  }
+
   private load(restoreScroll = false): void {
     this.loading.set(true);
-    this.vehicleService.list(this.filter).subscribe({
+    this.loadError.set(false);
+    // with_usage only for the table view — the grid/selectors don't need the extra aggregate queries.
+    const request: VehicleFilter = { ...this.filter, with_usage: this.viewMode() === 'table' || undefined };
+    this.vehicleService.list(request).subscribe({
       next: (vehicles) => {
         const rows = vehicles.data.filter((r) => !this.undoToast.isPending(`vehicles:${r.id}`));
         this.rows.set(rows);
         this.meta.set(vehicles.meta);
         this.loading.set(false);
         this.offlineMode.set(false);
+        this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
         this.offlineCache.save<VehicleListSnapshot>(OFFLINE_CACHE_KEY, { rows, meta: vehicles.meta });
         if (restoreScroll) {
           const savedScrollTop = this.scrollMemory.restore(VehicleListComponent.SCROLL_KEY);
@@ -261,17 +347,17 @@ export class VehicleListComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.loading.set(false);
-        if (!isNetworkFailure(err)) {
-          return;
-        }
-        const snapshot = this.offlineCache.get<VehicleListSnapshot>(OFFLINE_CACHE_KEY);
+        const snapshot = isNetworkFailure(err) ? this.offlineCache.get<VehicleListSnapshot>(OFFLINE_CACHE_KEY) : null;
         if (!snapshot) {
+          this.loadError.set(true);
+          this.rows.set([]);
           return;
         }
         this.rows.set(snapshot.data.rows);
         this.meta.set(snapshot.data.meta);
         this.offlineMode.set(true);
         this.offlineSyncedAt.set(snapshot.syncedAt);
+        this.networkStatus.markScreenStale(OFFLINE_CACHE_KEY, snapshot.syncedAt);
       },
     });
   }

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChauffeurService } from '../data/chauffeur.service';
 import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
@@ -18,6 +19,7 @@ export class ChauffeurFormComponent implements OnInit {
   private readonly chauffeurService = inject(ChauffeurService);
   private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
+  private readonly badges = inject(RavitaillementBadgeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -90,6 +92,8 @@ export class ChauffeurFormComponent implements OnInit {
     request.subscribe({
       next: (chauffeur) => {
         this.notifications.success(id ? 'Chauffeur modifié.' : 'Chauffeur créé.');
+        // Creating a chauffeur can retroactively relink orphan demandes — keep the sidebar badge honest (audit B-08).
+        if (!id) this.badges.refreshUnlinked();
         if (!id && this.returnToDemande) {
           const demandeId = this.returnToDemande;
           // The chauffeur's own creation may have already retroactively reattached this demande

@@ -142,7 +142,36 @@ export class FileUploadComponent implements ControlValueAccessor {
     this.applyFile(file);
   }
 
+  /**
+   * `accept` only filters the OS file picker — a drag-and-drop (or a renamed file) bypassed it, and
+   * the wrong format was only rejected by the server at submit time (audit B-23). Same token
+   * grammar as the HTML attribute: "image/*", "application/pdf", ".jpg".
+   */
+  private matchesAccept(file: File): boolean {
+    const tokens = this.accept()
+      .split(',')
+      .map((token) => token.trim().toLowerCase())
+      .filter(Boolean);
+    if (tokens.length === 0 || tokens.includes('*/*')) return true;
+    const name = file.name.toLowerCase();
+    const type = file.type.toLowerCase();
+    return tokens.some((token) => {
+      if (token.startsWith('.')) return name.endsWith(token);
+      if (token === 'image/*') {
+        // Some browsers report an empty MIME type for .heic — fall back to the extension.
+        return type.startsWith('image/') || (type === '' && /\.(jpe?g|png|heic|heif|webp|gif|bmp)$/.test(name));
+      }
+      if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1));
+      return type === token;
+    });
+  }
+
   private applyFile(file: File): void {
+    if (!this.matchesAccept(file)) {
+      const expected = this.accept().trim().toLowerCase() === 'image/*' ? 'une image (JPG, PNG, HEIC…)' : this.accept().split(',').join(', ');
+      this.errorMessage.set(`Format non accepté. Formats attendus : ${expected}.`);
+      return;
+    }
     const maxBytes = this.maxSizeMo() * 1024 * 1024;
     if (file.size > maxBytes) {
       this.errorMessage.set(`Le fichier dépasse ${this.maxSizeMo()} Mo.`);

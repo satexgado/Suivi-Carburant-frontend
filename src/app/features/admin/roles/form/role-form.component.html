@@ -102,6 +102,14 @@
       </ds-card>
     }
 
+    @if (opensNoScreen()) {
+      <p class="form-footer__error" role="alert">
+        <i class="fas fa-exclamation-triangle"></i>
+        Aucune de ces permissions n'ouvre un écran : les utilisateurs de ce rôle seront déconnectés dès leur connexion.
+        Ajoutez au moins une permission de lecture ou de saisie (demandes, anomalies, véhicules ou chauffeurs).
+      </p>
+    }
+
     <div class="form-footer">
       @if (form.invalid && form.touched) {
         <span class="form-footer__error" role="alert">

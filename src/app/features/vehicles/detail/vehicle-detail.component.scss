@@ -73,11 +73,10 @@
   color: var(--color-danger-text);
 }
 
+// A3 — normal case (font-size 13px already via the .text-sm class on the <h3>).
 .consumption-months__title {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 // ---- Loading skeleton — .skeleton/.skeleton--text base in _primitives.scss ----
@@ -94,12 +93,6 @@
 
 // ---- "Documents obligatoires" — carte grise/contrôle technique/assurance,
 // même gabarit que my-vehicles.component.scss côté portail client. ----
-.btn--sm {
-  height: 30px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-}
-
 .echeance-list {
   display: flex;
   flex-direction: column;

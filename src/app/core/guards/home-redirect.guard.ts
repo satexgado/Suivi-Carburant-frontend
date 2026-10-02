@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { WorkspaceProfileService } from '../services/workspace-profile.service';
-import { resolveFallbackRoute } from './permission.guard';
+import { logoutWithoutAccess, resolveFallbackRoute } from './permission.guard';
 
 /**
  * Root-path (`''`) landing guard — replaces the old fixed `redirectTo: 'saisie'`.
@@ -28,10 +28,7 @@ export const homeRedirectGuard: CanActivateFn = () => {
   if (fallback) {
     router.navigate([fallback]);
   } else {
-    authService.logout().subscribe({
-      next: () => router.navigate(['/login']),
-      error: () => router.navigate(['/login']),
-    });
+    logoutWithoutAccess(authService, router);
   }
   return false;
 };

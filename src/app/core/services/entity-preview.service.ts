@@ -3,6 +3,9 @@ import { Vehicle } from '../models/vehicle/vehicle.model';
 import { Chauffeur } from '../models/chauffeur/chauffeur.model';
 import { VehicleService } from '../../features/vehicles/data/vehicle.service';
 import { ChauffeurService } from '../../features/chauffeurs/data/chauffeur.service';
+import { AuthService } from './auth.service';
+import { NotificationService } from './notification.service';
+import { Permission } from '../models/auth/permission.enum';
 
 /**
  * Backs the app-wide Vehicle/Chauffeur quick-preview drawers (mounted once at
@@ -17,6 +20,8 @@ import { ChauffeurService } from '../../features/chauffeurs/data/chauffeur.servi
 export class EntityPreviewService {
   private readonly vehicleService = inject(VehicleService);
   private readonly chauffeurService = inject(ChauffeurService);
+  private readonly authService = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
 
   readonly vehicleOpen = signal(false);
   readonly vehicle = signal<Vehicle | null>(null);
@@ -27,6 +32,12 @@ export class EntityPreviewService {
   readonly chauffeurLoading = signal(false);
 
   openVehicle(vehicleOrId: Vehicle | number): void {
+    // By id the drawer fetches GET /vehicles/:id (vehicles:read): a screen reachable without that permission
+    // (Historique, Anomalies, Validation…) says so instead of surfacing a raw 403.
+    if (typeof vehicleOrId === 'number' && !this.authService.hasPermission(Permission.VehiclesRead)) {
+      this.notifications.info("La fiche véhicule n'est pas accessible avec votre rôle.");
+      return;
+    }
     this.vehicleOpen.set(true);
     if (typeof vehicleOrId !== 'number') {
       this.vehicle.set(vehicleOrId);
@@ -49,6 +60,10 @@ export class EntityPreviewService {
   }
 
   openChauffeur(chauffeurOrId: Chauffeur | number): void {
+    if (typeof chauffeurOrId === 'number' && !this.authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) {
+      this.notifications.info("La fiche chauffeur n'est pas accessible avec votre rôle.");
+      return;
+    }
     this.chauffeurOpen.set(true);
     if (typeof chauffeurOrId !== 'number') {
       this.chauffeur.set(chauffeurOrId);

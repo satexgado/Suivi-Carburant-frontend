@@ -22,3 +22,8 @@
   font-weight: var(--font-weight-normal);
   color: var(--color-text-tertiary);
 }
+
+// Live preview under "Plafond autorisé" — what the value typed would flag (Setting impact endpoint).
+.settings-field__impact {
+  color: var(--color-text-secondary);
+}

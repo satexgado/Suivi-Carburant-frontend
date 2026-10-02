@@ -5,12 +5,14 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { User } from '../models/auth/user.model';
 import { Permission } from '../models/auth/permission.enum';
+import { HistoriqueSavedView } from '../models/ravitaillement/demande-carburant.model';
 import { environment } from '../../../environments/environment';
 
 /** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
-export type DashboardWidgetGroup = 'indicateurs' | 'suivi' | 'autres';
+export type DashboardWidgetGroup = 'a-faire' | 'indicateurs' | 'suivi' | 'autres';
 
 export const DASHBOARD_WIDGET_GROUP_LABELS: Record<DashboardWidgetGroup, string> = {
+  'a-faire': 'À faire',
   indicateurs: 'Indicateurs clés',
   suivi: 'Suivi et activité',
   autres: 'Autres',
@@ -21,8 +23,8 @@ export interface DashboardWidgetMeta {
   label: string;
   /** Font Awesome class — shown on the KPI tile itself and on every row of the "Personnaliser" drawer (same vocabulary for both). */
   icon: string;
-  /** Layout hint: 'kpi' widgets are packed into a shared row, 'section' widgets are full-width. */
-  category: 'kpi' | 'section';
+  /** Layout hint: 'todo' widgets are the tiles of the "À faire" banner, 'kpi' widgets are packed into a shared row, 'section' widgets are full-width. */
+  category: 'todo' | 'kpi' | 'section';
   /** Picker grouping in "Widgets disponibles" — see DASHBOARD_WIDGET_GROUP_LABELS. */
   group: DashboardWidgetGroup;
   /** One-sentence explanation shown via the "?" help-tooltip next to the widget in the picker. */
@@ -33,6 +35,8 @@ export interface DashboardWidgetMeta {
    * requiredPermissions[] on DimensionDefinition/MetricDefinition/ReportColumn. Checked via
    * AuthService.hasPermission(), independent of (and can combine with) requiresFullAccess. */
   requiredPermission?: Permission;
+  /** Same gate, any-of form: visible if the user holds AT LEAST ONE of these (e.g. "À régulariser" = vehicles:write OR chauffeurs:manage). Checked in addition to requiredPermission. */
+  requiredAnyPermission?: Permission[];
   /** Pre-selected on first load and after "Réinitialiser". Everything else is opt-in via "Widgets disponibles". */
   defaultEnabled?: boolean;
   /** Excluded from the default set for a "pure submitter" profile — RavitaillementWrite held,
@@ -42,6 +46,10 @@ export interface DashboardWidgetMeta {
    * of a submitter's daily task — still fully toggleable via "Personnaliser", this only
    * changes what shows up unprompted. See WorkspaceProfileService.defaultWidgetOrder(). */
   demoteForSubmitters?: boolean;
+  /** Same idea for a "pure validator" (RavitaillementValidate held, no RavitaillementWrite, not
+   * full-access): widgets that repeat another one (the "À faire" tile already shows the pending
+   * count) or track submissions this profile never makes. Toggleable via "Personnaliser". */
+  demoteForValidators?: boolean;
 }
 
 /**
@@ -52,6 +60,51 @@ export interface DashboardWidgetMeta {
  * dashboard ever built to render it.
  */
 export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
+  // ---- "À faire" banner tiles — the actionable queues, one tile each. They used to be hard-coded
+  // in the dashboard (not customizable); now regular widgets, shown in the banner above the KPIs.
+  {
+    key: 'todo-a-valider',
+    label: 'À valider',
+    icon: 'fas fa-check-circle',
+    category: 'todo',
+    group: 'a-faire',
+    description: 'Nombre de demandes de carburant en attente de décision, avec un accès direct à la validation.',
+    requiredPermission: Permission.RavitaillementValidate,
+    defaultEnabled: true,
+  },
+  {
+    key: 'todo-anomalies-hautes',
+    label: 'Anomalies hautes en attente',
+    icon: 'fas fa-exclamation-triangle',
+    category: 'todo',
+    group: 'a-faire',
+    description: 'Demandes en attente portant une anomalie de gravité haute, non encore traitées.',
+    requiredPermission: Permission.AnomaliesRead,
+    defaultEnabled: true,
+  },
+  {
+    key: 'todo-a-regulariser',
+    label: 'À régulariser',
+    icon: 'fas fa-unlink',
+    category: 'todo',
+    group: 'a-faire',
+    description: 'Demandes sans véhicule ou chauffeur identifié, à relier ou à créer.',
+    requiredAnyPermission: [Permission.VehiclesWrite, Permission.ChauffeursManage],
+    defaultEnabled: true,
+  },
+  {
+    key: 'todo-rejetees-mine',
+    label: 'Mes demandes rejetées',
+    icon: 'fas fa-undo',
+    category: 'todo',
+    group: 'a-faire',
+    description: 'Vos demandes rejetées, à corriger et refaire.',
+    requiredPermission: Permission.RavitaillementWrite,
+    defaultEnabled: true,
+  },
+  // Off by default: "Demandes en attente" repeats the "À valider" tile (same count, same link) and
+  // "Anomalies actives" is a near-duplicate of "Anomalies hautes en attente". Still available in
+  // "Personnaliser" for anyone who prefers the KPI card.
   {
     key: 'kpi-pending-validations',
     label: 'Demandes en attente',
@@ -60,7 +113,6 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     group: 'indicateurs',
     description: 'Nombre de demandes de ravitaillement en attente de validation.',
     requiredPermission: Permission.RavitaillementValidate,
-    defaultEnabled: true,
   },
   {
     key: 'kpi-anomalies',
@@ -68,9 +120,8 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     icon: 'fas fa-exclamation-triangle',
     category: 'kpi',
     group: 'indicateurs',
-    description: 'Nombre de demandes portant au moins une anomalie non résolue.',
+    description: 'Nombre de demandes portant au moins une anomalie non résolue (toutes gravités).',
     requiredPermission: Permission.AnomaliesRead,
-    defaultEnabled: true,
   },
   {
     key: 'kpi-vehicles',
@@ -114,6 +165,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     description: 'Le statut de vos dernières demandes soumises — utile si vous n\'avez pas accès à la file de validation.',
     requiredPermission: Permission.RavitaillementRead,
     defaultEnabled: true,
+    demoteForValidators: true,
   },
   {
     key: 'section-pending-queue',
@@ -146,16 +198,6 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     defaultEnabled: true,
   },
   {
-    key: 'kpi-unlinked-demandes',
-    label: 'Demandes à régulariser',
-    icon: 'fas fa-unlink',
-    category: 'kpi',
-    group: 'indicateurs',
-    description: 'Nombre de demandes sans véhicule ou chauffeur identifié, à régulariser manuellement.',
-    requiredPermission: Permission.RavitaillementValidate,
-    demoteForSubmitters: true,
-  },
-  {
     key: 'kpi-orphan-files',
     label: 'Fichiers orphelins',
     icon: 'fas fa-broom',
@@ -163,6 +205,8 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     group: 'indicateurs',
     description: 'Fichiers de la bibliothèque qui ne sont plus utilisés par aucune demande — sûrs à supprimer.',
     requiredPermission: Permission.ReferenceDataManage,
+    // The count comes from the file library (GET /fichiers), which needs ravitaillement:read — the tile would 403 otherwise.
+    requiredAnyPermission: [Permission.RavitaillementRead],
   },
   {
     key: 'section-anomalies-by-severity',
@@ -172,6 +216,7 @@ export const DASHBOARD_WIDGET_CATALOG: DashboardWidgetMeta[] = [
     group: 'suivi',
     description: 'Répartit les anomalies actives entre gravité haute et moyenne.',
     requiredPermission: Permission.AnomaliesRead,
+    defaultEnabled: true,
   },
   {
     key: 'section-vehicles-by-fuel',
@@ -213,6 +258,17 @@ export class WorkspaceProfileService {
    * preference takes priority over when set and still permitted). */
   readonly homeRoute = computed<string | null>(() => this.prefs()?.homeRoute ?? null);
 
+  /** User-created Historique filter/sort presets (plan Vague 2, T3) — the 4 built-in views
+   * (Toutes/Mes demandes/À régulariser/Anomalies du mois) are a separate, non-persisted
+   * frontend constant, not part of this array. */
+  readonly historiqueSavedViews = computed<HistoriqueSavedView[]>(() => this.prefs()?.historiqueSavedViews ?? []);
+
+  /** Vehicles list grid/table layout (audit v2, T8). */
+  readonly vehiclesViewMode = computed<'grid' | 'table'>(() => this.prefs()?.vehiclesViewMode ?? 'grid');
+
+  /** Validation screen layout: the dossier split view (default), the grouped table, or the analysis view. */
+  readonly validationViewMode = computed<'dossier' | 'tableau' | 'analyse'>(() => this.prefs()?.validationViewMode ?? 'dossier');
+
   /**
    * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
    * enqueued, cleared once that request's response is applied. Two "Ajouter" clicks fired
@@ -242,7 +298,12 @@ export class WorkspaceProfileService {
   private requestChain: Promise<void> = Promise.resolve();
 
   /** Falls back to the default widget set until the user manually customizes the widget builder at least once. */
-  readonly effectiveWidgets = computed(() => this.optimisticWidgets() ?? this.dashboardLayout()?.widgets ?? this.defaultWidgetOrder());
+  readonly effectiveWidgets = computed(() => {
+    const optimistic = this.optimisticWidgets();
+    if (optimistic) return optimistic;
+    const saved = this.dashboardLayout()?.widgets;
+    return saved ? this.withLegacyTodoTiles(saved) : this.defaultWidgetOrder();
+  });
 
   /** Falls back to `null` (caller resolves that as "catalog declaration order") until the
    * user drags a section for the first time. */
@@ -268,13 +329,39 @@ export class WorkspaceProfileService {
       !this.authService.hasPermission(Permission.AnomaliesRead) &&
       !this.authService.isFullAccess;
 
+    const isValidatorOnly =
+      this.authService.hasPermission(Permission.RavitaillementValidate) &&
+      !this.authService.hasPermission(Permission.RavitaillementWrite) &&
+      !this.authService.isFullAccess;
+
     return DASHBOARD_WIDGET_CATALOG.filter(
       (w) =>
         w.defaultEnabled &&
         !(isSubmitterOnly && w.demoteForSubmitters) &&
-        (!w.requiresFullAccess || this.authService.isFullAccess) &&
-        (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission))
+        !(isValidatorOnly && w.demoteForValidators) &&
+        this.isPermitted(w)
     ).map((w) => w.key);
+  }
+
+  /** Full-access / permission gates of one catalog entry (shared by the default set and the legacy-layout migration). */
+  private isPermitted(w: DashboardWidgetMeta): boolean {
+    return (
+      (!w.requiresFullAccess || this.authService.isFullAccess) &&
+      (!w.requiredPermission || this.authService.hasPermission(w.requiredPermission)) &&
+      (!w.requiredAnyPermission?.length || this.authService.hasAnyPermission(w.requiredAnyPermission))
+    );
+  }
+
+  /**
+   * A layout saved before the "À faire" tiles became widgets lists no `todo-*` key, so the banner
+   * would vanish for that user overnight. Such a layout gets the permitted default tiles appended
+   * (it can still remove them afterwards through "Personnaliser"). Known limit: a user who
+   * deliberately turns all four tiles off gets them back on the next load.
+   */
+  private withLegacyTodoTiles(saved: string[]): string[] {
+    if (saved.some((key) => key.startsWith('todo-'))) return saved;
+    const tiles = DASHBOARD_WIDGET_CATALOG.filter((w) => w.category === 'todo' && w.defaultEnabled && this.isPermitted(w)).map((w) => w.key);
+    return [...tiles, ...saved];
   }
 
   updateWidgets(widgets: string[]): Observable<User> {
@@ -294,6 +381,58 @@ export class WorkspaceProfileService {
   updateHomeRoute(route: string | null): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { homeRoute: route }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  /** Appends a new saved view and persists the whole array — atomic replace, same simple
+   * direct-PATCH shape as updateHomeRoute() (not edited in rapid succession like dashboard
+   * widgets, so no optimistic/request-chaining machinery needed). */
+  saveHistoriqueView(view: HistoriqueSavedView): Observable<User> {
+    return this.patchHistoriqueSavedViews([...this.historiqueSavedViews(), view]);
+  }
+
+  deleteHistoriqueView(id: string): Observable<User> {
+    return this.patchHistoriqueSavedViews(this.historiqueSavedViews().filter((v) => v.id !== id));
+  }
+
+  /** Same simple direct-PATCH shape as updateHomeRoute() — a scalar toggled occasionally. */
+  updateVehiclesViewMode(mode: 'grid' | 'table'): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { vehiclesViewMode: mode }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  /** Same direct-PATCH shape as updateVehiclesViewMode(). */
+  updateValidationViewMode(mode: 'dossier' | 'tableau' | 'analyse'): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { validationViewMode: mode }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  private patchHistoriqueSavedViews(views: HistoriqueSavedView[]): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { historiqueSavedViews: views }).subscribe({
         next: (user) => {
           this.authService.setCurrentUser(user);
           subscriber.next(user);

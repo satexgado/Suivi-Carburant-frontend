@@ -8,6 +8,8 @@
 //
 // Not imported by any existing screen yet — additive only, see styles.scss.
 
+@use 'breakpoints' as bp;
+
 // ---- Type scale utilities ----
 .text-xs { font-size: var(--text-xs); line-height: var(--text-xs-lh); }
 .text-sm { font-size: var(--text-sm); line-height: var(--text-sm-lh); }
@@ -47,6 +49,12 @@
   &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  // A4 — 38px misses the 44px touch-target minimum; only worth the extra height on
+  // the narrow screens actually operated by touch (desktop keeps 38px).
+  @include bp.until(md) {
+    height: 44px;
   }
 }
 
@@ -95,6 +103,69 @@
   &:hover:not(:disabled) {
     background: var(--color-danger-tint);
   }
+
+  // Bootstrap's own `.btn:disabled` (same specificity) would otherwise repaint it grey/navy: keep the red, faded.
+  &:disabled {
+    background: var(--color-surface);
+    border-color: var(--color-danger-tint);
+    color: var(--color-danger);
+  }
+}
+
+.btn--success {
+  border: 1px solid var(--color-success);
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+  font-weight: var(--font-weight-semibold);
+
+  &:hover:not(:disabled) {
+    background: var(--color-success);
+    color: var(--color-on-success);
+  }
+
+  // Disabled "Valider" (e.g. a haute anomaly still waiting for its motif): neutral and flat, not a faded green.
+  &:disabled {
+    opacity: 1;
+    background: var(--color-surface);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-tertiary);
+  }
+}
+
+// Keyboard-shortcut chip inside a decision button ("Rejeter R", "Valider V") — only where the shortcut really exists.
+.btn__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: var(--space-1);
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-text-secondary);
+  color: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+
+  .btn:disabled & {
+    background: var(--color-border-strong);
+  }
+}
+
+// ---- Compact button (audit v2, D3/A4) — promoted from 3 diverging local copies
+// (validation/anomalies: padding-only, which the fixed .btn height silently ignored;
+// vehicle-detail: 30px/text-xs). Stays visibly tighter than .btn on desktop, and gets the
+// same 44px touch target as .btn on the narrow screens actually operated by touch. ----
+.btn--sm {
+  height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+
+  @include bp.until(md) {
+    height: 44px;
+  }
 }
 
 // ---- Segmented control (e.g. chart-type switcher) ----
@@ -111,6 +182,12 @@
   border: none;
   background: none;
   padding: var(--space-1) var(--space-3);
+
+  // Touch screens: reach the 44px minimum target (audit).
+  @media (pointer: coarse) {
+    min-height: 44px;
+    min-width: 44px;
+  }
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
@@ -228,6 +305,13 @@
   &:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  // A4 — 40px misses the 44px touch-target minimum; only worth the extra size on
+  // the narrow screens actually operated by touch (desktop keeps 40px).
+  @include bp.until(md) {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -527,10 +611,10 @@ ds-card.section-card {
 }
 
 .info-list__row {
+  // A3 — normal case, 13px (overrides the .text-xs utility class on the <dt> in templates).
   dt {
     color: var(--color-text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: var(--text-sm);
     margin-bottom: 2px;
   }
 
@@ -570,10 +654,10 @@ ds-card.section-card {
   color: var(--color-text-primary);
 }
 
+// A3 — normal case, 13px (overrides the .text-xs utility class in templates).
 .stat-tile__label {
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
   margin-top: 2px;
 }
 
@@ -620,13 +704,12 @@ ds-card.section-card {
   gap: var(--space-5);
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .checkbox-group__title {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .checkbox-group__items {
@@ -1062,12 +1145,11 @@ ds-card.section-card {
   flex-direction: column;
   gap: var(--space-1);
 
+  // A3 — normal case, 13px (was 12px uppercase + letter-spacing).
   label {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 
   select,
@@ -1127,13 +1209,12 @@ ds-card.section-card {
   font-size: var(--text-2xl);
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .preview-section-title {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .preview-note {
@@ -1150,12 +1231,12 @@ ds-card.section-card {
 }
 
 .preview-permission-group {
+  // A3 — normal case, 13px (overrides the .text-xs utility class on the <h4> in templates).
   h4 {
     margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 }
 
@@ -1222,6 +1303,22 @@ ds-card.section-card {
     outline: none;
     box-shadow: 0 0 0 2px var(--focus-ring);
     border-radius: var(--radius-sm);
+  }
+}
+
+// ---- Stretched link (audit v2, A5) — replaces `role="button"` on a whole row/card that
+// also contains its own nested `<button>`s (e.g. entity-link aperçus). The real matricule
+// link becomes the row's primary destination, extended to the row's full clickable area via
+// this pseudo-element; sibling buttons need `position: relative; z-index: 1;` (already true
+// for .entity-link's own :focus-visible box-shadow layering) to stay clickable above it. The
+// row/card container itself (not .stretched-link — giving the link its own `position` would
+// make it the ::after's containing block instead, shrinking the hit target back down to just
+// the link's own box) needs `position: relative;` for the ::after to anchor against it. ----
+.stretched-link {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 }
 
@@ -1398,29 +1495,31 @@ ds-card.section-card {
   color: var(--color-text-tertiary);
 }
 
+// A2 — <button role="switch" aria-checked> instead of a <div>+hidden-checkbox: the div
+// had no keyboard focus, no announced role/state, and only worked via a click handler
+// that bypassed the checkbox entirely (see toggleXxx() methods at each call site).
 .toggle-switch {
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
   cursor: pointer;
 
-  input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
+  &:focus-visible {
+    outline: none;
 
-    &:focus-visible ~ .toggle-switch__track {
-      outline: none;
+    .toggle-switch__track {
       box-shadow: 0 0 0 3px var(--focus-ring);
     }
+  }
 
-    &:checked ~ .toggle-switch__track {
-      background: var(--color-accent);
+  &[aria-checked="true"] .toggle-switch__track {
+    background: var(--color-accent);
 
-      .toggle-switch__thumb {
-        transform: translateX(18px);
-      }
+    .toggle-switch__thumb {
+      transform: translateX(18px);
     }
   }
 }

@@ -28,29 +28,23 @@
   // for real informational text (hints, toggle subtitles, empty-state messages).
   --color-text-tertiary: #5C6B7F;
 
-  // ---- Navy (deep chrome — sidebar, dark hero surfaces) ----
-  // The sidebar stays dark navy in both light and dark theme (by design —
-  // matches the redesign proposal's single dark "coque"), so its text tints
-  // are declared once here rather than re-declared under [data-theme="dark"].
+  // ---- Navy (deep chrome — design-system swatch, login hero surface only;
+  // the sidebar itself is white chrome, a deliberate departure — see
+  // backoffice-shell) ----
   --color-navy: #0B2230;
-  --color-navy-2: #123244;
-  --color-navy-line: rgba(255, 255, 255, .09);
   --color-on-navy: #EAF1F8;
-  --color-on-navy-muted: #B4C6D4;
-  --color-on-navy-subtle: #8FA6B8;
-  --color-on-navy-danger: #ffc9c9;
   --focus-ring-on-navy: rgba(255, 255, 255, .55);
-  // Active nav item background. Fixed (not theme-varying) like the rest of
-  // this navy block — using the theme-varying --color-accent-tint here made
-  // the active item's white text unreadable in light mode, where that token
-  // resolves to a near-white tint (#E1F2F5).
-  --color-navy-active-bg: rgba(23, 180, 201, .22);
   // Translucent white overlays for icon badges/pills sitting directly on the navy surface
   // (see dossier-request/dossier-form preview-card headers) — same rationale as --focus-ring-on-navy.
   --color-on-navy-overlay-subtle: rgba(255, 255, 255, .1);
   --color-on-navy-overlay: rgba(255, 255, 255, .12);
 
   // ---- Accent (navy brand — see ALKAN SENEGAL logo, --color-brand below) ----
+  // Two blues, one rule: --color-brand is identity and navigation (login
+  // screen, the active sidebar item) — everything else (buttons, links,
+  // focus rings, icons) uses --color-accent. Same hue by design (255), so
+  // the app reads as one consistent navy brand rather than two unrelated
+  // blues; the split is about role, not appearance.
   --color-accent: oklch(36% 0.10 255);
   --color-accent-hover: oklch(30% 0.10 255);
   --color-accent-tint: oklch(94% 0.02 255);
@@ -169,8 +163,6 @@
   --color-text-tertiary: #7C8EA1;
 
   --color-navy: #0A1420;
-  --color-navy-2: #101F2D;
-  --color-navy-line: rgba(255, 255, 255, .07);
 
   --color-accent: oklch(70% 0.11 255);
   --color-accent-hover: oklch(76% 0.10 255);

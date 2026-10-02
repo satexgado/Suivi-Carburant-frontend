@@ -16,12 +16,17 @@ export { OnboardingTourComponent } from './ui/onboarding-tour/onboarding-tour.co
 export { SparklineComponent } from './ui/sparkline/sparkline.component';
 export type { SparklinePoint } from './ui/sparkline/sparkline.component';
 export { DraftRecoveryBannerComponent } from './ui/draft-recovery-banner/draft-recovery-banner.component';
-export { UndoToastComponent } from './ui/undo-toast/undo-toast.component';
 export { UndoToastService } from './ui/undo-toast/undo-toast.service';
 export type { UndoToastOptions } from './ui/undo-toast/undo-toast.service';
+export { NotificationStackComponent } from './ui/notification-stack/notification-stack.component';
+export { NotificationStackService } from './ui/notification-stack/notification-stack.service';
+export type { NotificationStackItem, NotificationVariant, PushOptions as NotificationPushOptions } from './ui/notification-stack/notification-stack.service';
 export { UserLinkComponent } from './ui/user-link/user-link.component';
 export { UserLinkIconComponent } from './ui/user-link-icon/user-link-icon.component';
 export { RefreshToastComponent } from './ui/refresh-toast/refresh-toast.component';
 export { VehiclePreviewDrawerComponent } from './ui/vehicle-preview-drawer/vehicle-preview-drawer.component';
 export { ChauffeurPreviewDrawerComponent } from './ui/chauffeur-preview-drawer/chauffeur-preview-drawer.component';
+export { DemandePreviewDrawerComponent } from './ui/demande-preview-drawer/demande-preview-drawer.component';
+export { JustificatifThumbnailComponent } from './ui/justificatif-thumbnail/justificatif-thumbnail.component';
 export { FcfaPipe } from './pipes/fcfa.pipe';
+export { PluralPipe } from './pipes/plural.pipe';

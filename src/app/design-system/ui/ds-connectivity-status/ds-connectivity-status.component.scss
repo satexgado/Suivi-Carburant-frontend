@@ -1,0 +1,58 @@
+.ds-connectivity-band {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  margin: var(--space-4) var(--space-6) 0;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+
+  i {
+    flex-shrink: 0;
+  }
+}
+
+.ds-connectivity-band--offline,
+.ds-connectivity-band--cached {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.ds-connectivity-band--reconnecting {
+  background: var(--color-info-tint);
+  color: var(--color-info-text);
+}
+
+.ds-connectivity-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  min-width: 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.ds-connectivity-compact--centered {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ds-connectivity-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.ds-connectivity-dot--offline,
+.ds-connectivity-dot--cached {
+  background: var(--color-warning);
+}
+
+.ds-connectivity-dot--reconnecting {
+  background: var(--color-info);
+}

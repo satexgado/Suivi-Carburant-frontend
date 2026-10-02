@@ -8,6 +8,7 @@ import { RolePayload } from '../../../../core/models/admin/role.model';
 import { groupPermissionsByCatalog, PermissionGroup } from '../../../../core/utils/permission-group.util';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { HelpTooltipComponent } from '../../../../shared';
+import { SCREEN_OPENING_PERMISSIONS } from '../../../../core/guards/permission.guard';
 
 @Component({
   selector: 'app-role-form',
@@ -28,6 +29,7 @@ export class RoleFormComponent implements OnInit {
   protected readonly isSystem = signal(false);
   protected readonly permissionGroups = signal<PermissionGroup[]>([]);
   protected readonly selectedPermissionIds = signal<Set<number>>(new Set());
+  private readonly permissionNamesById = signal<Map<number, string>>(new Map());
 
   protected readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100), Validators.pattern(/^[a-z0-9-]+$/)]],
@@ -42,6 +44,7 @@ export class RoleFormComponent implements OnInit {
       // every item's own id as the filter is a no-op filter, so this reuses
       // the same shared grouping logic as the role/user preview drawers.
       this.permissionGroups.set(groupPermissionsByCatalog(response.data.map((item) => item.id), response.data));
+      this.permissionNamesById.set(new Map(response.data.map((item) => [item.id, item.name])));
     });
 
     this.route.paramMap.subscribe((params) => {
@@ -71,6 +74,17 @@ export class RoleFormComponent implements OnInit {
         }
       });
     });
+  }
+
+  /**
+   * True when the role is not full-access and none of its permissions opens a screen: its users
+   * are signed out right after logging in (guard has no landing page for them). Shown as a
+   * warning above the save button (audit B-07). Waits for the catalog so it never flashes on load.
+   */
+  protected opensNoScreen(): boolean {
+    const names = this.permissionNamesById();
+    if (names.size === 0 || this.form.controls.isFullAccess.value) return false;
+    return ![...this.selectedPermissionIds()].some((id) => SCREEN_OPENING_PERMISSIONS.includes(names.get(id) ?? ''));
   }
 
   protected isChecked(permissionId: number): boolean {

@@ -1,0 +1,78 @@
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  &--active {
+    background: var(--color-accent-tint);
+    border-color: var(--color-accent);
+  }
+}
+
+.queue-item__check {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.queue-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.queue-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.queue-item__matricule {
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// V7 — replaces the bare colored dot (title-only, invisible without hover/screen
+// reader) with a readable ds-badge (wrap=true — see ds-badge.component.ts) naming
+// severity + anomaly type.
+.queue-item__severity-badge {
+  align-self: stretch;
+  margin-top: 2px;
+}
+
+.queue-item__meta {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-item__montant {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+// A record is still missing: flagged, fixable from the dossier.
+.queue-item__unlinked {
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-medium);
+}

@@ -1,4 +1,4 @@
-import { AppUserRole, UserRole } from '../models/auth/user-role.enum';
+import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 
 /** Help-center chapter definition — same visibility fields as NavItem (nav-items.ts) on purpose. */
@@ -65,7 +65,8 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     icon: 'fas fa-cog',
     mdFile: 'administration.md',
     route: '/admin/document-types',
-    roles: [AppUserRole.Admin],
+    // Full access (not the role *name*): a custom full-access role must see it too, a role named 'admin' without it must not.
+    requiresFullAccess: true,
   },
   {
     id: 'import-export',
@@ -81,7 +82,8 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     icon: 'fas fa-chart-pie',
     mdFile: 'statistiques.md',
     route: '/statistiques',
-    permissions: [Permission.VehiclesRead],
+    // Same set as the /statistiques route and its menu entry.
+    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
   },
   {
     id: 'parametres',
@@ -97,6 +99,6 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     icon: 'fas fa-key',
     mdFile: 'permissions.md',
     route: '/admin/roles',
-    roles: [AppUserRole.Admin],
+    requiresFullAccess: true,
   },
 ];

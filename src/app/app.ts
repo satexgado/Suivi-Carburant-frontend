@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
+import { AsyncPipe, NgIf } from '@angular/common';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { SharedModule } from './shared/shared-module';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
-import { UndoToastComponent } from './shared/ui/undo-toast/undo-toast.component';
+import { NotificationStackComponent } from './shared/ui/notification-stack/notification-stack.component';
 import { RefreshToastComponent } from './shared/ui/refresh-toast/refresh-toast.component';
 import { VehiclePreviewDrawerComponent } from './shared/ui/vehicle-preview-drawer/vehicle-preview-drawer.component';
 import { ChauffeurPreviewDrawerComponent } from './shared/ui/chauffeur-preview-drawer/chauffeur-preview-drawer.component';
+import { DsCubeLoaderComponent } from './design-system/ui/ds-cube-loader/ds-cube-loader.component';
 import { ThemeService } from './core/services/theme.service';
 import { AppUpdateService } from './core/services/app-update.service';
 
@@ -14,16 +15,18 @@ import { AppUpdateService } from './core/services/app-update.service';
   selector: 'app-root',
   imports: [
     RouterOutlet,
-    SharedModule,
+    NgIf,
+    AsyncPipe,
     ConfirmDialogComponent,
-    UndoToastComponent,
+    NotificationStackComponent,
     RefreshToastComponent,
     VehiclePreviewDrawerComponent,
     ChauffeurPreviewDrawerComponent,
+    DsCubeLoaderComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
-  // Global overlays (app-confirm-dialog, app-undo-toast) are mounted here as siblings of
+  // Global overlays (app-confirm-dialog, app-notification-stack) are mounted here as siblings of
   // <router-outlet>, outside any shell's own [attr.data-theme] — without this host binding
   // they always fall back to the light-mode :root tokens regardless of the user's theme
   // preference, since the dark variant in _tokens.scss is scoped to [data-theme="dark"], not :root.

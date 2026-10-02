@@ -6,6 +6,7 @@ import { ChauffeurService } from '../data/chauffeur.service';
 import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
 import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
+import { VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
 import { ActivityLog } from '../../../core/models/admin/activity-log.model';
 import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
@@ -46,6 +47,8 @@ export class ChauffeurDetailComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly activity = signal<ActivityLog[]>([]);
   protected readonly demandes = signal<DemandeCarburant[]>([]);
+  protected readonly consumption = signal<VehicleConsumption | null>(null);
+  protected readonly consumptionError = signal(false);
 
   protected readonly actionLabel = actionLabel;
   protected readonly actionVariant = actionVariant;
@@ -60,6 +63,7 @@ export class ChauffeurDetailComponent implements OnInit {
       }
       if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
         this.loadDemandes(id);
+        this.loadConsumption(id);
       }
     });
   }
@@ -162,6 +166,20 @@ export class ChauffeurDetailComponent implements OnInit {
     this.activityLogService.list({ subject_type: 'Chauffeur', subject_id: id, per_page: 5 }).subscribe({
       next: (response) => this.activity.set(response.data),
       error: () => this.activity.set([]),
+    });
+  }
+
+  protected monthLabel(month: string): string {
+    const [year, m] = month.split('-').map(Number);
+    return new Date(year, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  }
+
+  private loadConsumption(id: number): void {
+    this.consumption.set(null);
+    this.consumptionError.set(false);
+    this.chauffeurService.getConsumption(id).subscribe({
+      next: (consumption) => this.consumption.set(consumption),
+      error: () => this.consumptionError.set(true),
     });
   }
 

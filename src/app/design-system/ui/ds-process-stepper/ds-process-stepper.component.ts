@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { UserLinkComponent } from '../../../shared/ui/user-link/user-link.component';
 
-export type ProcessStepState = 'done' | 'current' | 'upcoming' | 'cancelled';
+export type ProcessStepState = 'done' | 'current' | 'upcoming' | 'cancelled' | 'error';
 
 /** One rendered step — state/meta text are computed by the caller (see dossier-detail.component.ts's stepState/stepEvent), this component only renders. */
 export interface ProcessStepView {

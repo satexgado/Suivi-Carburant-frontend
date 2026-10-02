@@ -65,9 +65,13 @@ export const routes: Routes = [
         loadChildren: () => import('./features/notifications/notifications.routes').then((m) => m.NOTIFICATIONS_ROUTES),
       },
       {
-        path: 'admin/fichiers',
+        // The library is a "Mon travail" screen for anyone with ravitaillement:read, not an
+        // admin one — its URL no longer says otherwise. The old path keeps working (bookmarks,
+        // help links, the dashboard KPI) through the redirect below, query params included.
+        path: 'fichiers',
         loadChildren: () => import('./features/fichiers/fichiers.routes').then((m) => m.FICHIERS_ROUTES),
       },
+      { path: 'admin/fichiers', redirectTo: 'fichiers' },
       {
         path: 'admin/document-types',
         loadChildren: () =>

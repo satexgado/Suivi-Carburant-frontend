@@ -1,0 +1,109 @@
+:host {
+  display: inline-block;
+}
+
+.loader {
+  --cube-dark: #1e3f57;
+  --cube-light: #6bb2cd;
+  --cube-mid: #3c617d;
+  position: relative;
+  width: 160px;
+  height: 160px;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+.cubes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  // The original also referenced an `animation: cubes 8s` that has no @keyframes in the source
+  // (a no-op) — dropped; the wave of .cube below is the whole loader.
+  transform: rotateX(60deg) rotateZ(-135deg);
+}
+
+.cube {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  animation: cube 2s cubic-bezier(0.64, 0.21, 0.42, 0.85) infinite;
+}
+
+.side {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+// back
+.side:nth-child(1) {
+  transform: rotateX(-180deg) translateZ(10px);
+  background-color: var(--cube-dark);
+}
+
+// left side
+.side:nth-child(2) {
+  transform: rotateY(-90deg) translateZ(10px);
+  background-color: var(--cube-light);
+}
+
+// right side
+.side:nth-child(3) {
+  transform: rotateY(90deg) translateZ(10px);
+  background-color: var(--cube-light);
+}
+
+// top side
+.side:nth-child(4) {
+  transform: rotateX(90deg) translateZ(10px);
+  background-color: var(--cube-mid);
+}
+
+// bottom side
+.side:nth-child(5) {
+  transform: rotateX(-90deg) translateZ(10px);
+  background-color: var(--cube-mid);
+}
+
+// top
+.side:nth-child(6) {
+  transform: translateZ(10px);
+  background-color: var(--cube-dark);
+}
+
+@keyframes cube {
+  0% {
+    opacity: 0;
+    transform: translateZ(100px);
+  }
+
+  40%,
+  60% {
+    opacity: 1;
+    transform: translateZ(10px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateZ(-100px);
+  }
+}
+
+// Without motion the cubes would stay at opacity 0 — show the settled grid instead.
+@media (prefers-reduced-motion: reduce) {
+  .cube {
+    animation: none;
+    opacity: 1;
+    transform: translateZ(10px);
+  }
+}

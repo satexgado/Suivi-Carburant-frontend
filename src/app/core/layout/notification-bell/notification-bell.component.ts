@@ -3,6 +3,8 @@ import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { NotificationCenterService } from '../../services/notification-center.service';
 import { AppNotification } from '../../models/notification.model';
+import { AuthService } from '../../services/auth.service';
+import { Permission } from '../../models/auth/permission.enum';
 
 /**
  * Topbar bell — unread badge + dropdown list (see plan §C). Mirrors the
@@ -20,6 +22,7 @@ export class NotificationBellComponent implements OnInit {
   private readonly elementRef = inject(ElementRef);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
   protected readonly center = inject(NotificationCenterService);
 
   protected readonly open = signal(false);
@@ -42,7 +45,10 @@ export class NotificationBellComponent implements OnInit {
     if (!notification.readAt) {
       this.center.markRead(notification.id);
     }
-    this.router.navigate(['/demandes', notification.data.demandeId]);
+    // A saisie-only account receives notifications about its own demandes but cannot open the detail page.
+    if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
+      this.router.navigate(['/demandes', notification.data.demandeId]);
+    }
   }
 
   protected markAllRead(): void {

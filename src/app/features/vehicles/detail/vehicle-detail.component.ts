@@ -145,7 +145,7 @@ export class VehicleDetailComponent implements OnInit {
     this.confirmDialog
       .confirm({
         title: 'Supprimer le véhicule',
-        message: `Supprimer le véhicule "${vehicle.marque} ${vehicle.modele}" ?`,
+        message: `Supprimer le véhicule ${vehicle.immatriculation ?? 'sans matricule'} (${vehicle.marque} ${vehicle.modele}) ?`,
         danger: true,
       })
       .subscribe((confirmed) => {

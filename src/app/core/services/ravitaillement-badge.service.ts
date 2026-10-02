@@ -21,6 +21,7 @@ export class RavitaillementBadgeService {
   readonly pendingCount = signal(0);
   readonly anomalyCount = signal(0);
   readonly vehiclesActiveCount = signal(0);
+  readonly unlinkedCount = signal(0);
 
   refreshPending(): void {
     this.http
@@ -40,9 +41,18 @@ export class RavitaillementBadgeService {
       .subscribe({ next: (response) => this.vehiclesActiveCount.set(response.meta.total), error: () => {} });
   }
 
+  /** "À régulariser" nav badge (audit v2, N6) — same count already used by the dashboard's
+   * "kpi-unlinked-demandes" KPI and "À régulariser" B1 tile, just also mirrored here. */
+  refreshUnlinked(): void {
+    this.http
+      .get<{ meta: { total: number } }>(`${this.apiUrl}/demandes-carburant`, { params: { non_lie: 'true', per_page: '1' } })
+      .subscribe({ next: (response) => this.unlinkedCount.set(response.meta.total), error: () => {} });
+  }
+
   refreshAll(): void {
     this.refreshPending();
     this.refreshAnomalies();
     this.refreshVehiclesActive();
+    this.refreshUnlinked();
   }
 }

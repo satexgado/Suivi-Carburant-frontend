@@ -19,12 +19,11 @@
   margin-bottom: var(--space-10);
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .ds-eyebrow {
   margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--color-accent);
 }
 
@@ -60,6 +59,96 @@
     background: var(--color-sunken);
     color: var(--color-text-primary);
   }
+}
+
+.ds-loader-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+// The isometric cube wave spans ~230px once rotated — give its tiles room (and no clipping).
+.ds-loader-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
+}
+
+.ds-loader-card--cubes .ds-loader-ground {
+  min-height: 280px;
+  padding-right: 0;
+}
+
+.ds-loader-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+.ds-loader-card__grounds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+// Both grounds clip the loader's wide drop shadow and left margin so the hand stays inside its tile.
+.ds-loader-ground {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  padding-right: 20px;
+}
+
+.ds-loader-ground--light {
+  background: var(--color-surface-2);
+}
+
+// Same veil as the real overlay (rgba(0,0,0,.5)) laid over the page background.
+.ds-loader-ground--overlay {
+  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), var(--color-bg);
+}
+
+.ds-loader-card__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-loader-card__chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+}
+
+.ds-loader-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(3px);
+  z-index: 9999;
+  cursor: pointer;
 }
 
 .ds-code {
@@ -176,6 +265,26 @@
   gap: var(--space-3);
 }
 
+.ds-decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-decision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ds-decision__label {
+  color: var(--color-text-tertiary);
+}
+
 .ds-row--cards {
   align-items: stretch;
 
@@ -189,11 +298,10 @@
   align-items: flex-end;
 }
 
+// A3 — normal case (font-size 13px already via the .text-sm class in the template).
 .ds-card-eyebrow {
   margin: 0;
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .ds-field {

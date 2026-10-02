@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { RouterLink } from '@angular/router';
@@ -19,9 +19,9 @@ import { AdminSite } from '../../../core/models/admin/reference-data-admin.model
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
-import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
 import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
 import { ScrollMemoryService } from '../../../core/services/scroll-memory.service';
 
@@ -40,7 +40,6 @@ const OFFLINE_CACHE_KEY = 'chauffeurs-list';
     DsCardComponent,
     DsBadgeComponent,
     DsPaginationComponent,
-    DsOfflineBannerComponent,
     DsFilterPopoverComponent,
   ],
   templateUrl: './chauffeur-list.component.html',
@@ -54,15 +53,12 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  private readonly networkStatus = inject(NetworkStatusService);
   private readonly siteService = inject(SiteService);
   private readonly scrollMemory = inject(ScrollMemoryService);
   private static readonly SCROLL_KEY = 'chauffeur-list';
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
-
-  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
-  protected readonly offlineMode = signal(false);
-  protected readonly offlineSyncedAt = signal<Date | null>(null);
 
   protected readonly rows = signal<Chauffeur[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
@@ -89,6 +85,15 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
       this.load();
     });
 
+  /** F1 — auto-retry: reload once the browser comes back online while this screen is
+   * still showing a stale cached snapshot, instead of leaving it stale until the user
+   * manually refreshes. */
+  private readonly reconnectEffect = effect(() => {
+    if (this.networkStatus.online() && this.networkStatus.staleScreens().has(OFFLINE_CACHE_KEY)) {
+      this.load();
+    }
+  });
+
   ngOnInit(): void {
     this.load(true);
     this.siteService.list().subscribe((sites) => this.sites.set(sites));
@@ -97,6 +102,7 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
   /** Bloc I — remembers scroll position for up to 10 minutes so returning from a detail screen doesn't reset to the top. */
   ngOnDestroy(): void {
     this.scrollMemory.save(ChauffeurListComponent.SCROLL_KEY, window.scrollY);
+    this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
   }
 
   protected onSearch(value: string): void {
@@ -182,7 +188,7 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
         this.rows.set(rows);
         this.meta.set(chauffeurs.meta);
         this.loading.set(false);
-        this.offlineMode.set(false);
+        this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
         this.offlineCache.save<ChauffeurListSnapshot>(OFFLINE_CACHE_KEY, { rows, meta: chauffeurs.meta });
         if (restoreScroll) {
           const savedScrollTop = this.scrollMemory.restore(ChauffeurListComponent.SCROLL_KEY);
@@ -202,8 +208,7 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
         }
         this.rows.set(snapshot.data.rows);
         this.meta.set(snapshot.data.meta);
-        this.offlineMode.set(true);
-        this.offlineSyncedAt.set(snapshot.syncedAt);
+        this.networkStatus.markScreenStale(OFFLINE_CACHE_KEY, snapshot.syncedAt);
       },
     });
   }

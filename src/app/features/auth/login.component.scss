@@ -133,6 +133,50 @@
   }
 }
 
+// A6 — show/hide toggle overlaid inside the password field, same "icon inside an
+// input" convention as the search box elsewhere in the app.
+.login-card__password-wrap {
+  position: relative;
+  display: flex;
+
+  input {
+    flex: 1;
+    padding-right: 40px;
+  }
+}
+
+.login-card__password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--login-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--login-text-secondary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring) inset;
+    border-radius: 8px;
+  }
+}
+
+.login-card__hint {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--login-text-muted);
+}
+
 .login-card__remember {
   display: flex;
   align-items: center;

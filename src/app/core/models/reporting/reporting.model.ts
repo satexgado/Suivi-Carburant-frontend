@@ -105,7 +105,7 @@ export interface AsyncExportResponse {
 /** Mirrors ReportColumnCatalog::for() — the backend is the enforcement point (Gate/permission checks per column), this is only used to render the column-picker checklist before the first fetch. */
 export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label: string }[]> = {
   vehicles: [
-    { key: 'immatriculation', label: 'Immatriculation' },
+    { key: 'immatriculation', label: 'Matricule' },
     { key: 'marque', label: 'Marque' },
     { key: 'modele', label: 'Modèle' },
     { key: 'type', label: 'Type' },

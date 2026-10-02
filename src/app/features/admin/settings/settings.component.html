@@ -17,6 +17,16 @@
           Plafond autorisé (FCFA)
           <input type="number" class="input" formControlName="plafondMontant" min="0" step="1" />
           <span class="text-xs settings-field__help">Montant demandé au-delà duquel l'anomalie « Montant supérieur au plafond » se déclenche.</span>
+          @if (impact(); as i) {
+            <span class="text-xs settings-field__impact" role="status">
+              {{ i.overProposedPlafond }} demande{{ i.overProposedPlafond > 1 ? 's' : '' }} sur {{ i.demandesCount }} des {{ i.windowDays }} derniers jours
+              dépasserai{{ i.overProposedPlafond > 1 ? 'ent' : 't' }} ce plafond
+              ({{ i.overCurrentPlafond }} le dépassent avec le plafond actuel).
+              @if (i.litresAtProposedPlafond !== null) {
+                Au prix du litre le plus bas, {{ i.litresAtProposedPlafond }} L au maximum par demande.
+              }
+            </span>
+          }
         </label>
 
         <label class="settings-field">

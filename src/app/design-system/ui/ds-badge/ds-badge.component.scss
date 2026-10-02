@@ -36,3 +36,15 @@
   background: var(--color-danger-tint);
   color: var(--color-danger-text);
 }
+
+// A full pill (--radius-full) reads oddly once its content wraps to 2 lines — a
+// smaller radius and left-aligned, top-aligned content suit a wrapped block instead.
+.ds-badge--wrap {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: flex-start;
+  white-space: normal;
+  text-align: left;
+  border-radius: var(--radius-md);
+}

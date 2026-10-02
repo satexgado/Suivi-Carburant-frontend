@@ -41,7 +41,11 @@ export class OnboardingTourComponent implements OnInit {
   readonly steps = input.required<OnboardingStep[]>();
 
   protected readonly visibleSteps = computed(() =>
-    this.steps().filter((step) => !step.permissions?.length || this.authService.hasAnyPermission(step.permissions))
+    this.steps().filter(
+      (step) =>
+        (!step.permissions?.length || this.authService.hasAnyPermission(step.permissions)) &&
+        (!step.requiresFullAccess || this.authService.isFullAccess)
+    )
   );
 
   protected readonly currentIndex = signal(0);

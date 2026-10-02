@@ -1,0 +1,313 @@
+:host {
+  display: block;
+}
+
+.av {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+
+  // Same threshold and logic as the Dossier view: one pane at a time — the list, or the analysis of the
+  // selected demande with a « Retour à la liste » button.
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.av__back {
+  display: none;
+  align-self: flex-start;
+}
+
+@media (max-width: 900px) {
+  // Doubled selectors: .av__queue / .av__panel set `display: flex` further down and must not win.
+  .av__queue.av__queue--hidden-mobile,
+  .av__panel.av__panel--hidden-mobile {
+    display: none;
+  }
+
+  .av__back {
+    display: inline-flex;
+  }
+}
+
+// ---- Queue by gravity ----
+.av__queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.av__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.av__group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.av__group-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.av__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border-strong);
+}
+
+.av__dot--haute {
+  background: var(--color-danger);
+}
+
+.av__dot--moyenne {
+  background: var(--color-warning);
+}
+
+.av__dot--sans {
+  background: var(--color-success);
+}
+
+.av__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+.av__item--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+}
+
+.av__item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.av__plate {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.av__amount {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.av__item-sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av__batch {
+  width: 100%;
+}
+
+// ---- Analysis panel ----
+.av__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
+  @media (max-width: 700px) {
+    padding: var(--space-3);
+  }
+}
+
+.av__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.av__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.av__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.av__pill {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.av__pill--haute {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+}
+
+.av__pill--ok {
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+}
+
+.av__photos {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.av__context {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.av__km-alert {
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.av__tabs {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.av__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+.av__tab--active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-tint);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.av__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.av__sk-title {
+  width: 240px;
+}
+
+.av__sk-chart {
+  height: 170px;
+  border-radius: var(--radius-md);
+}
+
+.av__fallback {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+
+  i {
+    margin-top: 3px;
+    color: var(--color-accent);
+  }
+}
+
+.av__fallback--ok i {
+  color: var(--color-success);
+}
+
+.av__full {
+  align-self: flex-start;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

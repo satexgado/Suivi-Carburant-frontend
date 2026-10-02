@@ -1,0 +1,33 @@
+<div class="action-bar" role="region" aria-label="Décision">
+  <div class="action-bar__motif">
+    @if (requiresMotif()) {
+      <label for="dossier-motif-validation" class="action-bar__label">Motif requis pour valider malgré l'anomalie haute</label>
+      <input
+        id="dossier-motif-validation"
+        type="text"
+        class="input"
+        maxlength="150"
+        placeholder="Ex. erreur de saisie confirmée par photo…"
+        [value]="motif()"
+        (input)="motifChange.emit($any($event.target).value)"
+      />
+    } @else if (hint()) {
+      <span class="action-bar__hint">{{ hint() }}</span>
+    }
+  </div>
+
+  <div class="action-bar__actions">
+    <button type="button" class="btn btn--danger" [disabled]="processing()" (click)="reject.emit()">
+      <i class="fas fa-times" aria-hidden="true"></i> Rejeter@if (showShortcuts()) { <kbd class="btn__kbd">R</kbd> }
+    </button>
+    <button
+      type="button"
+      class="btn btn--success"
+      [disabled]="processing() || !canApprove()"
+      [attr.title]="!canApprove() ? 'Motif requis pour valider malgré l\'anomalie haute' : null"
+      (click)="approve.emit()"
+    >
+      <i class="fas fa-check" aria-hidden="true"></i> {{ hasNext() ? 'Valider et suivante' : 'Valider' }}@if (showShortcuts()) { <kbd class="btn__kbd">V</kbd> }
+    </button>
+  </div>
+</div>

@@ -10,6 +10,8 @@ export interface AdminSite {
   nom: string;
   regionId: number;
   regionNom: string;
+  /** "Site · Région" — present on GET /sites (see SiteController::siteRow()). */
+  label?: string;
 }
 
 export interface AdminMotif {

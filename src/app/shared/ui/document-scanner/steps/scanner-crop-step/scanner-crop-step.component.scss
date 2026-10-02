@@ -73,11 +73,10 @@
   min-width: 140px;
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .crop-step__preview-label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .crop-step__preview-canvas {

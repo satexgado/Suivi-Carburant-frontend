@@ -3,7 +3,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { forkJoin, of } from 'rxjs';
 import { VehicleService } from '../../../features/vehicles/data/vehicle.service';
 import { Vehicle } from '../../models/vehicle/vehicle.model';
@@ -11,6 +11,7 @@ import { DemandeCarburantService } from '../../../features/ravitaillement/data/d
 import { DemandeCarburant } from '../../models/ravitaillement/demande-carburant.model';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { AuthService } from '../../services/auth.service';
+import { Permission } from '../../models/auth/permission.enum';
 import { environment } from '../../../../environments/environment';
 import { CommandDefinition, buildCommandDefinitions } from './command-definitions';
 import { EntityViewItem } from '../../models/entity-view-item.model';
@@ -108,10 +109,15 @@ export class GlobalSearchComponent implements OnInit {
           }
           this.loading.set(true);
           this.recentSearches.record(value.trim());
+          // Each source only for who may read it (vehicles:read / ravitaillement:read|validate), and a failing source
+          // never kills the search: an unguarded forkJoin 403'd for a role missing one permission and, the error
+          // reaching the subscriber-less pipe, stopped every later search until a reload.
+          const canVehicles = this.authService.hasPermission(Permission.VehiclesRead);
+          const canDemandes = this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate]);
           return forkJoin({
-            vehicles: this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-            demandes: this.demandeCarburantService.list({ search: value, per_page: RESULTS_PER_GROUP }),
-          }).pipe(switchMap(({ vehicles, demandes }) => of({ vehicles: vehicles.data, demandes: demandes.data })));
+            vehicles: canVehicles ? this.vehicleService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(map((r) => r.data), catchError(() => of([] as Vehicle[]))) : of([] as Vehicle[]),
+            demandes: canDemandes ? this.demandeCarburantService.list({ search: value, per_page: RESULTS_PER_GROUP }).pipe(map((r) => r.data), catchError(() => of([] as DemandeCarburant[]))) : of([] as DemandeCarburant[]),
+          });
         })
       )
       .subscribe((results) => {

@@ -1,120 +1,296 @@
-.demande-list {
+.page__header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+// Layout switch, right after the title block.
+.page__view-switch {
+  margin-left: var(--space-2);
+}
+
+// Loading placeholder of the Tableau / Analyse views.
+.views-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.views-skeleton__row {
+  height: 52px;
+  border-radius: var(--radius-md);
+}
+
+// « 12 traitées · 208 restantes » — progress of this visit.
+.page__progress {
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+// Keyboard hint, top right of the header.
+.page__shortcuts {
+  margin-left: auto;
+  color: var(--color-text-tertiary);
+
+  // No keyboard on a touch device: the V/R/J/K hint is noise there (audit).
+  @media (hover: none) and (pointer: coarse) {
+    display: none;
+  }
+
+  kbd {
+    padding: 0 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid currentColor;
+    opacity: .8;
+  }
+}
+
+// ---- V8 — filtre segmenté, "sélectionner" et tri, empilés au-dessus de la file ----
+.queue-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.queue-controls__empty {
+  color: var(--color-text-tertiary);
+  padding: var(--space-3);
+}
+
+// Same controls above the "no demande for this filter" empty state (no split view then).
+.queue-controls-standalone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+// ---- Sélection multiple (V3) — a plain row now, no grey bar ----
+.selection-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.selection-toolbar__all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.selection-toolbar__count {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+// "Trier  Plus anciennes d'abord ▾" — label left, menu right.
+.queue-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+
+  // The shared .select is a full-width block; here it sits inline next to its label.
+  .select {
+    width: auto;
+    min-width: 170px;
+    border-color: transparent;
+    background-color: transparent;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+  }
+}
+// ---- Vue scindée (V1) — même seuil que .detail-layout (900px, _breakpoints.scss) ----
+.split-view {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.split-view__left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.split-view__queue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: calc(100vh - 380px);
+  min-height: 200px;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+// The dossier (app-validation-folder) brings its own padding and its sticky decision bar: no padding here, and
+// `clip` (not `hidden`) so the bar can stick to the bottom of the window while keeping the rounded corners.
+.split-view__folder {
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  overflow: clip;
+}
+
+.split-view__back {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .split-view {
+    grid-template-columns: 1fr;
+  }
+
+  .split-view__left--hidden-mobile {
+    display: none;
+  }
+
+  .split-view__folder--hidden-mobile {
+    display: none;
+  }
+
+  .split-view__back {
+    display: inline-flex;
+    margin-bottom: var(--space-3);
+  }
+}
+
+// ---- F6 — shape-matched skeleton (base .skeleton/.skeleton--text in
+// _primitives.scss). .queue-item/.folder* structural rules below are local copies of
+// validation-queue-item.component.scss/validation-folder.component.scss's own —
+// Angular's view encapsulation scopes those to their own component, so this skeleton
+// (rendered directly in validation.component.html, not through either child component)
+// needs its own copy to get the identical layout, same convention already used for
+// .detail-photo* here. Only the structural (layout) rules are duplicated, not hover/color. ----
+.queue-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.queue-item__check {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.queue-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.queue-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.folder {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.demande-card {
-  display: block;
+.folder__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.demande-card__main {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
+.folder__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--space-4);
-}
-
-.demande-card__fields {
-  display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.demande-card__label {
-  color: var(--color-text-tertiary);
-}
-
-.demande-card__value {
-  color: var(--color-text-primary);
-
-  a {
-    color: inherit;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-.demande-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: flex-start;
-  // 3 buttons (Documents/Valider/Rejeter, since the Documents button was added
-  // — see plan §J) no longer fit on one row on narrow viewports; without wrap
-  // they overflowed the card and the page horizontally (audit finding).
-  justify-content: flex-end;
-}
-
-.demande-card__anomalies {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
-// .btn--success: not in styles/_primitives.scss (only primary/secondary/ghost/danger
-// exist there) — local addition, same shape as .btn--danger, using the success tokens.
-.btn--success {
-  border: 1px solid var(--color-success);
-  background: var(--color-success-tint);
-  color: var(--color-success-text);
-  font-weight: var(--font-weight-semibold);
-
-  &:hover:not(:disabled) {
-    background: var(--color-success);
-    color: var(--color-on-success);
-  }
+.folder__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-// ---- "Documents" modal (see plan §J part 2) — same .detail-photo* rules as
-// detail.component.scss, duplicated locally per this codebase's convention
-// (no shared partial for small screen-local blocks, e.g. .filters* above). ----
-.documents-modal__grid {
+.folder__photos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-4);
 }
 
-.documents-modal__title {
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-weight-semibold);
-  margin: 0 0 var(--space-2);
-}
-
-.detail-photo {
-  width: 100%;
-  border-radius: var(--radius-md);
-  object-fit: cover;
-  max-height: 260px;
-  cursor: zoom-in;
-}
-
-.detail-photo-placeholder {
+.folder__actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 150px;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.skeleton--checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton--matricule {
+  width: 90px;
+}
+
+.skeleton--montant {
+  width: 60px;
+}
+
+.skeleton--meta {
+  width: 130px;
+  margin-top: 4px;
+}
+
+.skeleton--folder-matricule {
+  width: 160px;
+  height: 22px;
+}
+
+.skeleton--folder-subtitle {
+  width: 200px;
+  margin-top: 4px;
+}
+
+.skeleton--figure-label {
+  width: 70%;
+}
+
+.skeleton--figure-value {
+  width: 90%;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.skeleton--folder-context {
+  width: 60%;
+}
+
+.skeleton--photo {
+  height: 160px;
   border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  background: var(--color-surface-2);
-  color: var(--color-text-tertiary);
 }
 
-.detail-photo-placeholder--missing {
-  background: var(--color-danger-tint);
-  color: var(--color-danger-text);
-  border: 1px dashed var(--color-danger);
-}
-
-.detail-photo-placeholder--loading {
-  background: var(--color-surface-2);
-  color: var(--color-text-tertiary);
+.skeleton--btn {
+  display: inline-block;
+  width: 110px;
+  height: 38px;
+  border-radius: var(--radius-md);
 }

@@ -5,6 +5,65 @@
   gap: var(--space-2);
 }
 
+// ---- "À faire" banner (audit v2, B1) — action-oriented tiles above the KPI/section grid,
+// same card shell as .dashboard__kpi-card but with a subtext line for the direct action. ----
+.dashboard__todo {
+  margin-bottom: var(--space-5);
+}
+
+.dashboard__todo-title {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.dashboard__todo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.dashboard__todo-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow);
+  }
+}
+
+.dashboard__todo-tile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dashboard__todo-tile-icon {
+  color: var(--color-accent);
+}
+
+.dashboard__todo-tile-label {
+  color: var(--color-text-secondary);
+}
+
+.dashboard__todo-tile-value {
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-primary);
+}
+
+.dashboard__todo-tile-subtext {
+  color: var(--color-text-tertiary);
+}
+
 // ---- KPI cards ----
 .dashboard__kpis {
   display: grid;
@@ -135,13 +194,6 @@
   color: var(--color-accent);
 }
 
-.dashboard__section-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-danger-text);
-}
-
 // ---- "Répartition..." widgets (anomalies par gravité, Essence/Gasoil) — one
 // labeled proportional bar per category, same lightweight non-chart-library
 // approach as import-export.component.scss's .progress-bar. ----
@@ -187,7 +239,13 @@
 // Base transparent + colored override on the anomaly modifier — same pattern as
 // .historique-row (historique.component.scss), avoids a layout shift between rows.
 .dashboard-queue-item {
+  // Rows are not clickable: the matricule / chauffeur open their previews (.entity-link) and the
+  // trailing arrow button opens the demande, so a stray click on a row never navigates.
   border-left: 3px solid transparent;
+}
+
+.dashboard-queue-item__unlinked {
+  color: var(--color-warning);
 }
 
 .dashboard-queue-item--anomalie {
@@ -216,11 +274,11 @@
   margin: 0 0 var(--space-4);
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .dashboard__picker-group-title {
   margin: var(--space-4) 0 var(--space-2);
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
 
   &:first-of-type {
@@ -291,4 +349,10 @@
 
 .dashboard__picker-list.cdk-drop-list-dragging .dashboard__picker-row:not(.cdk-drag-placeholder) {
   transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.dashboard__picker-footer {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }

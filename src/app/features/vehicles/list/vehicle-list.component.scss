@@ -31,6 +31,14 @@
   .toolbar {
     flex-basis: 100%;
   }
+
+  // Sort + filter + view toggle used to be flex-shrink:0 in one row (≈ 433px) — wider than a
+  // 375px phone, so the page scrolled sideways (audit B-06).
+  .list-toolbar__filters {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 }
 
 // ---- Card grid ----
@@ -79,6 +87,7 @@ ds-card.vehicle-card {
   flex-shrink: 0;
 }
 
+// A3 — normal case, 13px (overrides the .text-xs utility class on the <span> in the template).
 .vehicle-card__type-label {
   flex: 1;
   min-width: 0;
@@ -86,8 +95,7 @@ ds-card.vehicle-card {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--text-sm);
 }
 
 .vehicle-card__actions {
@@ -213,4 +221,90 @@ ds-card.vehicle-card {
 
 .skeleton--owner {
   width: 90px;
+}
+
+// ---- T8 — table view (audit v2). Mirrors historique.component.scss's table styling; the
+// wrapper scrolls horizontally on narrow screens instead of the page. ----
+.vehicle-table {
+  overflow-x: auto;
+  margin-bottom: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface-2);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    vertical-align: middle;
+  }
+
+  .vehicle-table__numeric {
+    text-align: right;
+  }
+}
+
+.vehicle-table__sortable {
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: var(--color-text-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+
+  i {
+    margin-left: var(--space-1);
+    font-size: 10px;
+  }
+}
+
+.vehicle-table__link {
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.vehicle-table__sub {
+  display: block;
+  color: var(--color-text-tertiary);
+}
+
+.vehicle-table__empty {
+  color: var(--color-text-tertiary);
+}
+
+.vehicle-table__row--inactive td {
+  opacity: 0.7;
+}
+
+.vehicle-table__actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
 }

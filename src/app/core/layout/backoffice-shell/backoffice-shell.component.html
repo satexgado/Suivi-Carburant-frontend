@@ -1,5 +1,4 @@
 <div class="shell" [attr.data-theme]="themeService.theme()">
-  <ds-offline-badge [active]="networkStatus.referenceDataFromCache() && !networkStatus.bannerActive()" />
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <aside class="sidebar" [class.sidebar--collapsed]="collapsed() && !isMobile()" [class.sidebar--open]="isMobile() && mobileOpen()">
     <div class="sidebar__header">
@@ -14,71 +13,122 @@
 
     <nav class="sidebar__nav">
       <ul>
-        @for (item of navItems(); track item.route) {
+        @if (dashboardNavItem(); as item) {
+          <li><ng-container *ngTemplateOutlet="navLinkTpl; context: { $implicit: item }" /></li>
+        }
+
+        @for (group of groupedNavItems(); track group.key) {
+          @if (!collapsed() || isMobile()) {
+            <li class="sidebar__group-header">
+              <span class="sidebar__group-label sidebar__group-label--section">{{ group.label }}</span>
+            </li>
+          }
+          @for (item of group.items; track item.route) {
+            <li><ng-container *ngTemplateOutlet="navLinkTpl; context: { $implicit: item }" /></li>
+          }
+        }
+
+        @if (adminNavItem(); as admin) {
           <li>
-            @if (item.children?.length) {
-              <span class="sidebar__group-label" [title]="item.label" data-tour="admin-nav">
-                <i class="sidebar__icon" [class]="item.icon"></i>
-                @if (!collapsed() || isMobile()) {
-                  <span>{{ item.label }}</span>
-                }
-              </span>
+            <button
+              type="button"
+              class="sidebar__group-label"
+              [attr.aria-expanded]="railMode() ? flyout()?.item === admin : adminExpanded()"
+              [attr.aria-haspopup]="railMode() ? 'menu' : null"
+              (click)="railMode() ? openFlyoutAndFocus(admin, $event) : toggleAdminExpanded()"
+              (mouseenter)="openFlyout(admin, $event)"
+              (focus)="openFlyout(admin, $event)"
+              (mouseleave)="scheduleCloseFlyout()"
+              (blur)="scheduleCloseFlyout()"
+              [attr.title]="railMode() ? null : admin.label"
+              data-tour="admin-nav"
+            >
+              <i class="sidebar__icon" [class]="admin.icon"></i>
               @if (!collapsed() || isMobile()) {
-                <ul class="sidebar__sublist">
-                  @for (child of visibleChildren(item); track child.route) {
-                    <li>
-                      <a [routerLink]="child.route" routerLinkActive="active" (click)="closeMobileMenu()" [title]="child.label">
-                        <i class="sidebar__icon" [class]="child.icon"></i>
-                        <span>{{ child.label }}</span>
-                      </a>
-                    </li>
-                  }
-                </ul>
+                <span>{{ admin.label }}</span>
+                <i class="sidebar__group-chevron fas" [class.fa-chevron-right]="!adminExpanded()" [class.fa-chevron-down]="adminExpanded()"></i>
               }
-            } @else {
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: item.route === '/vehicles' }"
-                (click)="closeMobileMenu()"
-                [title]="item.label"
-              >
-                <i class="sidebar__icon" [class]="item.icon"></i>
-                @if (!collapsed() || isMobile()) {
-                  <span>{{ item.label }}</span>
-                  @if (item.badgeKey === 'pending' && badges.pendingCount() > 0) {
-                    <span class="sidebar__badge">{{ badges.pendingCount() }}</span>
-                  } @else if (item.badgeKey === 'anomalies' && badges.anomalyCount() > 0) {
-                    <span class="sidebar__badge sidebar__badge--danger">{{ badges.anomalyCount() }}</span>
-                  }
+            </button>
+            @if (adminExpanded() && (!collapsed() || isMobile())) {
+              <ul class="sidebar__sublist">
+                @for (child of visibleChildren(admin); track child.route) {
+                  <li>
+                    <a [routerLink]="child.route" routerLinkActive="active" (click)="closeMobileMenu()" [title]="child.label">
+                      <i class="sidebar__icon" [class]="child.icon"></i>
+                      <span>{{ child.label }}</span>
+                    </a>
+                  </li>
                 }
-              </a>
+              </ul>
             }
           </li>
         }
       </ul>
     </nav>
 
-    <div class="sidebar__footer">
-      @if (currentUser(); as user) {
-        <div class="sidebar__user" [title]="user.name">
-          <span class="sidebar__avatar">{{ user.name.charAt(0) }}</span>
-          @if (!collapsed() || isMobile()) {
-            <div class="sidebar__user-meta">
-              <span class="sidebar__user-name">{{ user.name }}</span>
-              <span class="sidebar__user-role">{{ user.role }}</span>
-            </div>
-          }
-        </div>
-      }
-      <button type="button" class="sidebar__logout" (click)="logout()" title="Se déconnecter" aria-label="Se déconnecter">
-        <i class="fas fa-sign-out-alt"></i>
+    <ng-template #navLinkTpl let-item>
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.route === '/vehicles' || item.route === '/historique' }"
+        (click)="closeMobileMenu(); closeFlyout()"
+        (mouseenter)="openFlyout(item, $event)"
+        (focus)="openFlyout(item, $event)"
+        (mouseleave)="scheduleCloseFlyout()"
+        (blur)="scheduleCloseFlyout()"
+        [attr.title]="railMode() ? null : item.label"
+        [attr.aria-label]="railMode() ? item.label : null"
+      >
+        <i class="sidebar__icon" [class]="item.icon"></i>
         @if (!collapsed() || isMobile()) {
-          <span>Se déconnecter</span>
+          <span>{{ item.label }}</span>
         }
-      </button>
+        @if (item.badgeKey === 'pending' && badges.pendingCount() > 0) {
+          <span class="sidebar__badge" [class.sidebar__badge--dot]="collapsed() && !isMobile()">{{ badges.pendingCount() }}</span>
+        } @else if (item.badgeKey === 'anomalies' && badges.anomalyCount() > 0) {
+          <span class="sidebar__badge sidebar__badge--danger" [class.sidebar__badge--dot]="collapsed() && !isMobile()">{{ badges.anomalyCount() }}</span>
+        } @else if (item.badgeKey === 'unlinked' && badges.unlinkedCount() > 0) {
+          <span class="sidebar__badge" [class.sidebar__badge--dot]="collapsed() && !isMobile()">{{ badges.unlinkedCount() }}</span>
+        }
+      </a>
+    </ng-template>
+
+    <div class="sidebar__footer">
+      <ds-connectivity-status mode="compact" [showLabel]="!collapsed() || isMobile()" />
     </div>
   </aside>
+
+  @if (flyout(); as f) {
+    <div
+      class="sidebar-flyout"
+      role="menu"
+      [attr.aria-label]="f.item.label"
+      [style.top.px]="f.top"
+      (mouseenter)="cancelCloseFlyout()"
+      (mouseleave)="scheduleCloseFlyout()"
+      (focusin)="cancelCloseFlyout()"
+      (focusout)="scheduleCloseFlyout()"
+    >
+      <div class="sidebar-flyout__header">
+        <span>{{ f.item.label }}</span>
+        @if (badgeCount(f.item) > 0) {
+          <span class="sidebar__badge" [class.sidebar__badge--danger]="f.item.badgeKey === 'anomalies'">{{ badgeCount(f.item) }}</span>
+        }
+      </div>
+      @if (f.item.children) {
+        <ul class="sidebar-flyout__list">
+          @for (child of visibleChildren(f.item); track child.route) {
+            <li>
+              <a [routerLink]="child.route" routerLinkActive="active" role="menuitem" (click)="closeFlyout()">
+                <i class="sidebar__icon" [class]="child.icon"></i>
+                <span>{{ child.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
 
   <div class="sidebar__overlay" [class.sidebar__overlay--active]="isMobile() && mobileOpen()" (click)="closeMobileMenu()"></div>
 
@@ -94,12 +144,6 @@
       >
         <i class="fas fa-bars"></i>
       </button>
-
-      <nav class="topbar__breadcrumb text-sm" aria-label="Fil d'Ariane">
-        <span>Accueil</span>
-        <i class="fas fa-chevron-right"></i>
-        <span class="topbar__breadcrumb-current">{{ breadcrumb() }}</span>
-      </nav>
 
       <app-global-search />
 
@@ -156,6 +200,8 @@
         }
       </div>
     </header>
+
+    <ds-connectivity-status mode="band" />
 
     <main class="shell__content" id="main-content">
       <router-outlet />

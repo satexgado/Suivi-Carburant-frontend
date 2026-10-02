@@ -34,12 +34,30 @@ export class NetworkStatusService {
   private readonly _activeBannerCount = signal(0);
   readonly bannerActive = computed(() => this._activeBannerCount() > 0);
 
+  // F1 — unified connectivity presentation. A screen registers itself here whenever it
+  // falls back to a cached snapshot (see markScreenStale), instead of rendering its own
+  // ad-hoc banner. Keyed by screen (e.g. 'historique-list') since several screens can be
+  // stale independently; a Map (not a count) also lets `reconnecting` know once ALL of them
+  // have cleared, not just one.
+  private readonly _staleScreens = signal<Map<string, Date | null>>(new Map());
+  readonly staleScreens = this._staleScreens.asReadonly();
+  readonly anyScreenStale = computed(() => this._staleScreens().size > 0);
+
+  // True from the moment the browser reports back online until every screen that was
+  // stale has successfully reloaded (each screen's own reconnect effect drives that via
+  // clearScreenStale) — a real "syncing" state, not a cosmetic timer.
+  private readonly _reconnecting = signal(false);
+  readonly reconnecting = this._reconnecting.asReadonly();
+
   constructor(@Inject(PLATFORM_ID) platformId: object) {
     this.isBrowser = isPlatformBrowser(platformId);
     if (this.isBrowser) {
       this._online.set(navigator.onLine);
       window.addEventListener('online', () => this._online.set(true));
-      window.addEventListener('offline', () => this._online.set(false));
+      window.addEventListener('offline', () => {
+        this._online.set(false);
+        this._reconnecting.set(false);
+      });
     }
 
     // Back online — the next fetch of any Bloc-2 endpoint will be live again, so the
@@ -47,6 +65,23 @@ export class NetworkStatusService {
     effect(() => {
       if (this._online()) {
         this._referenceDataFromCache.set(false);
+      }
+    });
+
+    // Entering reconnecting state only happens on the online transition itself (checked
+    // against the stale set at that moment) — staying online never re-triggers it once a
+    // screen has cleared. Leaving it happens reactively, as soon as the stale set empties.
+    let wasOnline = this.isBrowser ? navigator.onLine : true;
+    effect(() => {
+      const online = this._online();
+      if (online && !wasOnline && this._staleScreens().size > 0) {
+        this._reconnecting.set(true);
+      }
+      wasOnline = online;
+    });
+    effect(() => {
+      if (this._staleScreens().size === 0) {
+        this._reconnecting.set(false);
       }
     });
   }
@@ -61,5 +96,22 @@ export class NetworkStatusService {
   /** Called by ds-offline-banner whenever its own `active` input flips — see bannerActive doc above. */
   registerBannerActive(isActive: boolean): void {
     this._activeBannerCount.update((count) => Math.max(0, count + (isActive ? 1 : -1)));
+  }
+
+  /** A screen's load() fell back to a cached snapshot — see staleScreens doc above. */
+  markScreenStale(key: string, syncedAt: Date | null): void {
+    this._staleScreens.update((screens) => new Map(screens).set(key, syncedAt));
+  }
+
+  /** A screen's load() succeeded live again — call on success and on the screen's own destroy. */
+  clearScreenStale(key: string): void {
+    this._staleScreens.update((screens) => {
+      if (!screens.has(key)) {
+        return screens;
+      }
+      const next = new Map(screens);
+      next.delete(key);
+      return next;
+    });
   }
 }

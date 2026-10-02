@@ -23,10 +23,16 @@
       @if (hasSubmitted()) {
         <div class="table-facet-toggle">
           <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
-          <div class="toggle-switch" (click)="onToggleTableFacet()">
-            <input type="checkbox" [checked]="showTableFacet()" aria-label="Afficher aussi en tableau" />
+          <button
+            type="button"
+            role="switch"
+            class="toggle-switch"
+            [attr.aria-checked]="showTableFacet()"
+            aria-label="Afficher aussi en tableau"
+            (click)="onToggleTableFacet()"
+          >
             <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-          </div>
+          </button>
         </div>
 
         <button type="button" class="btn btn--secondary" (click)="onSaveReport()">

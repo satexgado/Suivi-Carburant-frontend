@@ -1,0 +1,116 @@
+<div class="av">
+  <aside class="av__queue" [class.av__queue--hidden-mobile]="selected()" aria-label="File de validation">
+    @for (group of groups(); track group.key) {
+      <section class="av__group">
+        <h2 class="av__group-title">
+          <span class="av__dot" [class.av__dot--haute]="group.key === 'haute'" [class.av__dot--moyenne]="group.key === 'moyenne'" [class.av__dot--sans]="group.key === 'sans'" aria-hidden="true"></span>
+          {{ group.title }}
+          <span class="av__group-count">{{ group.key === 'sans' && readyCount() ? readyCount() : group.rows.length }}</span>
+        </h2>
+        @for (row of group.rows; track row.id) {
+          @let top = topAnomaly(row);
+          <button type="button" class="av__item" [class.av__item--active]="row.id === selectedId()" [attr.aria-current]="row.id === selectedId()" (click)="select.emit(row)">
+            <span class="av__item-top">
+              <span class="mono av__plate">{{ row.matricule }}</span>
+              <span class="mono av__amount">{{ row.montant | fcfa: false }}</span>
+            </span>
+            <span class="av__item-sub">
+              @if (top) { {{ shortLabel(top) }} · {{ shortName(row.chauffeur) }} } @else { {{ shortName(row.chauffeur) }} · {{ row.date | date: 'dd/MM' }} }
+            </span>
+          </button>
+        }
+      </section>
+    }
+    @if (readyCount() > 0) {
+      <button type="button" class="btn btn--success av__batch" (click)="validateReady.emit()">
+        <i class="fas fa-check-double" aria-hidden="true"></i> Valider les {{ readyCount() }}
+      </button>
+    }
+  </aside>
+
+  <section class="av__panel" [class.av__panel--hidden-mobile]="!selected()" aria-live="polite">
+    @if (selected(); as row) {
+      @let top = topAnomaly(row);
+      <button type="button" class="btn btn--ghost btn--sm av__back" (click)="back.emit()">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à la liste
+      </button>
+      <header class="av__head">
+        <div class="av__headline">
+          <h2 class="mono av__title">{{ row.matricule }}</h2>
+          @if (top) {
+            <span class="av__pill" [class.av__pill--haute]="top.severite === 'haute'">{{ top.severite === 'haute' ? 'Haute' : 'Moyenne' }} · {{ top.label }}</span>
+          } @else {
+            <span class="av__pill av__pill--ok">Sans anomalie</span>
+          }
+        </div>
+        @if (photoCount() > 0) {
+          <button type="button" class="av__photos" (click)="photosOpen.set(true)">Photos ({{ photoCount() }})</button>
+        }
+      </header>
+      <p class="av__context">
+        {{ row.chauffeur }} · {{ row.date | date: 'dd/MM' }} · {{ row.site }}@if (row.projet) { · {{ row.projet }} } ·
+        <strong class="mono">{{ row.montant | fcfa }}</strong> · {{ row.litres }} L ·
+        <span class="mono" [class.av__km-alert]="kmAlert()">{{ row.kmAvant | fcfa: false }} km</span>
+      </p>
+
+      @if (anomalies().length > 1) {
+        <div class="av__tabs" role="tablist" aria-label="Anomalies de la demande">
+          @for (a of anomalies(); track a.type) {
+            <button type="button" role="tab" class="av__tab" [class.av__tab--active]="a.type === activeAnomaly()?.type" [attr.aria-selected]="a.type === activeAnomaly()?.type" (click)="activeType.set(a.type)">
+              <span class="av__dot" [class.av__dot--haute]="a.severite === 'haute'" [class.av__dot--moyenne]="a.severite !== 'haute'" aria-hidden="true"></span>
+              {{ shortLabel(a) }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (activeAnomaly(); as anomaly) {
+        @if (activeItem(); as item) {
+          @if (insight(); as ins) {
+            <app-validation-insight [item]="item" [insight]="ins" />
+          }
+        } @else if (insightLoading()) {
+          <div class="av__loading" role="status" aria-busy="true">
+            <span class="sr-only">Chargement de l'analyse…</span>
+            <span class="skeleton skeleton--text av__sk-title"></span>
+            <span class="skeleton av__sk-chart"></span>
+          </div>
+        } @else {
+          <!-- The analysis could not be fetched: the anomaly's own sentence still says what is wrong. -->
+          <p class="av__fallback"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ anomaly.detail || anomaly.description }}</p>
+        }
+      } @else {
+        <p class="av__fallback av__fallback--ok"><i class="fas fa-check-circle" aria-hidden="true"></i> Aucune anomalie : montant sous le plafond, relevé et pièces cohérents.</p>
+      }
+
+      <app-dossier-action-bar
+        [sticky]="false"
+        [requiresMotif]="hasHaute()"
+        [motif]="motif()"
+        [canApprove]="canApprove()"
+        [processing]="processingId() === row.id"
+        [showShortcuts]="true"
+        [hint]="hasHaute() ? '' : anomalies().length > 0 ? 'Pas de motif requis (gravité moyenne).' : 'Aucune anomalie : pas de motif requis.'"
+        (motifChange)="motif.set($event)"
+        (approve)="onApprove()"
+        (reject)="reject.emit(row)"
+      />
+
+      <a class="av__full" [routerLink]="['/demandes', row.id]" [state]="fullState()">Ouvrir le détail <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+
+      <app-preview-drawer [open]="photosOpen()" [title]="'Pièces — ' + row.matricule" (closed)="photosOpen.set(false)">
+        <app-dossier-documents
+          [demande]="row"
+          [photoCompteurUrl]="photoCompteurUrl()"
+          [photoFactureUrl]="photoFactureUrl()"
+          [photoCompteurLoading]="photoCompteurLoading()"
+          [photoFactureLoading]="photoFactureLoading()"
+          [dynamicDocumentUrls]="dynamicDocumentUrls()"
+          (enlarge)="enlarge.emit($event)"
+        />
+      </app-preview-drawer>
+    } @else {
+      <p class="av__fallback">Sélectionnez une demande dans la file pour voir son analyse.</p>
+    }
+  </section>
+</div>

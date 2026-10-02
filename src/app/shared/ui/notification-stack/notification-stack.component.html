@@ -1,0 +1,28 @@
+<div class="notification-stack">
+  @for (item of service.items(); track item.id) {
+    <div
+      class="notification-toast"
+      [class]="'notification-toast--' + item.variant"
+      [class.notification-toast--paused]="item.paused"
+      role="status"
+      aria-live="polite"
+      (mouseenter)="onMouseEnter(item.id)"
+      (mouseleave)="onMouseLeave(item.id)"
+    >
+      <i class="notification-toast__icon" [class]="variantIcon[item.variant]" aria-hidden="true"></i>
+      <div class="notification-toast__body">
+        @if (item.title) {
+          <span class="notification-toast__title">{{ item.title }}</span>
+        }
+        <span class="notification-toast__message">{{ item.message }}</span>
+      </div>
+      @if (item.actionLabel) {
+        <button type="button" class="notification-toast__action" (click)="resolveAction(item.id)">{{ item.actionLabel }}</button>
+      }
+      <button type="button" class="notification-toast__dismiss" (click)="dismiss(item.id)" aria-label="Fermer">
+        <i class="fas fa-times"></i>
+      </button>
+      <div class="notification-toast__progress" [style.animation-duration.ms]="item.durationMs"></div>
+    </div>
+  }
+</div>

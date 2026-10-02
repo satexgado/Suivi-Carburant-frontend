@@ -1,71 +1,314 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DatePipe } from '@angular/common';
-import { DemandeCarburantService } from '../data/demande-carburant.service';
-import { DemandeCarburant, DemandeCarburantFilter, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DemandeCarburantService, HistoriqueListResponse } from '../data/demande-carburant.service';
+import { DemandeActionsService } from '../data/demande-actions.service';
+import { DemandeNavState } from '../data/demande-navigation';
+import {
+  DemandeCarburant,
+  DemandeCarburantFilter,
+  HistoriqueSavedView,
+  RejectDemandePayload,
+  StatutDemande,
+} from '../../../core/models/ravitaillement/demande-carburant.model';
+import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
-import { DsOfflineBannerComponent } from '../../../design-system/ui/ds-offline-banner/ds-offline-banner.component';
-import { DsFilterPopoverComponent } from '../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
+import { DsFilterPillComponent } from '../../../design-system/ui/ds-filter-pill/ds-filter-pill.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { DemandePreviewDrawerComponent } from '../../../shared/ui/demande-preview-drawer/demande-preview-drawer.component';
+import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
+import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
+import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { isNetworkFailure } from '../../../core/utils/http-network-failure.util';
+import { FIELD_LABELS } from '../../../core/config/field-labels';
+import { ReferenceDataService } from '../data/reference-data.service';
+import { ReferenceDataOption } from '../../../core/models/ravitaillement/reference-data.model';
+import { NotificationService } from '../../../core/services/notification.service';
+import { downloadBlob } from '../../../core/utils/download-blob.util';
 
 interface HistoriqueListSnapshot {
   rows: DemandeCarburant[];
   meta: PaginationMeta | null;
+  totals?: HistoriqueListResponse['totals'];
+  dayTotals?: HistoriqueListResponse['dayTotals'];
+}
+
+type Completude = 'toutes' | 'sans_vehicule' | 'sans_chauffeur' | 'a_regulariser';
+type AnomalieChoice = 'toutes' | 'avec' | 'sans';
+type PeriodPreset = 'aujourdhui' | '7j' | '30j' | 'ce_mois' | 'mois_dernier';
+type SortField = 'date' | 'montant' | 'litres';
+type SortDirection = 'asc' | 'desc';
+
+interface BuiltinView {
+  id: string;
+  label: string;
+  /** Resolved at apply-time (not baked into a static object) — "Mes demandes"/"Anomalies du
+   * mois" depend on the current user id / today's date. */
+  filters: () => Partial<DemandeCarburantFilter>;
+}
+
+/** One tab of the views row: a built-in view or one the user saved. */
+interface ViewTab {
+  id: string;
+  label: string;
+  saved: boolean;
+}
+
+/** One day of the table (rows are sorted by date): header figures come from the server for the whole selection. */
+interface DayGroup {
+  date: string;
+  label: string;
+  count: number;
+  montant: number;
+  rows: DemandeCarburant[];
 }
 
 const OFFLINE_CACHE_KEY = 'historique-list';
 
+/** Tabs shown before the rest moves into the « … » menu. */
+const MAX_VISIBLE_TABS = 5;
+
+const STATUT_ORDER: StatutDemande[] = [StatutDemande.EnAttente, StatutDemande.Valide, StatutDemande.Rejete];
+
+const COMPLETUDE_OPTIONS: { value: Completude; label: string }[] = [
+  { value: 'toutes', label: 'Toutes' },
+  { value: 'sans_vehicule', label: 'Sans véhicule' },
+  { value: 'sans_chauffeur', label: 'Sans chauffeur' },
+  { value: 'a_regulariser', label: 'À régulariser' },
+];
+
+const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
+  { value: 'aujourdhui', label: "Aujourd'hui" },
+  { value: '7j', label: '7 derniers jours' },
+  { value: '30j', label: '30 derniers jours' },
+  { value: 'ce_mois', label: 'Ce mois' },
+  { value: 'mois_dernier', label: 'Mois dernier' },
+];
+
+/** Local calendar date as Y-m-d (toISOString() would shift it to UTC). */
+function localIso(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Comparable form of a set of list filters: pagination and defaults dropped, statut list sorted. */
+function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(filters)) {
+    if (key === 'page' || key === 'per_page') continue;
+    if (value === undefined || value === null || value === '' || value === false) continue;
+    if (key === 'sort' && value === 'date') continue;
+    if (key === 'direction' && value === 'desc') continue;
+    out[key] = key === 'statut' ? String(value).split(',').filter(Boolean).sort().join(',') : value;
+  }
+  return JSON.stringify(Object.keys(out).sort().map((key) => [key, out[key]]));
+}
+
 @Component({
   selector: 'app-historique',
-  imports: [DatePipe, RouterLink, DsCardComponent, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, DsOfflineBannerComponent, DsFilterPopoverComponent, FcfaPipe],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsPaginationComponent,
+    EmptyStateComponent,
+    DsFilterPillComponent,
+    DsDropdownMenuComponent,
+    DemandePreviewDrawerComponent,
+    RejectDemandeModalComponent,
+    FcfaPipe,
+  ],
   templateUrl: './historique.component.html',
   styleUrl: './historique.component.scss',
 })
 export class HistoriqueComponent implements OnInit {
   private readonly demandeService = inject(DemandeCarburantService);
-  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly offlineCache = inject(OfflineReadCacheService);
+  private readonly networkStatus = inject(NetworkStatusService);
   protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly authService = inject(AuthService);
+  protected readonly workspaceProfile = inject(WorkspaceProfileService);
   protected readonly Permission = Permission;
   protected readonly StatutDemande = StatutDemande;
-
-  /** Bloc 3 PWA — true once a load falls back to the last known snapshot after a network failure. */
-  protected readonly offlineMode = signal(false);
-  protected readonly offlineSyncedAt = signal<Date | null>(null);
+  protected readonly fieldLabels = FIELD_LABELS;
+  protected readonly statutOptions = STATUT_ORDER;
+  protected readonly completudeOptions = COMPLETUDE_OPTIONS;
+  protected readonly periodOptions = PERIOD_OPTIONS;
 
   protected readonly rows = signal<DemandeCarburant[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
+  /** Totals of the whole filtered selection (footer, « Exporter N demandes ») and per-day figures of the page's days. */
+  protected readonly totals = signal<HistoriqueListResponse['totals'] | null>(null);
+  protected readonly dayTotals = signal<HistoriqueListResponse['dayTotals']>({});
   protected readonly loading = signal(false);
   protected readonly search = signal('');
-  protected readonly statutFilter = signal<StatutDemande | ''>('');
-  protected readonly sansVehiculeFilter = signal(false);
-  protected readonly sansChauffeurFilter = signal(false);
-  protected readonly nonLieFilter = signal(false);
+  /** The selected statuts (empty = all). */
+  protected readonly statutFilter = signal<StatutDemande[]>([]);
 
+  protected readonly dateFrom = signal('');
+  protected readonly dateTo = signal('');
+  protected readonly siteFilter = signal<number | ''>('');
+  protected readonly projetFilter = signal<number | ''>('');
+  protected readonly anomalieFilter = signal<AnomalieChoice>('toutes');
+  protected readonly siteOptions = signal<ReferenceDataOption[]>([]);
+  protected readonly projetOptions = signal<ReferenceDataOption[]>([]);
+  protected readonly exporting = signal(false);
+  private readonly referenceDataService = inject(ReferenceDataService);
+  private readonly notifications = inject(NotificationService);
+  private readonly badges = inject(RavitaillementBadgeService);
+
+  /** T2 — replaces the 3 overlapping checkboxes (sans_vehicule/sans_chauffeur/non_lie) with
+   * one selector mapping to exactly one of the same underlying params, never a combination. */
+  protected readonly completudeFilter = signal<Completude>('toutes');
+
+  /** Date/Montant/Volume all have clickable <th> headers. */
+  protected readonly sortField = signal<SortField>('date');
+  protected readonly sortDirection = signal<SortDirection>('desc');
+
+  // ---- Views: tabs with their size, "modified since the view" banner ----
+  protected readonly activeViewId = signal<string | null>(null);
+  protected readonly savingView = signal(false);
+  protected readonly newViewLabel = signal('');
+  /** Size of every view (server-side, same filters as the list), by view id. */
+  protected readonly viewCounts = signal<Record<string, number>>({});
+
+  protected readonly builtinViews: BuiltinView[] = [
+    { id: 'toutes', label: 'Toutes', filters: () => ({}) },
+    {
+      id: 'mes-demandes',
+      label: 'Mes demandes',
+      filters: () => ({ created_by: this.authService.currentUser?.id }),
+    },
+    { id: 'a-regulariser', label: 'À régulariser', filters: () => ({ non_lie: true }) },
+    {
+      id: 'anomalies-du-mois',
+      label: 'Anomalies du mois',
+      filters: () => {
+        const now = new Date();
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        return { has_anomalies: true, date_from: localIso(first), date_to: localIso(last) };
+      },
+    },
+  ];
+
+  /** "Mes demandes" only makes sense for someone who submits; "À régulariser" only for someone who can act on it. */
+  protected readonly visibleBuiltinViews = computed(() =>
+    this.builtinViews.filter((view) => {
+      if (view.id === 'mes-demandes') return this.authService.hasPermission(Permission.RavitaillementWrite);
+      if (view.id === 'a-regulariser') {
+        return this.authService.hasAnyPermission([Permission.RavitaillementValidate, Permission.VehiclesWrite, Permission.ChauffeursManage]);
+      }
+      return true;
+    })
+  );
+
+  private readonly allTabs = computed<ViewTab[]>(() => [
+    ...this.visibleBuiltinViews().map((view) => ({ id: view.id, label: view.label, saved: false })),
+    ...this.workspaceProfile.historiqueSavedViews().map((view) => ({ id: view.id, label: view.label, saved: true })),
+  ]);
+
+  /** The tabs shown in the row — the active view always is one of them, even when it would overflow. */
+  protected readonly visibleTabs = computed<ViewTab[]>(() => {
+    const tabs = this.allTabs();
+    if (tabs.length <= MAX_VISIBLE_TABS) return tabs;
+    const head = tabs.slice(0, MAX_VISIBLE_TABS);
+    const active = tabs.find((tab) => tab.id === this.activeViewId());
+    return active && !head.includes(active) ? [...head.slice(0, MAX_VISIBLE_TABS - 1), active] : head;
+  });
+
+  protected readonly overflowTabs = computed<ViewTab[]>(() => this.allTabs().filter((tab) => !this.visibleTabs().includes(tab)));
+
+  protected readonly activeView = computed(() => this.allTabs().find((tab) => tab.id === this.activeViewId()) ?? null);
+
+  /** Bumped by every load(): `filter` is a plain object, so computed() can't see it change on its own. */
+  private readonly filterTick = signal(0);
+
+  /**
+   * Router state passed to the detail page: the list's current filters + sort (no paging) and the active
+   * tab's name, so the page can walk through exactly this list ("4 sur 23", ↑/↓, "Valider et suivante").
+   * A computed (not a method): bound in the template, it must keep the same object between change detections.
+   */
+  protected readonly detailState = computed<DemandeNavState>(() => {
+    this.filterTick();
+    const { page, per_page, ...query } = this.filter;
+    void page;
+    void per_page;
+    const clean = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== ''));
+    return { from: 'historique', label: this.activeView()?.label ?? 'Historique', query: clean as DemandeNavState['query'] };
+  });
+
+  /** The active view's filters differ from what is applied now → « Filtres modifiés depuis la vue … ». */
+  protected readonly viewDirty = computed(() => {
+    this.filterTick();
+    const id = this.activeViewId();
+    const view = id ? this.viewFilters(id) : null;
+    return !!view && normalizeFilters(view) !== normalizeFilters(this.filter);
+  });
+
+  // ---- Filter menus ----
   protected readonly activeFilterCount = computed(
     () =>
-      (this.statutFilter() ? 1 : 0) +
-      (this.sansVehiculeFilter() ? 1 : 0) +
-      (this.sansChauffeurFilter() ? 1 : 0) +
-      (this.nonLieFilter() ? 1 : 0)
+      (this.search() ? 1 : 0) +
+      (this.statutFilter().length > 0 ? 1 : 0) +
+      (this.completudeFilter() !== 'toutes' ? 1 : 0) +
+      (this.dateFrom() || this.dateTo() ? 1 : 0) +
+      (this.siteFilter() !== '' ? 1 : 0) +
+      (this.projetFilter() !== '' ? 1 : 0) +
+      (this.anomalieFilter() !== 'toutes' ? 1 : 0)
   );
+
+  protected readonly statutValue = computed(() => this.statutFilter().map((s) => this.statutLabel(s)).join(', '));
+  protected readonly siteValue = computed(() => this.siteOptions().find((o) => o.id === this.siteFilter())?.nom ?? '');
+  protected readonly projetValue = computed(() => this.projetOptions().find((o) => o.id === this.projetFilter())?.nom ?? '');
+  protected readonly completudeValue = computed(() =>
+    this.completudeFilter() === 'toutes' ? '' : COMPLETUDE_OPTIONS.find((o) => o.value === this.completudeFilter())?.label ?? ''
+  );
+  protected readonly anomalieLabel = computed(() =>
+    this.anomalieFilter() === 'avec' ? 'Avec anomalie' : this.anomalieFilter() === 'sans' ? 'Sans anomalie' : 'Anomalie'
+  );
+
+  /** « septembre 2026 » for a whole calendar month, a preset's own name, else « 01/09 → 15/09 ». */
+  protected readonly periodValue = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (!from && !to) return '';
+    if (from && to) {
+      const start = this.parseDay(from);
+      const end = this.parseDay(to);
+      const lastOfMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+      if (start.getDate() === 1 && localIso(lastOfMonth) === to) {
+        return start.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      }
+      const today = new Date();
+      if (to === localIso(today)) {
+        const days = Math.round((end.getTime() - start.getTime()) / 86_400_000);
+        if (days === 0) return "Aujourd'hui";
+        if (days === 6) return '7 derniers jours';
+        if (days === 29) return '30 derniers jours';
+      }
+    }
+    return `${from ? this.formatDay(from) : '…'} → ${to ? this.formatDay(to) : '…'}`;
+  });
 
   /** Fixed-length placeholder array for skeleton rows while loading() — same pattern as vehicle-list. */
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
 
-  private filter: DemandeCarburantFilter = { page: 1, per_page: 20 };
+  private filter: DemandeCarburantFilter = { page: 1, per_page: 20, sort: 'date', direction: 'desc' };
 
   /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
   private readonly searchChanges = new Subject<string>();
@@ -76,13 +319,155 @@ export class HistoriqueComponent implements OnInit {
       this.load();
     });
 
+  /** F1 — auto-retry: reload once the browser comes back online while this screen is
+   * still showing a stale cached snapshot, instead of leaving it stale until the user
+   * manually refreshes. */
+  private readonly reconnectEffect = effect(() => {
+    if (this.networkStatus.online() && this.networkStatus.staleScreens().has(OFFLINE_CACHE_KEY)) {
+      this.load();
+    }
+  });
+
+  /** The tabs' numbers follow the set of views (a view saved or deleted, preferences loaded). */
+  private readonly viewCountsEffect = effect(() => {
+    this.allTabs();
+    untracked(() => this.refreshViewCounts());
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY));
+  }
+
   ngOnInit(): void {
     // Deep-link from the dashboard's "Demandes à régulariser" widget (plan Lot 4 §1) — pre-applies
     // the combined filter instead of landing on an unfiltered list.
     if (this.route.snapshot.queryParamMap.get('non_lie') === '1') {
-      this.nonLieFilter.set(true);
+      this.completudeFilter.set('a_regulariser');
       this.filter = { ...this.filter, non_lie: true };
     }
+    // Deep-link from the dashboard's "À faire" tile — audit v2, B1 — same pattern as above.
+    if (this.route.snapshot.queryParamMap.get('rejetees_mine') === '1') {
+      this.statutFilter.set([StatutDemande.Rejete]);
+      this.filter = { ...this.filter, statut: StatutDemande.Rejete, created_by: this.authService.currentUser?.id };
+    }
+    this.activeViewId.set(this.matchingViewId());
+    // Options of the Site / Projet filters (same reference data as the Saisie form).
+    this.referenceDataService.get().subscribe({
+      next: (data) => {
+        this.siteOptions.set(
+          Object.values(data.sitesByRegion)
+            .flat()
+            .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+        );
+        this.projetOptions.set(data.projets);
+      },
+      error: () => {},
+    });
+    this.load();
+  }
+
+  // ---- Dates ----
+
+  private parseDay(iso: string): Date {
+    const [year, month, day] = iso.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  private formatDay(iso: string): string {
+    const [, month, day] = iso.split('-');
+    return `${day}/${month}`;
+  }
+
+  /** « Lundi 22 septembre » (the year only when it isn't the current one). */
+  private dayLabel(iso: string): string {
+    const date = this.parseDay(iso);
+    const label = date.toLocaleDateString('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }),
+    });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  protected setPeriod(preset: PeriodPreset): void {
+    const today = new Date();
+    const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+    let from: Date;
+    let to: Date;
+    switch (preset) {
+      case 'aujourdhui':
+        from = to = day(0);
+        break;
+      case '7j':
+        from = day(-6);
+        to = day(0);
+        break;
+      case '30j':
+        from = day(-29);
+        to = day(0);
+        break;
+      case 'ce_mois':
+        from = new Date(today.getFullYear(), today.getMonth(), 1);
+        to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        break;
+      default:
+        from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        to = new Date(today.getFullYear(), today.getMonth(), 0);
+    }
+    this.onPeriodChange(localIso(from), localIso(to));
+  }
+
+  protected onPeriodChange(from: string, to: string): void {
+    this.dateFrom.set(from);
+    this.dateTo.set(to);
+    this.filter = { ...this.filter, date_from: from || undefined, date_to: to || undefined, page: 1 };
+    this.load();
+  }
+
+  // ---- Filters ----
+
+  protected toggleStatut(statut: StatutDemande): void {
+    const next = new Set(this.statutFilter());
+    if (next.has(statut)) next.delete(statut);
+    else next.add(statut);
+    const ordered = STATUT_ORDER.filter((s) => next.has(s));
+    this.statutFilter.set(ordered);
+    this.filter = { ...this.filter, statut: ordered.length > 0 ? ordered.join(',') : undefined, page: 1 };
+    this.load();
+  }
+
+  protected onSiteChange(value: string): void {
+    const id = value === '' ? '' : Number(value);
+    this.siteFilter.set(id);
+    this.filter = { ...this.filter, site_id: id === '' ? undefined : id, page: 1 };
+    this.load();
+  }
+
+  protected onProjetChange(value: string): void {
+    const id = value === '' ? '' : Number(value);
+    this.projetFilter.set(id);
+    this.filter = { ...this.filter, projet_id: id === '' ? undefined : id, page: 1 };
+    this.load();
+  }
+
+  protected setAnomalieFilter(choice: AnomalieChoice): void {
+    this.anomalieFilter.set(choice);
+    this.filter = { ...this.filter, has_anomalies: choice === 'avec' || undefined, sans_anomalies: choice === 'sans' || undefined, page: 1 };
+    this.load();
+  }
+
+  /** T2 decision 9 — maps to exactly one of the existing sans_vehicule/sans_chauffeur/non_lie
+   * params, never a combination; no backend change needed. */
+  protected onCompletudeChange(value: Completude): void {
+    this.completudeFilter.set(value);
+    this.filter = {
+      ...this.filter,
+      sans_vehicule: value === 'sans_vehicule' || undefined,
+      sans_chauffeur: value === 'sans_chauffeur' || undefined,
+      non_lie: value === 'a_regulariser' || undefined,
+      page: 1,
+    };
     this.load();
   }
 
@@ -91,46 +476,184 @@ export class HistoriqueComponent implements OnInit {
     this.searchChanges.next(value);
   }
 
-  protected onStatutChange(value: string): void {
-    this.statutFilter.set(value as StatutDemande | '');
-    this.filter = { ...this.filter, statut: (value as StatutDemande) || undefined, page: 1 };
-    this.load();
-  }
-
-  protected onSansVehiculeChange(value: boolean): void {
-    this.sansVehiculeFilter.set(value);
-    this.filter = { ...this.filter, sans_vehicule: value || undefined, page: 1 };
-    this.load();
-  }
-
-  protected onSansChauffeurChange(value: boolean): void {
-    this.sansChauffeurFilter.set(value);
-    this.filter = { ...this.filter, sans_chauffeur: value || undefined, page: 1 };
-    this.load();
-  }
-
-  protected onNonLieChange(value: boolean): void {
-    this.nonLieFilter.set(value);
-    this.filter = { ...this.filter, non_lie: value || undefined, page: 1 };
-    this.load();
-  }
-
+  /** « Effacer » — every filter (not the sort) back to nothing; the list is then the « Toutes » view. */
   protected clearFilters(): void {
-    this.statutFilter.set('');
-    this.sansVehiculeFilter.set(false);
-    this.sansChauffeurFilter.set(false);
-    this.nonLieFilter.set(false);
-    this.filter = { ...this.filter, statut: undefined, sans_vehicule: undefined, sans_chauffeur: undefined, non_lie: undefined, page: 1 };
+    this.search.set('');
+    this.statutFilter.set([]);
+    this.completudeFilter.set('toutes');
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.siteFilter.set('');
+    this.projetFilter.set('');
+    this.anomalieFilter.set('toutes');
+    this.filter = {
+      page: 1,
+      per_page: this.filter.per_page,
+      sort: this.filter.sort,
+      direction: this.filter.direction,
+    };
+    this.activeViewId.set(this.matchingViewId() ?? 'toutes');
     this.load();
   }
+
+  /** Clickable Date/Montant/Volume <th> headers (T3/T7) — re-clicking the active column
+   * flips direction, clicking a different one resets to descending. */
+  protected onSort(field: SortField): void {
+    if (this.sortField() === field) {
+      this.sortDirection.set(this.sortDirection() === 'asc' ? 'desc' : 'asc');
+    } else {
+      this.sortField.set(field);
+      this.sortDirection.set('desc');
+    }
+    this.filter = { ...this.filter, sort: this.sortField(), direction: this.sortDirection(), page: 1 };
+    this.load();
+  }
+
+  // ---- Views ----
+
+  /** The filters a view stands for (built-in ones are resolved now: « Mes demandes » needs the user, « du mois » the date). */
+  private viewFilters(id: string): Partial<DemandeCarburantFilter> | null {
+    const builtin = this.builtinViews.find((view) => view.id === id);
+    if (builtin) return builtin.filters();
+    return this.workspaceProfile.historiqueSavedViews().find((view) => view.id === id)?.filters ?? null;
+  }
+
+  /** The view whose filters are exactly the ones applied now, if any. */
+  private matchingViewId(): string | null {
+    const current = normalizeFilters(this.filter);
+    return this.allTabs().find((tab) => normalizeFilters(this.viewFilters(tab.id) ?? {}) === current && this.viewFilters(tab.id) !== null)?.id ?? null;
+  }
+
+  protected selectView(id: string): void {
+    const filters = this.viewFilters(id);
+    if (filters) this.applyFilters(filters, id);
+  }
+
+  /** « Revenir à la vue » of the modified-filters banner. */
+  protected revertToView(): void {
+    const id = this.activeViewId();
+    if (id) this.selectView(id);
+  }
+
+  private applyFilters(filters: Partial<DemandeCarburantFilter>, id: string): void {
+    this.activeViewId.set(id);
+    this.savingView.set(false);
+
+    this.statutFilter.set(
+      STATUT_ORDER.filter((s) =>
+        String(filters.statut ?? '')
+          .split(',')
+          .includes(s)
+      )
+    );
+    this.completudeFilter.set(
+      filters.sans_vehicule ? 'sans_vehicule' : filters.sans_chauffeur ? 'sans_chauffeur' : filters.non_lie ? 'a_regulariser' : 'toutes'
+    );
+    this.search.set(filters.search ?? '');
+    this.dateFrom.set(filters.date_from ?? '');
+    this.dateTo.set(filters.date_to ?? '');
+    this.siteFilter.set(filters.site_id ?? '');
+    this.projetFilter.set(filters.projet_id ?? '');
+    this.anomalieFilter.set(filters.has_anomalies ? 'avec' : filters.sans_anomalies ? 'sans' : 'toutes');
+    this.sortField.set((filters.sort as SortField) ?? 'date');
+    this.sortDirection.set((filters.direction as SortDirection) ?? 'desc');
+
+    this.filter = { page: 1, per_page: 20, ...filters };
+    this.load();
+  }
+
+  protected startSaveView(): void {
+    this.savingView.set(true);
+    this.newViewLabel.set('');
+  }
+
+  protected cancelSaveView(): void {
+    this.savingView.set(false);
+  }
+
+  protected confirmSaveView(): void {
+    const label = this.newViewLabel().trim();
+    if (!label) return;
+    const { page: _page, per_page: _perPage, ...filters } = this.filter;
+    const view: HistoriqueSavedView = { id: crypto.randomUUID(), label, filters };
+    this.workspaceProfile.saveHistoriqueView(view).subscribe(() => {
+      this.activeViewId.set(view.id);
+      this.savingView.set(false);
+    });
+  }
+
+  protected deleteView(id: string, event: Event): void {
+    event.stopPropagation();
+    this.workspaceProfile.deleteHistoriqueView(id).subscribe(() => {
+      if (this.activeViewId() === id) {
+        this.activeViewId.set(this.matchingViewId());
+      }
+    });
+  }
+
+  /** The numbers of the tabs: one server call for every view, independent of the filters applied now. */
+  private refreshViewCounts(): void {
+    const views = this.allTabs()
+      .map((tab) => ({ id: tab.id, filters: this.viewFilters(tab.id) }))
+      .filter((view): view is { id: string; filters: Partial<DemandeCarburantFilter> } => view.filters !== null);
+    if (views.length === 0) return;
+    this.demandeService.viewCounts(views).subscribe({ next: (counts) => this.viewCounts.set(counts), error: () => {} });
+  }
+
+  // ---- Export / table helpers ----
+
+  /** Excel export of the demandes matching the CURRENT filters (same endpoint as Administration > Import / Export). */
+  protected exportCurrentView(): void {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    const { page: _page, per_page: _perPage, ...filters } = this.filter;
+    this.demandeService.exportFuelCanevas(filters).subscribe({
+      next: (blob) => {
+        downloadBlob(blob, 'demandes_carburant.xlsx');
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.notifications.error("L'export a échoué. Réessayez.");
+      },
+    });
+  }
+
+  protected readonly exportLabel = computed(() => {
+    const count = this.totals()?.count;
+    return count === undefined ? 'Exporter' : `Exporter ${count} demande${count > 1 ? 's' : ''}`;
+  });
 
   protected onPageChange(page: number): void {
     this.filter = { ...this.filter, page };
     this.load();
   }
 
-  protected openDemande(demande: DemandeCarburant): void {
-    this.router.navigate(['/demandes', demande.id], { state: { from: 'historique' } });
+  /** Day sections only make sense when the rows are in date order; another sort gives a flat list. */
+  protected readonly dayGroups = computed<DayGroup[]>(() => {
+    if (this.sortField() !== 'date') return [];
+    const totals = this.dayTotals();
+    const groups: DayGroup[] = [];
+    for (const row of this.rows()) {
+      let group = groups[groups.length - 1];
+      if (!group || group.date !== row.date) {
+        group = { date: row.date, label: this.dayLabel(row.date), count: 0, montant: 0, rows: [] };
+        groups.push(group);
+      }
+      group.rows.push(row);
+    }
+    for (const group of groups) {
+      const server = totals[group.date];
+      group.count = server?.count ?? group.rows.length;
+      group.montant = server?.montant ?? group.rows.reduce((sum, r) => sum + r.montant, 0);
+    }
+    return groups;
+  });
+
+  /** The row's headline anomaly (the most severe one) — shown under the statut. */
+  protected topAnomaly(demande: DemandeCarburant): Anomalie | null {
+    const anomalies = demande.anomalies ?? [];
+    return anomalies.find((a) => a.severite === 'haute') ?? anomalies[0] ?? null;
   }
 
   protected anomaliesTooltip(demande: DemandeCarburant): string {
@@ -159,29 +682,115 @@ export class HistoriqueComponent implements OnInit {
     }
   }
 
+  protected readonly loadError = signal(false);
+
+  protected retry(): void {
+    this.load();
+  }
+
+  // ---- Row actions (Aperçu drawer + ⋮ menu). The row itself is no longer clickable: every
+  // action is an explicit button, so a stray click on the table never opens/changes anything. ----
+
+  /** Offline (or showing a stale cached snapshot): the actions that write are disabled. */
+  protected readonly offline = computed(() => !this.networkStatus.online() || this.networkStatus.staleScreens().has(OFFLINE_CACHE_KEY));
+
+  protected readonly previewDemande = signal<DemandeCarburant | null>(null);
+  protected readonly rejectTarget = signal<DemandeCarburant | null>(null);
+  private readonly demandeActions = inject(DemandeActionsService);
+
+  protected openPreview(demande: DemandeCarburant): void {
+    this.previewDemande.set(demande);
+  }
+
+  protected closePreview(): void {
+    this.previewDemande.set(null);
+  }
+
+  /** A haute anomaly needs a typed motif, which only the Validation page / the detail page collect. */
+  protected hasHauteAnomalie(demande: DemandeCarburant): boolean {
+    return this.demandeActions.hasHauteAnomalie(demande);
+  }
+
+  /** After an action the list and the tabs' numbers are stale. */
+  private reloadAfterAction(): void {
+    this.closePreview();
+    this.load();
+    this.refreshViewCounts();
+  }
+
+  protected approveDemande(demande: DemandeCarburant): void {
+    this.demandeActions.approve(demande).subscribe((updated) => {
+      if (updated) this.reloadAfterAction();
+    });
+  }
+
+  protected startReject(demande: DemandeCarburant): void {
+    this.rejectTarget.set(demande);
+  }
+
+  protected closeReject(): void {
+    this.rejectTarget.set(null);
+  }
+
+  protected confirmReject(payload: RejectDemandePayload): void {
+    const demande = this.rejectTarget();
+    if (!demande) return;
+    this.rejectTarget.set(null);
+    this.demandeService.reject(demande.id, payload).subscribe({
+      next: () => {
+        this.notifications.success('Demande rejetée.');
+        this.badges.refreshPending();
+        this.reloadAfterAction();
+      },
+      error: () => this.load(),
+    });
+  }
+
+  protected redoDemande(demande: DemandeCarburant): void {
+    this.demandeActions.redo(demande);
+  }
+
+  protected deleteDemande(demande: DemandeCarburant): void {
+    this.demandeActions.remove(demande).subscribe((deleted) => {
+      if (deleted) this.reloadAfterAction();
+    });
+  }
+
   private load(): void {
     this.loading.set(true);
+    this.loadError.set(false);
+    this.filterTick.update((n) => n + 1);
     this.demandeService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
+        this.totals.set(response.totals ?? null);
+        this.dayTotals.set(response.dayTotals ?? {});
         this.loading.set(false);
-        this.offlineMode.set(false);
-        this.offlineCache.save<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY, { rows: response.data, meta: response.meta });
+        this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
+        this.offlineCache.save<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY, {
+          rows: response.data,
+          meta: response.meta,
+          totals: response.totals,
+          dayTotals: response.dayTotals,
+        });
       },
       error: (err) => {
         this.loading.set(false);
-        if (!isNetworkFailure(err)) {
-          return;
-        }
-        const snapshot = this.offlineCache.get<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY);
+        const snapshot = isNetworkFailure(err) ? this.offlineCache.get<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY) : null;
         if (!snapshot) {
+          // Not an empty history: say the load failed and offer a retry (audit B-16).
+          this.loadError.set(true);
+          this.rows.set([]);
+          this.meta.set(null);
+          this.totals.set(null);
           return;
         }
         this.rows.set(snapshot.data.rows);
         this.meta.set(snapshot.data.meta);
-        this.offlineMode.set(true);
-        this.offlineSyncedAt.set(snapshot.syncedAt);
+        this.totals.set(snapshot.data.totals ?? null);
+        this.dayTotals.set(snapshot.data.dayTotals ?? {});
+        this.networkStatus.markScreenStale(OFFLINE_CACHE_KEY, snapshot.syncedAt);
       },
     });
   }

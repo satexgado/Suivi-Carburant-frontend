@@ -1,0 +1,107 @@
+@let it = item();
+@let ins = insight();
+
+<section class="insight">
+  @switch (it.type) {
+    @case (AnomalyType.HighConsumption) {
+      <div class="insight__head">
+        <h3 class="insight__title">Consommation sur les {{ ins.recent.length }} derniers pleins</h3>
+        <span class="insight__unit">L/100 km@if (ins.seuilConsommation !== null) { · seuil {{ fmt(ins.seuilConsommation, 1) }} }</span>
+      </div>
+      <app-insight-bars [points]="consumptionPoints()" [threshold]="consumptionThreshold()" ariaLabel="Consommation des derniers pleins en litres pour 100 kilomètres" />
+    }
+    @case (AnomalyType.KmRegression) {
+      <div class="insight__head">
+        <h3 class="insight__title">Distance entre deux pleins</h3>
+        <span class="insight__unit">km · {{ ins.recent.length }} derniers relevés</span>
+      </div>
+      <app-insight-bars [points]="distancePoints()" ariaLabel="Distance parcourue entre deux pleins, en kilomètres" />
+    }
+    @case (AnomalyType.AmountOverCeiling) {
+      <div class="insight__head">
+        <h3 class="insight__title">Montant des {{ ins.recent.length }} derniers pleins</h3>
+        <span class="insight__unit">FCFA · plafond {{ fmt(it.plafond ?? ins.plafond) }}</span>
+      </div>
+      <app-insight-bars [points]="amountPoints()" [threshold]="amountThreshold()" ariaLabel="Montant des derniers pleins en francs CFA, comparé au plafond" />
+    }
+    @case (AnomalyType.ConcurrentZones) {
+      <div class="insight__head">
+        <h3 class="insight__title">Journée du {{ ins.recent[ins.recent.length - 1]?.date | date: 'dd/MM' }} pour ce véhicule</h3>
+        <span class="insight__unit">06:00 – 20:00</span>
+      </div>
+      <div class="zones" role="img" aria-label="Chronologie des demandes de la journée pour ce véhicule">
+        <div class="zones__track">
+          @if (zoneSpan(); as span) {
+            <div class="zones__span" [style.left.%]="span.left" [style.width.%]="span.width"><span>{{ span.label }}</span></div>
+          }
+          @for (z of zones(); track z.id) {
+            <div class="zones__dot" [class.zones__dot--current]="z.current" [style.left.%]="zonePosition(z)"><span>{{ z.time }}</span></div>
+          }
+        </div>
+        <div class="zones__cards">
+          @for (z of zones(); track z.id) {
+            <div class="zone-card" [class.zone-card--current]="z.current">
+              <div class="zone-card__time">{{ z.time }} · {{ z.current ? 'Cette demande' : z.statut === 'validé' ? 'Validée' : z.statut === 'rejeté' ? 'Rejetée' : 'En attente' }}</div>
+              <div class="zone-card__place">{{ z.site }}@if (z.region) { · {{ z.region }} }</div>
+              <div class="zone-card__meta">{{ z.chauffeur }} · <span class="mono">{{ fmt(z.km) }} km</span> · {{ fmt(z.litres, 1) }} L</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @case (AnomalyType.MissingInvoice) {
+      <div class="insight__head">
+        <h3 class="insight__title">Justificatifs des {{ invoiceEntries().length }} dernières demandes du chauffeur</h3>
+      </div>
+      <div class="invoices" role="table" aria-label="Facture et photo du compteur des dernières demandes du chauffeur">
+        <div class="invoices__row invoices__row--head" role="row" [style.--cols]="invoiceEntries().length">
+          <span></span>
+          @for (e of invoiceEntries(); track e.id) {
+            <span class="invoices__cell" [class.invoices__cell--current]="e.current">{{ e.date | date: 'dd/MM' }}</span>
+          }
+        </div>
+        <div class="invoices__row" role="row" [style.--cols]="invoiceEntries().length">
+          <span class="invoices__label">Facture</span>
+          @for (e of invoiceEntries(); track e.id) {
+            <span class="invoices__cell invoices__cell--mark" [class.invoices__cell--bad]="!e.facture" [class.invoices__cell--current]="e.current">
+              <i class="fas" [class.fa-check]="e.facture" [class.fa-times]="!e.facture" [attr.aria-label]="e.facture ? 'présente' : 'manquante'"></i>
+            </span>
+          }
+        </div>
+        <div class="invoices__row" role="row" [style.--cols]="invoiceEntries().length">
+          <span class="invoices__label">Compteur</span>
+          @for (e of invoiceEntries(); track e.id) {
+            <span class="invoices__cell invoices__cell--mark" [class.invoices__cell--bad]="!e.compteur" [class.invoices__cell--current]="e.current">
+              <i class="fas" [class.fa-check]="e.compteur" [class.fa-times]="!e.compteur" [attr.aria-label]="e.compteur ? 'présent' : 'manquant'"></i>
+            </span>
+          }
+        </div>
+      </div>
+    }
+    @case (AnomalyType.MissingOdometerPhoto) {
+      @if (range(); as r) {
+        <div class="insight__head">
+          <h3 class="insight__title">Kilométrage attendu le {{ ins.recent[ins.recent.length - 1]?.date | date: 'dd/MM' }}</h3>
+          <span class="insight__unit">rythme moyen {{ fmt(r.expected.rhythm) }} km/jour</span>
+        </div>
+        <div class="range" role="img" [attr.aria-label]="'Saisie ' + fmt(r.expected.entered) + ' km, fourchette attendue de ' + fmt(r.expected.min) + ' à ' + fmt(r.expected.max) + ' km'">
+          <div class="range__track">
+            <div class="range__band" [class.range__band--outside]="!r.expected.inside" [style.left.%]="r.min" [style.width.%]="r.width"></div>
+            <div class="range__marker range__marker--last" [style.left.%]="r.last"></div>
+            <div class="range__marker range__marker--entered" [style.left.%]="r.entered"></div>
+          </div>
+          <div class="range__labels">
+            <span class="range__label" [style.left.%]="r.last">Dernier relevé · {{ r.expected.lastDate | date: 'dd/MM' }}<br /><span class="mono">{{ fmt(r.expected.lastKm) }}</span></span>
+            <span class="range__label range__label--band" [style.left.%]="r.min + r.width / 2">fourchette attendue<br /><span class="mono">{{ fmt(r.expected.min) }} – {{ fmt(r.expected.max) }}</span></span>
+            <span class="range__label range__label--entered" [style.left.%]="r.entered"><strong class="mono">{{ fmt(r.expected.entered) }} saisi</strong></span>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  <p class="insight__note" role="note">
+    <i class="fas fa-info-circle" aria-hidden="true"></i>
+    <span>{{ it.sentence }}</span>
+  </p>
+</section>

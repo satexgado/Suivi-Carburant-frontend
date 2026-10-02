@@ -1,7 +1,7 @@
 <div class="page-header">
   <div>
     <h1 class="text-3xl">Demandes à régulariser</h1>
-    <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s) sans véhicule ou chauffeur identifié</p>
+    <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande{{ meta()?.total | plural }} sans véhicule ou chauffeur identifié</p>
   </div>
 </div>
 
@@ -56,12 +56,12 @@
             <div class="regularisation-row__actions">
               @if (!demande.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
                 <button type="button" class="btn btn--secondary" (click)="createVehicle(demande, $event)">
-                  <i class="fas fa-exclamation-triangle"></i> Créer le véhicule
+                  <i class="fas fa-car"></i> Créer le véhicule
                 </button>
               }
               @if (!demande.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
                 <button type="button" class="btn btn--secondary" (click)="createChauffeur(demande, $event)">
-                  <i class="fas fa-exclamation-triangle"></i> Créer le chauffeur
+                  <i class="fas fa-user-plus"></i> Créer le chauffeur
                 </button>
               }
             </div>

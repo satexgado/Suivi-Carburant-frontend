@@ -1,0 +1,37 @@
+@if (visible()) {
+  <section class="unlinked" [attr.aria-label]="title()">
+    <span class="unlinked__icon" aria-hidden="true"><i class="fas fa-unlink"></i></span>
+    <div class="unlinked__body">
+      <h2 class="unlinked__title">{{ title() }}</h2>
+      <p class="unlinked__text">
+        « {{ typed() }} » saisi ne correspond à aucune fiche.
+        @if (suggestions().length > 0) {
+          {{ suggestions().length > 1 ? 'Fiches proches' : 'Fiche proche' }} :
+          @for (s of suggestions(); track s.id; let last = $last) {
+            <button type="button" class="chip" [disabled]="saving()" (click)="link(s.id)">{{ s.label }}</button>@if (!last) {, }
+          }
+        }
+      </p>
+      @if (picking()) {
+        <div class="unlinked__picker">
+          <ds-searchable-select
+            [formControl]="pickControl"
+            [ariaLabel]="kind() === 'chauffeur' ? 'Chauffeur à lier' : 'Véhicule à lier'"
+            [placeholder]="kind() === 'chauffeur' ? 'Rechercher un chauffeur…' : 'Rechercher un véhicule…'"
+            [search]="search"
+            [getSuggestions]="getSuggestions"
+            [loadPage]="loadPage"
+          />
+          <button type="button" class="btn btn--primary" [disabled]="!pickControl.value || saving()" (click)="confirmPick()">Lier</button>
+          <button type="button" class="btn btn--ghost" (click)="cancelPick()">Annuler</button>
+        </div>
+      }
+    </div>
+    @if (!picking()) {
+      <div class="unlinked__actions">
+        <button type="button" class="btn btn--primary" (click)="picking.set(true)">Lier à une fiche</button>
+        <button type="button" class="btn btn--secondary" (click)="create()">Créer</button>
+      </div>
+    }
+  </section>
+}

@@ -12,6 +12,17 @@ export function mapHttpError(error: HttpErrorResponse): ApiError {
     };
   }
 
+  // Server unreachable (backend stopped, offline): the browser reports status 0 with no body —
+  // "Erreur 0" told the user nothing (audit B-16).
+  if (error.status === 0) {
+    return { status: 0, message: 'Serveur injoignable — vérifiez votre connexion et réessayez.' };
+  }
+
+  // Laravel's raw "Unauthenticated." (English) must not reach the user (audit B-14).
+  if (error.status === 401) {
+    return { status: 401, message: 'Session expirée, veuillez vous reconnecter' };
+  }
+
   const body = error.error as ApiValidationErrors | { message?: string };
 
   if (error.status === 422 && 'errors' in body && body.errors) {

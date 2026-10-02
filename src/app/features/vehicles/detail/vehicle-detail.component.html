@@ -53,7 +53,7 @@
     <div class="title-block">
       <span class="title-block__icon"><i class="fas fa-car"></i></span>
       <div class="title-block__meta">
-        <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans plaque' }}</h1>
+        <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans matricule' }}</h1>
         <p class="text-sm title-block__sub">
           {{ v.marque }} {{ v.modele }} · {{ v.type }}
           @if (!v.actif) {
@@ -149,7 +149,7 @@
                 </div>
                 <div class="stat-tile">
                   <span class="text-2xl stat-tile__value">{{ c.anomaliesCount }}</span>
-                  <span class="text-xs stat-tile__label">Demande(s) avec anomalie</span>
+                  <span class="text-xs stat-tile__label">Demandes avec anomalie</span>
                 </div>
               </div>
 

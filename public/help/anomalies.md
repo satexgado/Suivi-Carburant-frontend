@@ -15,8 +15,11 @@ Le détail exact des seuils utilisés (plafond, multiplicateur de consommation�
 
 ## Actions principales
 
-- Filtrer les demandes par type d'anomalie grâce aux chips en haut de l'écran (le nombre entre parenthèses indique combien de demandes sont concernées) ; « Toutes » remet le filtre à zéro.
-- Cliquer sur une carte pour ouvrir le détail complet de la demande.
+- Lire d'un coup d'œil la taille de la file : la pastille à côté du titre indique combien de demandes attendent une décision, et les onglets En attente / Traitées / Toutes affichent leur effectif.
+- Filtrer avec les deux menus en haut de l'écran : « Type » (le nombre entre parenthèses indique combien de demandes sont concernées) et « Région » ; les compteurs des onglets suivent ces filtres, et « Type : tous » / « Région : toutes » les remettent à zéro.
+- Les demandes sont regroupées par bandeaux de gravité (haute, puis moyenne). Sous le nom de l'anomalie, une ligne grise donne les chiffres réels (par exemple le montant et le plafond, ou le kilométrage saisi et le dernier relevé) ; « · +2 » signale que la demande porte deux autres anomalies.
+- Cliquer sur la matricule ou sur le nom du chauffeur (soulignés en pointillé) pour ouvrir son aperçu sur le côté.
+- Utiliser le bouton « Examiner » (demande en attente) ou « Voir » (demande déjà traitée) pour ouvrir le détail complet de la demande ; la ligne elle-même n'est pas cliquable.
 
 ## Pièges courants
 

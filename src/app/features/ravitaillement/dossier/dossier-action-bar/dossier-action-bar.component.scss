@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+// Inside a card (Analyse view): in the flow, no shadow.
+:host(.action-bar--static) {
+  position: static;
+
+  .action-bar {
+    padding: var(--space-3) 0 0;
+    border-top: none;
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
+.action-bar__hint {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.action-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -8px 16px -12px rgba(15, 27, 42, 0.18);
+}
+
+.action-bar__motif {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.action-bar__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-danger-text);
+}
+
+.action-bar__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.btn {
+  white-space: nowrap;
+}
+
+// No keyboard on a touch device: the shortcut chips are noise there (and make the buttons wrap).
+@media (hover: none) and (pointer: coarse) {
+  .btn__kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .action-bar__actions {
+    margin-left: 0;
+
+    .btn {
+      flex: 1;
+    }
+  }
+}

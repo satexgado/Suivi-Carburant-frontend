@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
+import { VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
 import { ChauffeurFilter } from '../../../core/models/chauffeur/chauffeur-filter.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 import { SearchableSelectSuggestions } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
@@ -21,6 +22,11 @@ export class ChauffeurService extends BaseApiService {
 
   get(id: number, options?: RequestOptions): Observable<Chauffeur> {
     return this.getOne<Chauffeur>(id, options);
+  }
+
+  /** "Fiche de consommation" aggregate for the chauffeur detail page (same shape as the vehicle one). */
+  getConsumption(id: number): Observable<VehicleConsumption> {
+    return this.http.get<VehicleConsumption>(`${this.url(id)}/consumption`);
   }
 
   createOne(payload: Partial<Chauffeur>): Observable<Chauffeur> {

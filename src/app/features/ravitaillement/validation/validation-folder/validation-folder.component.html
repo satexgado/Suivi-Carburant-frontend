@@ -1,0 +1,58 @@
+@if (view(); as d) {
+  <div class="folder">
+    <div class="folder__body">
+      <div class="folder__head">
+        <div class="folder__title">
+          <h2 class="mono folder__matricule">
+            @if (d.vehicleId) {
+              <button type="button" class="entity-link" title="Aperçu du véhicule" (click)="entityPreview.openVehicle(d.vehicleId)">{{ d.matricule }}</button>
+            } @else {
+              {{ d.matricule }}
+            }
+          </h2>
+          <p class="folder__sub">
+            Saisie le {{ d.createdAt | date: "EEEE d MMMM y 'à' HH:mm" }}@if (d.createdByName) { par {{ d.createdByName }} }
+          </p>
+        </div>
+        <a class="btn btn--secondary btn--sm" [routerLink]="['/demandes', d.id]" [state]="fullState()">
+          Ouvrir la fiche complète <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+
+      <app-dossier-figures [demande]="d" [kmAlert]="kmAlert()" [canEditPrix]="true" [compareReady]="detailReady()" (prixChanged)="changed.emit()" />
+
+      <app-dossier-anomalies [anomalies]="d.anomalies ?? []" />
+
+      <app-dossier-unlinked kind="chauffeur" [demande]="d" (linked)="changed.emit()" />
+      <app-dossier-unlinked kind="vehicle" [demande]="d" (linked)="changed.emit()" />
+
+      <app-dossier-identity [demande]="d" />
+
+      <app-dossier-documents
+        [demande]="d"
+        [photoCompteurUrl]="photoCompteurUrl()"
+        [photoFactureUrl]="photoFactureUrl()"
+        [photoCompteurLoading]="photoCompteurLoading()"
+        [photoFactureLoading]="photoFactureLoading()"
+        [dynamicDocumentUrls]="dynamicDocumentUrls()"
+        (enlarge)="enlarge.emit($event)"
+      />
+    </div>
+
+    <app-dossier-action-bar
+      [requiresMotif]="hasHauteAnomalie()"
+      [motif]="motifValidation()"
+      [canApprove]="canApprove()"
+      [processing]="processing()"
+      [hasNext]="true"
+      [showShortcuts]="true"
+      (motifChange)="motifValidation.set($event)"
+      (approve)="onApprove()"
+      (reject)="reject.emit()"
+    />
+  </div>
+} @else {
+  <div class="folder folder--empty">
+    <p class="text-sm">Sélectionnez une demande dans la file pour l'examiner.</p>
+  </div>
+}

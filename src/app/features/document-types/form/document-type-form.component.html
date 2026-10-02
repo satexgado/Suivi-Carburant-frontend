@@ -81,12 +81,18 @@
       <div class="toggle-row">
         <div class="toggle-row__body">
           <span class="toggle-row__title">Obligatoire</span>
-          <span class="toggle-row__subtitle">Requis pour valider un dossier</span>
+          <span class="toggle-row__subtitle">Requis pour envoyer la demande</span>
         </div>
-        <div class="toggle-switch" (click)="toggleObligatoire()">
-          <input type="checkbox" formControlName="obligatoire" aria-label="Obligatoire" />
+        <button
+          type="button"
+          role="switch"
+          class="toggle-switch"
+          [attr.aria-checked]="form.controls.obligatoire.value"
+          aria-label="Obligatoire"
+          (click)="toggleObligatoire()"
+        >
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </div>
+        </button>
       </div>
 
       <div class="toggle-row">
@@ -94,10 +100,16 @@
           <span class="toggle-row__title">Actif</span>
           <span class="toggle-row__subtitle">Proposé lors de l'ajout de pièces</span>
         </div>
-        <div class="toggle-switch" (click)="toggleActif()">
-          <input type="checkbox" formControlName="actif" aria-label="Actif" />
+        <button
+          type="button"
+          role="switch"
+          class="toggle-switch"
+          [attr.aria-checked]="form.controls.actif.value"
+          aria-label="Actif"
+          (click)="toggleActif()"
+        >
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </div>
+        </button>
       </div>
     </ds-card>
 

@@ -81,12 +81,11 @@ ds-card.list-card {
     border-bottom: 1px solid var(--color-border);
   }
 
+  // A3 — normal case, 13px (was 12px uppercase + letter-spacing).
   th {
     color: var(--color-text-tertiary);
     font-weight: var(--font-weight-semibold);
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: var(--text-sm);
   }
 
   tbody tr:hover {

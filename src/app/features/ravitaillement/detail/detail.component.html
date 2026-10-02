@@ -1,248 +1,177 @@
 @if (loading()) {
-  <p class="text-sm">Chargement…</p>
-} @else if (demande(); as d) {
-  <div class="detail-header">
-    <a [routerLink]="backTo().path" class="back-link text-sm">
-      <i class="fas fa-arrow-left"></i> Retour ({{ backTo().label }})
-    </a>
-    <ds-badge [variant]="statutVariant(d.statut)">{{ statutLabel(d.statut) }}</ds-badge>
-  </div>
+  <div class="dossier" role="status" aria-busy="true">
+    <span class="sr-only">Chargement de la demande…</span>
+    <div class="dossier__top">
+      <span class="skeleton skeleton--text skeleton--crumbs"></span>
+    </div>
+    <div class="dossier__head">
+      <div class="dossier__title">
+        <span class="skeleton skeleton--text skeleton--matricule"></span>
+        <span class="skeleton skeleton--text skeleton--subtitle"></span>
+      </div>
+    </div>
 
-  <div class="detail-layout">
-    <div class="detail-main">
-      <div class="detail-title">
-        <h1 class="mono text-2xl">
-          @if (d.vehicleId) {
-            <button type="button" class="entity-link" (click)="entityPreview.openVehicle(d.vehicleId)">{{ d.matricule }}</button>
-          } @else {
-            {{ d.matricule }}
-          }
-        </h1>
-        <p class="text-sm detail-title__sub">
-          @if (d.chauffeurId) {
-            <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(d.chauffeurId)">{{ d.chauffeur }}</button>
-          } @else {
-            {{ d.chauffeur }}
-          }
-          · {{ d.region }}, {{ d.site }} · {{ d.projet }} · {{ d.date | date: 'dd/MM/yyyy' }}
+    <div class="dossier__grid">
+      <div class="dossier__main">
+        <div class="card card--flush">
+          <div class="skeleton-tiles">
+            @for (i of skeletonStats; track i) {
+              <div class="skeleton-tile">
+                <span class="skeleton skeleton--text skeleton--tile-label"></span>
+                <span class="skeleton skeleton--tile-value"></span>
+              </div>
+            }
+          </div>
+          <div class="skeleton-tiles skeleton-tiles--compare">
+            @for (i of skeletonCompare; track i) {
+              <div class="skeleton-tile">
+                <span class="skeleton skeleton--text skeleton--tile-label"></span>
+                <span class="skeleton skeleton--text skeleton--tile-small"></span>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="card">
+          <span class="skeleton skeleton--text skeleton--card-title"></span>
+          <span class="skeleton skeleton--text skeleton--line"></span>
+          <span class="skeleton skeleton--text skeleton--line-short"></span>
+        </div>
+        <div class="card">
+          <div class="identity">
+            @for (i of skeletonFields; track i) {
+              <div>
+                <span class="skeleton skeleton--text skeleton--field-label"></span>
+                <span class="skeleton skeleton--text skeleton--field-value"></span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="dossier__side">
+        <div class="skeleton-tabs">
+          <span class="skeleton skeleton--tab"></span>
+          <span class="skeleton skeleton--tab"></span>
+          <span class="skeleton skeleton--tab"></span>
+        </div>
+        <div class="skeleton skeleton--viewer"></div>
+      </div>
+    </div>
+  </div>
+} @else if (demande(); as d) {
+  <div class="dossier">
+    <div class="dossier__top">
+      <nav class="crumbs" aria-label="Fil d'Ariane">
+        <a [routerLink]="backTo().path" class="crumbs__link">{{ backTo().label }}</a>
+        @if (originLabel(); as origin) {
+          <i class="fas fa-chevron-right crumbs__sep" aria-hidden="true"></i>
+          <span class="crumbs__text">{{ origin }}</span>
+        }
+        <i class="fas fa-chevron-right crumbs__sep" aria-hidden="true"></i>
+        <span class="crumbs__current mono" aria-current="page">{{ d.matricule }}</span>
+      </nav>
+
+      @if (hasNavigation()) {
+        <div class="pager" role="group" aria-label="Navigation dans la liste">
+          <span class="pager__position" aria-live="polite">{{ positionLabel() }}</span>
+          <button type="button" class="pager__btn" [disabled]="previousId() === null" aria-label="Demande précédente" title="Demande précédente" (click)="goPrevious()">
+            <i class="fas fa-chevron-up" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="pager__btn" [disabled]="nextId() === null" aria-label="Demande suivante" title="Demande suivante" (click)="goNext()">
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="dossier__head">
+      <div class="dossier__title">
+        <div class="dossier__title-line">
+          <h1 class="mono">
+            @if (d.vehicleId) {
+              <button type="button" class="entity-link" title="Aperçu du véhicule" (click)="entityPreview.openVehicle(d.vehicleId)">{{ d.matricule }}</button>
+            } @else {
+              {{ d.matricule }}
+            }
+          </h1>
+          <ds-badge [variant]="statutVariant(d.statut)">{{ statutLabel(d.statut) }}</ds-badge>
+        </div>
+        <p class="dossier__sub">
+          Saisie le {{ d.createdAt | date: "EEEE d MMMM y 'à' HH:mm" }}@if (d.createdByName) { par {{ d.createdByName }} }
         </p>
       </div>
 
-      <ds-card class="info-card">
-        <div class="info-grid">
-          <div>
-            <div class="text-xs info-grid__label">Motif</div>
-            <div class="text-sm info-grid__value">{{ d.motif }}</div>
-          </div>
-          <div>
-            <div class="text-xs info-grid__label">Kilométrage avant</div>
-            <div class="text-sm mono info-grid__value">{{ d.kmAvant }} km</div>
-          </div>
-          <div>
-            <div class="text-xs info-grid__label">Montant demandé</div>
-            <div class="text-sm mono info-grid__value">{{ d.montant | fcfa }}</div>
-          </div>
-          <div>
-            <div class="text-xs info-grid__label">Quantité</div>
-            <div class="text-sm mono info-grid__value">{{ d.litres }} L</div>
-          </div>
-          <div>
-            <div class="text-xs info-grid__label">Kilomètre à parcourir</div>
-            <div class="text-sm mono info-grid__value">{{ d.kmAParcourir ?? '—' }} km</div>
-          </div>
-          <div>
-            <div class="text-xs info-grid__label">Prix du litre</div>
-            @if (editingPrixLitre()) {
-              <div class="info-grid__edit-row">
-                <input
-                  type="number"
-                  class="input mono"
-                  min="0.01"
-                  step="1"
-                  [value]="editPrixLitreValue()"
-                  (input)="editPrixLitreValue.set($any($event.target).valueAsNumber)"
-                />
-                <button type="button" class="icon-btn" [disabled]="savingPrixLitre()" title="Valider" aria-label="Valider" (click)="confirmEditPrixLitre()">
-                  <i class="fas fa-check"></i>
-                </button>
-                <button type="button" class="icon-btn" [disabled]="savingPrixLitre()" title="Annuler" aria-label="Annuler" (click)="cancelEditPrixLitre()">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            } @else {
-              <div class="text-sm mono info-grid__value">
-                {{ d.prixLitre }} FCFA/L
-                @if (canEditPrixLitre(d)) {
-                  <button type="button" class="icon-btn" title="Modifier le prix du litre" aria-label="Modifier le prix du litre" (click)="startEditPrixLitre(d)">
-                    <i class="fas fa-pen"></i>
-                  </button>
-                }
-              </div>
-            }
-          </div>
-          @if (d.responsableName) {
-            <div>
-              <div class="text-xs info-grid__label">Responsable</div>
-              <div class="text-sm info-grid__value">{{ d.responsableName }}</div>
-            </div>
+      @if ((d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) || (d.vehicleId && authService.hasPermission(Permission.VehiclesRead)) || (d.chauffeurId && authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) || authService.isFullAccess) {
+        <ds-dropdown-menu ariaLabel="Actions sur cette demande">
+          @if (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
+            <button type="button" class="ds-dropdown-menu__item" (click)="redo(d)">
+              <i class="fas fa-undo"></i> Refaire cette demande
+            </button>
           }
-          @if (d.previousKm != null) {
-            <div>
-              <div class="text-xs info-grid__label">Dernier relevé connu</div>
-              <div class="text-sm mono info-grid__value">{{ d.previousKm }} km</div>
-            </div>
+          @if (d.vehicleId && authService.hasPermission(Permission.VehiclesRead)) {
+            <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openVehicle(d.vehicleId)">
+              <i class="fas fa-car"></i> Voir le véhicule
+            </button>
           }
-          @if (d.decidedAt) {
-            <div>
-              <div class="text-xs info-grid__label">Décision</div>
-              <div class="text-sm info-grid__value">{{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</div>
-            </div>
+          @if (d.chauffeurId && authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) {
+            <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openChauffeur(d.chauffeurId)">
+              <i class="fas fa-user"></i> Voir le chauffeur
+            </button>
           }
-          @if (d.statut === StatutDemande.Rejete && d.motifRejetLabel) {
-            <div>
-              <div class="text-xs info-grid__label">Motif de rejet</div>
-              <div class="text-sm info-grid__value">
-                {{ d.motifRejetLabel }}
-                @if (d.motifRejetPrecision) {
-                  <br /><span class="text-xs">{{ d.motifRejetPrecision }}</span>
-                }
-              </div>
-            </div>
+          @if (authService.isFullAccess) {
+            <div class="ds-dropdown-menu__divider"></div>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="processing()" (click)="deleteDemande(d)">
+              <i class="fas fa-trash"></i> Supprimer la demande
+            </button>
           }
-        </div>
-      </ds-card>
-
-      @if (d.anomalies && d.anomalies.length > 0) {
-        <div class="anomalies-section">
-          <h2 class="text-xs anomalies-section__title">Anomalies détectées</h2>
-          @for (a of d.anomalies; track a.type) {
-            <div class="anomaly-row">
-              <span>🔴</span>
-              <div>
-                <div class="text-sm anomaly-row__label">{{ a.label }}</div>
-                <div class="text-xs anomaly-row__text">{{ a.description }}</div>
-              </div>
-            </div>
-          }
-        </div>
-      }
-
-      @if (!d.vehicleId || !d.chauffeurId) {
-        <div class="detail-actions">
-          @if (!d.vehicleId && authService.hasPermission(Permission.VehiclesWrite)) {
-            @if (!linkingVehicle()) {
-              <button type="button" class="btn btn--secondary" (click)="createVehicle(d)">
-                <i class="fas fa-exclamation-triangle"></i> Créer le véhicule
-              </button>
-              <button type="button" class="btn btn--secondary" (click)="linkingVehicle.set(true)">
-                <i class="fas fa-link"></i> Lier un véhicule existant
-              </button>
-            } @else {
-              <div class="detail-link-picker">
-                <ds-searchable-select
-                  [formControl]="vehicleLinkControl"
-                  ariaLabel="Véhicule à lier"
-                  placeholder="Rechercher un véhicule…"
-                  [search]="existingVehicleSearch"
-                  [getSuggestions]="existingVehicleGetSuggestions"
-                  [loadPage]="existingVehicleLoadPage"
-                />
-                <button
-                  type="button"
-                  class="btn btn--primary"
-                  [disabled]="!vehicleLinkControl.value || savingVehicleLink()"
-                  (click)="confirmLinkVehicle(d)"
-                >
-                  Lier
-                </button>
-                <button type="button" class="btn btn--ghost" (click)="cancelLinkVehicle()">Annuler</button>
-              </div>
-            }
-          }
-          @if (!d.chauffeurId && authService.hasPermission(Permission.ChauffeursManage)) {
-            @if (!linkingChauffeur()) {
-              <button type="button" class="btn btn--secondary" (click)="createChauffeur(d)">
-                <i class="fas fa-exclamation-triangle"></i> Créer le chauffeur
-              </button>
-              <button type="button" class="btn btn--secondary" (click)="linkingChauffeur.set(true)">
-                <i class="fas fa-link"></i> Lier un chauffeur existant
-              </button>
-            } @else {
-              <div class="detail-link-picker">
-                <ds-searchable-select
-                  [formControl]="chauffeurLinkControl"
-                  ariaLabel="Chauffeur à lier"
-                  placeholder="Rechercher un chauffeur…"
-                  [search]="existingChauffeurSearch"
-                  [getSuggestions]="existingChauffeurGetSuggestions"
-                  [loadPage]="existingChauffeurLoadPage"
-                />
-                <button
-                  type="button"
-                  class="btn btn--primary"
-                  [disabled]="!chauffeurLinkControl.value || savingChauffeurLink()"
-                  (click)="confirmLinkChauffeur(d)"
-                >
-                  Lier
-                </button>
-                <button type="button" class="btn btn--ghost" (click)="cancelLinkChauffeur()">Annuler</button>
-              </div>
-            }
-          }
-        </div>
-      }
-
-      @if (d.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
-        <div class="detail-actions">
-          <button type="button" class="btn btn--success" [disabled]="processing()" (click)="approve()">
-            <i class="fas fa-check"></i> Valider la demande
-          </button>
-          <button type="button" class="btn btn--danger" [disabled]="processing()" (click)="reject()">
-            <i class="fas fa-times"></i> Rejeter
-          </button>
-        </div>
+        </ds-dropdown-menu>
       }
     </div>
 
-    <div class="detail-side">
-      <h2 class="text-xs detail-side__title">Photo du compteur kilométrique</h2>
-      @if (photoCompteurLoading()) {
-        <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-          <i class="fas fa-spinner fa-spin"></i> Chargement…
-        </div>
-      } @else if (photoCompteurUrl(); as url) {
-        <img [src]="url" alt="Photo du compteur" class="detail-photo" />
-      } @else {
-        <div class="detail-photo-placeholder detail-photo-placeholder--missing">
-          <i class="fas fa-exclamation-triangle"></i> Aucune photo jointe
-        </div>
-      }
+    <div class="dossier__grid">
+      <div class="dossier__main">
+        <app-dossier-figures
+          [demande]="d"
+          [kmAlert]="kmAlert()"
+          [canEditPrix]="canEditPrixLitre(d)"
+          (prixChanged)="refreshDemande()"
+        />
 
-      <h2 class="text-xs detail-side__title">Photo de la facture précédente</h2>
-      @if (photoFactureLoading()) {
-        <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-          <i class="fas fa-spinner fa-spin"></i> Chargement…
-        </div>
-      } @else if (photoFactureUrl(); as url) {
-        <img [src]="url" alt="Photo de la facture" class="detail-photo" />
-      } @else {
-        <div class="detail-photo-placeholder detail-photo-placeholder--missing">
-          <i class="fas fa-exclamation-triangle"></i> Aucune facture jointe
-        </div>
-      }
+        <app-dossier-anomalies [anomalies]="d.anomalies ?? []" />
 
-      @for (document of d.documents ?? []; track document.documentTypeId) {
-        <h2 class="text-xs detail-side__title">{{ document.label }}</h2>
-        @if (dynamicDocumentUrls().get(document.documentTypeId); as url) {
-          <img [src]="url" [alt]="document.label" class="detail-photo" />
-        } @else {
-          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-            <i class="fas fa-spinner fa-spin"></i> Chargement…
-          </div>
-        }
-      }
+        <app-dossier-unlinked kind="chauffeur" [demande]="d" (linked)="refreshDemande()" />
+        <app-dossier-unlinked kind="vehicle" [demande]="d" (linked)="refreshDemande()" />
+
+        <app-dossier-identity [demande]="d" />
+      </div>
+
+      <div class="dossier__side">
+        <app-dossier-documents
+          [demande]="d"
+          [photoCompteurUrl]="photoCompteurUrl()"
+          [photoFactureUrl]="photoFactureUrl()"
+          [photoCompteurLoading]="photoCompteurLoading()"
+          [photoFactureLoading]="photoFactureLoading()"
+          [dynamicDocumentUrls]="dynamicDocumentUrls()"
+          (enlarge)="openLightbox($event)"
+        />
+      </div>
     </div>
+    @if (showActionBar()) {
+      <app-dossier-action-bar
+        [requiresMotif]="hasHauteAnomalie()"
+        [motif]="motifValidation()"
+        [canApprove]="canApprove()"
+        [processing]="processing()"
+        [hasNext]="nextId() !== null"
+        (motifChange)="motifValidation.set($event)"
+        (approve)="approve()"
+        (reject)="reject()"
+      />
+    }
   </div>
+
+  <app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />
 
   <app-reject-demande-modal
     [open]="rejectModalOpen()"

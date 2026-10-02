@@ -1,0 +1,23 @@
+<div class="ds-filter-pill">
+  <button
+    type="button"
+    class="ds-filter-pill__trigger"
+    [class.ds-filter-pill__trigger--active]="value() || active()"
+    [class.ds-filter-pill__trigger--open]="open()"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="true"
+    (click)="toggle()"
+  >
+    <span class="ds-filter-pill__label">{{ label() }}</span>
+    @if (value()) {
+      <span class="ds-filter-pill__value">: {{ value() }}</span>
+    }
+    <i class="fas fa-chevron-down ds-filter-pill__chevron" aria-hidden="true"></i>
+  </button>
+
+  @if (open()) {
+    <div class="ds-filter-pill__panel" [class.ds-filter-pill__panel--end]="align() === 'end'">
+      <ng-content />
+    </div>
+  }
+</div>

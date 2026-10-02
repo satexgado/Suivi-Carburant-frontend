@@ -1,174 +1,252 @@
-.detail-header {
+// Detail dossier of a demande: header (breadcrumb, pager, title, ⋮ menu), two columns — figures,
+// anomalies, links, identity | documents — and a sticky decision bar at the bottom.
+
+.dossier {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-5);
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) 0;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  // The bar sticks to the bottom of the viewport but stays inside the dossier's rounded border.
+  overflow: clip;
+
+  @media (max-width: 700px) {
+    padding: var(--space-4) var(--space-3) 0;
+  }
 }
 
-.detail-layout {
+.dossier__grid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-bottom: var(--space-6);
+  align-items: start;
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
   }
 }
 
-.detail-main {
+.dossier__main,
+.dossier__side {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
 }
 
-.detail-title {
-  h1 {
-    margin: 0;
-    font-weight: var(--font-weight-bold);
-  }
-}
-
-.detail-title__sub {
-  margin: 4px 0 0;
-  color: var(--color-text-tertiary);
-}
-
-.info-card {
-  display: block;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
-}
-
-.info-grid__label {
-  color: var(--color-text-tertiary);
-}
-
-.info-grid__value {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
+// ---- Top row: breadcrumb + pager ----
+.dossier__top {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-}
-
-// Inline edit of the frozen prix_litre_snapshot — see plan §Suite module carburant, phase D.
-.info-grid__edit-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-
-  input {
-    max-width: 120px;
-  }
-}
-
-.anomalies-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.anomalies-section__title {
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-weight-semibold);
-}
-
-.anomaly-row {
-  display: flex;
+  justify-content: space-between;
   gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-tint);
-}
-
-.anomaly-row__label {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-danger-text);
-}
-
-.anomaly-row__text {
-  color: var(--color-danger-text);
-}
-
-.detail-actions {
-  display: flex;
-  gap: var(--space-3);
-  margin-top: auto;
   flex-wrap: wrap;
 }
 
-.detail-link-picker {
+.crumbs {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1;
-  min-width: 260px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
 
-  ds-searchable-select {
-    flex: 1;
-    min-width: 200px;
+.crumbs__link {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 
-.detail-side {
+.crumbs__sep {
+  font-size: 9px;
+  color: var(--color-text-tertiary);
+}
+
+.crumbs__current {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.pager {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pager__position {
+  margin-right: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pager__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--color-sunken);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+// ---- Title row ----
+.dossier__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-3);
 }
 
-.detail-side__title {
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--color-text-tertiary);
-  font-weight: var(--font-weight-semibold);
-  margin: var(--space-2) 0 0;
-}
-
-.detail-photo {
-  width: 100%;
-  border-radius: var(--radius-md);
-  object-fit: cover;
-  max-height: 260px;
-}
-
-.detail-photo-placeholder {
+.dossier__title-line {
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 150px;
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  background: var(--color-surface-2);
-  color: var(--color-text-tertiary);
-}
+  gap: var(--space-3);
+  flex-wrap: wrap;
 
-.detail-photo-placeholder--missing {
-  background: var(--color-danger-tint);
-  color: var(--color-danger-text);
-  border: 1px dashed var(--color-danger);
-}
-
-.detail-photo-placeholder--loading {
-  background: var(--color-surface-2);
-  color: var(--color-text-tertiary);
-}
-
-// .btn--success: see validation.component.scss for the same local addition.
-.btn--success {
-  border: 1px solid var(--color-success);
-  background: var(--color-success-tint);
-  color: var(--color-success-text);
-  font-weight: var(--font-weight-semibold);
-
-  &:hover:not(:disabled) {
-    background: var(--color-success);
-    color: var(--color-on-success);
+  h1 {
+    margin: 0;
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
   }
+}
+
+.dossier__sub {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+// ---- Cards ----
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+// Cards whose rows run edge to edge (their own padding inside).
+.card--flush {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+// Grid of the loading skeleton's information card (the real one lives in app-dossier-identity).
+.identity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+// ---- Loading skeleton (base .skeleton in _primitives.scss) — same grid as the real dossier ----
+.skeleton--crumbs {
+  width: 260px;
+}
+
+.skeleton--matricule {
+  width: 180px;
+  height: 30px;
+}
+
+.skeleton--subtitle {
+  width: 320px;
+  margin-top: var(--space-2);
+}
+
+.skeleton-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.skeleton-tiles--compare {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+}
+
+.skeleton-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.skeleton--tile-label {
+  width: 60%;
+}
+
+.skeleton--tile-value {
+  width: 80%;
+  height: 24px;
+}
+
+.skeleton--tile-small {
+  width: 70%;
+}
+
+.skeleton--card-title {
+  width: 120px;
+}
+
+.skeleton--line {
+  width: 90%;
+}
+
+.skeleton--line-short {
+  width: 55%;
+}
+
+.skeleton--field-label {
+  width: 50%;
+  margin-bottom: var(--space-1);
+}
+
+.skeleton--field-value {
+  width: 80%;
+  height: 18px;
+}
+
+.skeleton-tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.skeleton--tab {
+  width: 96px;
+  height: 36px;
+  border-radius: var(--radius-md);
+}
+
+.skeleton--viewer {
+  height: 320px;
+  border-radius: var(--radius-lg);
 }

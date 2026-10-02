@@ -123,6 +123,45 @@
 
       @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
         <ds-card class="section-card">
+          <h2 class="text-xl section-card__title">Fiche de consommation</h2>
+
+          @if (consumptionError()) {
+            <p class="text-sm section-card__error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la fiche de consommation.</p>
+          } @else if (consumption(); as k) {
+            @if (k.demandesCount === 0) {
+              <p class="text-sm">Aucune demande enregistrée pour ce chauffeur.</p>
+            } @else {
+              <div class="stat-tiles">
+                <div class="stat-tile">
+                  <span class="text-2xl stat-tile__value">{{ k.totalLitres }} L</span>
+                  <span class="text-xs stat-tile__label">Litres cumulés</span>
+                </div>
+                <div class="stat-tile">
+                  <span class="text-2xl stat-tile__value">{{ k.totalMontant | fcfa:false }}</span>
+                  <span class="text-xs stat-tile__label">FCFA cumulés</span>
+                </div>
+                <div class="stat-tile">
+                  <span class="text-2xl stat-tile__value">{{ k.anomaliesCount }}</span>
+                  <span class="text-xs stat-tile__label">Demandes avec anomalie</span>
+                </div>
+              </div>
+
+              <h3 class="text-sm consumption-months__title">Par mois</h3>
+              <ul class="history-list">
+                @for (month of k.byMonth; track month.month) {
+                  <li class="history-item">
+                    <span class="text-xs history-item__date">{{ monthLabel(month.month) }}</span>
+                    <span class="text-sm history-item__label">
+                      {{ month.litres }} L · {{ month.montant | fcfa }} · {{ month.demandesCount }} demande{{ month.demandesCount > 1 ? 's' : '' }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </ds-card>
+
+        <ds-card class="section-card">
           <h2 class="text-xl section-card__title">Demandes de ravitaillement</h2>
 
           @if (demandes().length === 0) {

@@ -1,4 +1,5 @@
 import { UserRole } from './user-role.enum';
+import { HistoriqueSavedView } from '../ravitaillement/demande-carburant.model';
 
 export interface User {
   id: number;
@@ -17,5 +18,11 @@ export interface User {
   workspacePreferences: {
     dashboardLayout: { widgets?: string[] | null; sectionOrder?: string[] | null } | null;
     homeRoute?: string | null;
+    /** User-created Historique filter/sort presets (plan Vague 2, T3). */
+    historiqueSavedViews?: HistoriqueSavedView[] | null;
+    /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
+    vehiclesViewMode?: 'grid' | 'table' | null;
+    /** Validation screen layout — null/absent means the default « dossier » view. */
+    validationViewMode?: 'dossier' | 'tableau' | 'analyse' | null;
   } | null;
 }

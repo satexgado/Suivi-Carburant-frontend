@@ -31,12 +31,17 @@ export const RAVITAILLEMENT_ROUTES: Routes = [
     path: 'historique/a-regulariser',
     loadComponent: () => import('./regularisation/regularisation.component').then((m) => m.RegularisationComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Demandes à régulariser', permissions: [Permission.RavitaillementValidate] },
+    data: { title: 'Demandes à régulariser', permissions: [Permission.RavitaillementValidate, Permission.VehiclesWrite, Permission.ChauffeursManage] },
   },
   {
     path: 'demandes/:id',
     loadComponent: () => import('./detail/detail.component').then((m) => m.DetailComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Détail de la demande', permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate, Permission.RavitaillementWrite] },
+    data: {
+      title: 'Détail de la demande',
+      // Same set as DemandeCarburantController::show(): RavitaillementWrite alone is refused there (403), so it is not listed.
+      // VehiclesWrite/ChauffeursManage: the backend only serves the detail of a still-unlinked demande to them.
+      permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate, Permission.VehiclesWrite, Permission.ChauffeursManage],
+    },
   },
 ];

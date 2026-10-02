@@ -1,0 +1,45 @@
+@let l = layout();
+
+<div class="bars" role="img" [attr.aria-label]="ariaLabel()" [style.--cols]="l.count">
+  <div class="bars__plot">
+    <div class="bars__zero" [style.bottom.%]="l.zero"></div>
+    @if (l.thresholdBottom !== null && threshold(); as t) {
+      <div class="bars__threshold" [class.bars__threshold--danger]="t.tone === 'danger'" [style.bottom.%]="l.thresholdBottom">
+        <span>{{ t.label }}</span>
+      </div>
+    }
+    @for (bar of l.bars; track $index) {
+      <div class="bars__col" [style.grid-column]="$index + 1">
+        @if (bar.drawn) {
+          <div
+            class="bars__bar"
+            [class.bars__bar--highlight]="bar.highlight"
+            [class.bars__bar--warning]="bar.tone === 'warning'"
+            [class.bars__bar--danger]="bar.tone === 'danger'"
+            [class.bars__bar--info]="bar.tone === 'info'"
+            [style.height.%]="bar.height"
+            [style.bottom.%]="bar.bottom"
+          ></div>
+        }
+        <span
+          class="bars__value"
+          [class.bars__value--below]="bar.negative"
+          [class.bars__value--warning]="bar.tone === 'warning'"
+          [class.bars__value--danger]="bar.tone === 'danger'"
+          [style.bottom]="'calc(' + bar.valueBottom + '% + ' + (bar.negative ? '-18px' : '2px') + ')'"
+        >{{ bar.display }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="bars__labels">
+    @for (bar of l.bars; track $index) {
+      <div class="bars__label" [class.bars__label--highlight]="bar.highlight" [class.bars__label--warning]="bar.highlight && bar.tone === 'warning'" [class.bars__label--danger]="bar.highlight && bar.tone === 'danger'">
+        <span>{{ bar.label }}</span>
+        @if (bar.sub) {
+          <small>{{ bar.sub }}</small>
+        }
+      </div>
+    }
+  </div>
+</div>

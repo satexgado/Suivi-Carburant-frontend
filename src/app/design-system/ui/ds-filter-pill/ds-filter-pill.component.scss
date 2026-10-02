@@ -1,0 +1,76 @@
+:host {
+  display: inline-block;
+}
+
+.ds-filter-pill {
+  position: relative;
+}
+
+.ds-filter-pill__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+// A filter with a value: tinted, value in bold.
+.ds-filter-pill__trigger--active {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+
+  .ds-filter-pill__value {
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.ds-filter-pill__chevron {
+  margin-left: var(--space-1);
+  font-size: 10px;
+  opacity: .7;
+}
+
+.ds-filter-pill__trigger--open .ds-filter-pill__chevron {
+  transform: rotate(180deg);
+}
+
+.ds-filter-pill__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 2 * var(--space-4)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 40;
+}
+
+.ds-filter-pill__panel--end {
+  left: auto;
+  right: 0;
+}

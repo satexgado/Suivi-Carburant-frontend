@@ -116,7 +116,54 @@
       <button type="button" class="btn btn--secondary">Secondaire</button>
       <button type="button" class="btn btn--ghost">Fantôme</button>
       <button type="button" class="btn btn--danger"><i class="fas fa-trash"></i> Supprimer</button>
+      <button type="button" class="btn btn--success"><i class="fas fa-check"></i> Succès</button>
       <button type="button" class="btn btn--primary" disabled>Désactivé</button>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Boutons de décision (Valider / Rejeter)</h2>
+    <p class="ds-section__desc text-sm">
+      Toute décision sur une demande utilise <code>btn--success</code> (Valider) et <code>btn--danger</code> (Rejeter) : Valider vert teinté,
+      Rejeter blanc à bordure rosée et texte rouge. Ne jamais redéfinir leurs couleurs localement. Un Valider désactivé devient neutre
+      (fond blanc, bordure et texte gris). La pastille <code>btn__kbd</code> n'est ajoutée que lorsqu'un raccourci clavier existe réellement
+      (page Validation : V et R).
+    </p>
+    <div class="ds-decision-grid">
+      <div class="ds-decision">
+        <span class="text-sm ds-decision__label">Actif</span>
+        <div class="ds-row">
+          <button type="button" class="btn btn--danger"><i class="fas fa-times"></i> Rejeter</button>
+          <button type="button" class="btn btn--success"><i class="fas fa-check"></i> Valider</button>
+        </div>
+      </div>
+      <div class="ds-decision">
+        <span class="text-sm ds-decision__label">Avec raccourcis</span>
+        <div class="ds-row">
+          <button type="button" class="btn btn--danger"><i class="fas fa-times"></i> Rejeter <kbd class="btn__kbd">R</kbd></button>
+          <button type="button" class="btn btn--success"><i class="fas fa-check"></i> Valider <kbd class="btn__kbd">V</kbd></button>
+        </div>
+      </div>
+      <div class="ds-decision">
+        <span class="text-sm ds-decision__label">Valider désactivé (motif manquant)</span>
+        <div class="ds-row">
+          <button type="button" class="btn btn--danger"><i class="fas fa-times"></i> Rejeter <kbd class="btn__kbd">R</kbd></button>
+          <button type="button" class="btn btn--success" disabled><i class="fas fa-check"></i> Valider <kbd class="btn__kbd">V</kbd></button>
+        </div>
+      </div>
+      <div class="ds-decision">
+        <span class="text-sm ds-decision__label">Rejeter désactivé (aucun motif choisi)</span>
+        <div class="ds-row">
+          <button type="button" class="btn btn--danger" disabled><i class="fas fa-times"></i> Rejeter</button>
+        </div>
+      </div>
+      <div class="ds-decision">
+        <span class="text-sm ds-decision__label">Taille compacte</span>
+        <div class="ds-row">
+          <button type="button" class="btn btn--danger btn--sm"><i class="fas fa-times"></i> Rejeter</button>
+          <button type="button" class="btn btn--success btn--sm"><i class="fas fa-check-double"></i> Valider la sélection</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -205,6 +252,58 @@
       }
     </div>
   </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Chargement (cubes)</h2>
+    <p class="ds-section__desc text-sm">
+      <code>&lt;ds-cube-loader&gt;</code> est le spinner global actuel (overlay de <code>app.html</code>). Cliquer la carte affiche
+      l'overlay plein écran (se ferme au clic ou après 4 s).
+    </p>
+    <div class="ds-loader-grid ds-loader-grid--wide">
+      <button type="button" class="ds-loader-card ds-loader-card--cubes" (click)="previewCubes()" aria-label="Aperçu plein écran — cubes">
+        <div class="ds-loader-card__grounds">
+          <div class="ds-loader-ground ds-loader-ground--light"><ds-cube-loader /></div>
+          <div class="ds-loader-ground ds-loader-ground--overlay"><ds-cube-loader /></div>
+        </div>
+        <span class="ds-loader-card__label text-sm">Cubes · fond clair / voile de l'overlay</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Chargement (main, ancien spinner)</h2>
+    <p class="ds-section__desc text-sm">
+      <code>&lt;ds-hand-loader&gt;</code> n'est plus utilisé par l'application ; conservé ici comme référence. Trois carnations sont
+      comparées sur fond clair et sur le voile sombre de l'overlay ; la carnation par défaut est « Brun profond ». Cliquer une carte
+      affiche l'overlay plein écran (se ferme au clic ou après 4 s).
+    </p>
+    <div class="ds-loader-grid">
+      @for (tone of handTones; track tone.color) {
+        <button type="button" class="ds-loader-card" (click)="previewHand(tone.color)" [attr.aria-label]="'Aperçu plein écran — ' + tone.label">
+          <div class="ds-loader-card__grounds">
+            <div class="ds-loader-ground ds-loader-ground--light"><ds-hand-loader [skin]="tone.color" /></div>
+            <div class="ds-loader-ground ds-loader-ground--overlay"><ds-hand-loader [skin]="tone.color" /></div>
+          </div>
+          <span class="ds-loader-card__label text-sm">
+            <span class="ds-loader-card__chip" [style.background]="tone.color"></span>
+            {{ tone.label }} <span class="mono">{{ tone.color }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (handPreview(); as skin) {
+    <div class="ds-loader-overlay" role="status" aria-label="Aperçu du chargement" (click)="closeLoaderPreview()">
+      <ds-hand-loader [skin]="skin" />
+    </div>
+  }
+
+  @if (cubesPreview()) {
+    <div class="ds-loader-overlay" role="status" aria-label="Aperçu du chargement" (click)="closeLoaderPreview()">
+      <ds-cube-loader />
+    </div>
+  }
 
   <section class="ds-section">
     <h2 class="text-xl">Composants — Cartes</h2>

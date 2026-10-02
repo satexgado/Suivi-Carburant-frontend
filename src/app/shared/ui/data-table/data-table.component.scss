@@ -14,12 +14,11 @@
     border-bottom: 1px solid var(--color-border);
   }
 
+  // A3 — normal case (was uppercase + letter-spacing).
   th {
     color: var(--color-text-secondary);
     font-weight: var(--font-weight-semibold);
     font-size: var(--text-sm);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     background: var(--color-surface-2);
 
     &.sortable {
@@ -101,14 +100,13 @@
       border-bottom: none;
     }
 
+    // A3 — normal case, 13px (was 12px uppercase + letter-spacing).
     td[data-label]::before {
       content: attr(data-label);
       flex-shrink: 0;
       color: var(--color-text-tertiary);
       font-weight: var(--font-weight-semibold);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      font-size: var(--text-xs);
+      font-size: var(--text-sm);
     }
 
     .actions-col {

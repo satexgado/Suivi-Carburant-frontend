@@ -1,40 +1,50 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Observable, map } from 'rxjs';
+import { finalize } from 'rxjs';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
+import { DemandeActionsService } from '../data/demande-actions.service';
+import { DemandeNavState, DemandeNavigationService } from '../data/demande-navigation';
 import { FichierService } from '../../fichiers/data/fichier.service';
 import { DemandeCarburant, RejectDemandePayload, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
-import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import {
-  DsSearchableSelectComponent,
-  SearchableSelectOption,
-  SearchableSelectSuggestions,
-} from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
-import { VehicleService } from '../../vehicles/data/vehicle.service';
-import { ChauffeurService } from '../../chauffeurs/data/chauffeur.service';
-import { FcfaPipe } from '../../../shared';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
+import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
+import { DossierFiguresComponent } from '../dossier/dossier-figures/dossier-figures.component';
+import { DossierAnomaliesComponent } from '../dossier/dossier-anomalies/dossier-anomalies.component';
+import { DossierUnlinkedComponent } from '../dossier/dossier-unlinked/dossier-unlinked.component';
+import { DossierIdentityComponent } from '../dossier/dossier-identity/dossier-identity.component';
+import { DossierDocumentsComponent } from '../dossier/dossier-documents/dossier-documents.component';
+import { DossierActionBarComponent } from '../dossier/dossier-action-bar/dossier-action-bar.component';
 
+/**
+ * Detail page of a demande: the dossier (figures, anomalies, links, information, documents — the same bricks as the
+ * Validation pane, see ../dossier) plus what only a full page has: breadcrumb, "N sur M" walk through the origin
+ * list, the ⋮ menu and the sticky decision bar.
+ */
 @Component({
   selector: 'app-demande-detail',
   imports: [
     RouterLink,
     DatePipe,
-    ReactiveFormsModule,
-    DsCardComponent,
     DsBadgeComponent,
-    DsSearchableSelectComponent,
-    FcfaPipe,
+    DsDropdownMenuComponent,
     RejectDemandeModalComponent,
+    ImageLightboxComponent,
+    DossierFiguresComponent,
+    DossierAnomaliesComponent,
+    DossierUnlinkedComponent,
+    DossierIdentityComponent,
+    DossierDocumentsComponent,
+    DossierActionBarComponent,
   ],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
@@ -43,20 +53,19 @@ export class DetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly demandeService = inject(DemandeCarburantService);
+  private readonly demandeActions = inject(DemandeActionsService);
+  private readonly navigation = inject(DemandeNavigationService);
   private readonly fichierService = inject(FichierService);
   private readonly notifications = inject(NotificationService);
-  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly badges = inject(RavitaillementBadgeService);
   protected readonly entityPreview = inject(EntityPreviewService);
-  private readonly vehicleService = inject(VehicleService);
-  private readonly chauffeurService = inject(ChauffeurService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
   protected readonly StatutDemande = StatutDemande;
 
   /**
    * "Retour" — sensible to the list screen the user actually came from (passed as
-   * router navigation state by each of the 3 entry points), rather than a link
+   * router navigation state by each of the entry points), rather than a link
    * hardcoded to /historique regardless of origin. Falls back to Historique when
    * arriving directly (bookmark, page reload — no navigation state available).
    */
@@ -66,11 +75,25 @@ export class DetailComponent implements OnInit {
     historique: { path: '/historique', label: 'Historique' },
   };
   protected readonly backTo = signal(DetailComponent.BACK_TARGETS['historique']);
+  /** The origin's view/tab ("Anomalies du mois"), shown as the second breadcrumb step. */
+  protected readonly originLabel = signal<string | null>(null);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private currentId = 0;
+  private navState: DemandeNavState | undefined;
 
   protected readonly demande = signal<DemandeCarburant | null>(null);
   protected readonly loading = signal(true);
+  // Placeholder arrays for the shape-matched skeleton.
+  protected readonly skeletonStats = Array.from({ length: 4 }, (_, i) => i);
+  protected readonly skeletonCompare = Array.from({ length: 3 }, (_, i) => i);
+  protected readonly skeletonFields = Array.from({ length: 6 }, (_, i) => i);
   protected readonly processing = signal(false);
   protected readonly rejectModalOpen = signal(false);
+  /** Required by the server to validate a demande carrying a haute-severity anomaly (see DemandeCarburantController::validateDemande). */
+  protected readonly motifValidation = signal('');
+  protected readonly hasHauteAnomalie = computed(() => !!this.demande() && this.demandeActions.hasHauteAnomalie(this.demande()!));
+  protected readonly canApprove = computed(() => !this.hasHauteAnomalie() || this.motifValidation().trim().length > 0);
   protected readonly photoCompteurUrl = signal<string | null>(null);
   protected readonly photoFactureUrl = signal<string | null>(null);
   protected readonly photoCompteurLoading = signal(false);
@@ -78,57 +101,90 @@ export class DetailComponent implements OnInit {
   /** Keyed by documentTypeId — dynamic document attachments (see plan addendum 9, part B). */
   protected readonly dynamicDocumentUrls = signal<Map<number, string>>(new Map());
 
-  // Inline edit of the frozen prix_litre_snapshot (see plan §Suite module carburant,
-  // phase D, requirement 4) — responsable/admin only, while the demande is en_attente.
-  protected readonly editingPrixLitre = signal(false);
-  protected readonly editPrixLitreValue = signal<number | null>(null);
-  protected readonly savingPrixLitre = signal(false);
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxUrl = signal<string | null>(null);
+  protected readonly lightboxAlt = signal('');
 
-  // Lier un véhicule/chauffeur déjà existant à une demande orpheline — alternative à
-  // "Créer le véhicule/chauffeur" pour le cas où la fiche existe déjà mais que le texte
-  // tapé sur Saisie ne correspondait pas exactement (faute de frappe, espace manquant…).
-  protected readonly linkingVehicle = signal(false);
-  protected readonly linkingChauffeur = signal(false);
-  protected readonly savingVehicleLink = signal(false);
-  protected readonly savingChauffeurLink = signal(false);
-  protected readonly vehicleLinkControl = new FormControl<number | null>(null);
-  protected readonly chauffeurLinkControl = new FormControl<number | null>(null);
+  // ---- Origin list context ("4 sur 23", ↑/↓, "Valider et suivante") ----
+  private readonly navIds = signal<number[]>([]);
+  private readonly navTotal = signal(0);
+  private readonly navLimit = signal(0);
+  private readonly currentIdSignal = signal(0);
+  private readonly navIndex = computed(() => this.navIds().indexOf(this.currentIdSignal()));
+  protected readonly hasNavigation = computed(() => this.navIndex() >= 0);
+  protected readonly previousId = computed(() => (this.navIndex() > 0 ? this.navIds()[this.navIndex() - 1] : null));
+  protected readonly nextId = computed(() => (this.navIndex() >= 0 && this.navIndex() < this.navIds().length - 1 ? this.navIds()[this.navIndex() + 1] : null));
+  protected readonly positionLabel = computed(() => {
+    if (!this.hasNavigation()) return '';
+    const total = this.navTotal();
+    return `${this.navIndex() + 1} sur ${total}${total > this.navLimit() ? '+' : ''}`;
+  });
 
-  protected readonly existingVehicleSearch = (query: string): Observable<SearchableSelectOption[]> =>
-    this.vehicleService
-      .list({ search: query, per_page: 20, actif: true })
-      .pipe(map((response) => response.data.map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation}` }))));
+  protected readonly kmAlert = computed(() => (this.demande()?.anomalies ?? []).some((a) => a.type === AnomalyType.KmRegression));
 
-  protected readonly existingVehicleGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.vehicleService.suggestions();
+  /** The bar of decisions: a pending demande and a user who can validate (the server enforces both). */
+  protected readonly showActionBar = computed(
+    () => this.demande()?.statut === StatutDemande.EnAttente && this.authService.hasPermission(Permission.RavitaillementValidate),
+  );
 
-  protected readonly existingVehicleLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
-    this.vehicleService
-      .list({ page: offset / limit + 1, per_page: limit, actif: true })
-      .pipe(map((response) => response.data.map((v) => ({ id: v.id, label: `${v.marque} ${v.modele} · ${v.immatriculation}` }))));
-
-  protected readonly existingChauffeurSearch = (query: string): Observable<SearchableSelectOption[]> =>
-    this.chauffeurService
-      .list({ search: query, per_page: 20, actif: true })
-      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: c.nom }))));
-
-  protected readonly existingChauffeurGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.chauffeurService.suggestions();
-
-  protected readonly existingChauffeurLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
-    this.chauffeurService
-      .list({ page: offset / limit + 1, per_page: limit, actif: true })
-      .pipe(map((response) => response.data.map((c) => ({ id: c.id, label: c.nom }))));
+  /** The frozen price can be corrected by a validator (or full access) while the demande is pending. */
+  protected canEditPrixLitre(demande: DemandeCarburant): boolean {
+    return (
+      demande.statut === StatutDemande.EnAttente &&
+      (this.authService.hasPermission(Permission.RavitaillementValidate) || this.authService.isFullAccess)
+    );
+  }
 
   ngOnInit(): void {
-    const state = history.state as { from?: string; vehicleId?: number; chauffeurId?: number } | undefined;
+    const state = history.state as DemandeNavState | undefined;
+    this.navState = state;
     if (state?.from === 'vehicule' && state.vehicleId) {
       this.backTo.set({ path: `/vehicles/${state.vehicleId}`, label: 'Véhicule' });
     } else if (state?.from === 'chauffeur' && state.chauffeurId) {
       this.backTo.set({ path: `/chauffeurs/${state.chauffeurId}`, label: 'Chauffeur' });
     } else if (state?.from && state.from in DetailComponent.BACK_TARGETS) {
       this.backTo.set(DetailComponent.BACK_TARGETS[state.from]);
+      this.originLabel.set(state.label && state.label !== DetailComponent.BACK_TARGETS[state.from].label ? state.label : null);
     }
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.load(id);
+
+    // The ordered ids of the list the user came from — loaded once; ↑/↓ keep the same state, so the
+    // reused component instance never needs to fetch them again.
+    this.navigation
+      .resolve(state)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((context) => {
+        if (!context) return;
+        this.navIds.set(context.ids);
+        this.navTotal.set(context.total);
+        this.navLimit.set(context.limit);
+      });
+
+    // paramMap (not snapshot): navigating demande → demande (Ctrl+K result, notification, ↑/↓) reuses
+    // this component instance, so the id must be re-read on every change (audit B-01).
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.resetForNewDemande();
+      this.load(Number(params.get('id')));
+    });
+  }
+
+  private resetForNewDemande(): void {
+    this.demande.set(null);
+    this.rejectModalOpen.set(false);
+    this.motifValidation.set('');
+    this.lightboxOpen.set(false);
+    this.revokeUrls();
+  }
+
+  private revokeUrls(): void {
+    const urls = [this.photoCompteurUrl(), this.photoFactureUrl(), ...this.dynamicDocumentUrls().values()];
+    for (const url of urls) {
+      if (url) URL.revokeObjectURL(url);
+    }
+    this.photoCompteurUrl.set(null);
+    this.photoFactureUrl.set(null);
+    this.photoCompteurLoading.set(false);
+    this.photoFactureLoading.set(false);
+    this.dynamicDocumentUrls.set(new Map());
   }
 
   protected statutVariant(statut: StatutDemande): DsBadgeVariant {
@@ -138,7 +194,7 @@ export class DetailComponent implements OnInit {
       case StatutDemande.Rejete:
         return 'danger';
       default:
-        return 'neutral';
+        return 'info';
     }
   }
 
@@ -153,139 +209,65 @@ export class DetailComponent implements OnInit {
     }
   }
 
-  /**
-   * Same navigation target/permission gate as the removed Historique row action — see plan
-   * §H point 5. `returnToDemande` state lets vehicle-form/chauffeur-form auto-link the newly
-   * created record back to this demande on success, instead of just navigating to the list.
-   */
-  protected createVehicle(demande: DemandeCarburant): void {
-    this.router.navigate(['/vehicles/new'], {
-      queryParams: { immatriculation: demande.matricule },
-      state: { returnToDemande: demande.id },
-    });
+  // ---- Previous / next in the origin list ----
+  protected goPrevious(): void {
+    this.openNeighbour(this.previousId());
   }
 
-  protected createChauffeur(demande: DemandeCarburant): void {
-    this.router.navigate(['/chauffeurs/new'], {
-      queryParams: { nom: demande.chauffeur },
-      state: { returnToDemande: demande.id },
-    });
+  protected goNext(): void {
+    this.openNeighbour(this.nextId());
   }
 
-  protected cancelLinkVehicle(): void {
-    this.linkingVehicle.set(false);
-    this.vehicleLinkControl.reset();
+  private openNeighbour(id: number | null): void {
+    if (id === null) return;
+    this.router.navigate(['/demandes', id], { state: this.navState });
   }
 
-  protected confirmLinkVehicle(demande: DemandeCarburant): void {
-    const vehicleId = this.vehicleLinkControl.value;
-    if (!vehicleId) return;
-    this.confirmDialog
-      .confirm({
-        title: 'Lier le véhicule',
-        message: `Lier ce véhicule à la demande de « ${demande.matricule} » ? Toute autre demande non liée portant le même matricule sera aussi mise à jour.`,
-        confirmLabel: 'Lier',
-      })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.savingVehicleLink.set(true);
-        this.demandeService.linkVehicle(demande.id, vehicleId).subscribe({
-          next: (updated) => {
-            this.demande.set(updated);
-            this.linkingVehicle.set(false);
-            this.vehicleLinkControl.reset();
-            this.savingVehicleLink.set(false);
-            this.notifications.success('Véhicule lié à la demande.');
-          },
-          error: () => this.savingVehicleLink.set(false),
-        });
-      });
+  /** After a decision: the next demande of the origin list, or back to that list when it was the last. */
+  private continueAfterDecision(): void {
+    const next = this.nextId();
+    if (next !== null) {
+      this.openNeighbour(next);
+    } else if (this.hasNavigation()) {
+      this.router.navigate([this.backTo().path]);
+    }
   }
 
-  protected cancelLinkChauffeur(): void {
-    this.linkingChauffeur.set(false);
-    this.chauffeurLinkControl.reset();
+  protected redo(demande: DemandeCarburant): void {
+    this.demandeActions.redo(demande);
   }
 
-  protected confirmLinkChauffeur(demande: DemandeCarburant): void {
-    const chauffeurId = this.chauffeurLinkControl.value;
-    if (!chauffeurId) return;
-    this.confirmDialog
-      .confirm({
-        title: 'Lier le chauffeur',
-        message: `Lier ce chauffeur à la demande de « ${demande.matricule} » ? Toute autre demande non liée portant le même nom de chauffeur sera aussi mise à jour.`,
-        confirmLabel: 'Lier',
-      })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.savingChauffeurLink.set(true);
-        this.demandeService.linkChauffeur(demande.id, chauffeurId).subscribe({
-          next: (updated) => {
-            this.demande.set(updated);
-            this.linkingChauffeur.set(false);
-            this.chauffeurLinkControl.reset();
-            this.savingChauffeurLink.set(false);
-            this.notifications.success('Chauffeur lié à la demande.');
-          },
-          error: () => this.savingChauffeurLink.set(false),
-        });
-      });
-  }
-
-  protected canEditPrixLitre(demande: DemandeCarburant): boolean {
-    return (
-      demande.statut === StatutDemande.EnAttente &&
-      (this.authService.hasPermission(Permission.RavitaillementValidate) || this.authService.isFullAccess)
-    );
-  }
-
-  protected startEditPrixLitre(demande: DemandeCarburant): void {
-    this.editPrixLitreValue.set(demande.prixLitre);
-    this.editingPrixLitre.set(true);
-  }
-
-  protected cancelEditPrixLitre(): void {
-    this.editingPrixLitre.set(false);
-  }
-
-  protected confirmEditPrixLitre(): void {
-    const demande = this.demande();
-    const value = this.editPrixLitreValue();
-    if (!demande || value === null || value <= 0) return;
-    this.savingPrixLitre.set(true);
-    this.demandeService.updatePrixLitre(demande.id, value).subscribe({
-      next: (updated) => {
-        this.demande.set(updated);
-        this.editingPrixLitre.set(false);
-        this.savingPrixLitre.set(false);
-        this.notifications.success('Prix du litre modifié.');
-      },
-      error: () => this.savingPrixLitre.set(false),
-    });
-  }
-
+  /** "Valider et suivante": validates (after the usual confirmation), then opens the next demande of the origin list. */
   protected approve(): void {
     const demande = this.demande();
-    if (!demande) return;
-    this.confirmDialog
-      .confirm({ title: 'Valider la demande', message: `Valider la demande de « ${demande.matricule} » ? Cette décision est définitive.`, confirmLabel: 'Valider' })
-      .subscribe((confirmed) => {
-        if (!confirmed) return;
-        this.processing.set(true);
-        this.demandeService.validateDemande(demande.id).subscribe({
-          next: (updated) => {
-            this.demande.set(updated);
-            this.processing.set(false);
-            this.notifications.success('Demande validée.');
-            this.badges.refreshPending();
-          },
-          error: () => this.processing.set(false),
-        });
+    if (!demande || !this.canApprove()) return;
+    this.processing.set(true);
+    this.demandeActions
+      .approve(demande, this.hasHauteAnomalie() ? this.motifValidation() : undefined)
+      .pipe(finalize(() => this.processing.set(false)))
+      .subscribe((updated) => {
+        if (!updated) return;
+        if (this.hasNavigation()) {
+          this.continueAfterDecision();
+        } else {
+          this.refreshDemande(demande.id);
+        }
       });
   }
 
   protected reject(): void {
     this.rejectModalOpen.set(true);
+  }
+
+  /** Full access only (backend enforces it too). Definitive: the demande, its anomalies and linked notifications go; the action is traced in the activity log. */
+  protected deleteDemande(demande: DemandeCarburant): void {
+    this.processing.set(true);
+    this.demandeActions
+      .remove(demande)
+      .pipe(finalize(() => this.processing.set(false)))
+      .subscribe((deleted) => {
+        if (deleted) this.router.navigate([this.backTo().path]);
+      });
   }
 
   protected closeRejectModal(): void {
@@ -298,25 +280,55 @@ export class DetailComponent implements OnInit {
     this.rejectModalOpen.set(false);
     this.processing.set(true);
     this.demandeService.reject(demande.id, payload).subscribe({
-      next: (updated) => {
-        this.demande.set(updated);
+      next: () => {
         this.processing.set(false);
         this.notifications.success('Demande rejetée.');
         this.badges.refreshPending();
+        if (this.hasNavigation()) {
+          this.continueAfterDecision();
+        } else {
+          this.refreshDemande(demande.id);
+        }
       },
       error: () => this.processing.set(false),
     });
   }
 
+  protected openLightbox(image: { url: string; alt: string }): void {
+    this.lightboxUrl.set(image.url);
+    this.lightboxAlt.set(image.alt);
+    this.lightboxOpen.set(true);
+  }
+
+  protected closeLightbox(): void {
+    this.lightboxOpen.set(false);
+  }
+
+  /**
+   * Re-reads the demande after an action (price edit, link, decision). The action endpoints answer with the bare
+   * resource, without the show()-only data (previous reading, plafond, anomaly sentences, suggestions…), so the page
+   * asks again rather than patching its copy — photos are untouched.
+   */
+  protected refreshDemande(id: number = this.currentId): void {
+    this.demandeService.get(id).subscribe((fresh) => {
+      if (this.currentId === id) this.demande.set(fresh);
+    });
+  }
+
   private load(id: number): void {
+    this.currentId = id;
+    this.currentIdSignal.set(id);
     this.loading.set(true);
     this.demandeService.get(id).subscribe({
       next: (demande) => {
+        // Ignore a late response for a demande we already navigated away from.
+        if (this.currentId !== id) return;
         this.demande.set(demande);
         this.loading.set(false);
         if (demande.photoCompteurFichierId) {
           this.photoCompteurLoading.set(true);
           this.fichierService.fetchBlob(demande.photoCompteurFichierId).subscribe((blob) => {
+            if (this.currentId !== id) return;
             this.photoCompteurUrl.set(URL.createObjectURL(blob));
             this.photoCompteurLoading.set(false);
           });
@@ -324,17 +336,21 @@ export class DetailComponent implements OnInit {
         if (demande.photoFactureFichierId) {
           this.photoFactureLoading.set(true);
           this.fichierService.fetchBlob(demande.photoFactureFichierId).subscribe((blob) => {
+            if (this.currentId !== id) return;
             this.photoFactureUrl.set(URL.createObjectURL(blob));
             this.photoFactureLoading.set(false);
           });
         }
         for (const document of demande.documents ?? []) {
           this.fichierService.fetchBlob(document.fichierId).subscribe((blob) => {
+            if (this.currentId !== id) return;
             this.dynamicDocumentUrls.update((urls) => new Map(urls).set(document.documentTypeId, URL.createObjectURL(blob)));
           });
         }
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        if (this.currentId === id) this.loading.set(false);
+      },
     });
   }
 }

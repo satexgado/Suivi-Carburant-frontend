@@ -29,12 +29,39 @@
     font-weight: var(--font-weight-extrabold);
     letter-spacing: -0.02em;
     color: var(--color-text-primary);
+
+    // Phone: the 3-line title took ≈ 250px before the first field (audit) — one size down.
+    @media (max-width: 640px) {
+      font-size: var(--text-xl);
+      line-height: 1.2;
+    }
   }
 }
 
 .form-section__subtitle {
   margin: 0;
   color: var(--color-text-tertiary);
+}
+
+// "Refaire cette demande" — reminder of why the previous demande was rejected.
+.redo-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+
+  > i {
+    margin-top: 3px;
+  }
+}
+
+.redo-banner__text {
+  flex: 1;
+  min-width: 0;
 }
 
 // Live "≈ X L estimés" preview under Montant — litres is server-computed (montant ÷
@@ -50,14 +77,30 @@
 // in the component). Deliberately local, not ds-progress-bar — that one is a
 // fixed, indeterminate, viewport-top bar wired app-wide to LoadingService;
 // this is a determinate, in-flow meter for a single form.
+// S4 — the progress meter is now a <button> (clickable → focuses the first missing
+// field), so it needs a full native-button reset on top of the original layout.
 .saisie-progress {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 .saisie-progress__track {
+  display: block;
   flex: 1;
   height: 6px;
   border-radius: var(--radius-full);
@@ -66,6 +109,7 @@
 }
 
 .saisie-progress__fill {
+  display: block;
   height: 100%;
   border-radius: var(--radius-full);
   background: var(--color-accent);
@@ -78,10 +122,33 @@
   white-space: nowrap;
 }
 
+ds-process-stepper {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
 .saisie-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+// Groupes nommés (S1) — fieldset natif pour l'a11y (legend annoncée par les
+// lecteurs d'écran), reset des styles de navigateur par défaut.
+.saisie-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.saisie-group__title {
+  padding: 0 0 var(--space-3);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  width: 100%;
 }
 
 .form-grid {
@@ -111,6 +178,43 @@
   margin-top: var(--space-2);
 }
 
+// S2 — sticky, collapsed-by-default "Contrôle automatique" banner shown only on
+// mobile (isMobile(), 768px), reusing #controlPanelContent from the desktop side
+// column. Sticks to the bottom of the scrolling viewport so it stays visible while
+// filling a step's fields, instead of ending up below the submit button (audit
+// finding — the desktop .saisie-side column simply doesn't exist in the mobile
+// single-column layout, so nothing informed the user about anomalies pre-submit).
+.saisie-sticky-control {
+  position: sticky;
+  bottom: var(--space-3);
+  z-index: 1;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.saisie-sticky-control__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.saisie-sticky-control__body {
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
 .form-footer__error {
   display: flex;
   align-items: center;
@@ -127,10 +231,9 @@
   gap: var(--space-4);
 }
 
+// A3 — normal case, weight 600 (font-size 13px already via the .text-sm class on the <h2>).
 .saisie-side__title {
   margin: 0 0 var(--space-3);
-  text-transform: uppercase;
-  letter-spacing: .04em;
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-tertiary);
 }
@@ -163,15 +266,65 @@
   align-items: center;
 }
 
-.control-row--bad {
+// S7 — split from the single always-red .control-row--bad: gravité moyenne now reads as
+// a warning (orange), not the same red as a haute anomaly, matching validation-folder's
+// own .folder__anomalies/--haute distinction.
+.control-row--haute {
   background: var(--color-danger-tint);
+
+  .control-row__label,
+  .control-row__text,
+  .control-row__consequence {
+    color: var(--color-danger-text);
+  }
+}
+
+.control-row--moyenne {
+  background: var(--color-warning-tint);
+
+  .control-row__label,
+  .control-row__text,
+  .control-row__consequence {
+    color: var(--color-warning-text);
+  }
 }
 
 .control-row__label {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-danger-text);
 }
 
-.control-row__text {
-  color: var(--color-danger-text);
+.control-row__consequence {
+  margin-top: var(--space-1);
+}
+
+// C3 — progressive checklist replacing the single fixed sentence: each required field
+// flips from pending to done individually as the user fills the form, instead of an
+// all-or-nothing switch to the anomaly preview.
+.control-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-tertiary);
+
+    i {
+      color: var(--color-border-strong);
+    }
+  }
+}
+
+.control-checklist__item--done {
+  color: var(--color-text-primary);
+
+  i {
+    color: var(--color-success);
+  }
 }

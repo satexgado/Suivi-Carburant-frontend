@@ -1,217 +1,461 @@
-<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
-
-<div class="page-header">
-  <h1 class="text-3xl">Historique des demandes</h1>
-  <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s)</p>
+<div class="page-header historique-header">
+  <div>
+    <h1 class="text-3xl">Historique</h1>
+    <p class="text-sm page-header__subtitle">Toutes les demandes de ravitaillement, quel que soit leur statut</p>
+  </div>
+  <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportCurrentView()" title="Exporter les demandes correspondant aux filtres (Excel)">
+    <i class="fas" [class.fa-file-export]="!exporting()" [class.fa-circle-notch]="exporting()" [class.fa-spin]="exporting()"></i>
+    {{ exporting() ? 'Export…' : exportLabel() }}
+  </button>
 </div>
 
-<div class="list-toolbar">
-  <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
-    <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
-  </form>
-
-  <ds-filter-popover icon="fas fa-filter" [activeCount]="activeFilterCount()">
-    @if (authService.hasPermission(Permission.RavitaillementValidate)) {
-      <a routerLink="/historique/a-regulariser" class="btn btn--secondary">
-        <i class="fas fa-exclamation-triangle"></i> Demandes à régulariser
-      </a>
-    }
-
-    <div class="filters__field">
-      <label for="filter-statut">Statut</label>
-      <select id="filter-statut" [value]="statutFilter()" (change)="onStatutChange($any($event.target).value)">
-        <option value="">Tous</option>
-        <option [value]="StatutDemande.EnAttente">En attente</option>
-        <option [value]="StatutDemande.Valide">Validée</option>
-        <option [value]="StatutDemande.Rejete">Rejetée</option>
-      </select>
-    </div>
-
-    <label class="historique-filter__checkbox">
-      <input type="checkbox" [checked]="sansVehiculeFilter()" (change)="onSansVehiculeChange($any($event.target).checked)" />
-      Sans véhicule
-    </label>
-    <label class="historique-filter__checkbox">
-      <input type="checkbox" [checked]="sansChauffeurFilter()" (change)="onSansChauffeurChange($any($event.target).checked)" />
-      Sans chauffeur
-    </label>
-    <label class="historique-filter__checkbox">
-      <input type="checkbox" [checked]="nonLieFilter()" (change)="onNonLieChange($any($event.target).checked)" />
-      À régulariser (véhicule ou chauffeur manquant)
-    </label>
-
-    @if (activeFilterCount() > 0) {
-      <button type="button" class="filters__clear" (click)="clearFilters()">
-        <i class="fas fa-times"></i> Réinitialiser les filtres
+<!-- Views: one tab each, with its size; the user's own saved views come after the built-in ones. -->
+<nav class="historique-tabs" aria-label="Vues">
+  <div class="historique-tabs__list" role="tablist">
+    @for (tab of visibleTabs(); track tab.id) {
+      <button type="button" role="tab" class="historique-tab" [class.historique-tab--active]="activeViewId() === tab.id" [attr.aria-selected]="activeViewId() === tab.id" (click)="selectView(tab.id)">
+        {{ tab.label }}
+        @if (viewCounts()[tab.id] !== undefined) {
+          <span class="historique-tab__count">{{ viewCounts()[tab.id] }}</span>
+        }
+        @if (tab.saved) {
+          <span class="historique-tab__delete" (click)="deleteView(tab.id, $event)" title="Supprimer cette vue" role="button" tabindex="0" (keydown.enter)="deleteView(tab.id, $event)">
+            <i class="fas fa-times"></i>
+          </span>
+        }
       </button>
     }
-  </ds-filter-popover>
+    @if (overflowTabs().length > 0) {
+      <ds-dropdown-menu ariaLabel="Autres vues">
+        @for (tab of overflowTabs(); track tab.id) {
+          <button type="button" class="ds-dropdown-menu__item" (click)="selectView(tab.id)">
+            {{ tab.label }}
+            @if (viewCounts()[tab.id] !== undefined) {
+              <span class="historique-tab__count">{{ viewCounts()[tab.id] }}</span>
+            }
+          </button>
+        }
+      </ds-dropdown-menu>
+    }
+  </div>
+  <button type="button" class="historique-save-view" (click)="startSaveView()">
+    <i class="fas fa-bookmark"></i> Enregistrer cette vue
+  </button>
+</nav>
+
+@if (savingView()) {
+  <div class="historique-view-save">
+    <input
+      #viewLabelInput
+      type="text"
+      class="input"
+      placeholder="Nom de la vue…"
+      aria-label="Nom de la vue"
+      [value]="newViewLabel()"
+      (input)="newViewLabel.set(viewLabelInput.value)"
+      (keydown.enter)="confirmSaveView()"
+    />
+    <button type="button" class="btn btn--secondary" (click)="confirmSaveView()">Enregistrer</button>
+    <button type="button" class="btn btn--ghost" (click)="cancelSaveView()">Annuler</button>
+  </div>
+}
+
+<!-- One pill per filter: tinted once it has a value, so the active filters read at a glance. -->
+<div class="historique-filters">
+  <form class="toolbar historique-search" (ngSubmit)="onSearch(searchInput.value)">
+    <i class="fas fa-search"></i>
+    <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur, site…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
+  </form>
+
+  <ds-filter-pill #periodPill label="Période" [value]="periodValue()">
+    <div class="pill-options">
+      <button type="button" class="pill-option" [class.pill-option--active]="!dateFrom() && !dateTo()" (click)="onPeriodChange('', ''); periodPill.close()">Toutes les dates</button>
+      @for (option of periodOptions; track option.value) {
+        <button type="button" class="pill-option" (click)="setPeriod(option.value); periodPill.close()">{{ option.label }}</button>
+      }
+    </div>
+    <div class="pill-divider"></div>
+    <div class="filters__field">
+      <label for="filter-date-from">Du</label>
+      <input id="filter-date-from" type="date" [value]="dateFrom()" [max]="dateTo() || null" (change)="onPeriodChange($any($event.target).value, dateTo())" />
+    </div>
+    <div class="filters__field">
+      <label for="filter-date-to">Au</label>
+      <input id="filter-date-to" type="date" [value]="dateTo()" [min]="dateFrom() || null" (change)="onPeriodChange(dateFrom(), $any($event.target).value)" />
+    </div>
+  </ds-filter-pill>
+
+  <ds-filter-pill label="Statut" [value]="statutValue()">
+    <div class="pill-options">
+      @for (statut of statutOptions; track statut) {
+        <label class="pill-check">
+          <input type="checkbox" [checked]="statutFilter().includes(statut)" (change)="toggleStatut(statut)" />
+          {{ statutLabel(statut) }}
+        </label>
+      }
+    </div>
+  </ds-filter-pill>
+
+  <ds-filter-pill #sitePill label="Site" [value]="siteValue()">
+    <div class="filters__field">
+      <label for="filter-site">Site</label>
+      <select id="filter-site" [value]="siteFilter()" (change)="onSiteChange($any($event.target).value); sitePill.close()">
+        <option value="">Tous</option>
+        @for (site of siteOptions(); track site.id) {
+          <option [value]="site.id">{{ site.nom }}</option>
+        }
+      </select>
+    </div>
+  </ds-filter-pill>
+
+  <ds-filter-pill #projetPill label="Projet" [value]="projetValue()">
+    <div class="filters__field">
+      <label for="filter-projet">Projet</label>
+      <select id="filter-projet" [value]="projetFilter()" (change)="onProjetChange($any($event.target).value); projetPill.close()">
+        <option value="">Tous</option>
+        @for (projet of projetOptions(); track projet.id) {
+          <option [value]="projet.id">{{ projet.nom }}</option>
+        }
+      </select>
+    </div>
+  </ds-filter-pill>
+
+  <ds-filter-pill #anomaliePill [label]="anomalieLabel()" [active]="anomalieFilter() !== 'toutes'">
+    <div class="pill-options">
+      <button type="button" class="pill-option" [class.pill-option--active]="anomalieFilter() === 'toutes'" (click)="setAnomalieFilter('toutes'); anomaliePill.close()">Toutes</button>
+      <button type="button" class="pill-option" [class.pill-option--active]="anomalieFilter() === 'avec'" (click)="setAnomalieFilter('avec'); anomaliePill.close()">Avec anomalie</button>
+      <button type="button" class="pill-option" [class.pill-option--active]="anomalieFilter() === 'sans'" (click)="setAnomalieFilter('sans'); anomaliePill.close()">Sans anomalie</button>
+    </div>
+  </ds-filter-pill>
+
+  <ds-filter-pill #completudePill label="Complétude" [value]="completudeValue()">
+    <div class="pill-options">
+      @for (option of completudeOptions; track option.value) {
+        <button type="button" class="pill-option" [class.pill-option--active]="completudeFilter() === option.value" (click)="onCompletudeChange(option.value); completudePill.close()">{{ option.label }}</button>
+      }
+    </div>
+  </ds-filter-pill>
+
+  @if (activeFilterCount() > 0) {
+    <button type="button" class="historique-clear" (click)="clearFilters()">
+      Effacer <span class="historique-clear__count">{{ activeFilterCount() }}</span>
+    </button>
+  }
 </div>
 
-<ds-card class="list-card">
-  @if (loading()) {
-    <div class="historique-table">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Demande</th>
-            <th>Contexte</th>
-            <th>kmAvant</th>
-            <th>kmAParcourir</th>
-            <th>FCFA</th>
-            <th>Litres</th>
-            <th>État</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of skeletonRows; track i) {
-            <tr class="historique-row">
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-              <td><span class="skeleton skeleton--text"></span></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+@if (viewDirty()) {
+  <div class="historique-dirty" role="status">
+    <i class="fas fa-info-circle" aria-hidden="true"></i>
+    <span>Filtres modifiés depuis la vue « {{ activeView()?.label }} ».</span>
+    <span class="historique-dirty__actions">
+      <button type="button" class="historique-dirty__primary" (click)="startSaveView()">Enregistrer comme vue</button>
+      <button type="button" class="historique-dirty__secondary" (click)="revertToView()">Revenir à la vue</button>
+    </span>
+  </div>
+}
 
-    <ul class="historique-cards">
-      @for (i of skeletonRows; track i) {
-        <li class="historique-card">
-          <span class="skeleton skeleton--text"></span>
-          <span class="skeleton skeleton--text"></span>
-          <span class="skeleton skeleton--text"></span>
-        </li>
-      }
-    </ul>
-  } @else if (rows().length === 0) {
+<ds-card class="list-card">
+  @if (!loading() && loadError()) {
+    <app-empty-state
+      icon="fas fa-exclamation-triangle"
+      title="Impossible de charger l'historique"
+      message="Les demandes n'ont pas pu être récupérées. Vérifiez votre connexion puis réessayez."
+      actionLabel="Réessayer"
+      (action)="retry()"
+    />
+  } @else if (!loading() && rows().length === 0) {
     <app-empty-state icon="fas fa-folder-open" title="Aucune demande" message="Aucune demande ne correspond à ces critères." />
   } @else {
     <div class="historique-table">
       <table>
         <thead>
           <tr>
-            <th>Date</th>
+            <th
+              class="historique-row__sortable"
+              role="button"
+              tabindex="0"
+              [attr.aria-sort]="sortField() === 'date' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null"
+              (click)="onSort('date')"
+              (keydown.enter)="onSort('date')"
+              (keydown.space)="$event.preventDefault(); onSort('date')"
+            >
+              Date
+              @if (sortField() === 'date') {
+                <i class="fas" [class.fa-sort-up]="sortDirection() === 'asc'" [class.fa-sort-down]="sortDirection() === 'desc'"></i>
+              } @else {
+                <i class="fas fa-sort"></i>
+              }
+            </th>
             <th>Demande</th>
             <th>Contexte</th>
-            <th class="historique-row__numeric">kmAvant</th>
-            <th class="historique-row__numeric">kmAParcourir</th>
-            <th class="historique-row__numeric">FCFA</th>
-            <th class="historique-row__numeric">Litres</th>
+            <th
+              class="historique-row__numeric historique-row__sortable"
+              role="button"
+              tabindex="0"
+              [attr.aria-sort]="sortField() === 'montant' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null"
+              (click)="onSort('montant')"
+              (keydown.enter)="onSort('montant')"
+              (keydown.space)="$event.preventDefault(); onSort('montant')"
+            >
+              {{ fieldLabels.montant }}
+              @if (sortField() === 'montant') {
+                <i class="fas" [class.fa-sort-up]="sortDirection() === 'asc'" [class.fa-sort-down]="sortDirection() === 'desc'"></i>
+              }
+            </th>
+            <th
+              class="historique-row__numeric historique-row__sortable"
+              role="button"
+              tabindex="0"
+              [attr.aria-sort]="sortField() === 'litres' ? (sortDirection() === 'asc' ? 'ascending' : 'descending') : null"
+              (click)="onSort('litres')"
+              (keydown.enter)="onSort('litres')"
+              (keydown.space)="$event.preventDefault(); onSort('litres')"
+            >
+              {{ fieldLabels.litres }}
+              @if (sortField() === 'litres') {
+                <i class="fas" [class.fa-sort-up]="sortDirection() === 'asc'" [class.fa-sort-down]="sortDirection() === 'desc'"></i>
+              }
+            </th>
             <th>État</th>
+            <th class="historique-row__actions-head"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (demande of rows(); track demande.id) {
-            <tr
-              class="historique-row"
-              [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0"
-              role="button"
-              tabindex="0"
-              (click)="openDemande(demande)"
-              (keydown.enter)="openDemande(demande)"
-              (keydown.space)="$event.preventDefault(); openDemande(demande)"
-            >
-              <td class="mono">{{ demande.date | date: 'dd/MM/yyyy' }}</td>
-              <td>
-                <span class="historique-row__primary mono">
-                  @if (demande.vehicleId) {
-                    <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
-                  } @else {
-                    {{ demande.matricule }}
-                    <i class="fas fa-exclamation-triangle historique-row__unlinked-icon" title="Aucun véhicule lié"></i>
-                  }
-                </span>
-                <span class="historique-row__secondary">
-                  @if (demande.chauffeurId) {
-                    <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
-                  } @else {
-                    {{ demande.chauffeur }}
-                    <i class="fas fa-exclamation-triangle historique-row__unlinked-icon" title="Aucun chauffeur lié"></i>
-                  }
-                </span>
-              </td>
-              <td>
-                <span class="historique-row__primary">{{ demande.site }}</span>
-                <span class="historique-row__secondary">{{ demande.projet }} · {{ demande.motif }}</span>
-              </td>
-              <td class="mono historique-row__numeric">{{ demande.kmAvant }}</td>
-              <td class="mono historique-row__numeric">{{ demande.kmAParcourir ?? '—' }}</td>
-              <td class="mono historique-row__numeric">{{ demande.montant | fcfa:false }}</td>
-              <td class="mono historique-row__numeric">{{ demande.litres }}</td>
-              <td>
-                <span class="historique-row__state">
-                  <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
-                  @if (demande.anomalies && demande.anomalies.length > 0) {
-                    <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
-                  }
-                </span>
-              </td>
-            </tr>
+          @if (loading()) {
+            @for (i of skeletonRows; track i) {
+              <tr class="historique-row">
+                <ng-container *ngTemplateOutlet="rowCellsTpl; context: { $implicit: null }" />
+              </tr>
+            }
+          } @else if (dayGroups().length > 0) {
+            @for (group of dayGroups(); track group.date) {
+              <tr class="historique-day">
+                <td colspan="7">
+                  <div class="historique-day__head">
+                    <strong>{{ group.label }}</strong>
+                    <span class="historique-day__count">{{ group.count }} demande{{ group.count > 1 ? 's' : '' }}</span>
+                    <span class="mono historique-day__total">{{ group.montant | fcfa }}</span>
+                  </div>
+                </td>
+              </tr>
+              @for (demande of group.rows; track demande.id) {
+                <tr class="historique-row" [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0">
+                  <ng-container *ngTemplateOutlet="rowCellsTpl; context: { $implicit: demande, grouped: true }" />
+                </tr>
+              }
+            }
+          } @else {
+            @for (demande of rows(); track demande.id) {
+              <tr class="historique-row" [class.historique-row--anomalie]="demande.anomalies && demande.anomalies.length > 0">
+                <ng-container *ngTemplateOutlet="rowCellsTpl; context: { $implicit: demande, grouped: false }" />
+              </tr>
+            }
           }
         </tbody>
       </table>
     </div>
 
-    <ul class="historique-cards">
-      @for (demande of rows(); track demande.id) {
-        <li
-          class="historique-card"
-          [class.historique-card--anomalie]="demande.anomalies && demande.anomalies.length > 0"
-          role="button"
-          tabindex="0"
-          (click)="openDemande(demande)"
-          (keydown.enter)="openDemande(demande)"
-          (keydown.space)="$event.preventDefault(); openDemande(demande)"
-        >
-          <div class="historique-card__top">
-            <span class="mono historique-card__plate">
-              @if (demande.vehicleId) {
-                <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
-              } @else {
-                {{ demande.matricule }}
-              }
-            </span>
-            <span class="historique-card__badges">
-              <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
-              @if (demande.anomalies && demande.anomalies.length > 0) {
-                <ds-badge variant="warning" [attr.title]="anomaliesTooltip(demande)">⚠ {{ demande.anomalies.length }}</ds-badge>
-              }
-            </span>
-          </div>
-          @if (!demande.vehicleId) {
-            <div class="text-xs historique-card__unlinked">
-              <i class="fas fa-exclamation-triangle" title="Aucun véhicule lié"></i> Aucun véhicule lié
-            </div>
+    <ng-template #rowCellsTpl let-demande let-grouped="grouped">
+      @if (demande) {
+        <td class="mono historique-row__time">
+          @if (!grouped) {
+            <span class="historique-row__day">{{ demande.date | date: 'dd/MM/yyyy' }}</span>
           }
-          @if (!demande.chauffeurId) {
-            <div class="text-xs historique-card__unlinked">
-              <i class="fas fa-exclamation-triangle" title="Aucun chauffeur lié"></i> Aucun chauffeur lié
-            </div>
-          }
-          <div class="text-sm historique-card__line">
+          {{ demande.createdAt | date: 'HH:mm' }}
+        </td>
+        <td>
+          <span class="historique-row__primary mono">
+            @if (demande.vehicleId) {
+              <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
+            } @else {
+              {{ demande.matricule }}
+            }
+          </span>
+          <span class="historique-row__secondary">
             @if (demande.chauffeurId) {
-              <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+              <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)" title="Aperçu du chauffeur">{{ demande.chauffeur }}</button>
             } @else {
               {{ demande.chauffeur }}
             }
-            · {{ demande.date | date: 'dd/MM/yyyy' }}
-          </div>
-          <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
-          <div class="text-sm mono historique-card__line">kmAvant: {{ demande.kmAvant }} km · kmAParcourir: {{ demande.kmAParcourir ?? '—' }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
-        </li>
+          </span>
+        </td>
+        <td>
+          <span class="historique-row__primary">{{ demande.region }} · {{ demande.site }}</span>
+          <span class="historique-row__secondary">{{ demande.projet }} · {{ demande.motif }}</span>
+        </td>
+        <td class="mono historique-row__numeric">{{ demande.montant | fcfa:false }}</td>
+        <td class="mono historique-row__numeric">{{ demande.litres | fcfa:false }}</td>
+        <td>
+          <span class="historique-state">
+            <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
+            @if (topAnomaly(demande); as anomalie) {
+              <span class="historique-state__anomaly" [class.historique-state__anomaly--haute]="anomalie.severite === 'haute'" [attr.title]="anomaliesTooltip(demande)">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                {{ anomalie.label }}@if ((demande.anomalies?.length ?? 0) > 1) { +{{ (demande.anomalies?.length ?? 1) - 1 }}}
+              </span>
+            }
+            @if (!demande.chauffeurId) {
+              <span class="historique-state__unlinked"><i class="fas fa-unlink" aria-hidden="true"></i> Chauffeur non lié</span>
+            }
+            @if (!demande.vehicleId) {
+              <span class="historique-state__unlinked"><i class="fas fa-unlink" aria-hidden="true"></i> Véhicule non lié</span>
+            }
+          </span>
+        </td>
+        <td class="historique-row__actions">
+          <ng-container *ngTemplateOutlet="rowActionsTpl; context: { $implicit: demande }" />
+        </td>
+      } @else {
+        <td><span class="skeleton skeleton--text skeleton--date"></span></td>
+        <td>
+          <span class="skeleton skeleton--text skeleton--plate"></span>
+          <span class="skeleton skeleton--text skeleton--sub"></span>
+        </td>
+        <td>
+          <span class="skeleton skeleton--text skeleton--context"></span>
+          <span class="skeleton skeleton--text skeleton--sub"></span>
+        </td>
+        <td class="historique-row__numeric"><span class="skeleton skeleton--text skeleton--amount"></span></td>
+        <td class="historique-row__numeric"><span class="skeleton skeleton--text skeleton--amount"></span></td>
+        <td><span class="skeleton skeleton--badge"></span></td>
+        <td class="historique-row__actions"><span class="skeleton skeleton--badge"></span></td>
+      }
+    </ng-template>
+
+    <ul class="historique-cards">
+      @if (loading()) {
+        @for (i of skeletonRows; track i) {
+          <li class="historique-card">
+            <ng-container *ngTemplateOutlet="cardContentTpl; context: { $implicit: null }" />
+          </li>
+        }
+      } @else {
+        @for (demande of rows(); track demande.id) {
+          <li class="historique-card" [class.historique-card--anomalie]="demande.anomalies && demande.anomalies.length > 0">
+            <ng-container *ngTemplateOutlet="cardContentTpl; context: { $implicit: demande }" />
+          </li>
+        }
       }
     </ul>
+
+    <ng-template #cardContentTpl let-demande>
+      @if (demande) {
+        <div class="historique-card__top">
+          <span class="mono historique-card__plate">
+            @if (demande.vehicleId) {
+              <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
+            } @else {
+              {{ demande.matricule }}
+            }
+          </span>
+          <ng-container *ngTemplateOutlet="rowActionsTpl; context: { $implicit: demande }" />
+          <span class="historique-card__badges">
+            <ds-badge [variant]="statutVariant(demande.statut)" [attr.title]="demande.motifRejetLabel">{{ statutLabel(demande.statut) }}</ds-badge>
+            @if (topAnomaly(demande); as anomalie) {
+              <span class="historique-state__anomaly" [class.historique-state__anomaly--haute]="anomalie.severite === 'haute'" [attr.title]="anomaliesTooltip(demande)">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                {{ anomalie.label }}@if ((demande.anomalies?.length ?? 0) > 1) { +{{ (demande.anomalies?.length ?? 1) - 1 }}}
+              </span>
+            }
+          </span>
+        </div>
+        @if (!demande.vehicleId) {
+          <div class="text-xs historique-state__unlinked"><i class="fas fa-unlink" aria-hidden="true"></i> Véhicule non lié</div>
+        }
+        @if (!demande.chauffeurId) {
+          <div class="text-xs historique-state__unlinked"><i class="fas fa-unlink" aria-hidden="true"></i> Chauffeur non lié</div>
+        }
+        <div class="text-sm historique-card__line">
+          @if (demande.chauffeurId) {
+            <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+          } @else {
+            {{ demande.chauffeur }}
+          }
+          · {{ demande.date | date: 'dd/MM/yyyy' }} {{ demande.createdAt | date: 'HH:mm' }}
+        </div>
+        <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
+        <div class="text-sm mono historique-card__line">Km au compteur : {{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
+      } @else {
+        <div class="historique-card__top">
+          <span class="skeleton skeleton--text skeleton--plate"></span>
+          <span class="skeleton skeleton--badge"></span>
+        </div>
+        <span class="skeleton skeleton--text skeleton--card-line"></span>
+        <span class="skeleton skeleton--text skeleton--card-line"></span>
+        <span class="skeleton skeleton--text skeleton--card-line-long"></span>
+      }
+    </ng-template>
+
+    @if (!loading() && totals(); as t) {
+      <div class="historique-footer">
+        <span class="mono historique-footer__totals">
+          <strong>{{ t.count }} demande{{ t.count > 1 ? 's' : '' }}</strong> · {{ t.montant | fcfa }} · {{ t.litres | fcfa:false }} L
+        </span>
+      </div>
+    }
   }
 </ds-card>
 
 @if (meta(); as m) {
   <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
 }
+
+<ng-template #rowActionsTpl let-demande>
+  <div class="historique-actions">
+    <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide de la demande" (click)="openPreview(demande)">
+      <i class="fas fa-search-plus"></i>
+    </button>
+    <ds-dropdown-menu ariaLabel="Actions sur cette demande">
+      <a [routerLink]="['/demandes', demande.id]" [state]="detailState()" class="ds-dropdown-menu__item">
+        <i class="fas fa-eye"></i> Voir le détail
+      </a>
+      @if (demande.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
+        <div class="ds-dropdown-menu__divider"></div>
+        @if (hasHauteAnomalie(demande)) {
+          <a routerLink="/validation" class="ds-dropdown-menu__item" title="Une anomalie de gravité haute exige un motif de validation, saisi depuis la page Validation">
+            <i class="fas fa-clipboard-check"></i> Traiter dans Validation
+          </a>
+        } @else {
+          <button type="button" class="ds-dropdown-menu__item" [disabled]="offline()" (click)="approveDemande(demande)">
+            <i class="fas fa-check"></i> Valider
+          </button>
+        }
+        <button type="button" class="ds-dropdown-menu__item" [disabled]="offline()" (click)="startReject(demande)">
+          <i class="fas fa-times"></i> Rejeter
+        </button>
+      }
+      @if (demande.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
+        <div class="ds-dropdown-menu__divider"></div>
+        <button type="button" class="ds-dropdown-menu__item" (click)="redoDemande(demande)">
+          <i class="fas fa-undo"></i> Refaire cette demande
+        </button>
+      }
+      @if (authService.isFullAccess) {
+        <div class="ds-dropdown-menu__divider"></div>
+        <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" [disabled]="offline()" (click)="deleteDemande(demande)">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+      }
+    </ds-dropdown-menu>
+  </div>
+</ng-template>
+
+<app-demande-preview-drawer
+  [open]="previewDemande() !== null"
+  [demande]="previewDemande()"
+  [offline]="offline()"
+  [detailState]="detailState()"
+  (closed)="closePreview()"
+  (approve)="approveDemande($event)"
+  (reject)="startReject($event)"
+  (redo)="redoDemande($event)"
+  (remove)="deleteDemande($event)"
+/>
+
+<app-reject-demande-modal
+  [open]="rejectTarget() !== null"
+  [matricule]="rejectTarget()?.matricule ?? ''"
+  [chauffeur]="rejectTarget()?.chauffeur ?? ''"
+  (confirmed)="confirmReject($event)"
+  (closed)="closeReject()"
+/>

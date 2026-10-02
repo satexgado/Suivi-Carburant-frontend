@@ -1,15 +1,36 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { SKIP_ERROR_HANDLING } from '../../../core/services/http/api-error.util';
 import {
+  BatchValidateResult,
   DemandeCarburant,
   DemandeCarburantFilter,
   DemandeCarburantPayload,
   RejectDemandePayload,
+  ValidateDemandePayload,
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
+import { ValidationInsight } from '../../../core/models/ravitaillement/validation-insight.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
+
+/** GET /demandes-carburant/pending — a page of the queue plus counts over the WHOLE queue. */
+export interface PendingListResponse extends PaginatedResponse<DemandeCarburant> {
+  counts: { toutes: number; sans_anomalie: number; avec_anomalie: number };
+}
+
+/** GET /demandes-carburant — a page, plus the totals of the WHOLE filtered selection and the per-day figures of the days on the page. */
+export interface HistoriqueListResponse extends PaginatedResponse<DemandeCarburant> {
+  totals: { count: number; montant: number; litres: number };
+  dayTotals: Record<string, { count: number; montant: number }>;
+}
+
+/** Ordered ids of a list plus its real size — `total` may exceed `ids.length` (capped at `limit`). */
+export interface DemandeIdsContext {
+  ids: number[];
+  total: number;
+  limit: number;
+}
 
 export interface AnomalyPreview {
   anomalies: Anomalie[];
@@ -21,8 +42,9 @@ export interface AnomalyPreviewPayload {
   matricule: string;
   regionId?: number;
   siteId?: number;
+  /** Typed (not picked) site name — resolved/linked server-side, see Site::resolveFor(). */
+  siteNom?: string;
   kmAvant: number;
-  kmAParcourir: number;
   montant: number;
   typeCarburant?: 'essence' | 'gasoil';
   hasPhotoCompteur?: boolean;
@@ -33,16 +55,51 @@ export interface AnomalyPreviewPayload {
 export class DemandeCarburantService extends BaseApiService {
   protected readonly resourcePath = 'demandes-carburant';
 
-  list(filter?: DemandeCarburantFilter): Observable<PaginatedResponse<DemandeCarburant>> {
-    return this.getList<DemandeCarburant>(filter);
+  list(filter?: DemandeCarburantFilter): Observable<HistoriqueListResponse> {
+    return this.getList<DemandeCarburant>(filter) as Observable<HistoriqueListResponse>;
   }
 
-  pendingList(filter?: DemandeCarburantFilter): Observable<PaginatedResponse<DemandeCarburant>> {
+  /** Size of each Historique view tab, computed by the server with the same filters as the list itself. */
+  viewCounts(views: { id: string; filters: Partial<DemandeCarburantFilter> }[]): Observable<Record<string, number>> {
+    return this.http
+      .post<{ counts: Record<string, number> }>(`${this.resourceUrl()}/counts`, { views })
+      .pipe(map((response) => response.counts));
+  }
+
+  pendingList(filter?: DemandeCarburantFilter): Observable<PendingListResponse> {
     return this.trackLoading(
-      this.http.get<PaginatedResponse<DemandeCarburant>>(`${this.resourceUrl()}/pending`, {
+      this.http.get<PendingListResponse>(`${this.resourceUrl()}/pending`, {
         params: this.toHttpParams(filter),
       })
     );
+  }
+
+  /** Ordered ids of the filtered Historique list (capped server-side) — the detail page's "N sur M" context. Silent on failure. */
+  ids(filter?: Record<string, unknown>): Observable<DemandeIdsContext> {
+    return this.http.get<DemandeIdsContext>(`${this.resourceUrl()}/ids`, {
+      params: this.toHttpParams(filter),
+      headers: { [SKIP_ERROR_HANDLING]: '1' },
+    });
+  }
+
+  /** Same, for the Validation queue (same sort/anomaly params as pendingList()). */
+  pendingIds(filter?: Record<string, unknown>): Observable<DemandeIdsContext> {
+    return this.http.get<DemandeIdsContext>(`${this.resourceUrl()}/pending/ids`, {
+      params: this.toHttpParams(filter),
+      headers: { [SKIP_ERROR_HANDLING]: '1' },
+    });
+  }
+
+  /** Ids of every pending demande without anomaly (capped server-side) and their total montant — "Valider les N · montant". */
+  pendingCompliantIds(filter?: Record<string, unknown>): Observable<{ ids: number[]; total: number; limit: number; montantTotal: number }> {
+    return this.http.get<{ ids: number[]; total: number; limit: number; montantTotal: number }>(`${this.resourceUrl()}/pending/compliant-ids`, {
+      params: this.toHttpParams(filter),
+    });
+  }
+
+  /** The analysis behind the Validation screen's Analyse view (series + one sentence per anomaly). Silent on failure: the view falls back to the anomaly's own sentence. */
+  insight(id: number): Observable<ValidationInsight> {
+    return this.http.get<ValidationInsight>(`${this.url(id)}/insight`, { headers: { [SKIP_ERROR_HANDLING]: '1' } });
   }
 
   /** "Canevas FUEL" export (see plan addendum 3) — same filters as the current Historique view. */
@@ -71,11 +128,15 @@ export class DemandeCarburantService extends BaseApiService {
     formData.append('matricule', payload.matricule);
     formData.append('chauffeur', payload.chauffeur);
     formData.append('regionId', String(payload.regionId));
-    formData.append('siteId', String(payload.siteId));
+    if (payload.siteId !== undefined) {
+      formData.append('siteId', String(payload.siteId));
+    }
+    if (payload.siteNom) {
+      formData.append('siteNom', payload.siteNom);
+    }
     formData.append('projetId', String(payload.projetId));
     formData.append('motif', payload.motif);
     formData.append('kmAvant', String(payload.kmAvant));
-    formData.append('kmAParcourir', String(payload.kmAParcourir));
     formData.append('montant', String(payload.montant));
     if (payload.typeCarburant) {
       formData.append('typeCarburant', payload.typeCarburant);
@@ -96,8 +157,18 @@ export class DemandeCarburantService extends BaseApiService {
     return this.http.post<AnomalyPreview>(`${this.resourceUrl()}/preview-anomalies`, payload);
   }
 
-  validateDemande(id: number): Observable<DemandeCarburant> {
-    return this.http.post<DemandeCarburant>(`${this.url(id)}/validate`, {});
+  /** Definitive deletion, full access only (any statut) — see DemandeCarburantController::destroy(). */
+  delete(id: number): Observable<void> {
+    return this.remove(id);
+  }
+
+  validateDemande(id: number, payload: ValidateDemandePayload = {}): Observable<DemandeCarburant> {
+    return this.http.post<DemandeCarburant>(`${this.url(id)}/validate`, payload);
+  }
+
+  /** V3 — batch-validate only ever succeeds for en_attente demandes with zero anomalies; everything else comes back in `skipped` rather than failing the whole call. */
+  validateBatch(ids: number[]): Observable<BatchValidateResult> {
+    return this.http.post<BatchValidateResult>(`${this.resourceUrl()}/validate-batch`, { ids });
   }
 
   reject(id: number, payload: RejectDemandePayload): Observable<DemandeCarburant> {

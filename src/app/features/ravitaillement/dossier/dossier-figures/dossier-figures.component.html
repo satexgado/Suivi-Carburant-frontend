@@ -1,0 +1,108 @@
+@let d = demande();
+
+<section class="figures" aria-label="Chiffres de la demande">
+  <div class="figures__tiles">
+    <div class="figure">
+      <span class="figure__label">Montant</span>
+      <span class="figure__value"><strong>{{ d.montant | fcfa: false }}</strong> <small>FCFA</small></span>
+    </div>
+
+    <div class="figure">
+      <span class="figure__label">Litres</span>
+      <span class="figure__value"><strong>{{ d.litres | number: '1.0-2' }}</strong> <small>L</small></span>
+    </div>
+
+    <div class="figure">
+      <span class="figure__label">
+        Prix du litre
+        @if (canEditPrix() && !editing()) {
+          <button type="button" class="figure__edit" title="Modifier le prix du litre" aria-label="Modifier le prix du litre" (click)="startEdit()">
+            <i class="fas fa-pen" aria-hidden="true"></i>
+          </button>
+        }
+      </span>
+      @if (editing()) {
+        <span class="figure__edit-row">
+          <input
+            type="number"
+            class="input figure__input"
+            min="0.01"
+            step="1"
+            aria-label="Prix du litre (FCFA/L)"
+            [value]="editValue()"
+            (input)="editValue.set($any($event.target).valueAsNumber)"
+            (keydown.enter)="confirmEdit()"
+            (keydown.escape)="cancelEdit()"
+          />
+          <button type="button" class="icon-btn" [disabled]="saving()" title="Valider" aria-label="Valider le prix" (click)="confirmEdit()">
+            <i class="fas fa-check"></i>
+          </button>
+          <button type="button" class="icon-btn" [disabled]="saving()" title="Annuler" aria-label="Annuler" (click)="cancelEdit()">
+            <i class="fas fa-times"></i>
+          </button>
+        </span>
+      } @else {
+        <span class="figure__value"><strong>{{ d.prixLitre | number: '1.0-2' }}</strong> <small>FCFA/L</small></span>
+      }
+    </div>
+
+    <div class="figure" [class.figure--alert]="kmAlert()">
+      <span class="figure__label">Kilométrage</span>
+      <span class="figure__value"><strong>{{ d.kmAvant | fcfa: false }}</strong> <small>km</small></span>
+    </div>
+  </div>
+
+  <div class="figures__compare" [attr.aria-busy]="!compareReady()">
+    @if (!compareReady()) {
+      @for (i of [0, 1, 2]; track i) {
+        <div class="compare">
+          <span class="skeleton skeleton--text compare__skeleton-label"></span>
+          <span class="skeleton skeleton--text compare__skeleton-value"></span>
+        </div>
+      }
+    } @else {
+      <div class="compare">
+        <span class="compare__label">
+          Dernier relevé@if (d.previousDate) { · {{ d.previousDate | date: 'dd/MM' }} }
+        </span>
+        @if (d.previousKm != null) {
+          <span class="compare__value">
+            {{ d.previousKm | fcfa: false }} km
+            @if (distance(); as delta) {
+              <span class="compare__delta" [class.compare__delta--alert]="delta < 0">({{ delta > 0 ? '+' : '−' }}{{ (delta < 0 ? -delta : delta) | fcfa: false }})</span>
+            }
+          </span>
+        } @else {
+          <span class="compare__value compare__value--muted">Aucun relevé antérieur</span>
+        }
+      </div>
+
+      <div class="compare" [class.compare--alert]="d.consumptionContext && d.consumptionContext.consumption > d.consumptionContext.threshold">
+        <span class="compare__label">
+          Consommation@if (d.consumptionContext) { · seuil {{ d.consumptionContext.threshold | number: '1.0-1' }} L/100 }
+        </span>
+        @if (d.consumptionContext; as ctx) {
+          <span class="compare__value">{{ ctx.consumption | number: '1.1-1' }} L/100 km</span>
+        } @else {
+          <span class="compare__value compare__value--muted">non calculable</span>
+        }
+      </div>
+
+      <div class="compare" [class.compare--alert]="(plafondPct() ?? 0) > 100">
+        <span class="compare__label">
+          Plafond@if (d.plafondMontant) { · {{ d.plafondMontant | fcfa }} }
+        </span>
+        @if (plafondPct() !== null) {
+          <span class="compare__value compare__value--bar">
+            <span class="compare__bar" role="img" [attr.aria-label]="'Plafond atteint à ' + (plafondPct() | number: '1.0-0') + ' %'">
+              <span class="compare__bar-fill" [class.compare__bar-fill--over]="(plafondPct() ?? 0) > 100" [style.width.%]="plafondFill()"></span>
+            </span>
+            <span class="compare__pct">{{ plafondPct() | number: '1.0-0' }} %</span>
+          </span>
+        } @else {
+          <span class="compare__value compare__value--muted">—</span>
+        }
+      </div>
+    }
+  </div>
+</section>

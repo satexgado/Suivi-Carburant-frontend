@@ -23,8 +23,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
       if (!req.headers.has(SKIP_ERROR_HANDLING)) {
         if (error.status === 401) {
+          const current = router.url;
           authService.clearSession();
-          router.navigate(['/login']);
+          if (!current.startsWith('/login')) {
+            // Keep the page the user was on and say why they are back on the login form (audit B-14) —
+            // the message is shown by LoginComponent, so no extra toast here.
+            router.navigate(['/login'], { queryParams: { returnUrl: current, reason: 'expired' } });
+            return throwError(() => apiError);
+          }
         }
         notifications.error(apiError.message);
       }

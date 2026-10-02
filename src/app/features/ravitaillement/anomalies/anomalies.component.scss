@@ -1,93 +1,234 @@
-.page-header {
+.anomalies-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
-.filter-chips {
+// "9 en attente de décision" — the queue's size at a glance, next to the title.
+.anomalies-pending-pill {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.anomalies-controls {
   display: flex;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
   margin-bottom: var(--space-5);
 }
 
-.chip {
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  padding: var(--space-2) var(--space-4);
+.segmented-control {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.segmented-control__btn {
+  white-space: nowrap;
+}
+
+.anomalies-tab-count {
+  margin-left: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+// Type / Région menus — the shared .select, shrunk to its content and rounded like the tabs.
+.anomalies-filter {
+  width: auto;
+  min-width: 160px;
   border-radius: var(--radius-full);
-  cursor: pointer;
+  font-weight: var(--font-weight-medium);
 }
 
-.chip--active {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-  color: var(--color-on-danger);
-  font-weight: var(--font-weight-semibold);
-}
-
-.anomaly-list {
+// One table; the two severity groups are full-width bands inside it.
+.anomaly-table {
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.anomaly-table__row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1.2fr) minmax(0, 2fr) 110px 110px;
   gap: var(--space-4);
-}
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
 
-.anomaly-card {
-  display: block;
-  cursor: pointer;
-}
-
-.anomaly-card__header {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-
-  // Without this, the flex row's default align-items:stretch stretches the
-  // badge's host element to the row's full height instead of its natural size.
-  ds-badge {
-    align-self: flex-start;
+  &:last-child {
+    border-bottom: none;
   }
 }
 
-.anomaly-card__fields {
-  display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.anomaly-card__label {
+.anomaly-table__row--head {
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-tertiary);
 }
 
-.anomaly-card__value {
+.anomaly-band {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.anomaly-band--haute {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+}
+
+.anomaly-band--moyenne {
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.anomaly-table__date {
+  color: var(--color-text-secondary);
+}
+
+// ---- Loading skeleton (same grid as the real rows; leaf bars only) ----
+.anomaly-band--skeleton {
+  background: var(--color-surface-2);
+}
+
+.skeleton--band {
+  width: 140px;
+}
+
+.skeleton--date {
+  width: 40px;
+}
+
+.skeleton--plate {
+  width: 96px;
+}
+
+.skeleton--meta {
+  width: 70%;
+  height: 12px;
+}
+
+.skeleton--label {
+  width: 60%;
+}
+
+.skeleton--detail {
+  width: 85%;
+  height: 12px;
+}
+
+.skeleton--amount {
+  width: 64px;
+  margin-left: auto;
+}
+
+.skeleton--btn {
+  width: 76px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 900px) {
+  .skeleton--amount,
+  .skeleton--btn {
+    margin-left: 0;
+  }
+}
+
+.anomaly-table__demande {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.anomaly-table__plate {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+
+  // Matricule = the link that opens the vehicle preview (accent, like the maquette).
+  .entity-link {
+    color: var(--color-accent);
+
+    &:hover {
+      color: var(--color-accent-hover);
+    }
+  }
+}
+
+.anomaly-table__meta {
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anomaly-table__anomaly {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.anomaly-table__label {
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
 }
 
-.anomaly-card__anomalies {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+.anomaly-table__more {
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-medium);
 }
 
-// Duplicated from detail.component.scss — same small screen-local block convention
-// already used elsewhere in this codebase (e.g. .detail-photo* in validation.component.scss).
-.anomaly-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-tint);
+.anomaly-table__detail {
+  color: var(--color-text-tertiary);
 }
 
-.anomaly-row__label {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-danger-text);
+.anomaly-table__amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.anomaly-row__text {
-  color: var(--color-danger-text);
+.anomaly-table__action,
+.anomaly-table__action-header {
+  text-align: right;
+}
+
+.anomaly-table__unlinked {
+  color: var(--color-warning);
+}
+
+@media (max-width: 900px) {
+  .anomaly-table__row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .anomaly-table__row--head {
+    display: none;
+  }
+
+  .anomaly-table__amount,
+  .anomaly-table__action {
+    text-align: left;
+  }
 }

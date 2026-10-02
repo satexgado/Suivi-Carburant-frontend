@@ -1,5 +1,6 @@
-import { Injectable, NgZone, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { NotificationStackService } from '../notification-stack/notification-stack.service';
 
 export interface UndoToastOptions {
   message: string;
@@ -12,41 +13,25 @@ export interface UndoToastOptions {
   durationMs?: number;
 }
 
-export interface PendingToast {
-  id: number;
-  message: string;
-  durationMs: number;
-  paused: boolean;
-}
-
-interface PendingEntry {
-  onExpire: () => void;
-  onUndo?: () => void;
-  key?: string;
-  timeoutHandle: ReturnType<typeof setTimeout> | null;
-  remainingMs: number;
-  segmentStartedAt: number;
-}
-
 /**
- * Global, app-wide "Undo" toast stack — mounted once in app.html, driven by
- * this service's `toasts` signal (see ConfirmDialogService for the identical
- * single-instance pattern). Unlike the pre-Bloc-2 version, this does NOT sit
- * on top of soft-delete: showUndo() holds the real action (onExpire) hostage
- * behind a timer instead of offering to reverse something already done.
- * undo() cancels it (no HTTP ever sent); letting the timer run — or hitting
- * the toast's dismiss button, which now means "do it now" — fires onExpire.
+ * "Undo" toasts (audit v2, F5) — pushed into the shared NotificationStackService (variant
+ * 'action') instead of rendering their own, separately-positioned stack, but this service's
+ * own public API is unchanged: none of its 8 call sites (validation.component.ts,
+ * chauffeur-list/vehicle-list/document-type-list/fichier-list/role-list.component.ts,
+ * auth.service.ts, deferred-delete.service.ts) needed to change for this migration. This
+ * does NOT sit on top of soft-delete: showUndo() holds the real action (onExpire) hostage
+ * behind a timer instead of offering to reverse something already done. undo() cancels it
+ * (no HTTP ever sent); letting the timer run — or hitting the toast's dismiss button, which
+ * now means "do it now" — fires onExpire.
  */
 @Injectable({ providedIn: 'root' })
 export class UndoToastService {
-  private readonly ngZone = inject(NgZone);
+  private readonly stack = inject(NotificationStackService);
   private readonly platformId = inject(PLATFORM_ID);
 
-  readonly toasts = signal<readonly PendingToast[]>([]);
-
-  private nextId = 0;
-  private readonly entries = new Map<number, PendingEntry>();
+  private readonly activeIds = new Set<number>();
   private readonly pendingKeys = new Set<string>();
+  private readonly keyById = new Map<number, string>();
 
   constructor() {
     // Best-effort: flush pending deletions if the tab is closed/hidden mid-window.
@@ -64,66 +49,48 @@ export class UndoToastService {
 
   /** @param options.durationMs How long the toast stays visible — defaults to 6000ms. */
   showUndo(options: UndoToastOptions): number {
-    const id = ++this.nextId;
-    const durationMs = options.durationMs ?? 6000;
-
     if (options.key) {
       this.pendingKeys.add(options.key);
     }
-
-    this.entries.set(id, {
-      onExpire: options.onExpire,
-      onUndo: options.onUndo,
-      key: options.key,
-      timeoutHandle: null,
-      remainingMs: durationMs,
-      segmentStartedAt: 0,
+    const id = this.stack.push({
+      variant: 'action',
+      message: options.message,
+      actionLabel: 'Annuler',
+      durationMs: options.durationMs ?? 6000,
+      onAction: options.onUndo,
+      onExpire: () => {
+        this.settleKey(id);
+        options.onExpire();
+      },
     });
-
-    this.toasts.update((list) => [...list, { id, message: options.message, durationMs, paused: false }]);
-    this.armTimer(id);
+    this.activeIds.add(id);
+    if (options.key) {
+      this.keyById.set(id, options.key);
+    }
     return id;
   }
 
   /** Called by the toast's "Annuler" button — cancels the pending action, no HTTP ever sent. */
   undo(id: number): void {
-    const entry = this.entries.get(id);
-    if (!entry) {
-      return;
-    }
-    this.settle(id, entry);
-    entry.onUndo?.();
+    if (!this.activeIds.has(id)) return;
+    this.settleKey(id);
+    this.stack.resolveAction(id);
   }
 
   /** Forces immediate expiry — runs onExpire right now. Used by the toast's dismiss (✕) button and flushAll(). */
   commit(id: number): void {
-    const entry = this.entries.get(id);
-    if (!entry) {
-      return;
-    }
-    this.settle(id, entry);
-    entry.onExpire();
+    if (!this.activeIds.has(id)) return;
+    this.stack.expireNow(id);
   }
 
   /** Called on mouseenter — freezes this toast's countdown so it can't expire while being read. */
   pause(id: number): void {
-    const entry = this.entries.get(id);
-    if (!entry || !entry.timeoutHandle) {
-      return;
-    }
-    this.clearTimer(entry);
-    entry.remainingMs = Math.max(0, entry.remainingMs - (Date.now() - entry.segmentStartedAt));
-    this.toasts.update((list) => list.map((t) => (t.id === id ? { ...t, paused: true } : t)));
+    this.stack.pause(id);
   }
 
   /** Called on mouseleave — resumes the countdown from exactly where pause() left it. */
   resume(id: number): void {
-    const entry = this.entries.get(id);
-    if (!entry) {
-      return;
-    }
-    this.toasts.update((list) => list.map((t) => (t.id === id ? { ...t, paused: false } : t)));
-    this.armTimer(id);
+    this.stack.resume(id);
   }
 
   /** True while a deletion for this key hasn't actually happened server-side yet. */
@@ -138,37 +105,17 @@ export class UndoToastService {
 
   /** Commits every pending toast immediately, oldest first — e.g. on logout or page hide. */
   flushAll(): void {
-    for (const id of Array.from(this.entries.keys())) {
+    for (const id of Array.from(this.activeIds)) {
       this.commit(id);
     }
   }
 
-  private settle(id: number, entry: PendingEntry): void {
-    this.clearTimer(entry);
-    this.entries.delete(id);
-    if (entry.key) {
-      this.pendingKeys.delete(entry.key);
-    }
-    this.toasts.update((list) => list.filter((t) => t.id !== id));
-  }
-
-  private armTimer(id: number): void {
-    const entry = this.entries.get(id);
-    if (!entry) {
-      return;
-    }
-    entry.segmentStartedAt = Date.now();
-    this.ngZone.runOutsideAngular(() => {
-      entry.timeoutHandle = setTimeout(() => {
-        this.ngZone.run(() => this.commit(id));
-      }, entry.remainingMs);
-    });
-  }
-
-  private clearTimer(entry: PendingEntry): void {
-    if (entry.timeoutHandle) {
-      clearTimeout(entry.timeoutHandle);
-      entry.timeoutHandle = null;
+  private settleKey(id: number): void {
+    this.activeIds.delete(id);
+    const key = this.keyById.get(id);
+    if (key) {
+      this.pendingKeys.delete(key);
+      this.keyById.delete(id);
     }
   }
 }

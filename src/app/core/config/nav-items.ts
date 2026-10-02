@@ -1,6 +1,16 @@
 import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 
+/** Sidebar section groupings (audit N1) — an item with no `section` renders outside
+ * every group, at its position in the array (Tableau de bord first, Administration last). */
+export type NavSection = 'mon-travail' | 'parc' | 'analyse';
+
+export const NAV_SECTION_LABELS: Record<NavSection, string> = {
+  'mon-travail': 'Mon travail',
+  parc: 'Parc',
+  analyse: 'Analyse',
+};
+
 /** Sidebar navigation item definition. */
 export interface NavItem {
   label: string;
@@ -11,8 +21,10 @@ export interface NavItem {
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
   /** Renders a count pill next to the label — see RavitaillementBadgeService (plan §5 "Sidebar"). */
-  badgeKey?: 'pending' | 'anomalies';
+  badgeKey?: 'pending' | 'anomalies' | 'unlinked';
   children?: NavItem[];
+  /** Sidebar group this item renders under (audit N1) — see NAV_SECTION_LABELS. */
+  section?: NavSection;
 }
 
 export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
@@ -28,44 +40,7 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     route: '/saisie',
     icon: 'fas fa-edit',
     permissions: [Permission.RavitaillementWrite],
-  },
-  {
-    label: 'Validation',
-    route: '/validation',
-    icon: 'fas fa-check-circle',
-    permissions: [Permission.RavitaillementValidate],
-    badgeKey: 'pending',
-  },
-  {
-    label: 'Anomalies',
-    route: '/anomalies',
-    icon: 'fas fa-exclamation-triangle',
-    permissions: [Permission.AnomaliesRead],
-    badgeKey: 'anomalies',
-  },
-  {
-    label: 'Historique',
-    route: '/historique',
-    icon: 'fas fa-folder',
-    permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate],
-  },
-  {
-    label: 'Véhicules',
-    route: '/vehicles',
-    icon: 'fas fa-car',
-    permissions: [Permission.VehiclesRead],
-  },
-  {
-    label: 'Chauffeurs',
-    route: '/chauffeurs',
-    icon: 'fas fa-id-badge',
-    permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage],
-  },
-  {
-    label: 'Statistiques et Analyse',
-    route: '/statistiques',
-    icon: 'fas fa-chart-pie',
-    permissions: [Permission.VehiclesRead],
+    section: 'mon-travail',
   },
   {
     label: 'Scanner de documents',
@@ -73,6 +48,72 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     icon: 'fas fa-camera',
     // Outil transverse, pas rattaché à une ressource précise — aucune permission gate,
     // volontairement visible par tout agent authentifié (voir canSeeNavItem).
+    section: 'mon-travail',
+  },
+  {
+    label: 'Validation',
+    route: '/validation',
+    icon: 'fas fa-check-circle',
+    permissions: [Permission.RavitaillementValidate],
+    badgeKey: 'pending',
+    section: 'mon-travail',
+  },
+  {
+    label: 'Anomalies',
+    route: '/anomalies',
+    // Anomalies is the one nav item allowed to use the warning-triangle glyph as a
+    // destination icon — it's thematically inseparable from the concept (audit N5).
+    // No other nav item should reuse fa-exclamation-triangle
+    // as ITS destination icon; that glyph stays reserved for anomaly/warning states.
+    icon: 'fas fa-exclamation-triangle',
+    permissions: [Permission.AnomaliesRead],
+    badgeKey: 'anomalies',
+    section: 'mon-travail',
+  },
+  {
+    label: 'À régulariser',
+    route: '/historique/a-regulariser',
+    icon: 'fas fa-unlink',
+    permissions: [Permission.VehiclesWrite, Permission.ChauffeursManage],
+    badgeKey: 'unlinked',
+    section: 'mon-travail',
+  },
+  {
+    label: 'Historique',
+    route: '/historique',
+    icon: 'fas fa-history',
+    permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate],
+    section: 'mon-travail',
+  },
+  {
+    label: 'Bibliothèque de fichiers',
+    route: '/fichiers',
+    icon: 'fas fa-folder-open',
+    permissions: [Permission.RavitaillementRead],
+    section: 'mon-travail',
+  },
+  {
+    label: 'Véhicules',
+    route: '/vehicles',
+    icon: 'fas fa-car',
+    permissions: [Permission.VehiclesRead],
+    section: 'parc',
+  },
+  {
+    label: 'Chauffeurs',
+    route: '/chauffeurs',
+    icon: 'fas fa-id-badge',
+    permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage],
+    section: 'parc',
+  },
+  {
+    label: 'Statistiques et Analyse',
+    route: '/statistiques',
+    icon: 'fas fa-chart-pie',
+    // Same three permissions as the route itself (reporting.routes.ts) — a validator or an
+    // anomalies reader without vehicles:read could open the page by URL but never saw the link.
+    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
+    section: 'analyse',
   },
   {
     label: 'Administration',
@@ -81,14 +122,9 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     // No roles/permissions gate here on purpose — visibility falls through to
     // canSeeNavItem's "at least one visible child" rule below, so a custom role
     // granted e.g. just chauffeurs:manage still sees this section (each child already
-    // carries its own correct permission/requiresFullAccess gate).
+    // carries its own correct permission/requiresFullAccess gate). No `section` — rendered
+    // standalone, last, collapsed by default (audit N1).
     children: [
-      {
-        label: 'Bibliothèque de fichiers',
-        route: '/admin/fichiers',
-        icon: 'fas fa-folder-open',
-        permissions: [Permission.RavitaillementRead],
-      },
       {
         label: 'Types de documents',
         route: '/admin/document-types',

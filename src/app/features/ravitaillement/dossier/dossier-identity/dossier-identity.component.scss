@@ -1,0 +1,68 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  // Follows the container (detail page vs the narrower Validation pane), not the window.
+  container-type: inline-size;
+}
+
+.identity-card {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+
+  @container (max-width: 520px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.identity__label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.identity__value {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.identity__value--muted {
+  color: var(--color-text-secondary);
+}
+
+.identity__warn {
+  margin-left: var(--space-1);
+  color: var(--color-warning);
+}
+
+.identity__note {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.rejected {
+  padding: var(--space-4);
+  background: var(--color-danger-tint);
+  border: 1px solid var(--color-danger-tint);
+  border-radius: var(--radius-lg);
+  color: var(--color-danger-text);
+}
+
+.rejected__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rejected__text {
+  margin: 0;
+  font-size: var(--text-sm);
+}

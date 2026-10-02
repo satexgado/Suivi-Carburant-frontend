@@ -14,6 +14,8 @@ import {
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { Permission } from '../../../core/models/auth/permission.enum';
 import { NotificationService } from '../../../core/services/notification.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -47,6 +49,16 @@ const MONTHS: ChartOption[] = [
   { value: '11', label: 'Novembre' },
   { value: '12', label: 'Décembre' },
 ];
+
+/** Mirrors MetricDefinition::requiredPermissions in MetricCatalog.php. */
+const METRIC_PERMISSION: Record<string, Permission> = {
+  demandes_count: Permission.RavitaillementRead,
+  demandes_montant_total: Permission.RavitaillementRead,
+  demandes_litres_total: Permission.RavitaillementRead,
+  demandes_delai_validation_moyen: Permission.RavitaillementValidate,
+  anomalies_count: Permission.AnomaliesRead,
+  vehicles_count: Permission.VehiclesRead,
+};
 
 const METRICS: ChartOption[] = [
   { value: 'demandes_count', label: 'Nombre de demandes' },
@@ -122,6 +134,7 @@ export class StatisticsPageComponent implements OnInit {
   private readonly savedReportsService = inject(SavedReportsService);
   private readonly reportExportService = inject(ReportExportService);
   private readonly notifications = inject(NotificationService);
+  private readonly authService = inject(AuthService);
   private readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -130,7 +143,8 @@ export class StatisticsPageComponent implements OnInit {
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
   protected readonly ready = signal(false);
-  protected readonly metrics = METRICS;
+  /** Only the metrics the account may run (each needs its own permission server-side — MetricCatalog.php): offering the others 403'd on pick. */
+  protected readonly metrics = METRICS.filter((m) => this.authService.hasPermission(METRIC_PERMISSION[m.value]));
   protected readonly dimensions = signal<ChartOption[]>([]);
   protected readonly dimensionsByMetric = DIMENSIONS_BY_METRIC;
   protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
@@ -505,7 +519,7 @@ export class StatisticsPageComponent implements OnInit {
   }
 
   private buildTitle(metric: string, dimension: string): string {
-    const metricLabel = this.metrics.find((m) => m.value === metric)?.label ?? metric;
+    const metricLabel = METRICS.find((m) => m.value === metric)?.label ?? metric;
     const dimensionLabel = this.dimensions().find((d) => d.value === dimension)?.label ?? dimension;
     return `${metricLabel} par ${dimensionLabel}`;
   }

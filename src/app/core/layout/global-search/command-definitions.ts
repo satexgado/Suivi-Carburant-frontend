@@ -26,15 +26,20 @@ const CREATE_COMMANDS: CommandDefinition[] = [
 
 function flattenNavItems(items: NavItem[]): CommandDefinition[] {
   return items.flatMap((item) => [
-    {
-      key: item.route,
-      label: item.label,
-      icon: item.icon,
-      route: [item.route],
-      roles: item.roles,
-      permissions: item.permissions,
-      requiresFullAccess: item.requiresFullAccess,
-    },
+    // A parent group (« Administration », route /admin) is only a menu heading: no screen behind it, so no command.
+    ...(item.children
+      ? []
+      : [
+          {
+            key: item.route,
+            label: item.label,
+            icon: item.icon,
+            route: [item.route],
+            roles: item.roles,
+            permissions: item.permissions,
+            requiresFullAccess: item.requiresFullAccess,
+          },
+        ]),
     ...(item.children ? flattenNavItems(item.children) : []),
   ]);
 }

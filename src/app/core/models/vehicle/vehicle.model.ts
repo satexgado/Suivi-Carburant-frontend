@@ -17,6 +17,10 @@ export interface Vehicle {
   updatedAt: string;
   /** Present only on list/detail responses (see VehicleController@index/@show). */
   demandesCarburantCount?: number;
+  /** Present only when the list was requested with with_usage=1 (table view, T8). */
+  derniereDemandeDate?: string | null;
+  consommationMoyenne?: number | null;
+  anomalies30j?: number;
 }
 
 /** "Fiche de consommation" aggregate — see VehicleController::consumption(). */

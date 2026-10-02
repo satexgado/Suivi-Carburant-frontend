@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.anomalies {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.anomalies__title {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.anomaly {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  // Left stripe by severity.
+  border-left: 4px solid transparent;
+}
+
+.anomaly--haute {
+  border-left-color: var(--color-danger);
+}
+
+.anomaly--moyenne {
+  border-left-color: var(--color-warning);
+}
+
+.anomaly__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.anomaly__label {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.anomaly__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.anomaly__more::before {
+  content: '. ';
+}

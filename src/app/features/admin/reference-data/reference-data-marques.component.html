@@ -69,7 +69,7 @@
               </div>
             } @else {
               <span class="text-sm ref-data-row__label">{{ marque.nom }}</span>
-              <span class="text-xs ref-data-row__meta">{{ marque.modelesCount }} modèle(s)</span>
+              <span class="text-xs ref-data-row__meta">{{ marque.modelesCount }} modèle{{ marque.modelesCount | plural }}</span>
               <div class="ref-data-row__actions">
                 <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startEditMarque(marque)">
                   <i class="fas fa-pen"></i>

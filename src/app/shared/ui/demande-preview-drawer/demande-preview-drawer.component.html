@@ -1,0 +1,109 @@
+<app-preview-drawer [open]="open()" title="Aperçu de la demande" (closed)="closed.emit()">
+  @if (demande(); as d) {
+    <div class="demande-preview__head">
+      <span class="mono text-2xl demande-preview__plate">{{ d.matricule }}</span>
+      <ds-badge [variant]="statutVariant(d.statut)">{{ statutLabel(d.statut) }}</ds-badge>
+    </div>
+
+    <dl class="info-list">
+      <div class="info-list__row">
+        <dt class="text-xs">Date</dt>
+        <dd class="text-sm mono">{{ d.date | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Chauffeur</dt>
+        <dd class="text-sm">{{ d.chauffeur }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Région · Site</dt>
+        <dd class="text-sm">{{ d.region }} · {{ d.site }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Projet · Motif</dt>
+        <dd class="text-sm">{{ d.projet }} · {{ d.motif }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Type de carburant</dt>
+        <dd class="text-sm">{{ d.typeCarburant === 'essence' ? 'Essence' : d.typeCarburant === 'gasoil' ? 'Gasoil' : '—' }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">{{ fieldLabels.kmCompteur }}</dt>
+        <dd class="text-sm mono">{{ d.kmAvant }} km</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">{{ fieldLabels.montant }}</dt>
+        <dd class="text-sm mono">{{ d.montant | fcfa }}</dd>
+      </div>
+      <div class="info-list__row">
+        <dt class="text-xs">{{ fieldLabels.litres }} · Prix du litre</dt>
+        <dd class="text-sm mono">{{ d.litres }} L · {{ d.prixLitre }} FCFA/L</dd>
+      </div>
+      @if (d.responsableName) {
+        <div class="info-list__row">
+          <dt class="text-xs">Responsable</dt>
+          <dd class="text-sm">{{ d.responsableName }}@if (d.decidedAt) { · {{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }} }</dd>
+        </div>
+      }
+      @if (d.statut === StatutDemande.Rejete && d.motifRejetLabel) {
+        <div class="info-list__row">
+          <dt class="text-xs">Motif de rejet</dt>
+          <dd class="text-sm">{{ d.motifRejetLabel }}@if (d.motifRejetPrecision) { — {{ d.motifRejetPrecision }} }</dd>
+        </div>
+      }
+      @if (d.statut === StatutDemande.Valide && d.motifValidation) {
+        <div class="info-list__row">
+          <dt class="text-xs">Motif de validation</dt>
+          <dd class="text-sm">{{ d.motifValidation }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (d.anomalies && d.anomalies.length > 0) {
+      <h3 class="preview-section-title">Anomalies détectées</h3>
+      <div class="demande-preview__anomalies">
+        @for (a of d.anomalies; track a.type) {
+          <div class="demande-preview__anomaly">
+            <ds-badge [variant]="severiteVariant(a.severite)">Gravité {{ a.severite }}</ds-badge>
+            <div>
+              <div class="text-sm demande-preview__anomaly-label">{{ a.label }}</div>
+              <div class="text-xs demande-preview__anomaly-text">{{ a.description }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="demande-preview__actions">
+      <a [routerLink]="['/demandes', d.id]" [state]="detailState()" class="preview-full-link" (click)="closed.emit()">
+        Voir la demande complète <i class="fas fa-arrow-right"></i>
+      </a>
+
+      @if (d.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
+        @if (hasHauteAnomalie(d)) {
+          <a routerLink="/validation" class="btn btn--secondary" (click)="closed.emit()" title="Une anomalie de gravité haute exige un motif de validation, saisi depuis la page Validation">
+            <i class="fas fa-clipboard-check"></i> Traiter dans Validation
+          </a>
+        } @else {
+          <button type="button" class="btn btn--success" [disabled]="offline()" (click)="approve.emit(d)">
+            <i class="fas fa-check"></i> Valider
+          </button>
+        }
+        <button type="button" class="btn btn--danger" [disabled]="offline()" (click)="reject.emit(d)">
+          <i class="fas fa-times"></i> Rejeter
+        </button>
+      }
+
+      @if (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
+        <button type="button" class="btn btn--primary" (click)="redo.emit(d)">
+          <i class="fas fa-undo"></i> Refaire cette demande
+        </button>
+      }
+
+      @if (authService.isFullAccess) {
+        <button type="button" class="btn btn--danger" [disabled]="offline()" (click)="remove.emit(d)">
+          <i class="fas fa-trash"></i> Supprimer
+        </button>
+      }
+    </div>
+  }
+</app-preview-drawer>

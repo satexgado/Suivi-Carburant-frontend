@@ -131,7 +131,7 @@
       } @else {
         <div class="import-progress__result">
           <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>
-          <p class="text-sm">{{ log.successCount }} ligne(s) importée(s), {{ log.errorCount }} ligne(s) ignorée(s).</p>
+          <p class="text-sm">{{ log.successCount }} ligne{{ log.successCount | plural }} importée{{ log.successCount | plural }}, {{ log.errorCount }} ligne{{ log.errorCount | plural }} ignorée{{ log.errorCount | plural }}.</p>
         </div>
         @if (log.errorCount > 0) {
           @if (log.errorCount > log.errors.length) {

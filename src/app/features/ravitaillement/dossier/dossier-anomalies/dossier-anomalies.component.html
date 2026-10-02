@@ -1,0 +1,19 @@
+@if (sorted().length > 0) {
+  <section class="anomalies" aria-label="Anomalies détectées">
+    <h2 class="anomalies__title">{{ sorted().length }} anomalie{{ sorted().length > 1 ? 's' : '' }}</h2>
+    @for (a of sorted(); track a.type) {
+      <div class="anomaly" [class.anomaly--haute]="a.severite === 'haute'" [class.anomaly--moyenne]="a.severite !== 'haute'">
+        <div class="anomaly__head">
+          <ds-badge [variant]="variant(a.severite)">{{ a.severite === 'haute' ? 'Haute' : 'Moyenne' }}</ds-badge>
+          <span class="anomaly__label">{{ a.label }}</span>
+        </div>
+        <p class="anomaly__text">
+          {{ a.detail || a.description }}
+          @if (a.detail && a.description && a.detail !== a.description) {
+            <span class="anomaly__more">{{ a.description }}</span>
+          }
+        </p>
+      </div>
+    }
+  </section>
+}

@@ -10,6 +10,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 /**
  * "Demandes à régulariser" (plan Lot 5 §1) — every demande missing a linked vehicle and/or
@@ -22,7 +23,7 @@ import { EntityPreviewService } from '../../../core/services/entity-preview.serv
  */
 @Component({
   selector: 'app-regularisation',
-  imports: [DatePipe, DsCardComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe],
+  imports: [PluralPipe, DatePipe, DsCardComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe],
   templateUrl: './regularisation.component.html',
   styleUrl: './regularisation.component.scss',
 })

@@ -13,6 +13,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ImportExportService } from './data/import-export.service';
 import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 const ENTITY_LABELS: Record<ImportEntity, string> = {
   vehicles: 'véhicules',
@@ -31,7 +32,7 @@ const POLL_TIMEOUT_ATTEMPTS = 40;
  */
 @Component({
   selector: 'app-import-export',
-  imports: [
+  imports: [PluralPipe, 
     DatePipe,
     ReactiveFormsModule,
     EmptyStateComponent,

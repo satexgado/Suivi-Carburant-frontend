@@ -1,0 +1,17 @@
+@if (loading()) {
+  <div class="justificatif-thumbnail-placeholder justificatif-thumbnail-placeholder--loading">
+    <i class="fas fa-spinner fa-spin"></i> Chargement…
+  </div>
+} @else if (url(); as u) {
+  <img
+    [src]="u"
+    [alt]="alt()"
+    class="justificatif-thumbnail"
+    [class.justificatif-thumbnail--clickable]="clickable()"
+    (click)="onClick(u)"
+  />
+} @else {
+  <div class="justificatif-thumbnail-placeholder justificatif-thumbnail-placeholder--missing">
+    <i class="fas fa-exclamation-triangle"></i> {{ missingLabel() }}
+  </div>
+}

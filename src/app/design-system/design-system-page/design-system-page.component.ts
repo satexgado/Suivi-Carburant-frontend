@@ -14,6 +14,8 @@ import {
 } from '../ui/ds-searchable-select/ds-searchable-select.component';
 import { DsCheckboxGroupComponent } from '../ui/ds-checkbox-group/ds-checkbox-group.component';
 import { DsDropdownMenuComponent } from '../ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { DsCubeLoaderComponent } from '../ui/ds-cube-loader/ds-cube-loader.component';
+import { DsHandLoaderComponent } from '../ui/ds-hand-loader/ds-hand-loader.component';
 import { FileUploadComponent, FileUploadValue } from '../../shared/ui/file-upload/file-upload.component';
 import { DOCUMENT_EXTENSION_GROUPS } from '../../core/config/document-extension-groups';
 import { normalizeForSearch } from '../../core/utils/normalize-for-search.util';
@@ -56,6 +58,8 @@ interface AccordionDemoVariant {
     DsSearchableSelectComponent,
     DsCheckboxGroupComponent,
     DsDropdownMenuComponent,
+    DsCubeLoaderComponent,
+    DsHandLoaderComponent,
     FileUploadComponent,
     FormsModule,
     JsonPipe,
@@ -66,6 +70,38 @@ interface AccordionDemoVariant {
 })
 export class DesignSystemPageComponent {
   protected readonly theme = signal<'light' | 'dark'>('light');
+
+  /** Candidate skin tones for the former hand loader — the first one is DsHandLoaderComponent's default. */
+  protected readonly handTones = [
+    { label: 'Brun profond', color: '#5a3825' },
+    { label: 'Brun très foncé', color: '#3b2219' },
+    { label: 'Brun chaud', color: '#7a4b32' },
+  ];
+  /** Full-screen loader previews (one at a time, auto-closing after 4s). */
+  protected readonly handPreview = signal<string | null>(null);
+  protected readonly cubesPreview = signal(false);
+  private loaderPreviewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  protected previewHand(color: string): void {
+    this.closeLoaderPreview();
+    this.handPreview.set(color);
+    this.loaderPreviewTimer = setTimeout(() => this.closeLoaderPreview(), 4000);
+  }
+
+  protected previewCubes(): void {
+    this.closeLoaderPreview();
+    this.cubesPreview.set(true);
+    this.loaderPreviewTimer = setTimeout(() => this.closeLoaderPreview(), 4000);
+  }
+
+  protected closeLoaderPreview(): void {
+    if (this.loaderPreviewTimer) {
+      clearTimeout(this.loaderPreviewTimer);
+      this.loaderPreviewTimer = null;
+    }
+    this.handPreview.set(null);
+    this.cubesPreview.set(false);
+  }
 
   protected readonly surfaceColors: ColorSwatch[] = [
     { token: '--color-bg', label: 'Background' },

@@ -12,4 +12,6 @@ export interface Anomalie {
   label: string;
   description: string;
   severite: 'haute' | 'moyenne';
+  /** The real figures behind the flag ("62 500 FCFA pour un plafond de 50 000") — only on GET /anomalies. */
+  detail?: string | null;
 }

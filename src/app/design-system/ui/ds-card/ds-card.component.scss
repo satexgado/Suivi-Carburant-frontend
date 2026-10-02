@@ -11,7 +11,8 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  padding: var(--space-6);
+  // A consumer can set `--ds-card-padding` on the host (e.g. `0` for an edge-to-edge table).
+  padding: var(--ds-card-padding, var(--space-6));
 }
 
 .ds-card--danger {

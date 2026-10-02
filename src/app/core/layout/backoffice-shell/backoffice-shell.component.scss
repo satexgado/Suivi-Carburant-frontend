@@ -2,6 +2,8 @@
 // here reads only the tokens from src/styles/_tokens.scss (globally loaded)
 // plus the .btn/.input primitives when needed.
 
+@use '../../../../styles/breakpoints' as bp;
+
 .shell {
   display: flex;
   min-height: 100vh;
@@ -52,13 +54,6 @@
 
   .sidebar__nav a,
   .sidebar__nav .sidebar__group-label {
-    justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  .sidebar__user,
-  .sidebar__logout {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
@@ -122,14 +117,20 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    width: 100%;
     padding: 10px var(--space-3);
+    border: none;
     border-radius: var(--radius-md);
+    background: transparent;
     color: var(--color-text-secondary);
     text-decoration: none;
+    font: inherit;
     font-weight: var(--font-weight-medium);
     font-size: var(--text-sm);
+    text-align: left;
     white-space: nowrap;
     cursor: pointer;
+    position: relative;
 
     span {
       overflow: hidden;
@@ -167,9 +168,12 @@
     }
   }
 
+  // A3 exception: sidebar group titles (Administration + the 3 section headers below)
+  // deliberately keep the uppercase/letter-spaced treatment the rest of the app drops.
   .sidebar__group-label {
     color: var(--color-text-tertiary);
     font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     cursor: default;
@@ -179,6 +183,39 @@
       color: var(--color-text-tertiary);
     }
   }
+
+  // Administration's own label is a real <button> (audit N1 — collapsible section),
+  // unlike the plain non-interactive section-header <span>s — restore pointer/hover
+  // feedback that the base .sidebar__group-label rule above intentionally removes.
+  button.sidebar__group-label {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-sunken);
+      color: var(--color-text-primary);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
+  }
+}
+
+.sidebar__group-header {
+  &:not(:first-child) {
+    margin-top: var(--space-3);
+  }
+}
+
+.sidebar__group-label--section {
+  pointer-events: none;
+}
+
+.sidebar__group-chevron {
+  margin-left: auto;
+  font-size: 10px;
+  flex-shrink: 0;
 }
 
 .sidebar__badge {
@@ -201,6 +238,38 @@
   color: var(--color-on-danger);
 }
 
+// N2 — badge survives the collapsed 56px rail as a small counter dot overlaid on the
+// icon, rather than vanishing with the label. Text stays in the DOM (screen readers,
+// [title] tooltip context) but is visually hidden — the dot itself communicates "count > 0".
+.sidebar__badge--dot {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  min-width: 10px;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+  line-height: 0;
+  // A ring in the rail's colour keeps the dot detached from the icon.
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+// The neutral pill colour (a near-white grey) is invisible as a dot on the white rail: counters that are not
+// critical (Validation, À régulariser) get a plain amber dot, distinct from the red of the anomalies. The doubled
+// class + `a` / `a.active` selectors outrank the pill colours set for the expanded sidebar above.
+.sidebar__nav a .sidebar__badge.sidebar__badge--dot:not(.sidebar__badge--danger),
+.sidebar__nav a.active .sidebar__badge.sidebar__badge--dot:not(.sidebar__badge--danger) {
+  background: var(--color-warning);
+  color: transparent;
+}
+
+// On the active (filled) entry the ring must match that fill, not the white rail.
+.sidebar__nav a.active .sidebar__badge.sidebar__badge--dot {
+  box-shadow: 0 0 0 2px var(--color-brand);
+}
+
 .sidebar__icon {
   width: 18px;
   flex-shrink: 0;
@@ -216,6 +285,90 @@
   }
 }
 
+// Hover/focus card of the collapsed rail. Lives outside <aside> (which clips overflow), so it is
+// fixed-positioned beside the 56px rail; the top coordinate is set from the hovered row.
+.sidebar-flyout {
+  position: fixed;
+  left: calc(56px + var(--space-1));
+  min-width: 220px;
+  max-width: 280px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 110;
+  font-family: var(--font-sans);
+
+  // Invisible bridge over the gap to the rail so the pointer never leaves the hover zone.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--space-2));
+    width: var(--space-2);
+  }
+}
+
+.sidebar-flyout__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.sidebar-flyout__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  border-top: 1px solid var(--color-border);
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 9px var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--color-sunken);
+      color: var(--color-text-primary);
+    }
+
+    &.active {
+      background: var(--color-brand);
+      color: var(--color-on-brand);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar-flyout {
+    display: none;
+  }
+}
+
 .sidebar__footer {
   border-top: 1px solid var(--color-border);
   padding: var(--space-3);
@@ -224,80 +377,9 @@
   gap: var(--space-2);
 }
 
-.sidebar__user {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2);
-  min-width: 0;
-}
-
-.sidebar__avatar {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-brand-tint);
-  color: var(--color-brand-tint-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  font-size: var(--text-sm);
-}
-
-.sidebar__user-meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.sidebar__user-name {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar__user-role {
-  font-size: var(--text-xs);
-  color: var(--color-text-tertiary);
-  text-transform: capitalize;
-}
-
-.sidebar__logout {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 10px var(--space-3);
-  border-radius: var(--radius-md);
-  background: transparent;
-  border: none;
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--color-danger-tint);
-    color: var(--color-danger-text);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
-  }
-
-  i {
-    width: 18px;
-    text-align: center;
-  }
-}
-
+// N4 — sidebar footer no longer duplicates user identity/logout (topbar user-menu is
+// the sole remaining path, see .topbar__user-menu-item--danger below); freed up for a
+// connectivity indicator (NetworkStatusService.online(), already injected in the shell).
 // ---- Mobile overlay ----
 .sidebar__overlay {
   display: none;
@@ -372,27 +454,13 @@
     outline: none;
     box-shadow: 0 0 0 3px var(--focus-ring);
   }
-}
 
-.topbar__breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-tertiary);
-  white-space: nowrap;
-  min-width: 0;
-
-  i {
-    font-size: 10px;
-    flex-shrink: 0;
+  // A4 — 40px misses the 44px touch-target minimum; only worth the extra size on
+  // the narrow screens actually operated by touch (desktop keeps 40px).
+  @include bp.until(md) {
+    width: 44px;
+    height: 44px;
   }
-}
-
-.topbar__breadcrumb-current {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 // app-global-search owns its own styling (see global-search.component.scss)
@@ -500,13 +568,6 @@
   &:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 2px var(--focus-ring);
-  }
-}
-
-@media (max-width: 768px) {
-  .topbar__breadcrumb span:first-child,
-  .topbar__breadcrumb i {
-    display: none;
   }
 }
 

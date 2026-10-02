@@ -4,7 +4,6 @@
     <p class="text-sm page-header__subtitle">{{ todayLabel }} · Voici l'état du parc aujourd'hui</p>
   </div>
   <div class="dashboard__header-actions">
-    <button type="button" class="btn btn--secondary" (click)="resetLayout()">Réinitialiser</button>
     <button type="button" class="btn btn--secondary" (click)="pickerOpen.set(true)">
       <i class="fas fa-sliders-h"></i> Personnaliser
     </button>
@@ -15,6 +14,24 @@
     }
   </div>
 </div>
+
+@if (todoTiles().length > 0) {
+  <div class="dashboard__todo">
+    <h2 class="text-lg dashboard__todo-title">À faire</h2>
+    <div class="dashboard__todo-grid">
+      @for (tile of todoTiles(); track tile.key) {
+        <a class="dashboard__todo-tile" [routerLink]="tile.link" [queryParams]="tile.queryParams ?? {}">
+          <div class="dashboard__todo-tile-header">
+            <span class="dashboard__todo-tile-icon"><i [class]="tile.icon"></i></span>
+            <span class="text-sm dashboard__todo-tile-label">{{ tile.label }}</span>
+          </div>
+          <span class="text-2xl dashboard__todo-tile-value">{{ tile.value ?? '—' }}</span>
+          <span class="text-xs dashboard__todo-tile-subtext">{{ tile.subtext }}</span>
+        </a>
+      }
+    </div>
+  </div>
+}
 
 @if (isEmpty()) {
   <app-empty-state
@@ -65,36 +82,37 @@
                 <a routerLink="/historique" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
               @if (myDemandesError()) {
-                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger vos demandes récentes.</p>
+                <app-empty-state
+                  [compact]="true"
+                  icon="fas fa-exclamation-triangle"
+                  title="Erreur de chargement"
+                  message="Impossible de charger vos demandes récentes."
+                  actionLabel="Réessayer"
+                  (action)="loadMyDemandes()"
+                />
               } @else if (myDemandes().length === 0) {
-                <p class="text-sm">Aucune demande soumise récemment.</p>
+                <app-empty-state [compact]="true" title="Aucune demande" message="Aucune demande soumise récemment." />
               } @else {
                 <ul class="history-list">
                   @for (demande of myDemandes(); track demande.id) {
-                    <li
-                      class="history-item history-item--clickable dashboard-queue-item"
-                      [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0"
-                      role="button"
-                      tabindex="0"
-                      (click)="openDemande(demande.id)"
-                      (keydown.enter)="openDemande(demande.id)"
-                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
-                    >
+                    <li class="history-item dashboard-queue-item" [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0">
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
                         <strong class="mono">
                           @if (demande.vehicleId) {
-                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                            <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
                           } @else {
                             {{ demande.matricule }}
+                            <i class="fas fa-exclamation-triangle dashboard-queue-item__unlinked" title="Aucun véhicule lié" aria-label="Aucun véhicule lié"></i>
                           }
                         </strong> — {{ demande.montant | fcfa }}
                       </span>
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
                         @if (demande.anomalies && demande.anomalies.length > 0) {
-                          <ds-badge variant="warning">⚠ {{ demande.anomalies.length }}</ds-badge>
+                          <ds-badge variant="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ demande.anomalies.length }} anomalie{{ demande.anomalies.length > 1 ? 's' : '' }}</ds-badge>
                         }
+                        <a class="icon-btn" [routerLink]="['/demandes', demande.id]" title="Voir la demande" aria-label="Voir la demande"><i class="fas fa-arrow-right"></i></a>
                       </span>
                     </li>
                   }
@@ -109,32 +127,32 @@
                 <a routerLink="/validation" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
               @if (pendingPreviewError()) {
-                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger les demandes en attente.</p>
+                <app-empty-state
+                  [compact]="true"
+                  icon="fas fa-exclamation-triangle"
+                  title="Erreur de chargement"
+                  message="Impossible de charger les demandes en attente."
+                  actionLabel="Réessayer"
+                  (action)="loadPendingPreview()"
+                />
               } @else if (pendingPreview().length === 0) {
-                <p class="text-sm">Aucune demande en attente.</p>
+                <app-empty-state [compact]="true" title="Aucune demande" message="Aucune demande en attente." />
               } @else {
                 <ul class="history-list">
                   @for (demande of pendingPreview(); track demande.id) {
-                    <li
-                      class="history-item history-item--clickable dashboard-queue-item"
-                      [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0"
-                      role="button"
-                      tabindex="0"
-                      (click)="openDemande(demande.id)"
-                      (keydown.enter)="openDemande(demande.id)"
-                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
-                    >
+                    <li class="history-item dashboard-queue-item" [class.dashboard-queue-item--anomalie]="demande.anomalies && demande.anomalies.length > 0">
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
                         <strong class="mono">
                           @if (demande.vehicleId) {
-                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                            <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
                           } @else {
                             {{ demande.matricule }}
+                            <i class="fas fa-exclamation-triangle dashboard-queue-item__unlinked" title="Aucun véhicule lié" aria-label="Aucun véhicule lié"></i>
                           }
                         </strong> ·
                         @if (demande.chauffeurId) {
-                          <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                          <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
                         } @else {
                           {{ demande.chauffeur }}
                         }
@@ -143,8 +161,9 @@
                       <span class="dashboard-queue-item__meta">
                         <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
                         @if (demande.anomalies && demande.anomalies.length > 0) {
-                          <ds-badge variant="warning">⚠ {{ demande.anomalies.length }}</ds-badge>
+                          <ds-badge variant="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ demande.anomalies.length }} anomalie{{ demande.anomalies.length > 1 ? 's' : '' }}</ds-badge>
                         }
+                        <a class="icon-btn" [routerLink]="['/demandes', demande.id]" title="Voir la demande" aria-label="Voir la demande"><i class="fas fa-arrow-right"></i></a>
                       </span>
                     </li>
                   }
@@ -159,37 +178,39 @@
                 <a routerLink="/anomalies" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
               @if (anomaliesPreviewError()) {
-                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger les anomalies.</p>
+                <app-empty-state
+                  [compact]="true"
+                  icon="fas fa-exclamation-triangle"
+                  title="Erreur de chargement"
+                  message="Impossible de charger les anomalies."
+                  actionLabel="Réessayer"
+                  (action)="loadAnomaliesPreview()"
+                />
               } @else if (anomaliesPreview().length === 0) {
-                <p class="text-sm">Aucune anomalie active.</p>
+                <app-empty-state [compact]="true" title="Aucune anomalie" message="Aucune anomalie active." />
               } @else {
                 <ul class="history-list">
                   @for (demande of anomaliesPreview(); track demande.id) {
-                    <li
-                      class="history-item history-item--clickable dashboard-queue-item dashboard-queue-item--anomalie"
-                      role="button"
-                      tabindex="0"
-                      (click)="openDemande(demande.id)"
-                      (keydown.enter)="openDemande(demande.id)"
-                      (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
-                    >
+                    <li class="history-item dashboard-queue-item dashboard-queue-item--anomalie">
                       <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM' }}</span>
                       <span class="text-sm history-item__label">
                         <strong class="mono">
                           @if (demande.vehicleId) {
-                            <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openVehicle(demande.vehicleId)">{{ demande.matricule }}</button>
+                            <button type="button" class="entity-link" (click)="entityPreview.openVehicle(demande.vehicleId)" title="Aperçu du véhicule">{{ demande.matricule }}</button>
                           } @else {
                             {{ demande.matricule }}
+                            <i class="fas fa-exclamation-triangle dashboard-queue-item__unlinked" title="Aucun véhicule lié" aria-label="Aucun véhicule lié"></i>
                           }
                         </strong> ·
                         @if (demande.chauffeurId) {
-                          <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
+                          <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
                         } @else {
                           {{ demande.chauffeur }}
                         }
                       </span>
                       <span class="dashboard-queue-item__meta">
-                        <ds-badge variant="warning">⚠ {{ demande.anomalies?.length ?? 0 }}</ds-badge>
+                        <ds-badge variant="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ demande.anomalies?.length ?? 0 }} anomalie{{ (demande.anomalies?.length ?? 0) > 1 ? 's' : '' }}</ds-badge>
+                        <a class="icon-btn" [routerLink]="['/demandes', demande.id]" title="Voir la demande" aria-label="Voir la demande"><i class="fas fa-arrow-right"></i></a>
                       </span>
                     </li>
                   }
@@ -202,12 +223,19 @@
               <ds-card class="dashboard__section">
                 <div class="dashboard__section-header">
                   <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Activité récente</h2>
-                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Voir tout →</a>
+                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Tout voir →</a>
                 </div>
                 @if (recentActivityError()) {
-                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger l'activité récente.</p>
+                  <app-empty-state
+                    [compact]="true"
+                    icon="fas fa-exclamation-triangle"
+                    title="Erreur de chargement"
+                    message="Impossible de charger l'activité récente."
+                    actionLabel="Réessayer"
+                    (action)="loadRecentActivity()"
+                  />
                 } @else if (recentActivity().length === 0) {
-                  <p class="text-sm">Aucune activité enregistrée.</p>
+                  <app-empty-state [compact]="true" title="Aucune activité" message="Aucune activité enregistrée." />
                 } @else {
                   <ul class="history-list">
                     @for (log of recentActivity(); track log.id) {
@@ -232,10 +260,17 @@
                 <a routerLink="/anomalies" class="text-sm dashboard__section-link">Tout voir →</a>
               </div>
               @if (anomaliesBySeveriteError()) {
-                <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la répartition.</p>
+                <app-empty-state
+                  [compact]="true"
+                  icon="fas fa-exclamation-triangle"
+                  title="Erreur de chargement"
+                  message="Impossible de charger la répartition."
+                  actionLabel="Réessayer"
+                  (action)="loadAnomaliesBySeverite()"
+                />
               } @else if (anomaliesBySeverite(); as counts) {
                 @if (anomaliesBySeveriteTotal() === 0) {
-                  <p class="text-sm">Aucune anomalie active.</p>
+                  <app-empty-state [compact]="true" title="Aucune anomalie" message="Aucune anomalie active." />
                 } @else {
                   <div class="dashboard-severity-bars">
                     <div class="dashboard-severity-bar">
@@ -263,10 +298,17 @@
                   <a routerLink="/vehicles" class="text-sm dashboard__section-link">Tout voir →</a>
                 </div>
                 @if (vehiclesByFuelError()) {
-                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la répartition.</p>
+                  <app-empty-state
+                    [compact]="true"
+                    icon="fas fa-exclamation-triangle"
+                    title="Erreur de chargement"
+                    message="Impossible de charger la répartition."
+                    actionLabel="Réessayer"
+                    (action)="loadVehiclesByFuel()"
+                  />
                 } @else if (vehiclesByFuel(); as points) {
                   @if (points.length === 0) {
-                    <p class="text-sm">Aucun véhicule actif.</p>
+                    <app-empty-state [compact]="true" title="Aucun véhicule" message="Aucun véhicule actif." />
                   } @else {
                     <div class="dashboard-severity-bars">
                       @for (point of points; track point.label) {
@@ -288,12 +330,19 @@
               <ds-card class="dashboard__section">
                 <div class="dashboard__section-header">
                   <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Activité de sécurité récente</h2>
-                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Voir tout →</a>
+                  <a routerLink="/admin/activity-log" class="text-sm dashboard__section-link">Tout voir →</a>
                 </div>
                 @if (securityActivityError()) {
-                  <p class="text-sm dashboard__section-error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger l'activité de sécurité.</p>
+                  <app-empty-state
+                    [compact]="true"
+                    icon="fas fa-exclamation-triangle"
+                    title="Erreur de chargement"
+                    message="Impossible de charger l'activité de sécurité."
+                    actionLabel="Réessayer"
+                    (action)="loadSecurityActivity()"
+                  />
                 } @else if (securityActivity().length === 0) {
-                  <p class="text-sm">Aucune action sensible sur les 7 derniers jours.</p>
+                  <app-empty-state [compact]="true" title="Aucune action" message="Aucune action sensible sur les 7 derniers jours." />
                 } @else {
                   <ul class="history-list">
                     @for (log of securityActivity(); track log.id) {
@@ -328,6 +377,32 @@
 <app-preview-drawer [open]="pickerOpen()" title="Personnaliser" (closed)="pickerOpen.set(false)">
   <p class="text-sm dashboard__picker-hint">Choisissez et réordonnez les widgets affichés sur votre tableau de bord.</p>
 
+  @if (pickerTodoWidgets().length > 0) {
+    <h3 class="dashboard__picker-group-title">{{ groupLabels['a-faire'] }}</h3>
+    <p class="text-xs dashboard__picker-group-hint">Tuiles du bandeau « À faire », en haut du tableau de bord.</p>
+    <ul class="dashboard__picker-list">
+      @for (widget of pickerTodoWidgets(); track widget.key) {
+        <li class="toggle-row dashboard__picker-row" [class.dashboard__picker-row--disabled]="!isWidgetEnabled(widget.key)">
+          <i class="dashboard__picker-icon" [class]="widget.icon"></i>
+          <div class="toggle-row__body">
+            <span class="toggle-row__title">{{ widget.label }}</span>
+            <span class="toggle-row__subtitle">{{ widget.description }}</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            class="toggle-switch"
+            [attr.aria-checked]="isWidgetEnabled(widget.key)"
+            [attr.aria-label]="widget.label"
+            (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))"
+          >
+            <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
   <h3 class="dashboard__picker-group-title">{{ groupLabels.indicateurs }}</h3>
   <p class="text-xs dashboard__picker-group-hint">Toujours affichés dans cet ordre — seules les sections ci-dessous sont réordonnables.</p>
   <ul class="dashboard__picker-list">
@@ -338,10 +413,16 @@
           <span class="toggle-row__title">{{ widget.label }}</span>
           <span class="toggle-row__subtitle">{{ widget.description }}</span>
         </div>
-        <div class="toggle-switch" (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))">
-          <input type="checkbox" [checked]="isWidgetEnabled(widget.key)" [attr.aria-label]="widget.label" />
+        <button
+          type="button"
+          role="switch"
+          class="toggle-switch"
+          [attr.aria-checked]="isWidgetEnabled(widget.key)"
+          [attr.aria-label]="widget.label"
+          (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))"
+        >
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </div>
+        </button>
       </li>
     }
   </ul>
@@ -361,11 +442,21 @@
           <span class="toggle-row__title">{{ widget.label }}</span>
           <span class="toggle-row__subtitle">{{ widget.description }}</span>
         </div>
-        <div class="toggle-switch" (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))">
-          <input type="checkbox" [checked]="isWidgetEnabled(widget.key)" [attr.aria-label]="widget.label" />
+        <button
+          type="button"
+          role="switch"
+          class="toggle-switch"
+          [attr.aria-checked]="isWidgetEnabled(widget.key)"
+          [attr.aria-label]="widget.label"
+          (click)="toggleWidget(widget.key, !isWidgetEnabled(widget.key))"
+        >
           <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-        </div>
+        </button>
       </li>
     }
   </ul>
+
+  <div class="dashboard__picker-footer">
+    <button type="button" class="btn btn--secondary" (click)="resetLayout()">Réinitialiser le tableau de bord</button>
+  </div>
 </app-preview-drawer>

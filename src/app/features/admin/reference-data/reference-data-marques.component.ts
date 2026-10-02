@@ -8,6 +8,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 /**
  * Admin CRUD for the Vehicle form's Marque/Modèle dropdowns (see plan §G) — same
@@ -25,7 +26,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
  */
 @Component({
   selector: 'app-reference-data-marques',
-  imports: [FormsModule, DsCardComponent, DsPaginationComponent],
+  imports: [PluralPipe, FormsModule, DsCardComponent, DsPaginationComponent],
   templateUrl: './reference-data-marques.component.html',
   styleUrl: './reference-data-marques.component.scss',
 })

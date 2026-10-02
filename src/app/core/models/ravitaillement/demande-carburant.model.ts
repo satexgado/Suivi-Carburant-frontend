@@ -14,6 +14,23 @@ export interface DemandeCarburantDocument {
   fichierId: number;
 }
 
+/** The Validation table's per-row figures — only on pending rows fetched with `metrics=1`. */
+export interface DemandeRowMetrics {
+  /** Km since the previous reading (negative = the odometer went backwards); null without a previous reading. */
+  parcouru: number | null;
+  /** L/100 km and the threshold it is judged against; null when nothing can be compared. */
+  consommation: number | null;
+  seuilConsommation: number | null;
+  /** Montant as a % of the global plafond. */
+  plafondPercent: number | null;
+}
+
+/** "Fiches proches" of an unlinked demande — only on the show() response, only for whoever may link (see NearMatchFinder). */
+export interface DemandeSuggestions {
+  chauffeurs?: { id: number; nom: string; region: string | null }[];
+  vehicles?: { id: number; immatriculation: string; marque: string | null; modele: string | null }[];
+}
+
 export interface DemandeCarburant {
   id: number;
   date: string;
@@ -29,7 +46,6 @@ export interface DemandeCarburant {
   projet?: string;
   motif: string;
   kmAvant: number;
-  kmAParcourir: number | null;
   montant: number;
   litres: number;
   prixLitre: number;
@@ -40,10 +56,13 @@ export interface DemandeCarburant {
   motifRejet?: string;
   motifRejetLabel?: string;
   motifRejetPrecision?: string;
+  motifValidation?: string;
   responsableId?: number;
   responsableName?: string;
   decidedAt?: string;
   createdBy: number;
+  /** Only on the show() response. */
+  createdByName?: string;
   createdAt: string;
   updatedAt: string;
   /** Present when eager-loaded (index/show) — see DemandeCarburantResource. */
@@ -52,6 +71,20 @@ export interface DemandeCarburant {
   documents?: DemandeCarburantDocument[];
   /** Only present on the show() response — the prior km_avant reading for this matricule, if any. See DemandeCarburantController::show(). */
   previousKm?: number | null;
+  /** Only present on the show() response — date (Y-m-d) of that prior reading. */
+  previousDate?: string | null;
+  /** Only present on the show() response — the real threshold AnomalyChecker used to
+   * judge consumption (rolling per-vehicle baseline × multiplier, or the absolute
+   * fallback), not an invented number. Null when there's nothing to compare (no prior
+   * reading, or a non-positive delta). See AnomalyChecker::consumptionContext(). */
+  consumptionContext?: { consumption: number; threshold: number; source: 'baseline' | 'fallback'; deltaKm: number } | null;
+  /** Only present on the show() response — the global plafond_montant setting, bundled
+   * here so the validation dossier's comparison line doesn't need a second fetch. */
+  plafondMontant?: number;
+  /** Only present on the show() response, when something is unlinked and the user may link it. */
+  suggestions?: DemandeSuggestions;
+  /** Only on pending rows requested with `metrics=1` (Validation table). */
+  metrics?: DemandeRowMetrics | null;
 }
 
 export interface DemandeCarburantPayload {
@@ -59,11 +92,12 @@ export interface DemandeCarburantPayload {
   matricule: string;
   chauffeur: string;
   regionId: number;
-  siteId: number;
+  /** Exactly one of siteId (picked site) / siteNom (typed name) is set. */
+  siteId?: number;
+  siteNom?: string;
   projetId: number;
   motif: string;
   kmAvant: number;
-  kmAParcourir: number;
   montant: number;
   typeCarburant?: TypeCarburant;
   photoCompteur?: File;
@@ -76,6 +110,17 @@ export interface RejectDemandePayload {
   precision?: string;
 }
 
+export interface ValidateDemandePayload {
+  motifValidation?: string;
+}
+
+export type BatchValidateSkipReason = 'has_anomalies' | 'already_traitee' | 'not_found';
+
+export interface BatchValidateResult {
+  validated: DemandeCarburant[];
+  skipped: { id: number; reason: BatchValidateSkipReason }[];
+}
+
 /** Mirrors backend App\Enums\RejectionReason — kept in sync manually, same caveat as AnomalyType. */
 export const REJECTION_REASONS: { value: string; label: string }[] = [
   { value: 'piece_manquante', label: 'Pièce manquante ou illisible' },
@@ -86,7 +131,8 @@ export const REJECTION_REASONS: { value: string; label: string }[] = [
 ];
 
 export interface DemandeCarburantFilter extends BaseFilter {
-  statut?: StatutDemande;
+  /** One statut or a comma-separated list ("en_attente,validé" — the Historique's multi-select). */
+  statut?: string;
   region_id?: number;
   site_id?: number;
   projet_id?: number;
@@ -98,6 +144,24 @@ export interface DemandeCarburantFilter extends BaseFilter {
   sans_chauffeur?: boolean;
   /** Missing EITHER link — unlike sans_vehicule/sans_chauffeur above, which AND together when both set. Backs the "Demandes à régulariser" dashboard widget. */
   non_lie?: boolean;
+  /** Historique "Anomalies du mois" built-in view (plan Vague 2, T3). */
+  has_anomalies?: boolean;
+  /** Historique anomaly menu, "Sans anomalie" choice. */
+  sans_anomalies?: boolean;
+  /** Validation queue chips — server-side (GET /demandes-carburant/pending only). */
+  anomalie?: 'sans' | 'avec';
+  /** Validation table: also return each pending row's `metrics` (parcouru, conso., plafond %). */
+  metrics?: boolean;
   date_from?: string;
   date_to?: string;
+}
+
+/** A user-created Historique filter/sort preset (plan Vague 2, T3), persisted in
+ * user.workspacePreferences.historiqueSavedViews — see WorkspaceProfileService. Distinct
+ * from the 4 built-in views (Toutes/Mes demandes/À régulariser/Anomalies du mois), which
+ * are a hardcoded frontend constant, not persisted or user-editable. */
+export interface HistoriqueSavedView {
+  id: string;
+  label: string;
+  filters: Partial<DemandeCarburantFilter>;
 }

@@ -3,19 +3,21 @@
     <div class="form-section__header">
       <h1 class="text-3xl">Nouvelle demande de ravitaillement</h1>
       <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
-      <div
+      <button
+        type="button"
         class="saisie-progress"
-        role="progressbar"
+        (click)="onProgressClick()"
         [attr.aria-valuenow]="progressCompleted()"
         [attr.aria-valuemin]="0"
         [attr.aria-valuemax]="progressTotal()"
-        [attr.aria-label]="'Progression du formulaire : ' + progressCompleted() + ' sur ' + progressTotal() + ' champs complétés'"
+        role="progressbar"
+        [attr.aria-label]="'Progression du formulaire : ' + progressCompleted() + ' sur ' + progressTotal() + ' champs complétés. Cliquer pour aller au premier champ manquant.'"
       >
-        <div class="saisie-progress__track">
-          <div class="saisie-progress__fill" [style.width.%]="progressPercent()"></div>
-        </div>
+        <span class="saisie-progress__track">
+          <span class="saisie-progress__fill" [style.width.%]="progressPercent()"></span>
+        </span>
         <span class="text-xs saisie-progress__label">{{ progressCompleted() }} / {{ progressTotal() }} champs complétés</span>
-      </div>
+      </button>
     </div>
 
     <app-draft-recovery-banner
@@ -25,280 +27,335 @@
       (discard)="draft.discard()"
     />
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form">
-      <div class="form-grid">
-        <div class="field">
-          <label for="date">1. Date</label>
-          <input
-            id="date"
-            type="date"
-            class="input mono"
-            formControlName="date"
-            [attr.aria-invalid]="form.controls.date.invalid && form.controls.date.touched ? true : null"
-            [attr.aria-describedby]="form.controls.date.invalid && form.controls.date.touched ? 'date-error' : null"
-          />
-          @if (form.controls.date.invalid && form.controls.date.touched) {
-            <span id="date-error" class="field-error" role="alert">Date requise.</span>
-          }
+    @if (redoSource(); as redo) {
+      <div class="redo-banner" role="status">
+        <i class="fas fa-undo" aria-hidden="true"></i>
+        <div class="redo-banner__text text-sm">
+          Nouvelle demande à partir de celle de <strong class="mono">{{ redo.matricule }}</strong>, rejetée{{ redoReason(redo) }}. Vérifiez les relevés, le montant et les photos avant d'envoyer.
         </div>
-
-        <div class="field">
-          <ds-searchable-select
-            id="matricule"
-            label="2. Matricule"
-            formControlName="matricule"
-            [required]="true"
-            placeholder="Rechercher ou saisir un matricule…"
-            [search]="vehicleSearch"
-            [getSuggestions]="vehicleGetSuggestions"
-            [loadPage]="vehicleLoadPage"
-            [allowFreeText]="true"
-            [errorMessage]="form.controls.matricule.invalid && form.controls.matricule.touched ? 'Matricule requis.' : null"
-          />
-        </div>
-
-        <div class="field">
-          <label for="typeCarburant">3. Type de carburant</label>
-          @if (form.controls.typeCarburant.disabled) {
-            <!-- Plain read-only readout rather than a disabled <select> — a disabled native
-                 <select>'s text can render illegibly (browser/OS-level rendering of disabled
-                 form widgets, not something CSS color alone can override — audit finding). -->
-            <div id="typeCarburant" class="input" role="status" style="display: flex; align-items: center; color: var(--color-text-secondary);">
-              {{ typeCarburantValue() === 'essence' ? 'Essence' : 'Gasoil' }}
-            </div>
-            <span class="text-xs field-hint">Déterminé automatiquement par le véhicule reconnu.</span>
-          } @else {
-            <select
-              id="typeCarburant"
-              class="select"
-              formControlName="typeCarburant"
-              [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
-              [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
-            >
-              <option value="" disabled>Sélectionner…</option>
-              <option value="essence">Essence</option>
-              <option value="gasoil">Gasoil</option>
-            </select>
-            @if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
-              <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis pour un véhicule non reconnu.</span>
-            }
-          }
-        </div>
-
-        <div class="field">
-          <ds-searchable-select
-            id="chauffeur"
-            label="4. Nom du chauffeur / technicien"
-            formControlName="chauffeur"
-            [required]="true"
-            placeholder="Rechercher ou saisir un nom…"
-            [search]="chauffeurSearch"
-            [getSuggestions]="chauffeurGetSuggestions"
-            [loadPage]="chauffeurLoadPage"
-            [allowFreeText]="true"
-            [errorMessage]="form.controls.chauffeur.invalid && form.controls.chauffeur.touched ? 'Chauffeur requis.' : null"
-          />
-        </div>
-
-        <div class="field">
-          <label for="regionId">5. Région</label>
-          <select
-            id="regionId"
-            class="select"
-            formControlName="regionId"
-            (change)="onRegionChange()"
-            [attr.aria-invalid]="form.controls.regionId.invalid && form.controls.regionId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.regionId.invalid && form.controls.regionId.touched ? 'regionId-error' : null"
-          >
-            <option [ngValue]="null">Sélectionner…</option>
-            @for (region of referenceData()?.regions ?? []; track region.id) {
-              <option [ngValue]="region.id">{{ region.nom }}</option>
-            }
-          </select>
-          @if (form.controls.regionId.invalid && form.controls.regionId.touched) {
-            <span id="regionId-error" class="field-error" role="alert">Région requise.</span>
-          }
-        </div>
-
-        <div class="field">
-          <label for="siteId">6. Site</label>
-          <select
-            id="siteId"
-            class="select"
-            formControlName="siteId"
-            [attr.aria-invalid]="form.controls.siteId.invalid && form.controls.siteId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.siteId.invalid && form.controls.siteId.touched ? 'siteId-error' : null"
-          >
-            <option [ngValue]="null">Sélectionner…</option>
-            @for (site of sitesForRegion(); track site.id) {
-              <option [ngValue]="site.id">{{ site.nom }}</option>
-            }
-          </select>
-          @if (form.controls.siteId.invalid && form.controls.siteId.touched) {
-            <span id="siteId-error" class="field-error" role="alert">Site requis.</span>
-          }
-        </div>
-
-        <div class="field">
-          <label for="projetId">7. Projet</label>
-          <select
-            id="projetId"
-            class="select"
-            formControlName="projetId"
-            [attr.aria-invalid]="form.controls.projetId.invalid && form.controls.projetId.touched ? true : null"
-            [attr.aria-describedby]="form.controls.projetId.invalid && form.controls.projetId.touched ? 'projetId-error' : null"
-          >
-            <option [ngValue]="null">Sélectionner…</option>
-            @for (projet of referenceData()?.projets ?? []; track projet.id) {
-              <option [ngValue]="projet.id">{{ projet.nom }}</option>
-            }
-          </select>
-          @if (form.controls.projetId.invalid && form.controls.projetId.touched) {
-            <span id="projetId-error" class="field-error" role="alert">Projet requis.</span>
-          }
-        </div>
-
-        <div class="field">
-          <ds-searchable-select
-            id="motif"
-            label="8. Motif"
-            formControlName="motif"
-            [required]="true"
-            placeholder="Rechercher ou saisir un motif…"
-            [search]="motifSearch"
-            [getSuggestions]="motifGetSuggestions"
-            [loadPage]="motifLoadPage"
-            [allowFreeText]="true"
-            [errorMessage]="form.controls.motif.invalid && form.controls.motif.touched ? 'Motif requis.' : null"
-          />
-        </div>
-
-        <div class="field">
-          <label for="kmAvant">9. Kilométrage avant ravitaillement</label>
-          <input
-            id="kmAvant"
-            type="number"
-            min="0"
-            class="input mono"
-            placeholder="km"
-            formControlName="kmAvant"
-            [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
-            [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
-          />
-          @if (form.controls.kmAvant.invalid && form.controls.kmAvant.touched) {
-            <span id="kmAvant-error" class="field-error" role="alert">Kilométrage requis (0 ou plus).</span>
-          }
-        </div>
-
-        <div class="field">
-          <label for="montant">10. Montant demandé (FCFA)</label>
-          <input
-            id="montant"
-            type="number"
-            min="0"
-            step="0.01"
-            class="input mono"
-            placeholder="FCFA"
-            formControlName="montant"
-            [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
-            [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
-          />
-          @if (form.controls.montant.invalid && form.controls.montant.touched) {
-            <span id="montant-error" class="field-error" role="alert">Montant requis (au moins 0,01 FCFA).</span>
-          }
-          @if (estimatedLitres(); as litres) {
-            <span class="text-xs field-hint">≈ {{ litres }} L estimés</span>
-          }
-        </div>
-
-        <div class="field">
-          <label for="kmAParcourir">11. Kilomètre à parcourir</label>
-          <input
-            id="kmAParcourir"
-            type="number"
-            min="0"
-            class="input mono"
-            placeholder="km"
-            formControlName="kmAParcourir"
-            [attr.aria-invalid]="form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched ? true : null"
-            [attr.aria-describedby]="form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched ? 'kmAParcourir-error' : null"
-          />
-          @if (form.controls.kmAParcourir.invalid && form.controls.kmAParcourir.touched) {
-            <span id="kmAParcourir-error" class="field-error" role="alert">Kilomètre à parcourir requis (0 ou plus).</span>
-          }
-        </div>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="redoSource.set(null)">Masquer</button>
       </div>
+    }
 
-      <div class="form-grid form-grid--photos">
-        <div class="field">
-          <app-file-upload
-            label="12. Photo du compteur kilométrique"
-            [formControl]="photoCompteurControl"
-            accept="image/*"
-            [maxSizeMo]="10"
-            [allowScanner]="false"
-          />
-        </div>
-        <div class="field">
-          <app-file-upload
-            label="13. Photo de la facture carburant précédente"
-            [formControl]="photoFactureControl"
-            accept="image/*"
-            [maxSizeMo]="10"
-            [allowScanner]="false"
-          />
-        </div>
+    @if (isMobile()) {
+      <ds-process-stepper [steps]="stepViews()" layout="horizontal" />
+    }
 
-        @for (docType of referenceData()?.documentTypesDynamiques ?? []; track docType.id) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form">
+      <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 0">
+        <legend class="saisie-group__title">Véhicule et mission</legend>
+        <div class="form-grid">
           <div class="field">
-            <app-file-upload
-              [label]="(14 + $index) + '. ' + docType.label + (docType.obligatoire ? ' *' : '')"
-              [formControl]="documentControlFor(docType.id)"
-              [accept]="acceptFor(docType)"
-              [maxSizeMo]="docType.tailleMaxMo"
-              [allowScanner]="false"
+            <label for="date">Date</label>
+            <input
+              id="date"
+              type="date"
+              class="input mono"
+              formControlName="date"
+              [attr.aria-invalid]="form.controls.date.invalid && form.controls.date.touched ? true : null"
+              [attr.aria-describedby]="form.controls.date.invalid && form.controls.date.touched ? 'date-error' : null"
+            />
+            @if (form.controls.date.invalid && form.controls.date.touched) {
+              <span id="date-error" class="field-error" role="alert">Date requise.</span>
+            }
+          </div>
+
+          <div class="field">
+            <ds-searchable-select
+              id="matricule"
+              label="Matricule"
+              formControlName="matricule"
+              [required]="true"
+              placeholder="Rechercher ou saisir un matricule…"
+              [search]="vehicleSearch"
+              [getSuggestions]="vehicleGetSuggestions"
+              [loadPage]="vehicleLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.matricule.invalid && form.controls.matricule.touched ? 'Matricule requis.' : null"
+            />
+            <app-vehicle-resume-banner
+              [visible]="showResumeBanner()"
+              [date]="lastDemandeForVehicle()?.date ?? null"
+              (ignore)="ignoreResume()"
+              (apply)="applyResume()"
+            />
+            @if (unknownMatriculeChecked()) {
+              <!-- Shown right under the field: the same information used to sit only in the
+                   "Contrôle automatique" card, below the fold on a phone (audit). -->
+              <span class="text-xs field-hint" role="status">
+                Véhicule non reconnu : la demande sera envoyée « à régulariser ». Précisez le type de carburant.
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="typeCarburant">Type de carburant @if (unknownMatriculeChecked()) { <span aria-hidden="true">*</span> }</label>
+            @if (form.controls.typeCarburant.disabled) {
+              <!-- Plain read-only readout rather than a disabled <select> — a disabled native
+                   <select>'s text can render illegibly (browser/OS-level rendering of disabled
+                   form widgets, not something CSS color alone can override — audit finding). -->
+              <div id="typeCarburant" class="input" role="status" style="display: flex; align-items: center; color: var(--color-text-secondary);">
+                {{ typeCarburantValue() === 'essence' ? 'Essence' : 'Gasoil' }}
+              </div>
+              <span class="text-xs field-hint">Déterminé automatiquement par le véhicule reconnu.</span>
+            } @else {
+              <select
+                id="typeCarburant"
+                class="select"
+                formControlName="typeCarburant"
+                [attr.aria-invalid]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? true : null"
+                [attr.aria-describedby]="form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched ? 'typeCarburant-error' : null"
+              >
+                <option value="" disabled>Sélectionner…</option>
+                <option value="essence">Essence</option>
+                <option value="gasoil">Gasoil</option>
+              </select>
+              @if (form.controls.typeCarburant.invalid && form.controls.typeCarburant.touched) {
+                <span id="typeCarburant-error" class="field-error" role="alert">Type de carburant requis pour un véhicule non reconnu.</span>
+              }
+            }
+          </div>
+
+          <div class="field">
+            <ds-searchable-select
+              id="chauffeur"
+              label="Nom du chauffeur / technicien"
+              formControlName="chauffeur"
+              [required]="true"
+              placeholder="Rechercher ou saisir un nom…"
+              [search]="chauffeurSearch"
+              [getSuggestions]="chauffeurGetSuggestions"
+              [loadPage]="chauffeurLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.chauffeur.invalid && form.controls.chauffeur.touched ? 'Chauffeur requis.' : null"
             />
           </div>
-        }
-      </div>
+
+          <div class="field">
+            <label for="regionId">Région</label>
+            <select
+              id="regionId"
+              class="select"
+              formControlName="regionId"
+              (change)="onRegionChange()"
+              [attr.aria-invalid]="form.controls.regionId.invalid && form.controls.regionId.touched ? true : null"
+              [attr.aria-describedby]="form.controls.regionId.invalid && form.controls.regionId.touched ? 'regionId-error' : null"
+            >
+              <option [ngValue]="null">Sélectionner…</option>
+              @for (region of referenceData()?.regions ?? []; track region.id) {
+                <option [ngValue]="region.id">{{ region.nom }}</option>
+              }
+            </select>
+            @if (form.controls.regionId.invalid && form.controls.regionId.touched) {
+              <span id="regionId-error" class="field-error" role="alert">Région requise.</span>
+            }
+          </div>
+
+          <div class="field">
+            <ds-searchable-select
+              id="siteId"
+              label="Site"
+              formControlName="siteId"
+              [required]="true"
+              placeholder="Rechercher ou saisir un site…"
+              [search]="siteSearch"
+              [getSuggestions]="siteGetSuggestions"
+              [loadPage]="siteLoadPage"
+              [initialOption]="siteInitialOption()"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.siteId.invalid && form.controls.siteId.touched ? 'Site requis.' : null"
+            />
+          </div>
+
+          <div class="field">
+            <label for="projetId">Projet</label>
+            <select
+              id="projetId"
+              class="select"
+              formControlName="projetId"
+              [attr.aria-invalid]="form.controls.projetId.invalid && form.controls.projetId.touched ? true : null"
+              [attr.aria-describedby]="form.controls.projetId.invalid && form.controls.projetId.touched ? 'projetId-error' : null"
+            >
+              <option [ngValue]="null">Sélectionner…</option>
+              @for (projet of referenceData()?.projets ?? []; track projet.id) {
+                <option [ngValue]="projet.id">{{ projet.nom }}</option>
+              }
+            </select>
+            @if (form.controls.projetId.invalid && form.controls.projetId.touched) {
+              <span id="projetId-error" class="field-error" role="alert">Projet requis.</span>
+            }
+          </div>
+
+          <div class="field">
+            <ds-searchable-select
+              id="motif"
+              label="Motif"
+              formControlName="motif"
+              [required]="true"
+              placeholder="Rechercher ou saisir un motif…"
+              [search]="motifSearch"
+              [getSuggestions]="motifGetSuggestions"
+              [loadPage]="motifLoadPage"
+              [allowFreeText]="true"
+              [errorMessage]="form.controls.motif.invalid && form.controls.motif.touched ? 'Motif requis.' : null"
+            />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 1">
+        <legend class="saisie-group__title">Relevés et montant</legend>
+        <div class="form-grid">
+          <div class="field">
+            <label for="kmAvant">{{ fieldLabels.kmCompteur }}</label>
+            <input
+              id="kmAvant"
+              type="number"
+              min="0"
+              class="input mono"
+              placeholder="km"
+              formControlName="kmAvant"
+              [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
+              [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
+            />
+            @if (form.controls.kmAvant.invalid && form.controls.kmAvant.touched) {
+              <span id="kmAvant-error" class="field-error" role="alert">Kilométrage requis (0 ou plus).</span>
+            }
+            @if (previousKm(); as km) {
+              <span class="text-xs field-hint">
+                Dernier relevé : {{ km }} km
+                @if (kmSincePreviousReading(); as delta) {
+                  · {{ delta > 0 ? '+' : '' }}{{ delta }} km
+                }
+              </span>
+            }
+            @if (hasPreviewAnomaly(AnomalyType.KmRegression)) {
+              <span class="text-xs field-error" role="status">Inférieur au dernier relevé : la demande sera signalée (kilométrage en régression).</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="montant">{{ fieldLabels.montant }}</label>
+            <input
+              id="montant"
+              type="number"
+              min="0"
+              step="0.01"
+              class="input mono"
+              placeholder="FCFA"
+              formControlName="montant"
+              [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+              [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
+            />
+            @if (form.controls.montant.invalid && form.controls.montant.touched) {
+              <span id="montant-error" class="field-error" role="alert">Saisissez un montant supérieur à 0 FCFA.</span>
+            }
+            @if (hasPreviewAnomaly(AnomalyType.AmountOverCeiling)) {
+              <span class="text-xs field-error" role="status">Au-dessus du plafond autorisé : la demande sera signalée.</span>
+            }
+            @if (estimatedLitres() || referenceData()?.plafondMontant) {
+              <span class="text-xs field-hint">
+                @if (estimatedLitres(); as litres) {
+                  ≈ {{ litres }} L
+                }
+                @if (referenceData()?.plafondMontant) {
+                  · plafond {{ referenceData()!.plafondMontant | fcfa }}
+                }
+              </span>
+            }
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 2">
+        <legend class="saisie-group__title">Justificatifs</legend>
+        <div class="form-grid form-grid--photos">
+          <div class="field">
+            <app-file-upload
+              label="Photo du compteur kilométrique"
+              [formControl]="photoCompteurControl"
+              accept="image/*"
+              [maxSizeMo]="10"
+              [allowScanner]="false"
+            />
+            @if (submitAttempted() && photoCompteurMissing()) {
+              <span class="field-error" role="alert">Photo du compteur requise.</span>
+            }
+          </div>
+          <div class="field">
+            <app-file-upload
+              label="Photo de la facture carburant précédente"
+              [formControl]="photoFactureControl"
+              accept="image/*"
+              [maxSizeMo]="10"
+              [allowScanner]="false"
+            />
+            @if (submitAttempted() && photoFactureMissing()) {
+              <span class="field-error" role="alert">Photo de la facture requise.</span>
+            }
+          </div>
+
+          @for (docType of referenceData()?.documentTypesDynamiques ?? []; track docType.id) {
+            <div class="field">
+              <app-file-upload
+                [label]="docType.label + (docType.obligatoire ? '' : ' (facultatif)')"
+                [formControl]="documentControlFor(docType.id)"
+                [accept]="acceptFor(docType)"
+                [maxSizeMo]="docType.tailleMaxMo"
+                [allowScanner]="false"
+              />
+            </div>
+          }
+        </div>
+      </fieldset>
+
+      @if (isMobile()) {
+        <div class="saisie-sticky-control" [class.saisie-sticky-control--expanded]="controlPanelExpanded()">
+          <button type="button" class="saisie-sticky-control__toggle" (click)="toggleControlPanel()">
+            <span class="text-sm">{{ controlPanelSummary() }}</span>
+            <i class="fas" [class.fa-chevron-up]="controlPanelExpanded()" [class.fa-chevron-down]="!controlPanelExpanded()"></i>
+          </button>
+          @if (controlPanelExpanded()) {
+            <div class="saisie-sticky-control__body">
+              <ng-container *ngTemplateOutlet="controlPanelContent" />
+            </div>
+          }
+        </div>
+      }
 
       <div class="form-footer">
-        @if (form.invalid && form.touched) {
+        @if (isMobile() && hasBlockingErrors() && firstErrorStep() !== null) {
+          <span class="form-footer__error" role="alert">
+            <i class="fas fa-exclamation-circle"></i>
+            {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger à l'étape « {{ stepLabels[firstErrorStep()!] }} »
+            <button type="button" class="entity-link" (click)="focusFirstErrorInStep(firstErrorStep()!)">Corriger</button>
+          </span>
+        } @else if (!isMobile() && hasBlockingErrors()) {
           <span class="form-footer__error" role="alert">
             <i class="fas fa-exclamation-circle"></i> {{ invalidFieldsCount() }} champ{{ invalidFieldsCount() > 1 ? 's' : '' }} à corriger
           </span>
         }
-        <button type="submit" class="btn btn--primary" [disabled]="saving() || form.invalid">
-          <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
-        </button>
+        @if (isMobile() && currentStep() > 0) {
+          <button type="button" class="btn btn--secondary" (click)="prevStep()">
+            <i class="fas fa-arrow-left"></i> Précédent
+          </button>
+        }
+        @if (isMobile() && currentStep() < 2) {
+          <button type="button" class="btn btn--primary" (click)="nextStep()">
+            Suivant <i class="fas fa-arrow-right"></i>
+          </button>
+        } @else {
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">
+            <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
+          </button>
+        }
       </div>
     </form>
   </ds-card>
 
   <div class="saisie-side">
     <ds-card class="section-card">
-      <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
-
-      @if (!formHasBasics()) {
-        <p class="text-sm saisie-side__note">Renseignez le matricule, le type de carburant, la date, le kilométrage et le montant pour lancer le contrôle des anomalies.</p>
-      } @else if (previewLoading()) {
-        <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
-      } @else if (previewAnomalies().length === 0) {
-        <div class="control-row control-row--ok">
-          <span>✓</span>
-          <span class="text-sm">Aucune anomalie détectée sur cette saisie.</span>
-        </div>
-      } @else {
-        @for (anomalie of previewAnomalies(); track anomalie.type) {
-          <div class="control-row control-row--bad">
-            <span>🔴</span>
-            <div>
-              <div class="text-sm control-row__label">{{ anomalie.label }}</div>
-              <div class="text-xs control-row__text">{{ anomalie.description }}</div>
-            </div>
-          </div>
-        }
-      }
+      <ng-container *ngTemplateOutlet="controlPanelContent" />
     </ds-card>
 
     <ds-card class="section-card">
@@ -318,3 +375,41 @@
     </ds-card>
   </div>
 </div>
+
+<ng-template #controlPanelContent>
+  <h2 class="text-sm saisie-side__title">Contrôle automatique</h2>
+
+  @if (!formHasBasics()) {
+    <p class="text-sm saisie-side__note">Renseignez les champs suivants pour lancer le contrôle des anomalies :</p>
+    <ul class="control-checklist">
+      @for (field of requiredFieldsChecklist(); track field.label) {
+        <li [class.control-checklist__item--done]="field.done">
+          <i class="fas" [class.fa-check-circle]="field.done" [class.fa-circle]="!field.done" aria-hidden="true"></i>
+          {{ field.label }}
+        </li>
+      }
+    </ul>
+  } @else if (previewLoading()) {
+    <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
+  } @else if (previewAnomalies().length === 0) {
+    <div class="control-row control-row--ok">
+      <i class="fas fa-check-circle" aria-hidden="true"></i>
+      <span class="text-sm">Aucune anomalie détectée sur cette saisie.</span>
+    </div>
+  } @else {
+    @for (anomalie of previewAnomalies(); track anomalie.type) {
+      <div class="control-row" [class.control-row--haute]="anomalie.severite === 'haute'" [class.control-row--moyenne]="anomalie.severite === 'moyenne'">
+        <ds-badge [variant]="severiteVariant(anomalie.severite)">Gravité {{ anomalie.severite }}</ds-badge>
+        <div>
+          <div class="text-sm control-row__label">{{ anomalie.label }}</div>
+          <div class="text-xs control-row__text">{{ anomalie.description }}</div>
+          @if (isMissingPhotoAnomaly(anomalie)) {
+            <div class="text-xs control-row__consequence">Cette photo est requise : ajoutez-la à l'étape « Justificatifs » pour pouvoir envoyer.</div>
+          } @else {
+            <div class="text-xs control-row__consequence">Votre demande sera envoyée avec ce signalement ; le valideur le verra.</div>
+          }
+        </div>
+      </div>
+    }
+  }
+</ng-template>

@@ -6,6 +6,7 @@ import { AdminRegion, AdminSite } from '../../../core/models/admin/reference-dat
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
+import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 /**
  * Admin CRUD for the Saisie form's Région/Site dropdowns (see plan §9, addendum 11) —
@@ -21,7 +22,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
  */
 @Component({
   selector: 'app-reference-data',
-  imports: [FormsModule, DsCardComponent],
+  imports: [PluralPipe, FormsModule, DsCardComponent],
   templateUrl: './reference-data.component.html',
   styleUrl: './reference-data.component.scss',
 })

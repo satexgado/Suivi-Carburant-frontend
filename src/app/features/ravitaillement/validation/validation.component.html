@@ -1,141 +1,235 @@
-<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
-
-<div class="page-header">
-  <h1 class="text-3xl">Demandes en attente de validation</h1>
-  <p class="text-sm page-header__subtitle">{{ meta()?.total ?? 0 }} demande(s) à traiter</p>
-</div>
-
-@if (!loading() && rows().length === 0) {
-  <app-empty-state icon="fas fa-check-circle" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
-} @else {
-  <div class="demande-list">
-    @for (demande of rows(); track demande.id) {
-      <ds-card class="demande-card">
-        <div class="demande-card__main">
-          <div class="demande-card__fields">
-            <div>
-              <div class="text-xs demande-card__label">Matricule</div>
-              <div class="text-sm mono demande-card__value">
-                <a [routerLink]="['/demandes', demande.id]" [state]="{ from: 'validation' }">{{ demande.matricule }}</a>
-                @if (demande.vehicleId) {
-                  <button type="button" class="icon-btn" title="Aperçu du véhicule" aria-label="Aperçu du véhicule" (click)="entityPreview.openVehicle(demande.vehicleId)">
-                    <i class="fas fa-search-plus"></i>
-                  </button>
-                }
-              </div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">Chauffeur</div>
-              <div class="text-sm demande-card__value">
-                @if (demande.chauffeurId) {
-                  <button type="button" class="entity-link" (click)="entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
-                } @else {
-                  {{ demande.chauffeur }}
-                }
-              </div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">Date</div>
-              <div class="text-sm mono demande-card__value">{{ demande.date | date: 'dd/MM/yyyy' }}</div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">Localisation</div>
-              <div class="text-sm demande-card__value">{{ demande.region }} · {{ demande.site }} · {{ demande.projet }}</div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">Motif</div>
-              <div class="text-sm demande-card__value">{{ demande.motif }}</div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">kmAvant / Montant / Litres</div>
-              <div class="text-sm mono demande-card__value">{{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
-            </div>
-            <div>
-              <div class="text-xs demande-card__label">kmAParcourir</div>
-              <div class="text-sm mono demande-card__value">{{ demande.kmAParcourir ?? '—' }} km</div>
-            </div>
-          </div>
-          <div class="demande-card__actions">
-            <button type="button" class="btn btn--secondary" (click)="openDocuments(demande)">
-              <i class="fas fa-images"></i> Documents
-            </button>
-            <button type="button" class="btn btn--success" [disabled]="processingId() === demande.id" (click)="approve(demande)">
-              <i class="fas fa-check"></i> Valider
-            </button>
-            <button type="button" class="btn btn--danger" [disabled]="processingId() === demande.id" (click)="reject(demande)">
-              <i class="fas fa-times"></i> Rejeter
-            </button>
-          </div>
-        </div>
-
-        @if (demande.anomalies && demande.anomalies.length > 0) {
-          <div class="demande-card__anomalies">
-            @for (anomalie of demande.anomalies; track anomalie.type) {
-              <ds-badge variant="danger">🔴 {{ anomalie.label }}</ds-badge>
-            }
-          </div>
-        }
-      </ds-card>
+<div class="page">
+  <div class="page__header">
+    <h1 class="text-2xl">Validation</h1>
+    @if (meta() || (viewMode() !== 'dossier' && !loading())) {
+      <ds-badge variant="info">{{ queueCounts().toutes }} en attente</ds-badge>
+      @if (decidedCount() > 0) {
+        <span class="page__progress text-sm" role="status">
+          {{ decidedCount() }} traitée{{ decidedCount() | plural }} · {{ queueCounts().toutes }} restante{{ queueCounts().toutes | plural }}
+        </span>
+      }
     }
+    <app-validation-view-switch class="page__view-switch" [mode]="viewMode()" (modeChange)="setViewMode($event)" />
+    <span class="page__shortcuts text-xs" title="Raccourcis clavier (hors saisie de texte)">
+      <kbd>V</kbd> valider · <kbd>R</kbd> rejeter · <kbd>J</kbd>/<kbd>K</kbd> naviguer
+    </span>
   </div>
 
-  @if (meta(); as m) {
-    <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
-  }
-}
+  <!-- Filter tabs, "select the compliant ones" and sort: they sit in the queue column, above the list. -->
+  <ng-template #queueControls>
+    <div class="queue-controls">
+      <div class="segmented-control" role="group" aria-label="Filtrer la file">
+        <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="queueFilter() === 'toutes'" [attr.aria-pressed]="queueFilter() === 'toutes'" (click)="setQueueFilter('toutes')">
+          Toutes {{ queueCounts().toutes }}
+        </button>
+        <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="queueFilter() === 'sans_anomalie'" [attr.aria-pressed]="queueFilter() === 'sans_anomalie'" (click)="setQueueFilter('sans_anomalie')">
+          Sans anomalie {{ queueCounts().sans_anomalie }}
+        </button>
+        <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="queueFilter() === 'avec_anomalie'" [attr.aria-pressed]="queueFilter() === 'avec_anomalie'" (click)="setQueueFilter('avec_anomalie')">
+          Avec anomalie {{ queueCounts().avec_anomalie }}
+        </button>
+      </div>
+    </div>
 
-<app-modal-shell
-  [open]="documentsModalOpen()"
-  [title]="'Documents — ' + (documentsModalDemande()?.matricule ?? '')"
-  (closed)="closeDocuments()"
->
-  @if (documentsModalDemande(); as d) {
-    <div class="documents-modal__grid">
-      <div>
-        <h3 class="text-xs documents-modal__title">Photo du compteur kilométrique</h3>
-        @if (photoCompteurLoading()) {
-          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-            <i class="fas fa-spinner fa-spin"></i> Chargement…
-          </div>
-        } @else if (photoCompteurUrl(); as url) {
-          <img [src]="url" alt="Photo du compteur" class="detail-photo" (click)="openLightbox(url, 'Photo du compteur')" />
-        } @else {
-          <div class="detail-photo-placeholder detail-photo-placeholder--missing">
-            <i class="fas fa-exclamation-triangle"></i> Aucune photo jointe
-          </div>
+    <div class="selection-toolbar">
+      <label class="selection-toolbar__all">
+        <input type="checkbox" [checked]="allSelectableSelected()" (change)="toggleSelectAll()" [disabled]="selectAllTarget() === 0" />
+        Sélectionner les {{ selectAllTarget() }} sans anomalie
+      </label>
+
+      @if (selectedIds().size > 0) {
+        <span class="text-sm selection-toolbar__count">{{ selectedIds().size }} sélectionnée{{ selectedIds().size | plural }}</span>
+        <button type="button" class="btn btn--success btn--sm" (click)="validateSelection()">
+          <i class="fas fa-check-double"></i> Valider la sélection
+        </button>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="clearSelection()">Annuler la sélection</button>
+      }
+    </div>
+
+    <label class="queue-sort">
+      Trier
+      <select class="select" [value]="sortBy()" (change)="setSort($any($event.target).value)">
+        <option value="date_asc">Plus anciennes d'abord</option>
+        <option value="date_desc">Plus récentes d'abord</option>
+        <option value="montant_desc">Montant décroissant</option>
+      </select>
+    </label>
+  </ng-template>
+
+  @if (viewMode() !== 'dossier') {
+    @if (loading()) {
+      <div class="views-skeleton" role="status" aria-busy="true">
+        <span class="sr-only">Chargement de la file de validation…</span>
+        @for (i of skeletonTableRows; track i) {
+          <span class="skeleton views-skeleton__row"></span>
         }
       </div>
-
-      <div>
-        <h3 class="text-xs documents-modal__title">Photo de la facture précédente</h3>
-        @if (photoFactureLoading()) {
-          <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-            <i class="fas fa-spinner fa-spin"></i> Chargement…
-          </div>
-        } @else if (photoFactureUrl(); as url) {
-          <img [src]="url" alt="Photo de la facture" class="detail-photo" (click)="openLightbox(url, 'Photo de la facture')" />
-        } @else {
-          <div class="detail-photo-placeholder detail-photo-placeholder--missing">
-            <i class="fas fa-exclamation-triangle"></i> Aucune facture jointe
-          </div>
+    } @else if (loadError()) {
+      <app-empty-state
+        icon="fas fa-exclamation-triangle"
+        title="Impossible de charger la file de validation"
+        message="Les demandes n'ont pas pu être récupérées. Vérifiez votre connexion puis réessayez."
+        actionLabel="Réessayer"
+        (action)="retry()"
+      />
+    } @else if (rows().length === 0 && !search() && siteId() === null) {
+      <app-empty-state icon="fas fa-check-circle" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
+    } @else if (viewMode() === 'tableau') {
+      <app-validation-table-view
+        [rows]="rows()"
+        [selectedId]="selectedId()"
+        [selectedIds]="selectedIds()"
+        [readyTotal]="readyTotal()"
+        [readyCount]="readyIds().length"
+        [processingId]="processingId()"
+        [detail]="selectedDemandeDetail()"
+        [photoCompteurUrl]="photoCompteurUrl()"
+        [photoFactureUrl]="photoFactureUrl()"
+        [fullState]="fullState()"
+        [search]="search()"
+        [siteId]="siteId()"
+        [sites]="sites()"
+        (select)="onTableSelect($event)"
+        (toggleSelect)="toggleSelection($event)"
+        (toggleAllReady)="toggleAllReady()"
+        (approve)="onViewApprove($event)"
+        (reject)="reject($event)"
+        (validateBatch)="validateSelection()"
+        (searchChange)="onSearch($event)"
+        (siteChange)="onSiteFilter($event)"
+        (enlarge)="openLightbox($event.url, $event.alt)"
+      />
+    } @else {
+      <app-validation-analysis-view
+        [rows]="rows()"
+        [selectedId]="selectedId()"
+        [readyCount]="readyIds().length"
+        [processingId]="processingId()"
+        [photoCompteurUrl]="photoCompteurUrl()"
+        [photoFactureUrl]="photoFactureUrl()"
+        [photoCompteurLoading]="photoCompteurLoading()"
+        [photoFactureLoading]="photoFactureLoading()"
+        [dynamicDocumentUrls]="dynamicDocumentUrls()"
+        [fullState]="fullState()"
+        (select)="selectRow($event)"
+        (approve)="onViewApprove($event)"
+        (reject)="reject($event)"
+        (validateReady)="validateReady()"
+        (back)="selectedId.set(null)"
+        (enlarge)="openLightbox($event.url, $event.alt)"
+      />
+    }
+  } @else if (loading()) {
+    <div class="split-view">
+      <div class="split-view__left">
+        @if (rows().length > 0 || queueFilter() !== 'toutes') {
+          <ng-container *ngTemplateOutlet="queueControls" />
         }
-      </div>
-
-      @for (document of d.documents ?? []; track document.documentTypeId) {
-        <div>
-          <h3 class="text-xs documents-modal__title">{{ document.label }}</h3>
-          @if (dynamicDocumentUrls().get(document.documentTypeId); as url) {
-            <img [src]="url" [alt]="document.label" class="detail-photo" (click)="openLightbox(url, document.label)" />
-          } @else {
-            <div class="detail-photo-placeholder detail-photo-placeholder--loading">
-              <i class="fas fa-spinner fa-spin"></i> Chargement…
+        <div class="split-view__queue">
+          @for (i of skeletonRows; track i) {
+            <div class="queue-item">
+              <span class="queue-item__check"><span class="skeleton skeleton--checkbox"></span></span>
+              <div class="queue-item__body">
+                <div class="queue-item__top">
+                  <span class="skeleton skeleton--text skeleton--matricule"></span>
+                  <span class="skeleton skeleton--text skeleton--montant"></span>
+                </div>
+                <span class="skeleton skeleton--text skeleton--meta"></span>
+              </div>
             </div>
           }
         </div>
-      }
+      </div>
+      <div class="split-view__folder">
+        <div class="folder">
+          <div class="folder__identity">
+            <span class="skeleton skeleton--text skeleton--folder-matricule"></span>
+            <span class="skeleton skeleton--text skeleton--folder-subtitle"></span>
+          </div>
+          <div class="folder__figures">
+            @for (i of skeletonFigures; track i) {
+              <div class="folder__figure">
+                <span class="skeleton skeleton--text skeleton--figure-label"></span>
+                <span class="skeleton skeleton--text skeleton--figure-value"></span>
+              </div>
+            }
+          </div>
+          <span class="skeleton skeleton--text skeleton--folder-context"></span>
+          <div class="folder__photos">
+            @for (i of skeletonPhotos; track i) {
+              <div class="skeleton skeleton--photo"></div>
+            }
+          </div>
+          <div class="folder__actions">
+            <span class="skeleton skeleton--btn"></span>
+            <span class="skeleton skeleton--btn"></span>
+          </div>
+        </div>
+      </div>
     </div>
+  } @else if (loadError()) {
+    <!-- A failed load must never read as "everything is processed" (audit B-17). -->
+    <app-empty-state
+      icon="fas fa-exclamation-triangle"
+      title="Impossible de charger la file de validation"
+      message="Les demandes n'ont pas pu être récupérées. Vérifiez votre connexion puis réessayez."
+      actionLabel="Réessayer"
+      (action)="retry()"
+    />
+  } @else if (rows().length === 0 && queueFilter() !== 'toutes') {
+    <div class="queue-controls-standalone">
+      <ng-container *ngTemplateOutlet="queueControls" />
+    </div>
+    <app-empty-state icon="fas fa-filter" title="Aucune demande pour ce filtre" message="Choisissez « Toutes » pour revoir l'ensemble de la file." />
+  } @else if (rows().length === 0) {
+    <app-empty-state icon="fas fa-check-circle" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
+  } @else {
+    <div class="split-view">
+      <div class="split-view__left" [class.split-view__left--hidden-mobile]="selectedRow()">
+        <ng-container *ngTemplateOutlet="queueControls" />
+
+        <div class="split-view__queue">
+          @if (displayedRows().length === 0) {
+            <p class="text-sm queue-controls__empty">Aucune demande pour ce filtre.</p>
+          }
+          @for (row of displayedRows(); track row.id) {
+            <app-validation-queue-item
+              [demande]="row"
+              [active]="row.id === selectedId()"
+              [selected]="selectedIds().has(row.id)"
+              [selectable]="!(row.anomalies?.length)"
+              (select)="selectRow(row)"
+              (toggleSelect)="toggleSelection(row.id)"
+            />
+          }
+        </div>
+      </div>
+
+      <div class="split-view__folder" [class.split-view__folder--hidden-mobile]="!selectedRow()">
+        <button type="button" class="btn btn--ghost btn--sm split-view__back" (click)="selectedId.set(null)">
+          <i class="fas fa-arrow-left"></i> Retour à la liste
+        </button>
+        <app-validation-folder
+          [demande]="selectedRow()"
+          [detail]="selectedDemandeDetail()"
+          [fullState]="fullState()"
+          [photoCompteurUrl]="photoCompteurUrl()"
+          [photoFactureUrl]="photoFactureUrl()"
+          [photoCompteurLoading]="photoCompteurLoading()"
+          [photoFactureLoading]="photoFactureLoading()"
+          [dynamicDocumentUrls]="dynamicDocumentUrls()"
+          [processing]="processingId() === selectedId()"
+          (approve)="selectedRow() && approve(selectedRow()!, $event.motif)"
+          (reject)="selectedRow() && reject(selectedRow()!)"
+          (enlarge)="openLightbox($event.url, $event.alt)"
+          (changed)="refreshSelected()"
+        />
+      </div>
+    </div>
+
+    <ds-pagination [meta]="meta()!" itemLabel="demandes" (pageChange)="onPageChange($event)" />
   }
-</app-modal-shell>
+</div>
 
 <app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />
 

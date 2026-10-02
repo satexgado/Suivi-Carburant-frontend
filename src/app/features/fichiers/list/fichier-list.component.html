@@ -245,7 +245,7 @@
     @if (deleteBlockedUsages(); as blocked) {
       <div class="fichier-delete-blocked">
         <p class="text-sm">
-          <i class="fas fa-exclamation-triangle"></i> Ce fichier est encore utilisé sur {{ blocked.length }} demande(s) et ne peut pas être supprimé définitivement.
+          <i class="fas fa-exclamation-triangle"></i> Ce fichier est encore utilisé sur {{ blocked.length }} demande{{ blocked.length | plural }} et ne peut pas être supprimé définitivement.
         </p>
       </div>
     }

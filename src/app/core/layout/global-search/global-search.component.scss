@@ -137,14 +137,13 @@
   }
 }
 
+// A3 — normal case, 13px (was 12px uppercase + letter-spacing).
 .global-search__group-title {
   display: block;
   padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .global-search__result {

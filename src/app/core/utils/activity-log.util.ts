@@ -37,6 +37,11 @@ const VERB_LABELS: Record<string, string> = {
   rejected: 'Rejeté',
   exported: 'Exporté',
   committed: 'Import lancé',
+  // Written by DemandeCarburantController — these three used to show their raw slug
+  // ("vehicle linked") next to French labels (audit B-19).
+  'vehicle-linked': 'Véhicule lié',
+  'chauffeur-linked': 'Chauffeur lié',
+  'prix-litre-updated': 'Prix du litre modifié',
 };
 
 export function actionLabel(action: string): string {

@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TimeoutError } from 'rxjs';
@@ -26,6 +27,7 @@ export class LoginComponent {
   // stuck on "Connexion..." forever even after the request resolved.
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly passwordVisible = signal(false);
   returnUrl: string;
 
   constructor(
@@ -40,6 +42,24 @@ export class LoginComponent {
       remember: [false]
     });
     this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/';
+
+    // Explains a forced return to this form: expired session, or a role that opens no screen
+    // (audit B-07/B-14). queryParamMap (not snapshot) because the component is reused when the
+    // guard navigates /login → /login?reason=… — and the button must leave its "Connexion…" state.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const reason = params.get('reason');
+      if (reason === 'no-access') {
+        this.loading.set(false);
+        this.errorMessage.set("Votre rôle ne donne accès à aucun écran de l'application. Contactez votre administrateur.");
+      } else if (reason === 'expired') {
+        this.loading.set(false);
+        this.errorMessage.set('Votre session a expiré. Reconnectez-vous pour continuer.');
+      }
+    });
+  }
+
+  togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
   }
 
   onSubmit(): void {
@@ -49,7 +69,9 @@ export class LoginComponent {
     const { login, password, remember } = this.loginForm.value;
     this.authService.login(login, password, remember).subscribe({
       next: () => {
-        this.router.navigateByUrl(this.returnUrl);
+        // A guard may bounce the user straight back (no reachable screen) — never leave the
+        // button stuck on "Connexion…" whatever the navigation outcome.
+        this.router.navigateByUrl(this.returnUrl).finally(() => this.loading.set(false));
       },
       error: (err: unknown) => {
         this.loading.set(false);

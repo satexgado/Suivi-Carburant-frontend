@@ -1,5 +1,3 @@
-<ds-offline-banner [active]="offlineMode()" [syncedAt]="offlineSyncedAt()" />
-
 <div class="page-header">
   <h1 class="text-3xl">Véhicules</h1>
   @if (authService.hasPermission(Permission.VehiclesWrite)) {
@@ -20,7 +18,7 @@
 <div class="list-toolbar">
   <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
-    <input #searchInput type="search" class="toolbar__input" placeholder="Plaque, marque, modèle…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
+    <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, marque, modèle…" aria-label="Rechercher un véhicule" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
   <div class="list-toolbar__filters">
@@ -29,7 +27,7 @@
         <option value="">Trier par…</option>
         <option value="marque">Marque</option>
         <option value="modele">Modèle</option>
-        <option value="immatriculation">Immatriculation</option>
+        <option value="immatriculation">Matricule</option>
         <option value="date_mise_en_circulation">Date de mise en circulation</option>
       </select>
       @if (sortField()) {
@@ -80,18 +78,56 @@
         </button>
       }
     </ds-filter-popover>
+
+    <div class="segmented-control" role="group" aria-label="Mode d'affichage">
+      <button
+        type="button"
+        class="segmented-control__btn"
+        [class.segmented-control__btn--active]="viewMode() === 'grid'"
+        [attr.aria-pressed]="viewMode() === 'grid'"
+        title="Vue cartes"
+        aria-label="Vue cartes"
+        (click)="setViewMode('grid')"
+      >
+        <i class="fas fa-th-large"></i>
+      </button>
+      <button
+        type="button"
+        class="segmented-control__btn"
+        [class.segmented-control__btn--active]="viewMode() === 'table'"
+        [attr.aria-pressed]="viewMode() === 'table'"
+        title="Vue tableau"
+        aria-label="Vue tableau"
+        (click)="setViewMode('table')"
+      >
+        <i class="fas fa-list"></i>
+      </button>
+    </div>
   </div>
 
-  <app-export-menu
-    [options]="exportOptions"
-    triggerLabel="Exporter"
-    [triggerTitle]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter les véhicules'"
-    [disabled]="offlineMode()"
-    (exportRequested)="onExportRequested($event)"
-  />
+  <!-- The export endpoint (ImportExportController::ensureAdmin) is full-access only: a button for
+       anyone else just produces an "Accès interdit" toast (audit B-06). -->
+  @if (authService.isFullAccess) {
+    <app-export-menu
+      [options]="exportOptions"
+      triggerLabel="Exporter"
+      [triggerTitle]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter les véhicules'"
+      [disabled]="offlineMode()"
+      (exportRequested)="onExportRequested($event)"
+    />
+  }
 </div>
 
-@if (!loading() && rows().length === 0) {
+@if (!loading() && loadError()) {
+  <!-- A failed load must not look like an empty fleet, nor keep a stale "1–12 sur 153" pager (audit B-16). -->
+  <app-empty-state
+    icon="fas fa-exclamation-triangle"
+    title="Impossible de charger les véhicules"
+    message="La liste n'a pas pu être récupérée. Vérifiez votre connexion puis réessayez."
+    actionLabel="Réessayer"
+    (action)="retry()"
+  />
+} @else if (!loading() && rows().length === 0) {
   @if (activeFilterCount() > 0 || search()) {
     <app-empty-state
       icon="fas fa-car"
@@ -107,6 +143,109 @@
       actionLabel="+ Ajouter un véhicule"
       (action)="router.navigate(['/vehicles/new'])"
     />
+  }
+} @else if (viewMode() === 'table') {
+  <div class="vehicle-table">
+    <table>
+      <thead>
+        <tr>
+          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('immatriculation') === 'asc' ? 'ascending' : sortIndicator('immatriculation') === 'desc' ? 'descending' : null" (click)="onHeaderSort('immatriculation')" (keydown.enter)="onHeaderSort('immatriculation')" (keydown.space)="$event.preventDefault(); onHeaderSort('immatriculation')">
+            Matricule
+            @if (sortIndicator('immatriculation'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('modele') === 'asc' ? 'ascending' : sortIndicator('modele') === 'desc' ? 'descending' : null" (click)="onHeaderSort('modele')" (keydown.enter)="onHeaderSort('modele')" (keydown.space)="$event.preventDefault(); onHeaderSort('modele')">
+            Véhicule
+            @if (sortIndicator('modele'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('derniereDemandeDate') === 'asc' ? 'ascending' : sortIndicator('derniereDemandeDate') === 'desc' ? 'descending' : null" (click)="onHeaderSort('derniereDemandeDate')" (keydown.enter)="onHeaderSort('derniereDemandeDate')" (keydown.space)="$event.preventDefault(); onHeaderSort('derniereDemandeDate')">
+            Dernier ravitaillement
+            @if (sortIndicator('derniereDemandeDate'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="vehicle-table__numeric vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('consommationMoyenne') === 'asc' ? 'ascending' : sortIndicator('consommationMoyenne') === 'desc' ? 'descending' : null" (click)="onHeaderSort('consommationMoyenne')" (keydown.enter)="onHeaderSort('consommationMoyenne')" (keydown.space)="$event.preventDefault(); onHeaderSort('consommationMoyenne')">
+            Conso. moyenne
+            @if (sortIndicator('consommationMoyenne'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="vehicle-table__numeric vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('anomalies30j') === 'asc' ? 'ascending' : sortIndicator('anomalies30j') === 'desc' ? 'descending' : null" (click)="onHeaderSort('anomalies30j')" (keydown.enter)="onHeaderSort('anomalies30j')" (keydown.space)="$event.preventDefault(); onHeaderSort('anomalies30j')">
+            Anomalies (30 j)
+            @if (sortIndicator('anomalies30j'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of skeletonRows; track i) {
+            <tr>
+              <td><span class="skeleton skeleton--text skeleton--plate"></span></td>
+              <td><span class="skeleton skeleton--text skeleton--model"></span></td>
+              <td><span class="skeleton skeleton--text skeleton--model"></span></td>
+              <td class="vehicle-table__numeric"><span class="skeleton skeleton--text skeleton--owner"></span></td>
+              <td class="vehicle-table__numeric"><span class="skeleton skeleton--text skeleton--owner"></span></td>
+              <td><span class="skeleton skeleton--text skeleton--owner"></span></td>
+              <td></td>
+            </tr>
+          }
+        } @else {
+          @for (vehicle of displayedRows(); track vehicle.id) {
+            <tr [class.vehicle-table__row--inactive]="!vehicle.actif">
+              <td class="mono">
+                <a class="vehicle-table__link" [routerLink]="[vehicle.id]">{{ vehicle.immatriculation ?? 'Sans matricule' }}</a>
+              </td>
+              <td>
+                {{ vehicle.marque }} {{ vehicle.modele }}
+                <span class="text-xs vehicle-table__sub">{{ vehicle.type }} · {{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span>
+              </td>
+              <td>
+                @if (vehicle.derniereDemandeDate) {
+                  {{ vehicle.derniereDemandeDate | date: 'dd/MM/yyyy' }}
+                } @else {
+                  <span class="vehicle-table__empty">Aucun</span>
+                }
+              </td>
+              <td class="mono vehicle-table__numeric">
+                @if (vehicle.consommationMoyenne != null) {
+                  {{ vehicle.consommationMoyenne | number: '1.1-1' }} L/100 km
+                } @else {
+                  <span class="vehicle-table__empty">—</span>
+                }
+              </td>
+              <td class="mono vehicle-table__numeric">
+                @if ((vehicle.anomalies30j ?? 0) > 0) {
+                  <ds-badge variant="warning">{{ vehicle.anomalies30j }}</ds-badge>
+                } @else {
+                  <span class="vehicle-table__empty">0</span>
+                }
+              </td>
+              <td>
+                @if (vehicle.actif) {
+                  <ds-badge variant="success">Actif</ds-badge>
+                } @else {
+                  <ds-badge variant="info">Désactivé</ds-badge>
+                }
+              </td>
+              <td class="vehicle-table__actions">
+                <ng-container *ngTemplateOutlet="vehicleActionsTpl; context: { $implicit: vehicle }" />
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 } @else {
   <div class="vehicle-grid">
@@ -135,60 +274,11 @@
             <span class="text-xs vehicle-card__type-label">{{ vehicle.type }}</span>
             <div class="vehicle-card__actions">
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
-              <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
-                <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openVehicle(vehicle)">
-                  <i class="fas fa-search-plus"></i> Aperçu rapide
-                </button>
-                @if (authService.hasPermission(Permission.VehiclesWrite)) {
-                  <div class="ds-dropdown-menu__divider"></div>
-                  <button
-                    type="button"
-                    class="ds-dropdown-menu__item"
-                    [disabled]="offlineMode()"
-                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
-                    (click)="toggleActif(vehicle)"
-                  >
-                    <i class="fas" [class.fa-toggle-off]="vehicle.actif" [class.fa-toggle-on]="!vehicle.actif"></i>
-                    {{ vehicle.actif ? 'Désactiver' : 'Réactiver' }}
-                  </button>
-                  <div class="ds-dropdown-menu__divider"></div>
-                  <a
-                    [routerLink]="offlineMode() ? null : ['/vehicles', 'new']"
-                    [queryParams]="{ dup: vehicle.id }"
-                    class="ds-dropdown-menu__item"
-                    [class.is-disabled]="offlineMode()"
-                    [attr.aria-disabled]="offlineMode() || null"
-                    [attr.tabindex]="offlineMode() ? -1 : null"
-                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
-                  >
-                    <i class="fas fa-copy"></i> Dupliquer
-                  </a>
-                  <a
-                    [routerLink]="offlineMode() ? null : [vehicle.id, 'edit']"
-                    class="ds-dropdown-menu__item"
-                    [class.is-disabled]="offlineMode()"
-                    [attr.aria-disabled]="offlineMode() || null"
-                    [attr.tabindex]="offlineMode() ? -1 : null"
-                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
-                  >
-                    <i class="fas fa-pen"></i> Modifier
-                  </a>
-                  <div class="ds-dropdown-menu__divider"></div>
-                  <button
-                    type="button"
-                    class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
-                    [disabled]="offlineMode()"
-                    [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
-                    (click)="deleteVehicle(vehicle)"
-                  >
-                    <i class="fas fa-trash"></i> Supprimer
-                  </button>
-                }
-              </ds-dropdown-menu>
+              <ng-container *ngTemplateOutlet="vehicleActionsTpl; context: { $implicit: vehicle }" />
             </div>
           </div>
 
-          <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans plaque' }}</p>
+          <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans matricule' }}</p>
           <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
           <p class="text-xs vehicle-card__fuel">{{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</p>
           @if (year(vehicle.dateMiseEnCirculation); as y) {
@@ -212,3 +302,56 @@
     <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 }
+
+<ng-template #vehicleActionsTpl let-vehicle>
+  <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
+    <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openVehicle(vehicle)">
+      <i class="fas fa-search-plus"></i> Aperçu rapide
+    </button>
+    @if (authService.hasPermission(Permission.VehiclesWrite)) {
+      <div class="ds-dropdown-menu__divider"></div>
+      <button
+        type="button"
+        class="ds-dropdown-menu__item"
+        [disabled]="offlineMode()"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+        (click)="toggleActif(vehicle)"
+      >
+        <i class="fas" [class.fa-toggle-off]="vehicle.actif" [class.fa-toggle-on]="!vehicle.actif"></i>
+        {{ vehicle.actif ? 'Désactiver' : 'Réactiver' }}
+      </button>
+      <div class="ds-dropdown-menu__divider"></div>
+      <a
+        [routerLink]="offlineMode() ? null : ['/vehicles', 'new']"
+        [queryParams]="{ dup: vehicle.id }"
+        class="ds-dropdown-menu__item"
+        [class.is-disabled]="offlineMode()"
+        [attr.aria-disabled]="offlineMode() || null"
+        [attr.tabindex]="offlineMode() ? -1 : null"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      >
+        <i class="fas fa-copy"></i> Dupliquer
+      </a>
+      <a
+        [routerLink]="offlineMode() ? null : [vehicle.id, 'edit']"
+        class="ds-dropdown-menu__item"
+        [class.is-disabled]="offlineMode()"
+        [attr.aria-disabled]="offlineMode() || null"
+        [attr.tabindex]="offlineMode() ? -1 : null"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      >
+        <i class="fas fa-pen"></i> Modifier
+      </a>
+      <div class="ds-dropdown-menu__divider"></div>
+      <button
+        type="button"
+        class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
+        [disabled]="offlineMode()"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+        (click)="deleteVehicle(vehicle)"
+      >
+        <i class="fas fa-trash"></i> Supprimer
+      </button>
+    }
+  </ds-dropdown-menu>
+</ng-template>

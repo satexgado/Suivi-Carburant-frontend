@@ -1,7 +1,9 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { RavitaillementSettingsService } from './data/ravitaillement-settings.service';
+import { catchError, debounceTime, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
+import { PlafondImpact, RavitaillementSettingsService } from './data/ravitaillement-settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -17,6 +19,7 @@ export class SettingsComponent implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly settingsService = inject(RavitaillementSettingsService);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
 
   protected readonly loading = signal(true);
@@ -32,6 +35,9 @@ export class SettingsComponent implements OnInit {
     prixLitreGasoil: this.fb.control<number>(800, [Validators.required, Validators.min(0.01)]),
   });
 
+  /** Preview of what the plafond typed in the form would flag over the last 30 days. */
+  protected readonly impact = signal<PlafondImpact | null>(null);
+
   ngOnInit(): void {
     this.settingsService.get().subscribe({
       next: (settings) => {
@@ -40,6 +46,18 @@ export class SettingsComponent implements OnInit {
       },
       error: () => this.loading.set(false),
     });
+
+    this.form.controls.plafondMontant.valueChanges
+      .pipe(
+        startWith(null),
+        debounceTime(400),
+        map(() => this.form.controls.plafondMontant.value),
+        filter((value) => typeof value === 'number' && value >= 0),
+        distinctUntilChanged(),
+        switchMap((value) => this.settingsService.impact(value).pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((impact) => this.impact.set(impact));
   }
 
   protected submit(): void {

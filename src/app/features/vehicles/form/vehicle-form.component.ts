@@ -10,6 +10,7 @@ import { TypeVehiculeService } from '../../admin/reference-data/data/type-vehicu
 import { MarqueService } from '../../admin/reference-data/data/marque.service';
 import { ModeleService } from '../../admin/reference-data/data/modele.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import {
@@ -34,6 +35,7 @@ export class VehicleFormComponent implements OnInit {
   private readonly marqueService = inject(MarqueService);
   private readonly modeleService = inject(ModeleService);
   private readonly notifications = inject(NotificationService);
+  private readonly badges = inject(RavitaillementBadgeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly formDraftService = inject(FormDraftService);
@@ -187,6 +189,8 @@ export class VehicleFormComponent implements OnInit {
       next: (vehicle) => {
         this.notifications.success(id ? 'Véhicule modifié.' : 'Véhicule créé.');
         this.draft.clear();
+        // Creating a vehicle can retroactively relink orphan demandes — keep the sidebar badge honest (audit B-08).
+        if (!id) this.badges.refreshUnlinked();
         if (!id && this.returnToDemande) {
           const demandeId = this.returnToDemande;
           // The vehicle's own creation may have already retroactively reattached this demande

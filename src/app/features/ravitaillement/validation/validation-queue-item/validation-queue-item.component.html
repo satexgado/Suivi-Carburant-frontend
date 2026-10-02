@@ -1,0 +1,46 @@
+<div
+  class="queue-item"
+  [class.queue-item--active]="active()"
+  role="button"
+  tabindex="0"
+  (click)="select.emit()"
+  (keydown.enter)="select.emit()"
+  (keydown.space)="$event.preventDefault(); select.emit()"
+>
+  <span
+    class="queue-item__check"
+    [title]="selectable() ? 'Sélectionner' : 'Non sélectionnable — anomalie détectée'"
+  >
+    <input
+      type="checkbox"
+      [checked]="selected()"
+      [disabled]="!selectable()"
+      [attr.aria-label]="'Sélectionner ' + demande().matricule"
+      (click)="onToggleSelect($event)"
+    />
+  </span>
+
+  <div class="queue-item__body">
+    <div class="queue-item__top">
+      <span class="text-sm mono queue-item__matricule">{{ demande().matricule }}</span>
+      <span class="text-sm mono queue-item__montant">{{ demande().montant | fcfa }}</span>
+    </div>
+    <span class="text-xs queue-item__meta">{{ demande().chauffeur }} · {{ demande().date | date: 'd MMM' }}</span>
+    <span class="text-xs queue-item__meta">
+      {{ demande().site }}@if (demande().projet) { · {{ demande().projet }} }
+      @if (waitingDays() > 0) { · depuis {{ waitingDays() }} j }
+    </span>
+    @if (unlinked()) {
+      <span class="text-xs queue-item__unlinked">
+        <i class="fas fa-unlink" aria-hidden="true"></i>
+        {{ !demande().chauffeurId && !demande().vehicleId ? 'Chauffeur et véhicule non liés' : !demande().chauffeurId ? 'Chauffeur non lié' : 'Véhicule non lié' }}
+      </span>
+    }
+    @if (topAnomaly(); as anomalie) {
+      <ds-badge [variant]="severityVariant(anomalie.severite)" [wrap]="true" class="queue-item__severity-badge">
+        <i class="fas" [class.fa-exclamation-triangle]="anomalie.severite === 'haute'" [class.fa-exclamation-circle]="anomalie.severite !== 'haute'" aria-hidden="true"></i>
+        {{ anomalie.severite === 'haute' ? 'Haute' : 'Moyenne' }} · {{ anomalie.label }}{{ extraAnomaliesCount() > 0 ? ' +' + extraAnomaliesCount() : '' }}
+      </ds-badge>
+    }
+  </div>
+</div>

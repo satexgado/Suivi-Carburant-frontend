@@ -1,0 +1,215 @@
+:host {
+  display: block;
+  // The Validation pane is narrower than the detail page: the layout follows the container, not the window.
+  container-type: inline-size;
+}
+
+.figures {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.figures__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--color-border);
+  min-width: 0;
+
+  &:first-child {
+    border-left: none;
+  }
+}
+
+.figure--alert {
+  background: var(--color-danger-tint);
+
+  .figure__label,
+  .figure__value strong {
+    color: var(--color-danger-text);
+  }
+}
+
+.figure__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.figure__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  strong {
+    font-size: var(--text-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+
+  small {
+    font-size: var(--text-xs);
+    color: var(--color-text-tertiary);
+  }
+}
+
+.figure__edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+.figure__edit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.figure__input {
+  width: 90px;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+
+.figures__compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-left: 1px solid var(--color-border);
+  min-width: 0;
+
+  &:first-child {
+    border-left: none;
+  }
+}
+
+.compare--alert .compare__value {
+  color: var(--color-danger-text);
+}
+
+.compare__label {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.compare__value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.compare__value--muted {
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-tertiary);
+}
+
+.compare__delta {
+  color: var(--color-text-secondary);
+}
+
+.compare__delta--alert {
+  color: var(--color-danger-text);
+}
+
+.compare__bar {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.compare__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-success);
+}
+
+.compare__bar-fill--over {
+  background: var(--color-danger);
+}
+
+.compare__pct {
+  flex-shrink: 0;
+}
+
+@container (max-width: 560px) {
+  .figures__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figure:nth-child(3) {
+    border-left: none;
+  }
+
+  .figure:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .figures__compare {
+    grid-template-columns: 1fr;
+  }
+
+  .compare {
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+
+    &:first-child {
+      border-top: none;
+    }
+  }
+}
+
+.compare__skeleton-label {
+  width: 60%;
+  height: 11px;
+}
+
+.compare__skeleton-value {
+  width: 80%;
+}
