@@ -270,7 +270,6 @@ export class FichierListComponent implements OnInit, OnDestroy {
           message: `${fichier.nomOriginal} supprimé.`,
           delete$: () => svc.delete(fichier.id),
           onDeleted: () => this.load(),
-          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

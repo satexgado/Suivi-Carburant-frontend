@@ -13,6 +13,7 @@ import { actionLabel, actionVariant } from '../../../core/utils/activity-log.uti
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -33,6 +34,7 @@ export class ChauffeurDetailComponent implements OnInit {
   private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authService = inject(AuthService);
   protected readonly entityPreview = inject(EntityPreviewService);
@@ -140,12 +142,14 @@ export class ChauffeurDetailComponent implements OnInit {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.chauffeurService.delete(chauffeur.id).subscribe({
-          next: () => {
-            this.notifications.success(`${chauffeur.nom} supprimé.`);
-            this.router.navigate(['/chauffeurs']);
-          },
-          error: () => this.notifications.error('Impossible de supprimer ce chauffeur.'),
+        // Same flow as the file library: leave the page now, the real DELETE only fires once the « Annuler » toast expires.
+        const svc = this.chauffeurService;
+        this.router.navigate(['/chauffeurs']);
+        this.deferredDelete.scheduleDeletion({
+          key: `chauffeurs:${chauffeur.id}`,
+          message: `${chauffeur.nom} supprimé.`,
+          delete$: () => svc.delete(chauffeur.id),
+          onUndo: () => this.router.navigate(['/chauffeurs', chauffeur.id]),
         });
       });
   }

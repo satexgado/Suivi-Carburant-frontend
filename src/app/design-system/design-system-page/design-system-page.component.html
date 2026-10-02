@@ -168,6 +168,26 @@
   </section>
 
   <section class="ds-section">
+    <h2 class="text-xl">Comportement — Suppression (Supprimer → Confirmation → Annuler)</h2>
+    <p class="ds-section__desc text-sm">
+      Toute suppression de l'application suit le parcours de la bibliothèque de fichiers, sans exception :
+    </p>
+    <ol class="ds-section__desc text-sm">
+      <li><strong>Supprimer</strong> : bouton <code>btn--danger</code> ou entrée <code>ds-dropdown-menu__item--danger</code> avec l'icône <code>fa-trash</code>.</li>
+      <li><strong>Confirmation</strong> : <code>ConfirmDialogService.confirm</code> avec <code>danger: true</code> ; le message nomme l'élément supprimé.</li>
+      <li>
+        <strong>Annuler</strong> : l'élément disparaît aussitôt et une notification « … supprimé. Annuler » reste affichée 6 secondes
+        (<code>DeferredDeleteService.scheduleListDeletion</code> pour une liste, <code>scheduleDeletion</code> depuis une fiche, avec retour à la fiche si on
+        annule). La requête <code>DELETE</code> ne part qu'à l'expiration : Annuler n'envoie rien, et fermer l'onglet pendant ce délai valide la suppression.
+      </li>
+    </ol>
+    <p class="ds-section__desc text-sm">
+      Un rechargement de liste pendant le délai ne fait pas réapparaître l'élément : filtrer avec <code>UndoToastService.isPending('clé:id')</code>. Si le
+      serveur refuse (élément encore utilisé), l'élément revient et l'erreur est affichée par l'intercepteur HTTP — ne pas ajouter de second message.
+    </p>
+  </section>
+
+  <section class="ds-section">
     <h2 class="text-xl">Composants — Menu d'actions</h2>
     <p class="text-base ds-section__desc">
       Propositions pour remplacer les rangées de 5-6 icon-buttons de <code class="mono">vehicle-list</code> /

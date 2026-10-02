@@ -5,6 +5,8 @@ import { SiteService } from './data/site.service';
 import { AdminRegion, AdminSite } from '../../../core/models/admin/reference-data-admin.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
@@ -31,6 +33,8 @@ export class ReferenceDataComponent implements OnInit {
   private readonly siteService = inject(SiteService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly undoToast = inject(UndoToastService);
 
   protected readonly regions = signal<AdminRegion[]>([]);
   protected readonly sites = signal<AdminSite[]>([]);
@@ -53,13 +57,13 @@ export class ReferenceDataComponent implements OnInit {
     this.loading.set(true);
     this.regionService.list().subscribe({
       next: (regions) => {
-        this.regions.set(regions);
+        this.regions.set(regions.filter((r) => !this.undoToast.isPending(`regions:${r.id}`)));
         this.newSiteRegionId.set(this.newSiteRegionId() ?? regions[0]?.id ?? null);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
-    this.siteService.list().subscribe((sites) => this.sites.set(sites));
+    this.siteService.list().subscribe((sites) => this.sites.set(sites.filter((s) => !this.undoToast.isPending(`sites:${s.id}`))));
   }
 
   protected addRegion(): void {
@@ -105,12 +109,14 @@ export class ReferenceDataComponent implements OnInit {
       .confirm({ title: 'Supprimer la région', message: `Supprimer la région « ${region.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.regionService.delete(region.id).subscribe({
-          next: () => {
-            this.notifications.success('Région supprimée.');
-            this.reload();
-          },
-          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer cette région.'),
+        const svc = this.regionService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.regions,
+          match: (r) => r.id === region.id,
+          key: `regions:${region.id}`,
+          message: `Région « ${region.nom} » supprimée.`,
+          delete$: () => svc.delete(region.id),
+          onDeleted: () => this.reload(),
         });
       });
   }
@@ -159,12 +165,14 @@ export class ReferenceDataComponent implements OnInit {
       .confirm({ title: 'Supprimer le site', message: `Supprimer le site « ${site.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.siteService.delete(site.id).subscribe({
-          next: () => {
-            this.notifications.success('Site supprimé.');
-            this.reload();
-          },
-          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer ce site.'),
+        const svc = this.siteService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.sites,
+          match: (s) => s.id === site.id,
+          key: `sites:${site.id}`,
+          message: `Site « ${site.nom} » supprimé.`,
+          delete$: () => svc.delete(site.id),
+          onDeleted: () => this.reload(),
         });
       });
   }

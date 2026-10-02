@@ -106,7 +106,6 @@ export class DocumentTypeListComponent implements OnInit, OnDestroy {
           message: `${documentType.label} supprimé.`,
           delete$: () => svc.delete(documentType.id),
           onDeleted: () => this.load(),
-          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

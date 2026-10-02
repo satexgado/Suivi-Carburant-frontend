@@ -313,7 +313,6 @@ export class VehicleListComponent implements OnInit, OnDestroy {
           message: `${vehicle.marque} ${vehicle.modele} supprimé.`,
           delete$: () => svc.delete(vehicle.id),
           onDeleted: () => this.load(),
-          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

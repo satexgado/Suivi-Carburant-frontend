@@ -4,11 +4,39 @@ ds-card.list-card {
   display: block;
 }
 
+// One list item = the row (clickable) + its opened panel. The separator moves from the row to the item.
+.regularisation-item {
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.regularisation-item--open {
+  background: var(--color-surface-2);
+}
+
 .regularisation-row {
   cursor: pointer;
+  border-bottom: none;
 
   &:hover {
     background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring);
+  }
+}
+
+// Nothing the current account may fix here: the row is only informative.
+.regularisation-row--static {
+  cursor: default;
+
+  &:hover {
+    background: transparent;
   }
 }
 
@@ -18,9 +46,45 @@ ds-card.list-card {
 
 .regularisation-row__actions {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
+}
+
+.regularisation-row__chevron {
+  color: var(--color-text-tertiary);
+  transition: transform 0.15s ease;
+}
+
+.regularisation-row__chevron--open {
+  transform: rotate(180deg);
+}
+
+.regularisation-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+
+  @media (max-width: 480px) {
+    padding: 0 var(--space-2) var(--space-3);
+  }
+}
+
+.regularisation-panel__loading,
+.regularisation-panel__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.regularisation-panel__sk {
+  width: 100%;
+  height: 76px;
+  border-radius: var(--radius-lg);
 }
 
 // ---- Loading skeleton ----

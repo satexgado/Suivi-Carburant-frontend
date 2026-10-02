@@ -35,6 +35,9 @@ import { FIELD_LABELS } from '../../../core/config/field-labels';
 import { ReferenceDataService } from '../data/reference-data.service';
 import { ReferenceDataOption } from '../../../core/models/ravitaillement/reference-data.model';
 import { NotificationService } from '../../../core/services/notification.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 
 interface HistoriqueListSnapshot {
@@ -219,8 +222,14 @@ export class HistoriqueComponent implements OnInit {
 
   private readonly allTabs = computed<ViewTab[]>(() => [
     ...this.visibleBuiltinViews().map((view) => ({ id: view.id, label: view.label, saved: false })),
-    ...this.workspaceProfile.historiqueSavedViews().map((view) => ({ id: view.id, label: view.label, saved: true })),
+    ...this.workspaceProfile
+      .historiqueSavedViews()
+      .filter((view) => !this.viewsBeingDeleted().has(view.id))
+      .map((view) => ({ id: view.id, label: view.label, saved: true })),
   ]);
+
+  /** Saved views whose « Annuler » toast is still open: gone from the tabs, not yet deleted server side. */
+  private readonly viewsBeingDeleted = signal<ReadonlySet<string>>(new Set());
 
   /** The tabs shown in the row — the active view always is one of them, even when it would overflow. */
   protected readonly visibleTabs = computed<ViewTab[]>(() => {
@@ -582,13 +591,37 @@ export class HistoriqueComponent implements OnInit {
     });
   }
 
+  /** Same flow as the file library: confirmation, the tab leaves at once, the real deletion waits for the « Annuler » toast. */
   protected deleteView(id: string, event: Event): void {
     event.stopPropagation();
-    this.workspaceProfile.deleteHistoriqueView(id).subscribe(() => {
-      if (this.activeViewId() === id) {
-        this.activeViewId.set(this.matchingViewId());
-      }
-    });
+    const view = this.allTabs().find((tab) => tab.id === id);
+    if (!view) return;
+    const setHidden = (hidden: boolean) =>
+      this.viewsBeingDeleted.update((ids) => {
+        const next = new Set(ids);
+        if (hidden) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    this.confirmDialog
+      .confirm({ title: 'Supprimer la vue', message: `Supprimer la vue « ${view.label} » ?`, danger: true })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        setHidden(true);
+        this.deferredDelete.scheduleDeletion({
+          key: `historique-views:${id}`,
+          message: `Vue « ${view.label} » supprimée.`,
+          delete$: () => this.workspaceProfile.deleteHistoriqueView(id),
+          onUndo: () => setHidden(false),
+          onDeleted: () => {
+            setHidden(false);
+            if (this.activeViewId() === id) {
+              this.activeViewId.set(this.matchingViewId());
+            }
+          },
+          onError: () => setHidden(false),
+        });
+      });
   }
 
   /** The numbers of the tabs: one server call for every view, independent of the filters applied now. */
@@ -697,6 +730,9 @@ export class HistoriqueComponent implements OnInit {
   protected readonly previewDemande = signal<DemandeCarburant | null>(null);
   protected readonly rejectTarget = signal<DemandeCarburant | null>(null);
   private readonly demandeActions = inject(DemandeActionsService);
+  private readonly undoToast = inject(UndoToastService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected openPreview(demande: DemandeCarburant): void {
     this.previewDemande.set(demande);
@@ -751,8 +787,19 @@ export class HistoriqueComponent implements OnInit {
   }
 
   protected deleteDemande(demande: DemandeCarburant): void {
-    this.demandeActions.remove(demande).subscribe((deleted) => {
-      if (deleted) this.reloadAfterAction();
+    const index = this.rows().findIndex((r) => r.id === demande.id);
+    this.demandeActions.remove(demande, {
+      hide: () => {
+        this.closePreview();
+        this.rows.update((rows) => rows.filter((r) => r.id !== demande.id));
+      },
+      restore: () =>
+        this.rows.update((rows) => {
+          if (rows.some((r) => r.id === demande.id) || index === -1) return rows;
+          const at = Math.min(index, rows.length);
+          return [...rows.slice(0, at), demande, ...rows.slice(at)];
+        }),
+      done: () => this.reloadAfterAction(),
     });
   }
 
@@ -762,7 +809,8 @@ export class HistoriqueComponent implements OnInit {
     this.filterTick.update((n) => n + 1);
     this.demandeService.list(this.filter).subscribe({
       next: (response) => {
-        this.rows.set(response.data);
+        // A demande being deleted (« Annuler » toast still open) stays out of reloads until the DELETE settles.
+        this.rows.set(response.data.filter((r) => !this.undoToast.isPending(`demandes:${r.id}`)));
         this.meta.set(response.meta);
         this.totals.set(response.totals ?? null);
         this.dayTotals.set(response.dayTotals ?? {});

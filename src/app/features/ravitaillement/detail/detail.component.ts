@@ -259,15 +259,16 @@ export class DetailComponent implements OnInit {
     this.rejectModalOpen.set(true);
   }
 
-  /** Full access only (backend enforces it too). Definitive: the demande, its anomalies and linked notifications go; the action is traced in the activity log. */
+  /**
+   * Full access only (backend enforces it too). Confirmation, then back to the origin list at once with an « Annuler »
+   * toast (undo reopens this demande); once it expires the demande, its anomalies and linked notifications go for good,
+   * traced in the activity log.
+   */
   protected deleteDemande(demande: DemandeCarburant): void {
-    this.processing.set(true);
-    this.demandeActions
-      .remove(demande)
-      .pipe(finalize(() => this.processing.set(false)))
-      .subscribe((deleted) => {
-        if (deleted) this.router.navigate([this.backTo().path]);
-      });
+    this.demandeActions.remove(demande, {
+      hide: () => this.router.navigate([this.backTo().path]),
+      restore: () => this.router.navigate(['/demandes', demande.id], { state: this.navState }),
+    });
   }
 
   protected closeRejectModal(): void {

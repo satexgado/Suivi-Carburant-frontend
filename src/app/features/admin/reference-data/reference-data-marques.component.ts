@@ -6,6 +6,8 @@ import { AdminMarque, AdminModele } from '../../../core/models/admin/reference-d
 import { PaginationMeta, PaginationParams } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
@@ -35,6 +37,8 @@ export class ReferenceDataMarquesComponent implements OnInit {
   private readonly modeleService = inject(ModeleService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly undoToast = inject(UndoToastService);
 
   protected readonly marques = signal<AdminMarque[]>([]);
   protected readonly marquesMeta = signal<PaginationMeta | null>(null);
@@ -124,7 +128,7 @@ export class ReferenceDataMarquesComponent implements OnInit {
     this.marquesLoading.set(true);
     this.marqueService.listPaginated(this.marqueFilter).subscribe({
       next: (response) => {
-        this.marques.set(response.data);
+        this.marques.set(response.data.filter((m) => !this.undoToast.isPending(`marques:${m.id}`)));
         this.marquesMeta.set(response.meta);
         this.marquesLoading.set(false);
       },
@@ -143,7 +147,7 @@ export class ReferenceDataMarquesComponent implements OnInit {
     this.modelesLoading.set(true);
     this.modeleService.listPaginated(this.modeleFilter).subscribe({
       next: (response) => {
-        this.modeles.set(response.data);
+        this.modeles.set(response.data.filter((m) => !this.undoToast.isPending(`modeles:${m.id}`)));
         this.modelesMeta.set(response.meta);
         this.modelesLoading.set(false);
       },
@@ -200,12 +204,14 @@ export class ReferenceDataMarquesComponent implements OnInit {
       .confirm({ title: 'Supprimer la marque', message: `Supprimer la marque « ${marque.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.marqueService.delete(marque.id).subscribe({
-          next: () => {
-            this.notifications.success('Marque supprimée.');
-            this.reloadAll();
-          },
-          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer cette marque.'),
+        const svc = this.marqueService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.marques,
+          match: (m) => m.id === marque.id,
+          key: `marques:${marque.id}`,
+          message: `Marque « ${marque.nom} » supprimée.`,
+          delete$: () => svc.delete(marque.id),
+          onDeleted: () => this.reloadAll(),
         });
       });
   }
@@ -254,12 +260,14 @@ export class ReferenceDataMarquesComponent implements OnInit {
       .confirm({ title: 'Supprimer le modèle', message: `Supprimer le modèle « ${modele.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.modeleService.delete(modele.id).subscribe({
-          next: () => {
-            this.notifications.success('Modèle supprimé.');
-            this.reloadAll();
-          },
-          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer ce modèle.'),
+        const svc = this.modeleService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.modeles,
+          match: (m) => m.id === modele.id,
+          key: `modeles:${modele.id}`,
+          message: `Modèle « ${modele.nom} » supprimé.`,
+          delete$: () => svc.delete(modele.id),
+          onDeleted: () => this.reloadAll(),
         });
       });
   }

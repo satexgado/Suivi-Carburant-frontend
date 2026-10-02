@@ -6,6 +6,7 @@ import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaille
 import { NotificationService } from '../../../core/services/notification.service';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 
 /**
  * Per-demande actions shared by the detail page and the Historique (row menu + preview drawer):
@@ -16,6 +17,7 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 export class DemandeActionsService {
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
   private readonly notifications = inject(NotificationService);
   private readonly badges = inject(RavitaillementBadgeService);
   private readonly router = inject(Router);
@@ -44,31 +46,38 @@ export class DemandeActionsService {
       );
   }
 
-  /** Full access only (the server enforces it too). Definitive, traced in the activity log. Resolves to true once deleted. */
-  remove(demande: DemandeCarburant): Observable<boolean> {
+  /**
+   * Full access only (the server enforces it too). Same flow as the file library: confirmation, then the demande
+   * leaves the screen at once (`hide`) and an « Annuler » toast keeps the real DELETE back for a few seconds —
+   * `restore` brings it back on undo or on a refused delete, `done` runs once it is really gone (server side the
+   * deletion is definitive and traced in the activity log). Failures are toasted by the global HTTP interceptor.
+   */
+  remove(demande: DemandeCarburant, hooks: { hide: () => void; restore: () => void; done?: () => void }): void {
     const statutNote = demande.statut === StatutDemande.Valide ? ' Elle est déjà validée.' : '';
-    return this.confirmDialog
+    this.confirmDialog
       .confirm({
         title: 'Supprimer la demande',
-        message: `Supprimer définitivement la demande de « ${demande.matricule} » (${demande.chauffeur}) du ${demande.date.split('-').reverse().join('/')} ?${statutNote} Cette action est irréversible ; elle sera consignée dans le journal d'activité.`,
+        message: `Supprimer la demande de « ${demande.matricule} » (${demande.chauffeur}) du ${demande.date.split('-').reverse().join('/')} ?${statutNote} Vous pourrez annuler pendant quelques secondes ; passé ce délai la suppression est définitive et consignée dans le journal d'activité.`,
         confirmLabel: 'Supprimer',
         danger: true,
       })
-      .pipe(
-        switchMap((confirmed) => {
-          if (!confirmed) return of(false);
-          return this.demandeService.delete(demande.id).pipe(
-            tap(() => {
-              this.notifications.success('Demande supprimée.');
-              this.badges.refreshPending();
-              this.badges.refreshAnomalies();
-              this.badges.refreshUnlinked();
-            }),
-            map(() => true),
-            catchError(() => of(false)),
-          );
-        }),
-      );
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        hooks.hide();
+        this.deferredDelete.scheduleDeletion({
+          key: `demandes:${demande.id}`,
+          message: `Demande de « ${demande.matricule} » supprimée.`,
+          delete$: () => this.demandeService.delete(demande.id),
+          onUndo: hooks.restore,
+          onDeleted: () => {
+            this.badges.refreshPending();
+            this.badges.refreshAnomalies();
+            this.badges.refreshUnlinked();
+            hooks.done?.();
+          },
+          onError: hooks.restore,
+        });
+      });
   }
 
   /**

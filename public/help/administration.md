@@ -19,4 +19,5 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 
 - Ce module n'est visible, en totalité ou en partie, que par les comptes ayant les permissions correspondantes — un technicien ou un responsable de validation ne voit qu'une partie de ce menu (ou rien du tout), ce n'est pas une erreur d'affichage.
 - Supprimer une Région ou une Marque encore utilisée par des Sites ou des Modèles est bloqué tant que ces éléments existent — retirez-les d'abord.
+- Toute suppression demande une confirmation, puis reste annulable quelques secondes : cliquez sur « Annuler » dans la notification qui apparaît. Passé ce délai, la suppression est définitive. Si l'élément est encore utilisé, il revient dans la liste avec un message d'explication.
 - Renommer une valeur de référence (site, motif, marque…) modifie son libellé pour toutes les demandes déjà enregistrées qui l'utilisent ; ce n'est pas la création d'une nouvelle valeur distincte.

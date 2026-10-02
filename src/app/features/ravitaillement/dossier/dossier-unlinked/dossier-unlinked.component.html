@@ -19,7 +19,6 @@
             [ariaLabel]="kind() === 'chauffeur' ? 'Chauffeur à lier' : 'Véhicule à lier'"
             [placeholder]="kind() === 'chauffeur' ? 'Rechercher un chauffeur…' : 'Rechercher un véhicule…'"
             [search]="search"
-            [getSuggestions]="getSuggestions"
             [loadPage]="loadPage"
           />
           <button type="button" class="btn btn--primary" [disabled]="!pickControl.value || saving()" (click)="confirmPick()">Lier</button>

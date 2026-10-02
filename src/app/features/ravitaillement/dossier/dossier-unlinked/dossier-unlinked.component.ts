@@ -8,11 +8,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RavitaillementBadgeService } from '../../../../core/services/ravitaillement-badge.service';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
-import {
-  DsSearchableSelectComponent,
-  SearchableSelectOption,
-  SearchableSelectSuggestions,
-} from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { DsSearchableSelectComponent, SearchableSelectOption } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { VehicleService } from '../../../vehicles/data/vehicle.service';
 import { ChauffeurService } from '../../../chauffeurs/data/chauffeur.service';
 import { DemandeCarburantService } from '../../data/demande-carburant.service';
@@ -78,8 +74,9 @@ export class DossierUnlinkedComponent {
           .list({ search: query, per_page: 20, actif: true })
           .pipe(map((r) => r.data.map((v) => ({ id: v.id, label: `${v.immatriculation} · ${v.marque} ${v.modele}` }))));
 
-  protected readonly getSuggestions = (): Observable<SearchableSelectSuggestions> =>
-    this.kind() === 'chauffeur' ? this.chauffeurService.suggestions() : this.vehicleService.suggestions();
+  // No « Récents / Fréquents » section here: those endpoints serve the Saisie text fields, so their option `id` is the
+  // plate / the name, not the record id the link endpoints need (picking one used to send "FK 650 BZ" as vehicleId → 422).
+  // The "fiches proches" chips above, the search and the paginated « Tous » list all carry real ids.
 
   protected readonly loadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     this.kind() === 'chauffeur'

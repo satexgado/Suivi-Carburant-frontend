@@ -175,7 +175,6 @@ export class ChauffeurListComponent implements OnInit, OnDestroy {
           message: `${chauffeur.nom} supprimé.`,
           delete$: () => svc.delete(chauffeur.id),
           onDeleted: () => this.load(),
-          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

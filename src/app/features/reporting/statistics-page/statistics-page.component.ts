@@ -379,7 +379,6 @@ export class StatisticsPageComponent implements OnInit {
           key: `saved-reports:${report.id}`,
           message: `${report.name} supprimé.`,
           delete$: () => svc.delete(report.id),
-          onError: (err) => this.notifications.error((err as { error?: { message?: string } })?.error?.message ?? 'La suppression a échoué.'),
         });
       });
   }

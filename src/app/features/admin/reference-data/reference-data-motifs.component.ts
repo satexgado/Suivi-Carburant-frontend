@@ -6,6 +6,8 @@ import { TypeVehiculeService } from './data/type-vehicule.service';
 import { AdminProjet, AdminMotif, AdminTypeVehicule } from '../../../core/models/admin/reference-data-admin.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 
 /**
@@ -31,6 +33,8 @@ export class ReferenceDataMotifsComponent implements OnInit {
   private readonly typeVehiculeService = inject(TypeVehiculeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly deferredDelete = inject(DeferredDeleteService);
+  private readonly undoToast = inject(UndoToastService);
 
   protected readonly motifs = signal<AdminMotif[]>([]);
   protected readonly projets = signal<AdminProjet[]>([]);
@@ -56,13 +60,15 @@ export class ReferenceDataMotifsComponent implements OnInit {
     this.loading.set(true);
     this.motifService.list().subscribe({
       next: (motifs) => {
-        this.motifs.set(motifs);
+        this.motifs.set(motifs.filter((m) => !this.undoToast.isPending(`motifs:${m.id}`)));
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
-    this.projetsService.list().subscribe((projets) => this.projets.set(projets));
-    this.typeVehiculeService.list().subscribe((typesVehicule) => this.typesVehicule.set(typesVehicule));
+    this.projetsService.list().subscribe((projets) => this.projets.set(projets.filter((p) => !this.undoToast.isPending(`projets:${p.id}`))));
+    this.typeVehiculeService
+      .list()
+      .subscribe((typesVehicule) => this.typesVehicule.set(typesVehicule.filter((t) => !this.undoToast.isPending(`vehicle-types:${t.id}`))));
   }
 
   protected addMotif(): void {
@@ -108,12 +114,14 @@ export class ReferenceDataMotifsComponent implements OnInit {
       .confirm({ title: 'Supprimer le motif', message: `Supprimer le motif « ${motif.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.motifService.delete(motif.id).subscribe({
-          next: () => {
-            this.notifications.success('Motif supprimé.');
-            this.reload();
-          },
-          error: () => this.notifications.error('Impossible de supprimer ce motif.'),
+        const svc = this.motifService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.motifs,
+          match: (m) => m.id === motif.id,
+          key: `motifs:${motif.id}`,
+          message: `Motif « ${motif.nom} » supprimé.`,
+          delete$: () => svc.delete(motif.id),
+          onDeleted: () => this.reload(),
         });
       });
   }
@@ -161,12 +169,14 @@ export class ReferenceDataMotifsComponent implements OnInit {
       .confirm({ title: 'Supprimer le projet', message: `Supprimer le projet « ${projet.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.projetsService.delete(projet.id).subscribe({
-          next: () => {
-            this.notifications.success('Projet supprimé.');
-            this.reload();
-          },
-          error: (err) => this.notifications.error(err?.error?.message ?? 'Impossible de supprimer ce projet.'),
+        const svc = this.projetsService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.projets,
+          match: (p) => p.id === projet.id,
+          key: `projets:${projet.id}`,
+          message: `Projet « ${projet.nom} » supprimé.`,
+          delete$: () => svc.delete(projet.id),
+          onDeleted: () => this.reload(),
         });
       });
   }
@@ -214,12 +224,14 @@ export class ReferenceDataMotifsComponent implements OnInit {
       .confirm({ title: 'Supprimer le type de véhicule', message: `Supprimer le type de véhicule « ${typeVehicule.nom} » ?`, danger: true })
       .subscribe((confirmed) => {
         if (!confirmed) return;
-        this.typeVehiculeService.delete(typeVehicule.id).subscribe({
-          next: () => {
-            this.notifications.success('Type de véhicule supprimé.');
-            this.reload();
-          },
-          error: () => this.notifications.error('Impossible de supprimer ce type de véhicule.'),
+        const svc = this.typeVehiculeService;
+        this.deferredDelete.scheduleListDeletion({
+          rows: this.typesVehicule,
+          match: (t) => t.id === typeVehicule.id,
+          key: `vehicle-types:${typeVehicule.id}`,
+          message: `Type de véhicule « ${typeVehicule.nom} » supprimé.`,
+          delete$: () => svc.delete(typeVehicule.id),
+          onDeleted: () => this.reload(),
         });
       });
   }
