@@ -245,3 +245,11 @@ ds-card.entity-card {
   white-space: nowrap;
   width: 1%;
 }
+
+// « Voir » (eye) + the ⋮ menu side by side, like the card's top-right corner.
+.entity-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}

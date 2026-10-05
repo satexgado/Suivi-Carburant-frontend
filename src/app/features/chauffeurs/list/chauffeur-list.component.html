@@ -196,7 +196,10 @@
                 }
               </td>
               <td class="entity-table__actions">
-                <ng-container *ngTemplateOutlet="chauffeurActionsTpl; context: { $implicit: chauffeur }" />
+                <div class="entity-row-actions">
+                  <a [routerLink]="[chauffeur.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+                  <ng-container *ngTemplateOutlet="chauffeurActionsTpl; context: { $implicit: chauffeur }" />
+                </div>
               </td>
             </tr>
           }
