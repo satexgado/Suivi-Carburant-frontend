@@ -72,6 +72,36 @@
   color: var(--color-text-tertiary);
 }
 
+// « Pré-rempli · … » under a field the history filled in.
+.field-hint--autofill {
+  color: var(--color-accent);
+
+  i {
+    margin-right: var(--space-1);
+  }
+}
+
+// « Habituel ≈ 30 000 FCFA · dernier 25 000 FCFA » — click to take the amount.
+.montant-usual__chip {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
 // Progress meter — 10 required FormGroup fields + 2 fixed photos + any active
 // obligatoire dynamic document type (see progressTotal()/progressCompleted()
 // in the component). Deliberately local, not ds-progress-bar — that one is a

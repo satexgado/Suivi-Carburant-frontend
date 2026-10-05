@@ -22,7 +22,8 @@ export interface User {
     historiqueSavedViews?: HistoriqueSavedView[] | null;
     /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
     vehiclesViewMode?: 'grid' | 'table' | null;
-    /** Validation screen layout — null/absent means the default « dossier » view. */
-    validationViewMode?: 'dossier' | 'tableau' | 'analyse' | null;
+    chauffeursViewMode?: 'grid' | 'table' | null;
+    /** Validation screen layout — null/absent means the default « simple » view. */
+    validationViewMode?: 'simple' | 'dossier' | 'tableau' | 'analyse' | null;
   } | null;
 }

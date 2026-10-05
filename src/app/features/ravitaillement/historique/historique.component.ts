@@ -4,14 +4,17 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { DemandeCarburantService, HistoriqueListResponse } from '../data/demande-carburant.service';
-import { DemandeActionsService } from '../data/demande-actions.service';
+import { DecisionHooks, DemandeActionsService } from '../data/demande-actions.service';
 import { DemandeNavState } from '../data/demande-navigation';
 import {
   DemandeCarburant,
   DemandeCarburantFilter,
   HistoriqueSavedView,
+  REJECTION_REASONS,
   RejectDemandePayload,
   StatutDemande,
+  VALIDATION_REASONS,
+  ValidateDemandePayload,
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -26,6 +29,7 @@ import { DsFilterPillComponent } from '../../../design-system/ui/ds-filter-pill/
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DemandePreviewDrawerComponent } from '../../../shared/ui/demande-preview-drawer/demande-preview-drawer.component';
 import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
+import { ValidateDemandeModalComponent } from '../../../shared/ui/validate-demande-modal/validate-demande-modal.component';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
@@ -105,6 +109,23 @@ function localIso(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** The dates (Y-m-d) a Période preset stands for, today being `today`. */
+function periodRange(preset: PeriodPreset, today = new Date()): { from: string; to: string } {
+  const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+  switch (preset) {
+    case 'aujourdhui':
+      return { from: localIso(day(0)), to: localIso(day(0)) };
+    case '7j':
+      return { from: localIso(day(-6)), to: localIso(day(0)) };
+    case '30j':
+      return { from: localIso(day(-29)), to: localIso(day(0)) };
+    case 'ce_mois':
+      return { from: localIso(new Date(today.getFullYear(), today.getMonth(), 1)), to: localIso(new Date(today.getFullYear(), today.getMonth() + 1, 0)) };
+    default:
+      return { from: localIso(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: localIso(new Date(today.getFullYear(), today.getMonth(), 0)) };
+  }
+}
+
 /** Comparable form of a set of list filters: pagination and defaults dropped, statut list sorted. */
 function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
   const out: Record<string, unknown> = {};
@@ -132,6 +153,7 @@ function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
     DsDropdownMenuComponent,
     DemandePreviewDrawerComponent,
     RejectDemandeModalComponent,
+    ValidateDemandeModalComponent,
     FcfaPipe,
   ],
   templateUrl: './historique.component.html',
@@ -152,7 +174,24 @@ export class HistoriqueComponent implements OnInit {
   protected readonly completudeOptions = COMPLETUDE_OPTIONS;
   protected readonly periodOptions = PERIOD_OPTIONS;
 
-  protected readonly rows = signal<DemandeCarburant[]>([]);
+  /** What the server returned for the page. `rows` is this with the decisions still inside their « Annuler » window applied. */
+  private readonly allRows = signal<DemandeCarburant[]>([]);
+  /** A decision shown at once (validate / reject) while its request is held behind the undo toast; `committed` once it went through, until the next load lands. */
+  private readonly decisionOverlay = signal<ReadonlyMap<number, { outcome: Partial<DemandeCarburant>; committed: boolean }>>(new Map());
+  protected readonly rows = computed(() => {
+    const overlay = this.decisionOverlay();
+    if (overlay.size === 0) return this.allRows();
+    const statuts = this.statutFilter();
+    const out: DemandeCarburant[] = [];
+    for (const row of this.allRows()) {
+      const decided = overlay.get(row.id);
+      const next = decided ? { ...row, ...decided.outcome } : row;
+      // With a statut filter on, a row whose new statut is filtered out leaves the list — like it will after the reload.
+      if (decided && statuts.length > 0 && !statuts.includes(next.statut)) continue;
+      out.push(next);
+    }
+    return out;
+  });
   protected readonly meta = signal<PaginationMeta | null>(null);
   /** Totals of the whole filtered selection (footer, « Exporter N demandes ») and per-day figures of the page's days. */
   protected readonly totals = signal<HistoriqueListResponse['totals'] | null>(null);
@@ -359,6 +398,13 @@ export class HistoriqueComponent implements OnInit {
       this.statutFilter.set([StatutDemande.Rejete]);
       this.filter = { ...this.filter, statut: StatutDemande.Rejete, created_by: this.authService.currentUser?.id };
     }
+    // Deep-link from a vehicle / chauffeur detail page (« Voir les 56 dans l'historique »): the plate or the name, typed
+    // in the search box so the user sees what the list is filtered on and can clear it.
+    const search = this.route.snapshot.queryParamMap.get('search')?.trim();
+    if (search) {
+      this.search.set(search);
+      this.filter = { ...this.filter, search };
+    }
     this.activeViewId.set(this.matchingViewId());
     // Options of the Site / Projet filters (same reference data as the Saisie form).
     this.referenceDataService.get().subscribe({
@@ -400,31 +446,50 @@ export class HistoriqueComponent implements OnInit {
   }
 
   protected setPeriod(preset: PeriodPreset): void {
-    const today = new Date();
-    const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
-    let from: Date;
-    let to: Date;
-    switch (preset) {
-      case 'aujourdhui':
-        from = to = day(0);
-        break;
-      case '7j':
-        from = day(-6);
-        to = day(0);
-        break;
-      case '30j':
-        from = day(-29);
-        to = day(0);
-        break;
-      case 'ce_mois':
-        from = new Date(today.getFullYear(), today.getMonth(), 1);
-        to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-        break;
-      default:
-        from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        to = new Date(today.getFullYear(), today.getMonth(), 0);
+    const { from, to } = periodRange(preset);
+    this.onPeriodChange(from, to);
+  }
+
+  /** The preset whose dates the period pill currently holds (highlighted in its panel), if any. */
+  protected readonly activePeriodPreset = computed<PeriodPreset | null>(
+    () => PERIOD_OPTIONS.find((o) => {
+      const range = periodRange(o.value);
+      return range.from === this.dateFrom() && range.to === this.dateTo();
+    })?.value ?? null,
+  );
+
+  /** What the empty list says: why it is empty and the one click that brings demandes back. */
+  protected readonly emptyState = computed(() => {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    if (from || to) {
+      const range = from && to ? `du ${this.formatDayYear(from)} au ${this.formatDayYear(to)}` : from ? `depuis le ${this.formatDayYear(from)}` : `jusqu'au ${this.formatDayYear(to)}`;
+      const outside = this.outsidePeriod();
+      const hint = outside && outside.count > 0
+        ? ` ${outside.count} demande${outside.count > 1 ? 's existent' : ' existe'} hors de cette période${outside.latest ? ` — la plus récente date du ${this.formatDayYear(outside.latest)}` : ''}.`
+        : '';
+      return { title: 'Aucune demande sur cette période', message: `Aucune demande ${range}.${hint}`, actionLabel: 'Toutes les dates' };
     }
-    this.onPeriodChange(localIso(from), localIso(to));
+    if (this.activeFilterCount() > 0) {
+      return { title: 'Aucune demande', message: 'Aucune demande ne correspond à ces filtres.', actionLabel: 'Effacer les filtres' };
+    }
+    return { title: 'Aucune demande', message: 'Aucune demande ne correspond à ces critères.', actionLabel: undefined };
+  });
+
+  /** When a period is active and empties the list: how many demandes the other filters leave outside it, and the latest one. */
+  protected readonly outsidePeriod = signal<{ count: number; latest: string | null } | null>(null);
+
+  protected onEmptyAction(): void {
+    if (this.dateFrom() || this.dateTo()) {
+      this.onPeriodChange('', '');
+    } else {
+      this.clearFilters();
+    }
+  }
+
+  private formatDayYear(iso: string): string {
+    const [year, month, day] = iso.split('-');
+    return `${day}/${month}/${year}`;
   }
 
   protected onPeriodChange(from: string, to: string): void {
@@ -729,6 +794,7 @@ export class HistoriqueComponent implements OnInit {
 
   protected readonly previewDemande = signal<DemandeCarburant | null>(null);
   protected readonly rejectTarget = signal<DemandeCarburant | null>(null);
+  protected readonly validateTarget = signal<DemandeCarburant | null>(null);
   private readonly demandeActions = inject(DemandeActionsService);
   private readonly undoToast = inject(UndoToastService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -742,11 +808,6 @@ export class HistoriqueComponent implements OnInit {
     this.previewDemande.set(null);
   }
 
-  /** A haute anomaly needs a typed motif, which only the Validation page / the detail page collect. */
-  protected hasHauteAnomalie(demande: DemandeCarburant): boolean {
-    return this.demandeActions.hasHauteAnomalie(demande);
-  }
-
   /** After an action the list and the tabs' numbers are stale. */
   private reloadAfterAction(): void {
     this.closePreview();
@@ -754,10 +815,33 @@ export class HistoriqueComponent implements OnInit {
     this.refreshViewCounts();
   }
 
+  /** Valide (reason modal first when the demande carries a haute anomaly), then the shared undo-window flow. */
   protected approveDemande(demande: DemandeCarburant): void {
-    this.demandeActions.approve(demande).subscribe((updated) => {
-      if (updated) this.reloadAfterAction();
-    });
+    if (this.demandeActions.hasHauteAnomalie(demande)) {
+      this.validateTarget.set(demande);
+      return;
+    }
+    this.runValidate(demande);
+  }
+
+  protected closeValidate(): void {
+    this.validateTarget.set(null);
+  }
+
+  protected confirmValidate(reason: ValidateDemandePayload): void {
+    const demande = this.validateTarget();
+    if (!demande) return;
+    this.validateTarget.set(null);
+    this.runValidate(demande, reason);
+  }
+
+  private runValidate(demande: DemandeCarburant, reason?: ValidateDemandePayload): void {
+    const label = VALIDATION_REASONS.find((r) => r.value === reason?.motifValidation)?.label;
+    this.demandeActions.validate(
+      demande,
+      reason,
+      this.decisionHooks(demande.id, { statut: StatutDemande.Valide, motifValidation: reason?.motifValidation, motifValidationLabel: label, motifValidationPrecision: reason?.precision }),
+    );
   }
 
   protected startReject(demande: DemandeCarburant): void {
@@ -772,13 +856,45 @@ export class HistoriqueComponent implements OnInit {
     const demande = this.rejectTarget();
     if (!demande) return;
     this.rejectTarget.set(null);
-    this.demandeService.reject(demande.id, payload).subscribe({
-      next: () => {
-        this.notifications.success('Demande rejetée.');
-        this.badges.refreshPending();
+    const label = REJECTION_REASONS.find((r) => r.value === payload.motifRejet)?.label;
+    this.demandeActions.reject(
+      demande,
+      payload,
+      this.decisionHooks(demande.id, { statut: StatutDemande.Rejete, motifRejet: payload.motifRejet, motifRejetLabel: label, motifRejetPrecision: payload.precision }),
+    );
+  }
+
+  /**
+   * A decision is held behind the « Annuler » toast (see DemandeActionsService.validate): the row shows its new statut
+   * at once (and leaves the list if a statut filter excludes it); undo or a failed request puts it back; once the
+   * request went through the list is reloaded and the overlay dropped when that reload lands.
+   */
+  private decisionHooks(id: number, outcome: Partial<DemandeCarburant>): DecisionHooks {
+    const setOverlay = (committed: boolean) => this.decisionOverlay.update((map) => new Map(map).set(id, { outcome, committed }));
+    const clearOverlay = () =>
+      this.decisionOverlay.update((map) => {
+        const next = new Map(map);
+        next.delete(id);
+        return next;
+      });
+    return {
+      apply: () => {
+        this.closePreview();
+        setOverlay(false);
+      },
+      restore: clearOverlay,
+      settled: () => {
+        setOverlay(true);
         this.reloadAfterAction();
       },
-      error: () => this.load(),
+    };
+  }
+
+  /** Overlays whose request went through are dropped once the reload that follows has replaced the rows. */
+  private dropCommittedOverlays(): void {
+    this.decisionOverlay.update((map) => {
+      if (![...map.values()].some((o) => o.committed)) return map;
+      return new Map([...map].filter(([, o]) => !o.committed));
     });
   }
 
@@ -791,16 +907,28 @@ export class HistoriqueComponent implements OnInit {
     this.demandeActions.remove(demande, {
       hide: () => {
         this.closePreview();
-        this.rows.update((rows) => rows.filter((r) => r.id !== demande.id));
+        this.allRows.update((rows) => rows.filter((r) => r.id !== demande.id));
       },
       restore: () =>
-        this.rows.update((rows) => {
+        this.allRows.update((rows) => {
           if (rows.some((r) => r.id === demande.id) || index === -1) return rows;
           const at = Math.min(index, rows.length);
           return [...rows.slice(0, at), demande, ...rows.slice(at)];
         }),
       done: () => this.reloadAfterAction(),
     });
+  }
+
+  /** An empty list under a period: ask what the same filters give without it, so the empty state can say so. */
+  private loadOutsidePeriodHint(empty: boolean): void {
+    this.outsidePeriod.set(null);
+    if (!empty || !(this.dateFrom() || this.dateTo())) return;
+    this.demandeService
+      .list({ ...this.filter, date_from: undefined, date_to: undefined, page: 1, per_page: 1, sort: 'date', direction: 'desc' })
+      .subscribe({
+        next: (response) => this.outsidePeriod.set({ count: response.totals?.count ?? response.meta.total, latest: response.data[0]?.date ?? null }),
+        error: () => this.outsidePeriod.set(null),
+      });
   }
 
   private load(): void {
@@ -810,12 +938,14 @@ export class HistoriqueComponent implements OnInit {
     this.demandeService.list(this.filter).subscribe({
       next: (response) => {
         // A demande being deleted (« Annuler » toast still open) stays out of reloads until the DELETE settles.
-        this.rows.set(response.data.filter((r) => !this.undoToast.isPending(`demandes:${r.id}`)));
+        this.allRows.set(response.data.filter((r) => !this.undoToast.isPending(`demandes:${r.id}`)));
         this.meta.set(response.meta);
         this.totals.set(response.totals ?? null);
         this.dayTotals.set(response.dayTotals ?? {});
         this.loading.set(false);
         this.networkStatus.clearScreenStale(OFFLINE_CACHE_KEY);
+        this.dropCommittedOverlays();
+        this.loadOutsidePeriodHint(response.data.length === 0);
         this.offlineCache.save<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY, {
           rows: response.data,
           meta: response.meta,
@@ -825,16 +955,17 @@ export class HistoriqueComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        this.dropCommittedOverlays();
         const snapshot = isNetworkFailure(err) ? this.offlineCache.get<HistoriqueListSnapshot>(OFFLINE_CACHE_KEY) : null;
         if (!snapshot) {
           // Not an empty history: say the load failed and offer a retry (audit B-16).
           this.loadError.set(true);
-          this.rows.set([]);
+          this.allRows.set([]);
           this.meta.set(null);
           this.totals.set(null);
           return;
         }
-        this.rows.set(snapshot.data.rows);
+        this.allRows.set(snapshot.data.rows);
         this.meta.set(snapshot.data.meta);
         this.totals.set(snapshot.data.totals ?? null);
         this.dayTotals.set(snapshot.data.dayTotals ?? {});

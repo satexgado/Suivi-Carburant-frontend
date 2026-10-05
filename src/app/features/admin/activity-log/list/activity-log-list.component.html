@@ -9,6 +9,13 @@
       <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher…" aria-label="Rechercher dans le journal" [value]="search()" (input)="onSearch(searchInput.value)" />
     </form>
 
+    @if (subjectLabel(); as subject) {
+      <!-- Opened from a vehicle / chauffeur page (« Historique des modifications »): the log of that one record. -->
+      <button type="button" class="chip chip--active" data-testid="subject-filter" [attr.title]="'Retirer le filtre'" (click)="clearSubject()">
+        {{ subject }} <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    }
+
     <div class="chip-filters" role="group" aria-label="Filtres rapides">
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'all'" (click)="onChipFilterChange('all')">Tout</button>
       <button type="button" class="chip" [class.chip--active]="chipFilter() === 'connexions'" (click)="onChipFilterChange('connexions')">Connexions</button>

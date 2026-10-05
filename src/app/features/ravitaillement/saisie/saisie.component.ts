@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
-import { catchError, debounceTime, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { ReferenceDataService } from '../data/reference-data.service';
@@ -17,7 +17,7 @@ import { RavitaillementBadgeService } from '../../../core/services/ravitaillemen
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Anomalie, AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
-import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { SaisieContext } from '../../../core/models/ravitaillement/saisie-context.model';
 import { DocumentTypeDynamique, ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -28,7 +28,6 @@ import {
   SearchableSelectSuggestions,
 } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 import { DraftRecoveryBannerComponent, FileUploadComponent, FileUploadValue, FcfaPipe } from '../../../shared';
-import { VehicleResumeBannerComponent } from './vehicle-resume-banner/vehicle-resume-banner.component';
 import { FormDraftHandle, FormDraftService } from '../../../core/services/form-draft.service';
 import { FIELD_LABELS } from '../../../core/config/field-labels';
 
@@ -49,6 +48,18 @@ interface RedoSource {
   motifRejetLabel: string | null;
   motifRejetPrecision: string | null;
 }
+
+/** The fields the history can pre-select, in the order they are applied (région before site — a site brings its région). */
+type AutofillField = 'chauffeur' | 'regionId' | 'siteId' | 'projetId' | 'motif';
+/** Where a pre-selected value comes from; a higher rank may replace a lower one while the user has not touched the field. */
+type AutofillSource = 'derniere' | 'chauffeur' | 'vehicule';
+const AUTOFILL_FIELDS: AutofillField[] = ['chauffeur', 'regionId', 'siteId', 'projetId', 'motif'];
+const AUTOFILL_RANK: Record<AutofillSource, number> = { derniere: 1, chauffeur: 2, vehicule: 3 };
+const AUTOFILL_HINTS: Record<AutofillSource, string> = {
+  vehicule: 'habituel pour ce véhicule',
+  chauffeur: 'habituel pour ce chauffeur',
+  derniere: 'repris de votre dernière saisie',
+};
 
 const FIELD_STEP: Record<string, 0 | 1 | 2> = {
   date: 0,
@@ -73,7 +84,6 @@ const FIELD_STEP: Record<string, 0 | 1 | 2> = {
     DsSearchableSelectComponent,
     FileUploadComponent,
     DraftRecoveryBannerComponent,
-    VehicleResumeBannerComponent,
     DsProcessStepperComponent,
     FcfaPipe,
   ],
@@ -192,11 +202,45 @@ export class SaisieComponent implements OnInit {
   /** A matricule is typed, its lookup finished and matched no active vehicle. */
   protected readonly unknownMatriculeChecked = computed(() => this.matriculeResolutionDone() && !this.resolvedVehicle());
 
-  // S5 — "reprise" banner: the vehicle's own last demande, offered as a région/site/
-  // projet/motif prefill once resolvedVehicle() resolves. Server call, not local
-  // storage (contrast with FormDraftService's own restore banner above).
-  protected readonly lastDemandeForVehicle = signal<DemandeCarburant | null>(null);
-  protected readonly showResumeBanner = signal(false);
+  // ---- Smart autofill (see SaisieContextBuilder on the backend) ----
+  // History of the chosen vehicle / chauffeur and the user's own last demande: pre-selects the likely chauffeur,
+  // région, site, projet and motif and ranks the pickers. A field is only ever filled while the user has not touched
+  // it (control.dirty) and it is empty or still holds an earlier autofill — never over a typed, draft-restored or
+  // « Refaire » value.
+  protected readonly autofillSources = signal<Partial<Record<AutofillField, AutofillSource>>>({});
+  protected readonly vehicleContext = signal<SaisieContext | null>(null);
+  protected readonly chauffeurContext = signal<SaisieContext | null>(null);
+  private readonly contextCache = new Map<string, SaisieContext>();
+  /** Re-arms the pickers' suggestions (ds-searchable-select's suggestionsKey) whenever the context they rank by changes. */
+  protected readonly contextKey = computed(() => `${this.vehicleContext()?.vehicle?.matricule ?? ''}|${this.chauffeurContext()?.chauffeur?.nom ?? ''}`);
+  /** The context that ranks région / projet / site / motif: the vehicle's history when it has one, else the chauffeur's. */
+  private readonly activeContext = computed(() => (this.vehicleContext()?.vehicle ? this.vehicleContext() : this.chauffeurContext()));
+  private readonly activeContextLabel = computed(() =>
+    this.vehicleContext()?.vehicle ? 'de ce véhicule' : `de ${this.chauffeurContext()?.chauffeur?.nom ?? 'ce chauffeur'}`,
+  );
+
+  protected readonly probableRegions = computed(() => {
+    const regions = this.referenceData()?.regions ?? [];
+    return (this.activeContext()?.regions ?? []).slice(0, 3).map((r) => regions.find((x) => x.id === r.id)).filter((r): r is NonNullable<typeof r> => !!r);
+  });
+  protected readonly probableProjets = computed(() => {
+    const projets = this.referenceData()?.projets ?? [];
+    return (this.activeContext()?.projets ?? []).slice(0, 3).map((p) => projets.find((x) => x.id === p.id)).filter((p): p is NonNullable<typeof p> => !!p);
+  });
+
+  /** Km / montant aids: what history knows about the chosen vehicle (nothing is filled in automatically). */
+  protected readonly lastKnownKm = computed(() => this.vehicleContext()?.vehicle?.lastKm ?? null);
+  protected readonly lastKnownKmDate = computed(() => this.vehicleContext()?.vehicle?.lastDate ?? null);
+  protected readonly kmBelowLastKnown = computed(() => {
+    const km = this.formValue().kmAvant;
+    const last = this.lastKnownKm();
+    return km != null && last != null && km < last;
+  });
+  protected readonly usualMontant = computed(() => {
+    const v = this.vehicleContext()?.vehicle;
+    if (!v) return null;
+    return { typical: v.typicalMontant != null ? Math.round(v.typicalMontant) : null, last: Math.round(v.lastMontant) };
+  });
 
   /** Set when this form was opened from a rejected demande ("Refaire cette demande"). */
   protected readonly redoSource = signal<RedoSource | null>(null);
@@ -284,10 +328,15 @@ export class SaisieComponent implements OnInit {
   protected readonly siteSearch = (query: string): Observable<SearchableSelectOption[]> =>
     this.siteService.listPaginated({ search: query, per_page: 20 }).pipe(map((response) => this.siteOptions(response.data)));
 
-  protected readonly siteGetSuggestions = (): Observable<SearchableSelectSuggestions> =>
-    this.siteService.suggestions().pipe(
+  protected readonly siteGetSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const sites = (this.activeContext()?.sites ?? []).slice(0, 6);
+    const contextual = sites.map((site) => ({ id: site.id, label: `${site.nom} · ${site.regionNom}`, hint: this.usageHint(site) }));
+    this.rememberSites(sites.map((site, i) => ({ id: site.id, label: contextual[i].label, regionId: site.regionId })));
+    return this.siteService.suggestions().pipe(
       tap((s) => this.rememberSites([...s.recents, ...s.frequents, ...(s.teamRecents ?? [])])),
+      map((s) => (contextual.length ? { ...s, contextual: { label: `Sites habituels ${this.activeContextLabel()}`, options: contextual } } : s)),
     );
+  };
 
   protected readonly siteLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     this.siteService.listPaginated({ page: offset / limit + 1, per_page: limit }).pipe(map((response) => this.siteOptions(response.data)));
@@ -298,7 +347,6 @@ export class SaisieComponent implements OnInit {
   // GET /chauffeurs/suggestions also accepts ravitaillement:write (this form's picker); the full list does not.
   private readonly canReadChauffeurs = this.authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage]);
   private readonly canSuggestChauffeurs = this.canReadChauffeurs || this.authService.hasPermission(Permission.RavitaillementWrite);
-  private readonly canReadDemandes = this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate]);
 
   protected readonly vehicleSearch = (query: string): Observable<SearchableSelectOption[]> =>
     !this.canReadVehicles ? of([]) : this.vehicleService
@@ -321,8 +369,14 @@ export class SaisieComponent implements OnInit {
   // which stay in charge once the user types. loadPage translates (offset, limit) to
   // page/per_page — always exact since ALL_PAGE_SIZE (100) equals per_page's max, so
   // offset is always a multiple of limit.
-  protected readonly vehicleGetSuggestions = (): Observable<SearchableSelectSuggestions> =>
-    this.canReadVehicles ? this.vehicleService.suggestions() : of({ recents: [], frequents: [] });
+  protected readonly vehicleGetSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const base$: Observable<SearchableSelectSuggestions> = this.canReadVehicles ? this.vehicleService.suggestions() : of({ recents: [], frequents: [] });
+    const ctx = this.chauffeurContext();
+    const contextual = (ctx?.vehicles ?? []).slice(0, 6).map((v) => ({ id: v.matricule, label: v.matricule, hint: this.usageHint(v) }));
+    return base$.pipe(
+      map((s) => (contextual.length ? { ...s, contextual: { label: `Véhicules habituels de ${ctx?.chauffeur?.nom}`, options: contextual } } : s)),
+    );
+  };
 
   protected readonly vehicleLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     !this.canReadVehicles ? of([]) : this.vehicleService
@@ -335,8 +389,11 @@ export class SaisieComponent implements OnInit {
         )
       );
 
-  protected readonly chauffeurGetSuggestions = (): Observable<SearchableSelectSuggestions> =>
-    this.canSuggestChauffeurs ? this.chauffeurService.suggestions() : of({ recents: [], frequents: [] });
+  protected readonly chauffeurGetSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const base$: Observable<SearchableSelectSuggestions> = this.canSuggestChauffeurs ? this.chauffeurService.suggestions() : of({ recents: [], frequents: [] });
+    const contextual = (this.vehicleContext()?.chauffeurs ?? []).slice(0, 8).map((c) => ({ id: c.nom, label: c.nom, hint: this.usageHint(c) }));
+    return base$.pipe(map((s) => (contextual.length ? { ...s, contextual: { label: 'Ont déjà conduit ce véhicule', options: contextual } } : s)));
+  };
 
   protected readonly chauffeurLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     !this.canReadChauffeurs ? of([]) : this.chauffeurService
@@ -348,7 +405,23 @@ export class SaisieComponent implements OnInit {
       .listPaginated({ search: query, per_page: 20 })
       .pipe(map((response) => response.data.map((m) => ({ id: m.nom, label: m.nom }))));
 
-  protected readonly motifGetSuggestions = (): Observable<SearchableSelectSuggestions> => this.motifService.suggestions();
+  protected readonly motifGetSuggestions = (): Observable<SearchableSelectSuggestions> => {
+    const contextual = (this.activeContext()?.motifs ?? []).slice(0, 6).map((m) => ({ id: m.nom, label: m.nom, hint: this.usageHint(m) }));
+    return this.motifService
+      .suggestions()
+      .pipe(map((s) => (contextual.length ? { ...s, contextual: { label: `Motifs habituels ${this.activeContextLabel()}`, options: contextual } } : s)));
+  };
+
+  /** « 12 fois · dernier 03/10 » — what an option of a contextual section says about its history. */
+  private usageHint(item: { count: number; lastDate: string | null }): string {
+    if (item.count === 0) return '';
+    return `${item.count} fois${item.lastDate ? ` · dernier ${this.shortDate(item.lastDate)}` : ''}`;
+  }
+
+  protected shortDate(iso: string, withYear = false): string {
+    const [year, month, day] = iso.split('-');
+    return withYear ? `${day}/${month}/${year}` : `${day}/${month}`;
+  }
 
   protected readonly motifLoadPage = (offset: number, limit: number): Observable<SearchableSelectOption[]> =>
     this.motifService
@@ -538,19 +611,34 @@ export class SaisieComponent implements OnInit {
         }
         control.updateValueAndValidity();
 
-        // S5 — offer to prefill région/site/projet/motif from this vehicle's own last
-        // demande (existing endpoint, no new backend route needed).
-        if (vehicle && this.canReadDemandes) {
-          this.demandeService.list({ vehicle_id: vehicle.id, per_page: 1 }).subscribe((response) => {
-            const last = response.data[0] ?? null;
-            this.lastDemandeForVehicle.set(last);
-            this.showResumeBanner.set(!!last);
-          });
-        } else {
-          this.lastDemandeForVehicle.set(null);
-          this.showResumeBanner.set(false);
-        }
+        // Smart autofill: history of this matricule (whether or not it is a known vehicle).
+        this.refreshVehicleContext(this.form.controls.matricule.value);
       });
+
+    // Reverse direction: the chauffeur chosen first ranks his usual vehicles and pre-selects his usual places.
+    this.form.controls.chauffeur.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((nom) => (nom ? this.fetchContext({ chauffeur: nom }) : of(null))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((ctx) => {
+        this.chauffeurContext.set(ctx);
+        this.rememberContextSites(ctx);
+        this.applyContext(ctx, 'chauffeur');
+      });
+
+    // An autofilled field the user then edits (or that gets emptied) is no longer « pré-rempli ».
+    for (const field of AUTOFILL_FIELDS) {
+      const control = this.form.controls[field] as FormControl<string | number | null>;
+      control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+        if (this.autofillSources()[field] && (control.dirty || value === null || value === '')) this.dropAutofillMark(field);
+      });
+    }
+
+    // The user's own last demande: defaults for a form opened with nothing else to go on.
+    this.loadMine();
 
     merge(this.form.valueChanges, this.photoCompteurControl.valueChanges, this.photoFactureControl.valueChanges)
       .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef), switchMap(() => this.buildPreviewRequest()))
@@ -650,6 +738,8 @@ export class SaisieComponent implements OnInit {
 
   protected restoreDraft(): void {
     this.draft.restore();
+    // The restored values are the user's own: they are no longer « pré-remplis ».
+    this.autofillSources.set({});
   }
 
   protected invalidFieldsCount(): number {
@@ -706,16 +796,123 @@ export class SaisieComponent implements OnInit {
     this.currentStep.set(step);
   }
 
-  protected applyResume(): void {
-    const last = this.lastDemandeForVehicle();
-    if (!last) return;
-    this.form.patchValue({ regionId: last.regionId, projetId: last.projetId, motif: last.motif });
-    this.form.controls.siteId.setValue(last.siteId);
-    this.showResumeBanner.set(false);
+  // ---- Smart autofill engine ----
+
+  private fetchContext(params: { matricule?: string; chauffeur?: string }): Observable<SaisieContext | null> {
+    const key = JSON.stringify(params);
+    const hit = this.contextCache.get(key);
+    if (hit) return of(hit);
+    return this.demandeService.context(params).pipe(
+      tap((context) => this.contextCache.set(key, context)),
+      catchError(() => of(null)),
+    );
   }
 
-  protected ignoreResume(): void {
-    this.showResumeBanner.set(false);
+  /** The places of a context are known sites: their label and région let a pre-selected site display and fill its région. */
+  private rememberContextSites(ctx: SaisieContext | null): void {
+    if (!ctx) return;
+    this.rememberSites(ctx.sites.map((s) => ({ id: s.id, label: `${s.nom} · ${s.regionNom}`, regionId: s.regionId })));
+  }
+
+  private refreshVehicleContext(matricule: string): void {
+    if (!matricule) {
+      this.vehicleContext.set(null);
+      this.applyContext(null, 'vehicule');
+      return;
+    }
+    this.fetchContext({ matricule })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((ctx) => {
+        // The matricule changed again while the history was loading: that answer is stale.
+        if (this.form.controls.matricule.value !== matricule) return;
+        this.vehicleContext.set(ctx);
+        this.rememberContextSites(ctx);
+        if (this.applyContext(ctx, 'vehicule')) this.focusNextEmpty();
+      });
+  }
+
+  private loadMine(): void {
+    this.fetchContext({})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((ctx) => {
+        const mine = ctx?.mine;
+        if (!mine) return;
+        this.rememberSites([{ id: mine.siteId, label: `${mine.siteNom} · ${mine.regionNom}`, regionId: mine.regionId }]);
+        this.applyField('regionId', mine.regionId, 'derniere');
+        this.applyField('siteId', mine.siteId, 'derniere');
+        this.applyField('projetId', mine.projetId, 'derniere');
+      });
+  }
+
+  /**
+   * Applies a context's suggestions (région before site) and drops what an earlier context of the same source had
+   * pre-selected and this one no longer suggests. Returns true when something was filled in.
+   */
+  private applyContext(ctx: SaisieContext | null, source: AutofillSource): boolean {
+    let applied = false;
+    for (const field of AUTOFILL_FIELDS) {
+      // A chauffeur's own history never pre-selects the chauffeur.
+      const suggestion = source === 'chauffeur' && field === 'chauffeur' ? undefined : ctx?.suggested[field];
+      if (this.autofillSources()[field] === source && !suggestion) this.clearAutofilled(field);
+      if (suggestion) applied = this.applyField(field, suggestion.value, source) || applied;
+    }
+    return applied;
+  }
+
+  private applyField(field: AutofillField, value: string | number, source: AutofillSource): boolean {
+    const control = this.form.controls[field] as FormControl<string | number | null>;
+    if (control.dirty) return false;
+    const current = this.autofillSources()[field];
+    const empty = control.value === null || control.value === '';
+    // Filled by « Refaire », a restored draft or a typed value that was not flagged: not ours to replace.
+    if (!empty && !current) return false;
+    if (current && AUTOFILL_RANK[current] > AUTOFILL_RANK[source]) return false;
+    const changed = control.value !== value;
+    if (changed) control.setValue(value);
+    this.autofillSources.update((marks) => ({ ...marks, [field]: source }));
+    return changed;
+  }
+
+  private clearAutofilled(field: AutofillField): void {
+    const control = this.form.controls[field] as FormControl<string | number | null>;
+    this.dropAutofillMark(field);
+    if (!control.dirty) control.setValue(field === 'chauffeur' || field === 'motif' ? '' : null);
+  }
+
+  private dropAutofillMark(field: AutofillField): void {
+    this.autofillSources.update((marks) => {
+      const { [field]: _dropped, ...rest } = marks;
+      return rest;
+    });
+  }
+
+  protected autofillHint(field: AutofillField): string | null {
+    const source = this.autofillSources()[field];
+    return source ? `Pré-rempli · ${AUTOFILL_HINTS[source]}` : null;
+  }
+
+  /** The history gives no value, the field is a one-click away: the usual montant of the vehicle. */
+  protected useMontant(value: number): void {
+    const control = this.form.controls.montant;
+    control.setValue(value);
+    control.markAsDirty();
+  }
+
+  /** After a vehicle autofill, the cursor goes to the first required field still empty — in practice the km reading. */
+  private focusNextEmpty(): void {
+    setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      const matriculeField = document.getElementById('matricule');
+      // The user has already moved on to another field: never steal the focus.
+      if (active && active !== document.body && active !== matriculeField) return;
+      const order = ['chauffeur', 'regionId', 'siteId', 'projetId', 'motif', 'kmAvant', 'montant'] as const;
+      const next = order.find((name) => {
+        const value = this.form.controls[name].value;
+        const empty = value === null || value === '';
+        return empty && (!this.isMobile() || FIELD_STEP[name] === this.currentStep());
+      });
+      if (next) document.getElementById(next)?.focus();
+    }, 60);
   }
 
   protected onProgressClick(): void {
@@ -851,8 +1048,12 @@ export class SaisieComponent implements OnInit {
     this.dynamicDocumentControls.forEach((control) => control.setValue(null));
     this.previewAnomalies.set([]);
     this.previousKm.set(null);
-    this.lastDemandeForVehicle.set(null);
-    this.showResumeBanner.set(false);
+    this.autofillSources.set({});
+    this.vehicleContext.set(null);
+    this.chauffeurContext.set(null);
+    // The demande just sent changes the history: read it again.
+    this.contextCache.clear();
+    this.loadMine();
     this.currentStep.set(0);
     this.submitAttempted.set(false);
   }

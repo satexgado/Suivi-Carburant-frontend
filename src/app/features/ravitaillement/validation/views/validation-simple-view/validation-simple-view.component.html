@@ -1,0 +1,91 @@
+<ng-template #actions let-row>
+  <div class="sv__actions">
+    <button type="button" class="btn btn--secondary btn--sm" (click)="view.emit(row)">Voir</button>
+    <button type="button" class="btn btn--secondary btn--sm sv__reject" [disabled]="processingId() === row.id" (click)="reject.emit(row)">Rejeter</button>
+    <button type="button" class="btn btn--success btn--sm" [disabled]="processingId() === row.id" (click)="approve.emit({ row })">Valider</button>
+  </div>
+</ng-template>
+
+<div class="sv">
+  <div class="sv__toolbar">
+    <label class="sv__search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" class="sv__search-input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
+    </label>
+  </div>
+
+  <section class="sv__section" aria-labelledby="sv-verifier-title">
+    <h2 id="sv-verifier-title" class="sv__title">À vérifier · {{ verifier().length }}</h2>
+    <div class="sv__card">
+      @if (verifier().length === 0) {
+        <p class="sv__empty">Rien à vérifier : aucune demande avec anomalie.</p>
+      }
+      @for (row of visibleVerifier(); track row.id) {
+        @let top = topAnomaly(row);
+        <div class="sv__row sv__row--check">
+          <span class="sv__dot" [class.sv__dot--haute]="top?.severite === 'haute'" role="img" [attr.aria-label]="top?.severite === 'haute' ? 'Gravité haute' : 'Gravité moyenne'"></span>
+          <div class="sv__main">
+            <div class="sv__line">
+              <span class="mono sv__plate">{{ row.matricule }}</span>
+              <span class="sv__driver">{{ row.chauffeur }}</span>
+            </div>
+            @if (top) {
+              <p class="sv__reason">{{ top.detail || top.description }}@if ((row.anomalies?.length ?? 0) > 1) { <span class="sv__more">+{{ (row.anomalies?.length ?? 1) - 1 }}</span> }</p>
+            }
+          </div>
+          <span class="mono sv__amount">{{ row.montant | fcfa }}</span>
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
+        </div>
+      }
+      @if (hiddenVerifier() > 0) {
+        <button type="button" class="sv__more-btn" (click)="showAll('verifier')">Afficher les {{ hiddenVerifier() }} autres</button>
+      }
+    </div>
+  </section>
+
+  <section class="sv__section" aria-labelledby="sv-sans-title">
+    <div class="sv__section-head">
+      <h2 id="sv-sans-title" class="sv__title">Sans problème · {{ sansCount() }}</h2>
+      @if (sansCount() > 0) {
+        <button type="button" class="btn btn--success" [disabled]="readyCount() === 0" (click)="validateReady.emit()">
+          <i class="fas fa-check-double" aria-hidden="true"></i> Tout valider · {{ sansMontant() | fcfa }}
+        </button>
+      }
+    </div>
+    <div class="sv__card">
+      @if (sans().length === 0) {
+        <p class="sv__empty">Aucune demande sans problème en attente.</p>
+      }
+      @for (row of visibleSans(); track row.id) {
+        <div class="sv__row sv__row--ready">
+          <span class="mono sv__plate">{{ row.matricule }}</span>
+          <span class="sv__driver">{{ row.chauffeur }} · {{ row.date | date: 'dd/MM' }}</span>
+          <span class="mono sv__amount">{{ row.montant | fcfa }}</span>
+          <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
+        </div>
+      }
+      @if (hiddenSans() > 0) {
+        <button type="button" class="sv__more-btn" (click)="showAll('sans')">Afficher les {{ hiddenSans() }} autres</button>
+      }
+    </div>
+  </section>
+</div>
+
+<app-preview-drawer [open]="selectedRow() !== null" [wide]="true" [title]="selectedRow() ? 'Demande — ' + selectedRow()!.matricule : ''" (closed)="closeDrawer.emit()">
+  <app-validation-folder
+    [demande]="selectedRow()"
+    [detail]="detail()"
+    [fullState]="fullState()"
+    [photoCompteurUrl]="photoCompteurUrl()"
+    [photoFactureUrl]="photoFactureUrl()"
+    [photoCompteurLoading]="photoCompteurLoading()"
+    [photoFactureLoading]="photoFactureLoading()"
+    [dynamicDocumentUrls]="dynamicDocumentUrls()"
+    [processing]="processingId() === selectedId()"
+    [hasNext]="false"
+    (approve)="selectedRow() && approve.emit({ row: selectedRow()! })"
+    (reject)="selectedRow() && reject.emit(selectedRow()!)"
+    (enlarge)="enlarge.emit($event)"
+    (changed)="changed.emit()"
+  />
+</app-preview-drawer>

@@ -1,221 +1,211 @@
 @if (loading()) {
-  <a routerLink="/vehicles" class="back-link text-sm">
-    <i class="fas fa-arrow-left"></i> Véhicules / Détail
-  </a>
-
-  <div class="page-header">
-    <div class="title-block">
-      <span class="skeleton skeleton--icon-box"></span>
-      <div class="title-block__meta">
-        <span class="skeleton skeleton--text skeleton--plate"></span>
-        <span class="skeleton skeleton--text skeleton--sub"></span>
-      </div>
+  <div class="detail-skeleton" aria-busy="true">
+    <span class="sr-only" role="status">Chargement…</span>
+    <span class="skeleton skeleton--text detail-skeleton__crumb"></span>
+    <span class="skeleton skeleton--text detail-skeleton__title"></span>
+    <span class="skeleton skeleton--text detail-skeleton__sub"></span>
+    <div class="kpi-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <span class="skeleton detail-skeleton__tile"></span>
+      }
     </div>
-    <div class="header-actions">
-      <span class="skeleton skeleton--text skeleton--btn"></span>
-      <span class="skeleton skeleton--text skeleton--btn"></span>
-    </div>
-  </div>
-
-  <div class="detail-layout">
-    <div class="detail-main">
-      <ds-card class="section-card">
-        <span class="skeleton skeleton--text skeleton--section-title"></span>
-        <dl class="info-list">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <div class="info-list__row">
-              <dt><span class="skeleton skeleton--text skeleton--dt"></span></dt>
-              <dd><span class="skeleton skeleton--text skeleton--dd"></span></dd>
-            </div>
-          }
-        </dl>
-      </ds-card>
-    </div>
-
-    <div class="detail-side">
-      <ds-card class="section-card">
-        <span class="skeleton skeleton--text skeleton--section-title"></span>
-        <div class="stat-tiles">
-          <div class="stat-tile">
-            <span class="skeleton skeleton--text skeleton--stat-value"></span>
-            <span class="skeleton skeleton--text skeleton--stat-label"></span>
-          </div>
-        </div>
-      </ds-card>
-    </div>
+    <span class="skeleton detail-skeleton__block"></span>
   </div>
 } @else if (vehicle(); as v) {
-  <a routerLink="/vehicles" class="back-link text-sm">
-    <i class="fas fa-arrow-left"></i> Véhicules / Détail
-  </a>
-
-  <div class="page-header">
-    <div class="title-block">
-      <span class="title-block__icon"><i class="fas fa-car"></i></span>
-      <div class="title-block__meta">
-        <h1 class="mono text-2xl">{{ v.immatriculation ?? 'Sans matricule' }}</h1>
-        <p class="text-sm title-block__sub">
-          {{ v.marque }} {{ v.modele }} · {{ v.type }}
-          @if (!v.actif) {
-            <ds-badge variant="neutral">Inactif</ds-badge>
-          }
-        </p>
-      </div>
-    </div>
-    <div class="header-actions">
-      @if (authService.hasPermission(Permission.VehiclesWrite)) {
-        <button type="button" class="btn btn--secondary" (click)="toggleActif()">
-          <i class="fas" [class.fa-toggle-off]="v.actif" [class.fa-toggle-on]="!v.actif"></i>
-          {{ v.actif ? 'Désactiver' : 'Réactiver' }}
-        </button>
+  <app-detail-header crumbLabel="Véhicules" crumbLink="/vehicles" [title]="v.immatriculation ?? 'Sans matricule'" [mono]="true">
+    <ds-badge headerBadge [variant]="v.actif ? 'success' : 'info'">{{ v.actif ? 'Actif' : 'Désactivé' }}</ds-badge>
+    <span headerSub>{{ v.marque }} {{ v.modele }} · {{ v.type }} · {{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span>
+    <div headerActions>
+      @let canWrite = authService.hasPermission(Permission.VehiclesWrite);
+      @if (canWrite) {
         <a [routerLink]="['/vehicles', v.id, 'edit']" class="btn btn--secondary">
           <i class="fas fa-pen"></i> Modifier
         </a>
-        <button type="button" class="btn btn--danger" (click)="deleteVehicle()">
-          <i class="fas fa-trash"></i> Supprimer
-        </button>
+      }
+      <!-- The log of a record is readable by full-access accounts only (the API refuses everyone else). -->
+      @if (canWrite || authService.isFullAccess) {
+        <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">
+          @if (canWrite) {
+            <button type="button" class="ds-dropdown-menu__item" (click)="toggleActif()">
+              <i class="fas" [class.fa-toggle-off]="v.actif" [class.fa-toggle-on]="!v.actif"></i>
+              {{ v.actif ? 'Désactiver' : 'Réactiver' }}
+            </button>
+            <a [routerLink]="['/vehicles', 'new']" [queryParams]="{ dup: v.id }" class="ds-dropdown-menu__item">
+              <i class="fas fa-copy"></i> Dupliquer
+            </a>
+          }
+          @if (authService.isFullAccess) {
+            <a class="ds-dropdown-menu__item" routerLink="/admin/activity-log" [queryParams]="{ subject_type: 'Vehicle', subject_id: v.id }">
+              <i class="fas fa-history"></i> Historique des modifications
+            </a>
+          }
+          @if (canWrite) {
+            <div class="ds-dropdown-menu__divider"></div>
+            <button type="button" class="ds-dropdown-menu__item ds-dropdown-menu__item--danger" (click)="deleteVehicle()">
+              <i class="fas fa-trash"></i> Supprimer
+            </button>
+          }
+        </ds-dropdown-menu>
       }
     </div>
-  </div>
+  </app-detail-header>
 
-  <div class="detail-layout">
-    <div class="detail-main">
-      <ds-card class="section-card">
-        <h2 class="text-xl section-card__title">Informations</h2>
-        <dl class="info-list">
-          <div class="info-list__row">
-            <dt class="text-xs">Type</dt>
-            <dd class="text-sm">{{ v.type }}</dd>
-          </div>
-          <div class="info-list__row">
-            <dt class="text-xs">Type de carburant</dt>
-            <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
-          </div>
-          <div class="info-list__row">
-            <dt class="text-xs">Puissance</dt>
-            <dd class="text-sm">{{ v.puissance ? v.puissance + ' ch' : '—' }}</dd>
-          </div>
-          <div class="info-list__row">
-            <dt class="text-xs">Mise en circulation</dt>
-            <dd class="text-sm">{{ v.dateMiseEnCirculation ? (v.dateMiseEnCirculation | date: 'd MMMM y') : '—' }}</dd>
-          </div>
-        </dl>
-      </ds-card>
-
-      @if (authService.isFullAccess) {
-        <ds-card class="section-card">
-          <div class="section-card__header">
-            <h2 class="text-xl section-card__title">Activité</h2>
-            <a routerLink="/admin/activity-log" class="text-sm section-card__link">Voir tout</a>
-          </div>
-
-          @if (activity().length === 0) {
-            <p class="text-sm">Aucune action enregistrée pour ce véhicule.</p>
-          } @else {
-            <ul class="history-list">
-              @for (log of activity(); track log.id) {
-                <li class="history-item">
-                  <span class="text-xs history-item__date">{{ log.createdAt | date: 'd MMM, HH:mm' }}</span>
-                  <span class="text-sm history-item__label">
-                    <ds-badge [variant]="actionVariant(log.action)">{{ actionLabel(log.action) }}</ds-badge>
-                    {{ log.description }}
-                  </span>
-                  <span class="text-xs history-item__author"><app-user-link [userId]="log.actorId" [name]="log.actorName" /></span>
-                </li>
-              }
-            </ul>
+  @if (canSeeDemandes()) {
+    @if (overviewLoading() && !overview()) {
+      <div class="detail-skeleton" aria-busy="true">
+        <span class="sr-only" role="status">Chargement des chiffres…</span>
+        <span class="skeleton detail-skeleton__block"></span>
+        <div class="kpi-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <span class="skeleton detail-skeleton__tile"></span>
           }
-        </ds-card>
-      }
+        </div>
+      </div>
+    } @else if (overview(); as o) {
+      <app-summary-sentence [segments]="o.sentence" />
 
-      @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-        <ds-card class="section-card">
-          <h2 class="text-xl section-card__title">Fiche de consommation</h2>
+      <div class="kpi-grid">
+        <app-kpi-tile
+          label="Dernier relevé"
+          [value]="o.lastReading ? fr(o.lastReading.km) : '—'"
+          [unit]="o.lastReading ? 'km' : undefined"
+          [sub]="o.lastReading ? 'le ' + (o.lastReading.date | date: 'dd/MM') + (o.lastReading.deltaKm ? ' · +' + fr(o.lastReading.deltaKm) + ' km' : '') : 'Aucun plein'"
+        />
+        <app-kpi-tile
+          label="Consommation"
+          [value]="o.consumption.value !== null ? fr(o.consumption.value, 1) : '—'"
+          [unit]="o.consumption.value !== null ? 'L/100' : undefined"
+          [sub]="'3 mois · seuil ' + fr(o.consumption.threshold, 1)"
+          [tone]="consumptionTone()"
+        />
+        <app-kpi-tile label="Dépense ce mois" [value]="fr(o.spend.thisMonth)" unit="FCFA" [sub]="spendSub()" />
+        <app-kpi-tile
+          label="Anomalies"
+          [value]="'' + o.anomalies.thisMonth"
+          [unit]="'sur ' + o.anomalies.last3Months"
+          [sub]="'ce mois-ci · 3 derniers mois'"
+          [note]="o.anomalies.dominant ? o.anomalies.dominant.label.toLowerCase() : undefined"
+          [tone]="o.anomalies.thisMonth > 0 ? 'warning' : 'neutral'"
+        />
+      </div>
 
-          @if (consumptionError()) {
-            <p class="text-sm section-card__error"><i class="fas fa-exclamation-triangle"></i> Impossible de charger la fiche de consommation.</p>
-          } @else if (consumption(); as c) {
-            @if (c.demandesCount === 0) {
-              <p class="text-sm">Aucune demande enregistrée pour ce véhicule.</p>
+      <div class="detail-layout">
+        <div class="detail-main">
+          <ds-card class="section-card">
+            <div class="section-card__header">
+              <h2 class="text-lg section-card__title">Consommation par mois</h2>
+              <span class="text-xs detail-chart-legend">L/100 km · seuil {{ fr(o.consumption.threshold, 1) }}</span>
+            </div>
+            <app-insight-bars [points]="chartPoints()" [threshold]="chartThreshold()" ariaLabel="Consommation en L/100 km sur les six derniers mois" />
+          </ds-card>
+
+          <ds-card class="section-card">
+            <div class="section-card__header">
+              <h2 class="text-lg section-card__title">Derniers pleins</h2>
+              @if (v.immatriculation && o.totalDemandes > 0) {
+                <a class="section-card__link text-sm" routerLink="/historique" [queryParams]="{ search: v.immatriculation }">
+                  Voir les {{ o.totalDemandes }} dans l'historique
+                </a>
+              }
+            </div>
+            @if (o.recent.length === 0) {
+              <p class="text-sm side-list__meta">Aucun plein enregistré pour ce véhicule.</p>
             } @else {
-              <div class="stat-tiles">
-                <div class="stat-tile">
-                  <span class="text-2xl stat-tile__value">{{ c.totalLitres }} L</span>
-                  <span class="text-xs stat-tile__label">Litres cumulés</span>
-                </div>
-                <div class="stat-tile">
-                  <span class="text-2xl stat-tile__value">{{ c.totalMontant | fcfa:false }}</span>
-                  <span class="text-xs stat-tile__label">FCFA cumulés</span>
-                </div>
-                <div class="stat-tile">
-                  <span class="text-2xl stat-tile__value">{{ c.anomaliesCount }}</span>
-                  <span class="text-xs stat-tile__label">Demandes avec anomalie</span>
-                </div>
+              <div class="pleins-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Chauffeur</th>
+                      <th class="pleins-table__num">Compteur</th>
+                      <th class="pleins-table__num">Litres</th>
+                      <th class="pleins-table__num">Montant</th>
+                      <th class="pleins-table__num">L/100</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of o.recent; track p.id) {
+                      <tr class="pleins-row" [class.pleins-table__row--anomalie]="p.anomalies.length > 0" [attr.title]="p.anomalies.join(', ') || null" (click)="openDemande(p.id)">
+                        <td class="mono">@if (p.anomalies.length > 0) {<span class="pleins-table__dot" aria-hidden="true"></span>}{{ p.date | date: 'dd/MM' }}</td>
+                        <td>{{ p.chauffeur }}</td>
+                        <td class="mono pleins-table__num">{{ fr(p.km) }}</td>
+                        <td class="mono pleins-table__num">{{ fr(p.litres, 1) }}</td>
+                        <td class="mono pleins-table__num">{{ p.montant | fcfa }}</td>
+                        <td class="mono pleins-table__num" [class.pleins-table__warn]="p.anomalies.length > 0">{{ p.consommation !== null ? fr(p.consommation, 1) : '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
+            }
+          </ds-card>
+        </div>
 
-              <h3 class="text-sm consumption-months__title">Par mois</h3>
-              <ul class="history-list">
-                @for (month of c.byMonth; track month.month) {
-                  <li class="history-item">
-                    <span class="text-xs history-item__date">{{ monthLabel(month.month) }}</span>
-                    <span class="text-sm history-item__label">
-                      {{ month.litres }} L · {{ month.montant | fcfa }} · {{ month.demandesCount }} demande{{ month.demandesCount > 1 ? 's' : '' }}
-                    </span>
+        <div class="detail-side">
+          <ds-card class="section-card">
+            <div class="section-card__header"><h2 class="text-lg section-card__title">Conduit par</h2></div>
+            @if (o.drivers.length === 0) {
+              <p class="text-sm side-list__meta">Aucun chauffeur pour le moment.</p>
+            } @else {
+              <ul class="side-list">
+                @for (d of o.drivers; track d.nom) {
+                  <li class="side-list__item">
+                    <ds-avatar [name]="d.nom" [twoLetters]="true" variant="auto" />
+                    <div class="side-list__body">
+                      @if (d.chauffeurId) {
+                        <button type="button" class="side-list__link" (click)="entityPreview.openChauffeur(d.chauffeurId)">{{ d.nom }}</button>
+                      } @else {
+                        <span>{{ d.nom }}</span>
+                      }
+                      <span class="text-xs side-list__meta">
+                        {{ d.pleins }} plein{{ d.pleins > 1 ? 's' : '' }}@if (d.consommation !== null) { · {{ fr(d.consommation, 1) }} L/100 }
+                      </span>
+                    </div>
                   </li>
                 }
               </ul>
             }
-          }
-        </ds-card>
-      }
+          </ds-card>
 
-      @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-        <ds-card class="section-card">
-          <h2 class="text-xl section-card__title">Demandes de ravitaillement</h2>
-
-          @if (demandes().length === 0) {
-            <p class="text-sm">Aucune demande enregistrée pour ce véhicule.</p>
-          } @else {
-            <ul class="history-list">
-              @for (demande of demandes(); track demande.id) {
-                <li
-                  class="history-item history-item--clickable"
-                  role="button"
-                  tabindex="0"
-                  (click)="openDemande(demande.id)"
-                  (keydown.enter)="openDemande(demande.id)"
-                  (keydown.space)="$event.preventDefault(); openDemande(demande.id)"
-                >
-                  <span class="text-xs history-item__date">{{ demande.date | date: 'd MMM y' }}</span>
-                  <span class="text-sm history-item__label">
-                    <ds-badge [variant]="statutVariant(demande.statut)">{{ statutLabel(demande.statut) }}</ds-badge>
-                    @if (demande.chauffeurId) {
-                      <button type="button" class="entity-link" (click)="$event.stopPropagation(); entityPreview.openChauffeur(demande.chauffeurId)">{{ demande.chauffeur }}</button>
-                    } @else {
-                      {{ demande.chauffeur }}
-                    }
-                    · {{ demande.montant | fcfa }} · {{ demande.motif }}
-                  </span>
-                </li>
-              }
-            </ul>
-          }
-        </ds-card>
-      }
-    </div>
-
-    <div class="detail-side">
-      <ds-card class="section-card">
-        <h2 class="text-xl section-card__title">En bref</h2>
-        <div class="stat-tiles">
-          <div class="stat-tile">
-            <span class="text-2xl stat-tile__value">{{ v.demandesCarburantCount ?? '—' }}</span>
-            <span class="text-xs stat-tile__label">Demandes</span>
-          </div>
+          <ng-container *ngTemplateOutlet="specs" />
         </div>
-      </ds-card>
+      </div>
+    } @else {
+      <div class="detail-layout">
+        <div class="detail-main"></div>
+        <div class="detail-side"><ng-container *ngTemplateOutlet="specs" /></div>
+      </div>
+    }
+  } @else {
+    <div class="detail-layout">
+      <div class="detail-main"></div>
+      <div class="detail-side"><ng-container *ngTemplateOutlet="specs" /></div>
     </div>
-  </div>
+  }
+
+  <ng-template #specs>
+    <ds-card class="section-card">
+      <div class="section-card__header"><h2 class="text-lg section-card__title">Caractéristiques</h2></div>
+      <dl class="info-list">
+        <div class="info-list__row">
+          <dt class="text-xs">Puissance</dt>
+          <dd class="text-sm">{{ v.puissance ? v.puissance + ' ch' : '—' }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">En circulation</dt>
+          <dd class="text-sm">{{ year(v.dateMiseEnCirculation) ? 'depuis ' + year(v.dateMiseEnCirculation) : '—' }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Type</dt>
+          <dd class="text-sm">{{ v.type }}</dd>
+        </div>
+        <div class="info-list__row">
+          <dt class="text-xs">Carburant</dt>
+          <dd class="text-sm">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</dd>
+        </div>
+      </dl>
+    </ds-card>
+  </ng-template>
 
   @if (remoteUpdateAvailable()) {
     <app-refresh-toast

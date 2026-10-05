@@ -136,12 +136,12 @@ export class DashboardComponent implements OnInit {
   protected readonly anomaliesPreviewError = signal(false);
   protected readonly recentActivityError = signal(false);
 
-  protected readonly unlinkedDemandesCount = signal<number | null>(null);
   protected readonly orphanFilesCount = signal<number | null>(null);
   protected readonly rejectedMineCount = signal<number | null>(null);
   protected readonly anomaliesHautesEnAttenteCount = signal<number | null>(null);
-  protected readonly anomaliesBySeverite = signal<{ haute: number; moyenne: number } | null>(null);
-  protected readonly anomaliesBySeveriteError = signal(false);
+  // The shell already fetched /anomalies/counts: the severity widget reads the same response from the badge service.
+  protected readonly anomaliesBySeverite = this.badges.anomalyBySeverite;
+  protected readonly anomaliesBySeveriteError = this.badges.anomalyCountsError;
   protected readonly vehiclesByFuel = signal<{ label: string; value: number }[] | null>(null);
   protected readonly vehiclesByFuelError = signal(false);
   protected readonly securityActivity = signal<ActivityLog[]>([]);
@@ -249,7 +249,7 @@ export class DashboardComponent implements OnInit {
       case 'todo-anomalies-hautes':
         return this.anomaliesHautesEnAttenteCount();
       case 'todo-a-regulariser':
-        return this.unlinkedDemandesCount();
+        return this.badges.unlinkedCount();
       case 'todo-rejetees-mine':
         return this.rejectedMineCount();
       default:
@@ -276,7 +276,8 @@ export class DashboardComponent implements OnInit {
       this.loadMyDemandes();
     }
     if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
-      this.badges.refreshPending();
+      // The shell asked for these counts a moment ago: reuse them instead of asking again.
+      this.badges.refreshPending(5000);
       this.loadPendingPreview();
     }
     // Backs the "À régulariser" tile (VehiclesWrite/ChauffeursManage). The backend list() accepts
@@ -286,9 +287,8 @@ export class DashboardComponent implements OnInit {
       this.loadUnlinkedDemandesCount();
     }
     if (this.authService.hasPermission(Permission.AnomaliesRead)) {
-      this.badges.refreshAnomalies();
+      this.badges.refreshAnomalies(5000);
       this.loadAnomaliesPreview();
-      this.loadAnomaliesBySeverite();
       this.loadAnomaliesHautesEnAttente();
     }
     // list() requires RavitaillementRead/Validate for this (non non_lie) query, a permission
@@ -458,10 +458,8 @@ export class DashboardComponent implements OnInit {
 
   /** "Demandes à régulariser" KPI — count-only, reuses list()'s pagination meta rather than a dedicated endpoint. */
   private loadUnlinkedDemandesCount(): void {
-    this.demandeCarburantService.list({ non_lie: true, per_page: 1 }).subscribe({
-      next: (response) => this.unlinkedDemandesCount.set(response.meta.total),
-      error: () => {},
-    });
+    // Same count as the sidebar's « À régulariser » badge (asked by the shell a moment ago).
+    this.badges.refreshUnlinked(5000);
   }
 
   /** "Fichiers orphelins" KPI — same count-only pattern as above. */
@@ -529,12 +527,9 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  /** « Réessayer » of the severity widget: the badge service owns the request. */
   protected loadAnomaliesBySeverite(): void {
-    this.anomaliesBySeveriteError.set(false);
-    this.anomalieService.counts().subscribe({
-      next: (counts) => this.anomaliesBySeverite.set(counts.bySeverite),
-      error: () => this.anomaliesBySeveriteError.set(true),
-    });
+    this.badges.refreshAnomalies();
   }
 
   /** Reuses the existing `vehicles_count` metric × `type_carburant` dimension (already

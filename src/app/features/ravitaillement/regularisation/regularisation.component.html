@@ -5,6 +5,90 @@
   </div>
 </div>
 
+@if (proposalsState() === 'error') {
+  <div class="regul-alert" role="alert">
+    <span>Impossible de calculer les correspondances automatiques.</span>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="loadProposals()">Réessayer</button>
+  </div>
+} @else if (proposalsState() === 'loading' && !proposals()) {
+  <ds-card class="regul-card" aria-busy="true">
+    <span class="sr-only" role="status">Recherche des correspondances…</span>
+    <span class="skeleton skeleton--text regul-sk-title"></span>
+    <span class="skeleton skeleton--text skeleton--meta"></span>
+  </ds-card>
+}
+
+@if (sure().length > 0) {
+  <ds-card class="regul-card" data-testid="regularisation-sure">
+    <div class="regul-card__head">
+      <div>
+        <h2 class="regul-card__title">À rattacher</h2>
+        <p class="text-sm regul-card__subtitle">{{ sureSubtitle() }}</p>
+      </div>
+      <button type="button" class="btn btn--primary regul-card__action" [disabled]="checked().length === 0 || applying()" (click)="applyChecked()">
+        <i class="fas fa-link" aria-hidden="true"></i>
+        {{ checked().length === 1 ? 'Rattacher' : 'Rattacher les ' + checked().length }}
+      </button>
+    </div>
+    <ul class="regul-list">
+      @for (item of sure(); track keyOf(item)) {
+        <li class="regul-row">
+          <div class="regul-row__body">
+            <span class="regul-row__line">
+              <span class="regul-row__typed">« {{ item.value }} »</span>
+              <i class="fas fa-arrow-right regul-row__arrow" aria-hidden="true"></i>
+              <strong class="regul-row__target">{{ item.target.label }}@if (item.target.detail) { · {{ item.target.detail }} }</strong>
+            </span>
+            <span class="text-xs regul-row__reason">
+              {{ item.reason }}@if (item.demandeCount > 1) { · {{ demandesLabel(item.demandeCount) }} }
+            </span>
+          </div>
+          <button
+            type="button"
+            role="checkbox"
+            class="regul-row__check"
+            [class.regul-row__check--off]="!isChecked(item)"
+            [attr.aria-checked]="isChecked(item)"
+            [attr.aria-label]="'Rattacher le ' + kindLabel(item.kind) + ' « ' + item.value + ' » à ' + item.target.label"
+            (click)="toggleChecked(item)"
+          >
+            <i [class]="isChecked(item) ? 'fas fa-check-circle' : 'far fa-circle'" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+  </ds-card>
+}
+
+@if (ambiguous().length > 0) {
+  <ds-card class="regul-card" data-testid="regularisation-ambiguous">
+    <div class="regul-card__head">
+      <div>
+        <h2 class="regul-card__title">À choisir</h2>
+        <p class="text-sm regul-card__subtitle">Plusieurs fiches possibles : choisis la bonne, ou laisse ces demandes pour la liste ci-dessous.</p>
+      </div>
+    </div>
+    <ul class="regul-list">
+      @for (item of ambiguous(); track keyOf(item)) {
+        <li class="regul-row regul-row--stack">
+          <span class="regul-row__line">
+            <span class="regul-row__typed">« {{ item.value }} »</span>
+            <span class="text-xs regul-row__reason">{{ demandesLabel(item.demandeCount) }}</span>
+          </span>
+          <div class="regul-chips">
+            @for (candidate of item.candidates; track candidate.id) {
+              <button type="button" class="regul-chip" [disabled]="applying()" (click)="choose(item, candidate)">
+                <span class="regul-chip__label">{{ candidate.label }}@if (candidate.detail) { · {{ candidate.detail }} }</span>
+                <span class="regul-chip__reason">{{ candidate.reason }}</span>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </ds-card>
+}
+
 @if (!loading() && rows().length === 0) {
   <app-empty-state
     icon="fas fa-check-circle"
@@ -12,6 +96,9 @@
     message="Toutes les demandes sont liées à un véhicule et un chauffeur connus."
   />
 } @else {
+  @if (sure().length > 0 || ambiguous().length > 0) {
+    <h2 class="regul-section-title">Toutes les demandes à régulariser</h2>
+  }
   <ds-card class="list-card">
     <ul class="rule-list">
       @if (loading()) {

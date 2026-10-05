@@ -1,15 +1,10 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { ChauffeurService } from '../data/chauffeur.service';
-import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
-import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
-import { VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
-import { ActivityLog } from '../../../core/models/admin/activity-log.model';
-import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
-import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
+import { ChauffeurOverview } from '../../../core/models/chauffeur/chauffeur-overview.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -17,12 +12,34 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { UserLinkComponent, RefreshToastComponent, FcfaPipe } from '../../../shared';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { DetailHeaderComponent, FcfaPipe, KpiTileComponent, RefreshToastComponent, SummarySentenceComponent } from '../../../shared';
 
+const fr = (value: number, decimals = 0): string => value.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+/**
+ * Chauffeur detail — same layout as the vehicle detail: header with the actions menu, a server-written summary sentence,
+ * four key figures (pleins, spend, consumption, missing invoices), the latest pleins with their justificatifs and the
+ * vehicles driven. The figures come from GET /chauffeurs/:id/overview (demande content: only asked of whoever may read
+ * ravitaillement).
+ */
 @Component({
   selector: 'app-chauffeur-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent, FcfaPipe],
+  imports: [
+    RouterLink,
+    DatePipe,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    DsDropdownMenuComponent,
+    DetailHeaderComponent,
+    KpiTileComponent,
+    SummarySentenceComponent,
+    RefreshToastComponent,
+    FcfaPipe,
+  ],
   templateUrl: './chauffeur-detail.component.html',
   styleUrl: './chauffeur-detail.component.scss',
 })
@@ -30,8 +47,6 @@ export class ChauffeurDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly chauffeurService = inject(ChauffeurService);
-  private readonly activityLogService = inject(ActivityLogService);
-  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -47,49 +62,32 @@ export class ChauffeurDetailComponent implements OnInit {
 
   protected readonly chauffeur = signal<Chauffeur | null>(null);
   protected readonly loading = signal(true);
-  protected readonly activity = signal<ActivityLog[]>([]);
-  protected readonly demandes = signal<DemandeCarburant[]>([]);
-  protected readonly consumption = signal<VehicleConsumption | null>(null);
-  protected readonly consumptionError = signal(false);
+  protected readonly overview = signal<ChauffeurOverview | null>(null);
+  protected readonly overviewLoading = signal(false);
 
-  protected readonly actionLabel = actionLabel;
-  protected readonly actionVariant = actionVariant;
+  protected readonly canSeeDemandes = computed(() =>
+    this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])
+  );
+
+  protected readonly fr = fr;
+
+  /** « 1 plein sur 2 » — how often a plein of the window lacks its invoice. */
+  protected readonly missingRatio = computed(() => {
+    const m = this.overview()?.missingInvoices;
+    if (!m || m.last3Months === 0) return '';
+    const every = Math.round(m.pleinsLast3Months / m.last3Months);
+    return every <= 1 ? 'tous les pleins' : `1 plein sur ${every}`;
+  });
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       this.currentChauffeurId = id;
       this.load(id);
-      if (this.authService.isFullAccess) {
-        this.loadActivity(id);
-      }
-      if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-        this.loadDemandes(id);
-        this.loadConsumption(id);
+      if (this.canSeeDemandes()) {
+        this.loadOverview(id);
       }
     });
-  }
-
-  protected statutVariant(statut: StatutDemande): DsBadgeVariant {
-    switch (statut) {
-      case StatutDemande.Valide:
-        return 'success';
-      case StatutDemande.Rejete:
-        return 'danger';
-      default:
-        return 'neutral';
-    }
-  }
-
-  protected statutLabel(statut: StatutDemande): string {
-    switch (statut) {
-      case StatutDemande.Valide:
-        return 'Validée';
-      case StatutDemande.Rejete:
-        return 'Rejetée';
-      default:
-        return 'En attente';
-    }
   }
 
   protected openDemande(demandeId: number): void {
@@ -123,7 +121,10 @@ export class ChauffeurDetailComponent implements OnInit {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.chauffeurService.updateActif(chauffeur.id, nextActif).subscribe((updated) => {
-          this.chauffeur.set(updated);
+          this.chauffeur.set({ ...chauffeur, ...updated });
+          // Re-arm the concurrent-edit watcher against the new updatedAt — otherwise the next poll compares against the
+          // stale baseline from load() and this self-triggered change falsely surfaces as "modified by someone else".
+          this.remoteUpdate.start(() => this.chauffeurService.getUpdatedAt(chauffeur.id), updated.updatedAt);
           this.notifications.success(nextActif ? 'Chauffeur réactivé.' : 'Chauffeur désactivé.');
         });
       });
@@ -166,31 +167,16 @@ export class ChauffeurDetailComponent implements OnInit {
     });
   }
 
-  private loadActivity(id: number): void {
-    this.activityLogService.list({ subject_type: 'Chauffeur', subject_id: id, per_page: 5 }).subscribe({
-      next: (response) => this.activity.set(response.data),
-      error: () => this.activity.set([]),
-    });
-  }
-
-  protected monthLabel(month: string): string {
-    const [year, m] = month.split('-').map(Number);
-    return new Date(year, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  }
-
-  private loadConsumption(id: number): void {
-    this.consumption.set(null);
-    this.consumptionError.set(false);
-    this.chauffeurService.getConsumption(id).subscribe({
-      next: (consumption) => this.consumption.set(consumption),
-      error: () => this.consumptionError.set(true),
-    });
-  }
-
-  private loadDemandes(id: number): void {
-    this.demandeCarburantService.list({ chauffeur_id: id, per_page: 10 }).subscribe({
-      next: (response) => this.demandes.set(response.data),
-      error: () => this.demandes.set([]),
+  /** A failure leaves the page without its figures (header stays) — never a toast. */
+  private loadOverview(id: number): void {
+    this.overviewLoading.set(true);
+    this.overview.set(null);
+    this.chauffeurService.getOverview(id).subscribe({
+      next: (overview) => {
+        this.overview.set(overview);
+        this.overviewLoading.set(false);
+      },
+      error: () => this.overviewLoading.set(false),
     });
   }
 }

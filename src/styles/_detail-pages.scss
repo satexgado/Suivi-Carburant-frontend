@@ -1,0 +1,270 @@
+// Shared look of the entity detail pages — Véhicule and Chauffeur: header, summary sentence, key figures, « Derniers pleins »
+// table, side lists. (.detail-layout, ds-card.section-card, .info-list… live in _primitives.scss.)
+
+// ---- Header ----
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.detail-header__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.detail-header__text {
+  min-width: 0;
+}
+
+.detail-header__crumb a {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.detail-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.detail-header__title {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.detail-header__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+
+  a {
+    color: var(--color-accent);
+    text-decoration: none;
+  }
+}
+
+.detail-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+// ---- Summary sentence ----
+.summary-sentence {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+  color: var(--color-text-primary);
+
+}
+
+.summary-sentence__strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.summary-sentence__warning {
+  color: var(--color-warning-text, var(--color-warning));
+}
+
+// ---- Key figures ----
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kpi-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.kpi-tile--warning {
+  background: var(--color-warning-tint);
+  border-color: var(--color-warning);
+}
+
+.kpi-tile--danger {
+  background: var(--color-danger-tint);
+  border-color: var(--color-danger);
+}
+
+.kpi-tile__label {
+  color: var(--color-text-secondary);
+}
+
+.kpi-tile--warning .kpi-tile__label,
+.kpi-tile--warning .kpi-tile__note {
+  color: var(--color-warning-text, var(--color-warning));
+}
+
+.kpi-tile__value {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--color-text-primary);
+}
+
+.kpi-tile__unit {
+  margin-left: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-tertiary);
+}
+
+.kpi-tile__sub {
+  color: var(--color-text-tertiary);
+}
+
+.kpi-tile__note {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-warning-text, var(--color-warning));
+}
+
+// ---- « Derniers pleins » ----
+.pleins-table {
+  overflow-x: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-tertiary);
+    background: var(--color-surface-2);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: var(--space-3);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .pleins-table__num {
+    text-align: right;
+  }
+}
+
+.pleins-table__row--anomalie td {
+  background: var(--color-warning-tint);
+}
+
+// The dot of an anomalous row sits left of its first cell content.
+.pleins-table__dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-warning);
+  vertical-align: middle;
+}
+
+.pleins-table__warn {
+  color: var(--color-warning-text, var(--color-warning));
+  font-weight: var(--font-weight-semibold);
+}
+
+.pleins-table__ok {
+  color: var(--color-success);
+}
+
+.pleins-table__link {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ---- Side lists (« Conduit par », « Véhicules conduits », « Caractéristiques ») ----
+.side-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.side-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.side-list__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-list__link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.side-list__meta {
+  color: var(--color-text-tertiary);
+}
+
+.detail-chart-legend {
+  color: var(--color-text-tertiary);
+}

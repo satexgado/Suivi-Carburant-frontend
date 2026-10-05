@@ -1,49 +1,75 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable } from 'rxjs';
 import { DemandeCarburantService } from './demande-carburant.service';
-import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
-import { NotificationService } from '../../../core/services/notification.service';
+import { DemandeCarburant, RejectDemandePayload, StatutDemande, ValidateDemandePayload } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
+
+/** How a page reacts to a decision held behind the « Annuler » toast — see DemandeActionsService.validate(). */
+export interface DecisionHooks {
+  /** Show the outcome right now (new statut, next demande…). */
+  apply: () => void;
+  /** Undo, or the request failed: put the page back as it was. */
+  restore: () => void;
+  /** The request went through: re-read whatever the page shows. */
+  settled: () => void;
+}
 
 /**
  * Per-demande actions shared by the detail page and the Historique (row menu + preview drawer):
- * confirmation, call, toast and badge refresh live here once. Failures are already toasted by the
- * global HTTP error interceptor, so they only resolve to a "not done" result here.
+ * decisions (validate / reject with an undo window), delete and redo live here once. Failures are already
+ * toasted by the global HTTP error interceptor.
  */
 @Injectable({ providedIn: 'root' })
 export class DemandeActionsService {
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
-  private readonly notifications = inject(NotificationService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly badges = inject(RavitaillementBadgeService);
   private readonly router = inject(Router);
 
-  /** True when the demande carries a haute-severity anomaly — the server then requires a `motifValidation`. */
+  /** True when the demande carries a haute-severity anomaly — the server then requires a `motifValidation`, picked in the validation modal. */
   hasHauteAnomalie(demande: DemandeCarburant): boolean {
     return !!demande.anomalies?.some((a) => a.severite === 'haute');
   }
 
-  /** Resolves to the updated demande, or null when cancelled or failed. */
-  approve(demande: DemandeCarburant, motifValidation?: string): Observable<DemandeCarburant | null> {
-    return this.confirmDialog
-      .confirm({ title: 'Valider la demande', message: `Valider la demande de « ${demande.matricule} » ? Cette décision est définitive.`, confirmLabel: 'Valider' })
-      .pipe(
-        switchMap((confirmed) => {
-          if (!confirmed) return of(null);
-          const motif = motifValidation?.trim();
-          return this.demandeService.validateDemande(demande.id, motif ? { motifValidation: motif } : {}).pipe(
-            tap(() => {
-              this.notifications.success('Demande validée.');
-              this.badges.refreshPending();
-            }),
-            catchError(() => of(null)),
-          );
-        }),
-      );
+  /**
+   * Validates a demande the same way the Validation screen does (see ValidationComponent.scheduleDecision): the page
+   * shows the outcome at once (`apply`), an « Annuler » toast keeps the real request back for a few seconds, and only
+   * then is it sent. `restore` runs on undo or on a failed request (the global HTTP interceptor already toasted the
+   * reason); `settled` runs once the request went through. The reason comes from the validation modal (required by
+   * the server for a haute anomaly).
+   */
+  validate(demande: DemandeCarburant, reason: ValidateDemandePayload | undefined, hooks: DecisionHooks): void {
+    this.schedule(demande, `Demande « ${demande.matricule} » validée`, () => this.demandeService.validateDemande(demande.id, reason ?? {}), hooks);
+  }
+
+  /** Rejects a demande with the same apply / undo / settle flow as validate(). */
+  reject(demande: DemandeCarburant, payload: RejectDemandePayload, hooks: DecisionHooks): void {
+    this.schedule(demande, `Demande « ${demande.matricule} » rejetée`, () => this.demandeService.reject(demande.id, payload), hooks);
+  }
+
+  private schedule(demande: DemandeCarburant, message: string, run: () => Observable<unknown>, hooks: DecisionHooks): void {
+    hooks.apply();
+    this.undoToast.showUndo({
+      message,
+      key: `decision:${demande.id}`,
+      durationMs: 8000,
+      onExpire: () => {
+        run().subscribe({
+          next: () => {
+            this.badges.refreshPending();
+            hooks.settled();
+          },
+          error: () => hooks.restore(),
+        });
+      },
+      onUndo: hooks.restore,
+    });
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DemandeCarburant } from '../../../../core/models/ravitaillement/demande-carburant.model';
@@ -48,15 +48,14 @@ export class ValidationFolderComponent {
   readonly photoFactureLoading = input(false);
   readonly dynamicDocumentUrls = input<Map<number, string>>(new Map());
   readonly processing = input(false);
+  /** « Valider et suivante » (queue) vs plain « Valider » (a drawer opened on one demande). */
+  readonly hasNext = input(true);
 
-  readonly approve = output<{ motif?: string }>();
+  readonly approve = output<void>();
   readonly reject = output<void>();
   readonly enlarge = output<{ url: string; alt: string }>();
   /** The price was corrected or a record linked: the host re-reads the demande. */
   readonly changed = output<void>();
-
-  /** Local draft of the required-on-haute-anomaly justification, cleared whenever another demande is shown. */
-  protected readonly motifValidation = signal('');
 
   /** The row, enriched with the show() data once it matches the same demande. */
   protected readonly view = computed<DemandeCarburant | null>(() => {
@@ -67,22 +66,5 @@ export class ValidationFolderComponent {
   });
 
   protected readonly detailReady = computed(() => !!this.detail() && this.detail()!.id === this.demande()?.id);
-  protected readonly hasHauteAnomalie = computed(() => (this.view()?.anomalies ?? []).some((a) => a.severite === 'haute'));
   protected readonly kmAlert = computed(() => (this.view()?.anomalies ?? []).some((a) => a.type === AnomalyType.KmRegression));
-  protected readonly canApprove = computed(() => !this.hasHauteAnomalie() || this.motifValidation().trim().length > 0);
-
-  constructor() {
-    // A new demande starts with an empty motif (the component instance is reused across the queue).
-    effect(() => {
-      this.demande()?.id;
-      untracked(() => this.motifValidation.set(''));
-    });
-  }
-
-  protected onApprove(): void {
-    if (!this.canApprove()) return;
-    const motif = this.motifValidation().trim();
-    this.approve.emit({ motif: motif || undefined });
-    this.motifValidation.set('');
-  }
 }

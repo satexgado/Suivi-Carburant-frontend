@@ -1,7 +1,21 @@
+<div class="entity-page">
 <div class="page-header">
-  <h1 class="text-3xl">Chauffeurs</h1>
+  <div>
+    <h1 class="text-3xl">Chauffeurs</h1>
+    @if (meta(); as m) {
+      <p class="text-sm page-header__subtitle">{{ m.total }} chauffeur{{ m.total > 1 ? 's' : '' }}</p>
+    }
+  </div>
   @if (authService.hasPermission(Permission.ChauffeursManage)) {
-    <a routerLink="new" class="btn btn--primary">
+    <a
+      [routerLink]="offlineMode() ? null : 'new'"
+      class="btn btn--primary"
+      [class.is-disabled]="offlineMode()"
+      [attr.aria-disabled]="offlineMode() || null"
+      [attr.tabindex]="offlineMode() ? -1 : null"
+      [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      data-tour="new-chauffeur"
+    >
       <i class="fas fa-plus"></i> Nouveau chauffeur
     </a>
   }
@@ -13,35 +27,68 @@
     <input #searchInput type="search" class="toolbar__input" placeholder="Nom, téléphone…" aria-label="Rechercher un chauffeur" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
 
-  <ds-filter-popover [activeCount]="activeFilterCount()">
-    <div class="filters__field">
-      <label for="filter-actif">Statut</label>
-      <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
-        <option value="">Tous</option>
-        <option value="true">Actifs</option>
-        <option value="false">Inactifs</option>
-      </select>
-    </div>
+  <div class="list-toolbar__filters">
+    <app-sort-control
+      [options]="sortOptions"
+      [field]="sortField()"
+      [direction]="sortDirection()"
+      (fieldChange)="onSortFieldChange($event)"
+      (directionToggle)="toggleSortDirection()"
+    />
 
-    <div class="filters__field">
-      <label for="filter-site">Site</label>
-      <select id="filter-site" [value]="siteFilter()" (change)="onSiteFilterChange($any($event.target).value)">
-        <option value="">Tous</option>
-        @for (site of sites(); track site.id) {
-          <option [value]="site.id">{{ site.nom }}</option>
-        }
-      </select>
-    </div>
+    <ds-filter-popover [activeCount]="activeFilterCount()">
+      <div class="filters__field">
+        <label for="filter-actif">Statut</label>
+        <select id="filter-actif" [value]="actifFilter()" (change)="onActifFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          <option value="true">Actifs</option>
+          <option value="false">Inactifs</option>
+        </select>
+      </div>
 
-    @if (activeFilterCount() > 0) {
-      <button type="button" class="filters__clear" (click)="clearFilters()">
-        <i class="fas fa-times"></i> Réinitialiser les filtres
-      </button>
-    }
-  </ds-filter-popover>
+      <div class="filters__field">
+        <label for="filter-site">Site</label>
+        <select id="filter-site" [value]="siteFilter()" (change)="onSiteFilterChange($any($event.target).value)">
+          <option value="">Tous</option>
+          @for (site of sites(); track site.id) {
+            <option [value]="site.id">{{ site.nom }}</option>
+          }
+        </select>
+      </div>
+
+      @if (activeFilterCount() > 0) {
+        <button type="button" class="filters__clear" (click)="clearFilters()">
+          <i class="fas fa-times"></i> Réinitialiser les filtres
+        </button>
+      }
+    </ds-filter-popover>
+
+    <app-view-toggle [mode]="viewMode()" (modeChange)="setViewMode($event)" />
+  </div>
+
+  <!-- The export endpoint (ChauffeurController::export) is full-access only: a button for anyone else just produces an
+       "Accès interdit" toast. -->
+  @if (authService.isFullAccess) {
+    <app-export-menu
+      [options]="exportOptions"
+      triggerLabel="Exporter"
+      [triggerTitle]="offlineMode() ? 'Indisponible hors-ligne' : 'Exporter les chauffeurs'"
+      [disabled]="offlineMode()"
+      (exportRequested)="onExportRequested($event)"
+    />
+  }
 </div>
 
-@if (!loading() && rows().length === 0) {
+@if (!loading() && loadError()) {
+  <!-- A failed load must not look like an empty list, nor keep a stale pager. -->
+  <app-empty-state
+    icon="fas fa-exclamation-triangle"
+    title="Impossible de charger les chauffeurs"
+    message="La liste n'a pas pu être récupérée. Vérifiez votre connexion puis réessayez."
+    actionLabel="Réessayer"
+    (action)="retry()"
+  />
+} @else if (!loading() && rows().length === 0) {
   @if (activeFilterCount() > 0 || search()) {
     <app-empty-state
       icon="fas fa-id-badge"
@@ -53,60 +100,201 @@
       icon="fas fa-id-badge"
       title="Aucun chauffeur"
       message="Ajoutez un chauffeur pour pouvoir le sélectionner dans le formulaire de saisie."
-      actionLabel="+ Ajouter un chauffeur"
+      helpChapter="chauffeurs"
+      [actionLabel]="authService.hasPermission(Permission.ChauffeursManage) ? '+ Ajouter un chauffeur' : ''"
+      (action)="router.navigate(['/chauffeurs/new'])"
     />
   }
-} @else {
-  <ds-card class="list-card">
-    <ul class="rule-list">
-      @if (loading()) {
-        @for (i of skeletonRows; track i) {
-          <li class="rule-row">
-            <span class="skeleton skeleton--icon"></span>
-            <div class="rule-row__body">
-              <span class="skeleton skeleton--text skeleton--label"></span>
-              <span class="skeleton skeleton--text skeleton--meta"></span>
-            </div>
-          </li>
-        }
-      } @else {
-        @for (chauffeur of rows(); track chauffeur.id) {
-          <li class="rule-row">
-            <span class="rule-row__icon"><i class="fas fa-id-badge"></i></span>
-            <div class="rule-row__body">
-              <span class="text-base rule-row__label">{{ chauffeur.nom }}</span>
-              <span class="text-xs rule-row__meta">
-                {{ chauffeur.telephone || 'Sans téléphone' }}
-                @if (chauffeur.site) {
-                  · {{ chauffeur.site.nom }}
-                }
-              </span>
-            </div>
-            @if (!chauffeur.actif) {
-              <ds-badge variant="neutral">Inactif</ds-badge>
+} @else if (viewMode() === 'table') {
+  <div class="entity-table">
+    <table>
+      <thead>
+        <tr>
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('nom') === 'asc' ? 'ascending' : sortIndicator('nom') === 'desc' ? 'descending' : null" (click)="onHeaderSort('nom')" (keydown.enter)="onHeaderSort('nom')" (keydown.space)="$event.preventDefault(); onHeaderSort('nom')">
+            Nom
+            @if (sortIndicator('nom'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
             }
-            <div class="rule-row__actions">
-              <button type="button" class="icon-btn" title="Aperçu rapide" aria-label="Aperçu rapide" (click)="entityPreview.openChauffeur(chauffeur)">
-                <i class="fas fa-search-plus"></i>
-              </button>
-              <a [routerLink]="[chauffeur.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
-              @if (authService.hasPermission(Permission.ChauffeursManage)) {
-                <button type="button" class="icon-btn" title="{{ chauffeur.actif ? 'Désactiver' : 'Réactiver' }}" [attr.aria-label]="chauffeur.actif ? 'Désactiver' : 'Réactiver'" (click)="toggleActif(chauffeur)">
-                  <i class="fas" [class.fa-toggle-off]="chauffeur.actif" [class.fa-toggle-on]="!chauffeur.actif"></i>
-                </button>
-                <a [routerLink]="[chauffeur.id, 'edit']" class="icon-btn" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
-                <button type="button" class="icon-btn" title="Supprimer" aria-label="Supprimer" (click)="deleteChauffeur(chauffeur)">
-                  <i class="fas fa-trash"></i>
-                </button>
-              }
-            </div>
-          </li>
+          </th>
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('telephone') === 'asc' ? 'ascending' : sortIndicator('telephone') === 'desc' ? 'descending' : null" (click)="onHeaderSort('telephone')" (keydown.enter)="onHeaderSort('telephone')" (keydown.space)="$event.preventDefault(); onHeaderSort('telephone')">
+            Téléphone
+            @if (sortIndicator('telephone'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th>Site</th>
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('derniereDemandeDate') === 'asc' ? 'ascending' : sortIndicator('derniereDemandeDate') === 'desc' ? 'descending' : null" (click)="onHeaderSort('derniereDemandeDate')" (keydown.enter)="onHeaderSort('derniereDemandeDate')" (keydown.space)="$event.preventDefault(); onHeaderSort('derniereDemandeDate')">
+            Dernier ravitaillement
+            @if (sortIndicator('derniereDemandeDate'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="entity-table__numeric entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('consommationMoyenne') === 'asc' ? 'ascending' : sortIndicator('consommationMoyenne') === 'desc' ? 'descending' : null" (click)="onHeaderSort('consommationMoyenne')" (keydown.enter)="onHeaderSort('consommationMoyenne')" (keydown.space)="$event.preventDefault(); onHeaderSort('consommationMoyenne')">
+            Conso. moyenne
+            @if (sortIndicator('consommationMoyenne'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th class="entity-table__numeric entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('anomalies30j') === 'asc' ? 'ascending' : sortIndicator('anomalies30j') === 'desc' ? 'descending' : null" (click)="onHeaderSort('anomalies30j')" (keydown.enter)="onHeaderSort('anomalies30j')" (keydown.space)="$event.preventDefault(); onHeaderSort('anomalies30j')">
+            Anomalies (30 j)
+            @if (sortIndicator('anomalies30j'); as dir) {
+              <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
+            }
+          </th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of skeletonRows; track i) {
+            <tr>
+              <td><span class="skeleton skeleton--text entity-sk-line"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-line"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-line"></span></td>
+              <td class="entity-table__numeric"><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td class="entity-table__numeric"><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td></td>
+            </tr>
+          }
+        } @else {
+          @for (chauffeur of displayedRows(); track chauffeur.id) {
+            <tr [class.entity-table__row--inactive]="!chauffeur.actif">
+              <td>
+                <a class="entity-table__link" [routerLink]="[chauffeur.id]">{{ chauffeur.nom }}</a>
+              </td>
+              <td>{{ chauffeur.telephone || '—' }}</td>
+              <td>{{ chauffeur.site?.nom || '—' }}</td>
+              <td>
+                @if (chauffeur.derniereDemandeDate) {
+                  {{ chauffeur.derniereDemandeDate | date: 'dd/MM/yyyy' }}
+                } @else {
+                  <span class="entity-table__empty">Aucun</span>
+                }
+              </td>
+              <td class="mono entity-table__numeric">
+                @if (chauffeur.consommationMoyenne != null) {
+                  {{ chauffeur.consommationMoyenne | number: '1.1-1' }} L/100 km
+                } @else {
+                  <span class="entity-table__empty">—</span>
+                }
+              </td>
+              <td class="mono entity-table__numeric">
+                @if ((chauffeur.anomalies30j ?? 0) > 0) {
+                  <ds-badge variant="warning">{{ chauffeur.anomalies30j }}</ds-badge>
+                } @else {
+                  <span class="entity-table__empty">0</span>
+                }
+              </td>
+              <td>
+                @if (chauffeur.actif) {
+                  <ds-badge variant="success">Actif</ds-badge>
+                } @else {
+                  <ds-badge variant="info">Désactivé</ds-badge>
+                }
+              </td>
+              <td class="entity-table__actions">
+                <ng-container *ngTemplateOutlet="chauffeurActionsTpl; context: { $implicit: chauffeur }" />
+              </td>
+            </tr>
+          }
         }
+      </tbody>
+    </table>
+  </div>
+
+  @if (meta(); as m) {
+    <ds-pagination [meta]="m" itemLabel="chauffeurs" (pageChange)="onPageChange($event)" />
+  }
+} @else {
+  <div class="entity-grid">
+    @if (loading()) {
+      @for (i of skeletonRows; track i) {
+        <ds-card class="entity-card">
+          <div class="entity-card__top">
+            <span class="skeleton entity-sk-icon"></span>
+            <span class="skeleton skeleton--text entity-sk-label"></span>
+          </div>
+          <p class="skeleton skeleton--text entity-sk-title"></p>
+          <p class="skeleton skeleton--text entity-sk-line"></p>
+          <div class="entity-card__footer">
+            <span class="skeleton skeleton--text entity-sk-short"></span>
+          </div>
+        </ds-card>
       }
-    </ul>
-  </ds-card>
+    } @else {
+      @for (chauffeur of rows(); track chauffeur.id) {
+        <ds-card class="entity-card">
+          <div class="entity-card__top">
+            <span class="entity-card__icon"><i class="fas fa-id-badge"></i></span>
+            <span class="text-xs entity-card__label">{{ chauffeur.site?.nom || 'Sans site' }}</span>
+            <div class="entity-card__actions">
+              <a [routerLink]="[chauffeur.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
+              <ng-container *ngTemplateOutlet="chauffeurActionsTpl; context: { $implicit: chauffeur }" />
+            </div>
+          </div>
+
+          <p class="text-2xl entity-card__title">{{ chauffeur.nom }}</p>
+          <p class="text-base entity-card__subtitle">{{ chauffeur.telephone || 'Sans téléphone' }}</p>
+
+          <div class="entity-card__footer">
+            <span class="text-xs entity-card__count">
+              {{ chauffeur.demandesCarburantCount ?? 0 }} demande{{ (chauffeur.demandesCarburantCount ?? 0) > 1 ? 's' : '' }}
+            </span>
+            @if (!chauffeur.actif) {
+              <ds-badge variant="info">Désactivé</ds-badge>
+            }
+          </div>
+        </ds-card>
+      }
+    }
+  </div>
 
   @if (meta(); as m) {
     <ds-pagination [meta]="m" itemLabel="chauffeurs" (pageChange)="onPageChange($event)" />
   }
 }
+</div>
+
+<ng-template #chauffeurActionsTpl let-chauffeur>
+  <ds-dropdown-menu ariaLabel="Actions sur ce chauffeur">
+    <button type="button" class="ds-dropdown-menu__item" (click)="entityPreview.openChauffeur(chauffeur)">
+      <i class="fas fa-search-plus"></i> Aperçu rapide
+    </button>
+    @if (authService.hasPermission(Permission.ChauffeursManage)) {
+      <div class="ds-dropdown-menu__divider"></div>
+      <button
+        type="button"
+        class="ds-dropdown-menu__item"
+        [disabled]="offlineMode()"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+        (click)="toggleActif(chauffeur)"
+      >
+        <i class="fas" [class.fa-toggle-off]="chauffeur.actif" [class.fa-toggle-on]="!chauffeur.actif"></i>
+        {{ chauffeur.actif ? 'Désactiver' : 'Réactiver' }}
+      </button>
+      <a
+        [routerLink]="offlineMode() ? null : [chauffeur.id, 'edit']"
+        class="ds-dropdown-menu__item"
+        [class.is-disabled]="offlineMode()"
+        [attr.aria-disabled]="offlineMode() || null"
+        [attr.tabindex]="offlineMode() ? -1 : null"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+      >
+        <i class="fas fa-pen"></i> Modifier
+      </a>
+      <div class="ds-dropdown-menu__divider"></div>
+      <button
+        type="button"
+        class="ds-dropdown-menu__item ds-dropdown-menu__item--danger"
+        [disabled]="offlineMode()"
+        [attr.title]="offlineMode() ? 'Indisponible hors-ligne' : null"
+        (click)="deleteChauffeur(chauffeur)"
+      >
+        <i class="fas fa-trash"></i> Supprimer
+      </button>
+    }
+  </ds-dropdown-menu>
+</ng-template>

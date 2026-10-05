@@ -53,7 +53,7 @@ export class ValidationTableViewComponent {
   readonly select = output<DemandeCarburant>();
   readonly toggleSelect = output<number>();
   readonly toggleAllReady = output<void>();
-  readonly approve = output<{ row: DemandeCarburant; motif?: string }>();
+  readonly approve = output<{ row: DemandeCarburant }>();
   readonly reject = output<DemandeCarburant>();
   readonly validateBatch = output<void>();
   readonly searchChange = output<string>();
@@ -62,7 +62,6 @@ export class ValidationTableViewComponent {
 
   protected readonly collapsed = signal<ReadonlySet<GroupKey>>(new Set());
   private readonly limits = signal<Record<GroupKey, number>>({ examiner: PAGE, pretes: PAGE });
-  protected readonly motif = signal('');
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly examiner = computed(() => orderByGravity(this.rows().filter((r) => severityRank(r) < 2)));
@@ -84,12 +83,11 @@ export class ValidationTableViewComponent {
   });
 
   constructor() {
-    // A different row unfolded: its motif draft starts empty; and a row reached with J/K inside a "Afficher les N autres"
+    // A row reached with J/K inside a "Afficher les N autres"
     // fold opens that fold.
     effect(() => {
       const id = this.selectedId();
       untracked(() => {
-        this.motif.set('');
         for (const group of this.groups()) {
           const index = group.rows.findIndex((r) => r.id === id);
           if (index >= this.limits()[group.key]) {
@@ -130,10 +128,6 @@ export class ValidationTableViewComponent {
     return SHORT_LABELS[anomalie.type] ?? anomalie.label;
   }
 
-  protected hasHaute(row: DemandeCarburant): boolean {
-    return (row.anomalies ?? []).some((a) => a.severite === 'haute');
-  }
-
   protected plafondTone(percent: number | null | undefined): 'ok' | 'warn' | 'over' {
     if (percent === null || percent === undefined) return 'ok';
     return percent > 100 ? 'over' : percent >= 85 ? 'warn' : 'ok';
@@ -158,10 +152,7 @@ export class ValidationTableViewComponent {
   }
 
   protected onApprove(row: DemandeCarburant): void {
-    const motif = this.motif().trim();
-    if (this.hasHaute(row) && !motif) return;
-    this.approve.emit({ row, motif: motif || undefined });
-    this.motif.set('');
+    this.approve.emit({ row });
   }
 
   protected onToggle(event: Event, id: number): void {

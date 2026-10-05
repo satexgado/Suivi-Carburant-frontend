@@ -10,7 +10,10 @@ export interface ImportPreviewRow {
   rowNumber: number;
   status: ImportRowStatus;
   messages: string[];
+  /** The cells as read from the file (slugged headers, dates as Excel serial numbers). */
   data: Record<string, unknown>;
+  /** The row as it will be imported (normalised values, camelCase keys) — what the preview table shows, errors included. */
+  display: Record<string, unknown>;
 }
 
 export interface ImportPreviewResult {

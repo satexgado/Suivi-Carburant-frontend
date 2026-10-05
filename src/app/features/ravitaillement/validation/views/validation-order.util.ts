@@ -1,4 +1,5 @@
 import { DemandeCarburant } from '../../../../core/models/ravitaillement/demande-carburant.model';
+import { Anomalie } from '../../../../core/models/ravitaillement/anomalie.model';
 
 /** 0 = a haute anomaly, 1 = only moyenne, 2 = none — the grouping of the Tableau and Analyse views. */
 export function severityRank(row: DemandeCarburant): 0 | 1 | 2 {
@@ -18,4 +19,14 @@ export function orderByGravity(rows: readonly DemandeCarburant[]): DemandeCarbur
     const date = Date.parse(a.date) - Date.parse(b.date);
     return date !== 0 ? date : a.id - b.id;
   });
+}
+
+/** The anomaly a row is summed up by: the haute one if any, else the first. */
+export function topAnomaly(row: DemandeCarburant): Anomalie | null {
+  const anomalies = row.anomalies ?? [];
+  return anomalies.find((a) => a.severite === 'haute') ?? anomalies[0] ?? null;
+}
+
+export function hasHaute(row: DemandeCarburant): boolean {
+  return (row.anomalies ?? []).some((a) => a.severite === 'haute');
 }

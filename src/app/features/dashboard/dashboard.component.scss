@@ -165,7 +165,9 @@
 
 @media (max-width: 768px) {
   .dashboard__sections {
-    grid-template-columns: 1fr;
+    // `1fr` alone is minmax(auto, 1fr): a section whose content is wider than the screen (the spend chart) would stretch
+    // the column past the viewport and make the whole page scroll sideways.
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -263,7 +265,7 @@
 // ---- Pinned reports (report:{id} widgets) ----
 .dashboard__reports {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
   gap: var(--space-4);
   margin-bottom: var(--space-5);
 }

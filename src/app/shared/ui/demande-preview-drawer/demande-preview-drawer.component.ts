@@ -41,10 +41,6 @@ export class DemandePreviewDrawerComponent {
   readonly redo = output<DemandeCarburant>();
   readonly remove = output<DemandeCarburant>();
 
-  protected hasHauteAnomalie(demande: DemandeCarburant): boolean {
-    return !!demande.anomalies?.some((a) => a.severite === 'haute');
-  }
-
   protected statutVariant(statut: StatutDemande): DsBadgeVariant {
     switch (statut) {
       case StatutDemande.Valide:

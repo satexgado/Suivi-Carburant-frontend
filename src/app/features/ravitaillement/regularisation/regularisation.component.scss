@@ -1,7 +1,199 @@
 // .rule-list, .rule-row(*), .icon-btn, .skeleton(*) all live in styles/_primitives.scss.
 
-ds-card.list-card {
+ds-card.list-card,
+ds-card.regul-card {
   display: block;
+}
+
+// ---- « En un geste »: À rattacher / À choisir ----
+ds-card.regul-card {
+  margin-bottom: var(--space-4);
+}
+
+.regul-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.regul-card__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.regul-card__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.regul-card__action {
+  flex-shrink: 0;
+}
+
+.regul-section-title {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.regul-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.regul-sk-title {
+  width: 160px;
+  height: 22px;
+  margin-bottom: var(--space-2);
+}
+
+.regul-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.regul-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  @media (max-width: 480px) {
+    padding: var(--space-3);
+  }
+}
+
+.regul-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.regul-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.regul-row__line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.regul-row__typed {
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.regul-row__arrow {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.regul-row__target {
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.regul-row__reason {
+  color: var(--color-text-secondary);
+}
+
+// The green « checked » disc of the mockup: a real checkbox, so keyboard and screen readers work.
+.regul-row__check {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-success);
+  font-size: 1.4rem;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+}
+
+.regul-row__check--off {
+  color: var(--color-text-tertiary);
+}
+
+.regul-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.regul-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.regul-chip__label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.regul-chip__reason {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 // One list item = the row (clickable) + its opened panel. The separator moves from the row to the item.

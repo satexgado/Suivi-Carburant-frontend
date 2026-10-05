@@ -85,13 +85,8 @@
 
       <app-dossier-action-bar
         [sticky]="false"
-        [requiresMotif]="hasHaute()"
-        [motif]="motif()"
-        [canApprove]="canApprove()"
         [processing]="processingId() === row.id"
         [showShortcuts]="true"
-        [hint]="hasHaute() ? '' : anomalies().length > 0 ? 'Pas de motif requis (gravité moyenne).' : 'Aucune anomalie : pas de motif requis.'"
-        (motifChange)="motif.set($event)"
         (approve)="onApprove()"
         (reject)="reject.emit(row)"
       />

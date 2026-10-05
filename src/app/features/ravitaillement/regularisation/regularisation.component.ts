@@ -1,27 +1,45 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-carburant.model';
+import {
+  RegularisationAmbiguous,
+  RegularisationLink,
+  RegularisationProposals,
+  RegularisationSure,
+} from '../../../core/models/ravitaillement/regularisation.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
+import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { DossierUnlinkedComponent } from '../dossier/dossier-unlinked/dossier-unlinked.component';
 
 type DetailState = 'loading' | 'error';
+type ProposalsState = 'loading' | 'ready' | 'error';
+
+const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 /**
  * "Demandes à régulariser" (plan Lot 5 §1) — every demande missing a linked vehicle and/or chauffeur.
- * A row opens (click / Enter / Space) on the same "Véhicule non lié" / "Chauffeur non lié" cards as the
- * demande's dossier (DossierUnlinkedComponent: fiches proches in one click, search to pick another record,
- * "Créer" with the returnToDemande auto-link) — the linking logic lives there once, not copied here. The
- * "fiches proches" only come with GET /demandes-carburant/{id} (never with the list), so they are fetched
- * when a row is opened, once per demande. The demande's own page stays one click away ("Ouvrir").
+ *
+ * « En un geste » (top of the page): the server looks at every free-text matricule / name still typed on those
+ * demandes and proposes the record that clearly matches. The sure matches are listed pre-checked ("À rattacher") and one
+ * button links them all (all or nothing, after a confirmation); only the ambiguous values ("À choisir") ask for a pick.
+ * Linking a typed value updates every unlinked demande typed the same way.
+ *
+ * Below, the demandes themselves: a row opens (click / Enter / Space) on the same "Véhicule non lié" / "Chauffeur non
+ * lié" cards as the demande's dossier (DossierUnlinkedComponent: fiches proches in one click, search to pick another
+ * record, "Créer" with the returnToDemande auto-link) — the linking logic lives there once, not copied here. The
+ * "fiches proches" only come with GET /demandes-carburant/{id} (never with the list), so they are fetched when a row is
+ * opened, once per demande. The demande's own page stays one click away ("Ouvrir").
  */
 @Component({
   selector: 'app-regularisation',
@@ -31,6 +49,9 @@ type DetailState = 'loading' | 'error';
 })
 export class RegularisationComponent implements OnInit {
   private readonly demandeService = inject(DemandeCarburantService);
+  private readonly notifications = inject(NotificationService);
+  private readonly badges = inject(RavitaillementBadgeService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly Permission = Permission;
@@ -47,15 +68,119 @@ export class RegularisationComponent implements OnInit {
 
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
 
+  // ---- « En un geste » ----
+  protected readonly proposals = signal<RegularisationProposals | null>(null);
+  protected readonly proposalsState = signal<ProposalsState>('loading');
+  /** Sure matches the user unchecked (`kind:value`) — everything else is checked by default. */
+  private readonly unchecked = signal<ReadonlySet<string>>(new Set());
+  protected readonly applying = signal(false);
+
+  protected readonly sure = computed(() => this.proposals()?.sure ?? []);
+  protected readonly ambiguous = computed(() => this.proposals()?.ambiguous ?? []);
+  protected readonly checked = computed(() => this.sure().filter((s) => !this.unchecked().has(this.keyOf(s))));
+  protected readonly checkedDemandes = computed(() => this.checked().reduce((total, s) => total + s.demandeCount, 0));
+  protected readonly sureSubtitle = computed(() => {
+    const parts = [`${plural(this.sure().length, 'correspondance')} ${this.sure().length > 1 ? 'sûres' : 'sûre'}`];
+    if (this.ambiguous().length > 0) parts.push(`${this.ambiguous().length} à choisir`);
+    return parts.join(', ');
+  });
+
   private page = 1;
 
   ngOnInit(): void {
     this.load();
+    this.loadProposals();
   }
 
   protected onPageChange(page: number): void {
     this.page = page;
     this.load();
+  }
+
+  protected keyOf(item: { kind: string; value: string }): string {
+    return `${item.kind}:${item.value}`;
+  }
+
+  protected isChecked(item: RegularisationSure): boolean {
+    return !this.unchecked().has(this.keyOf(item));
+  }
+
+  protected toggleChecked(item: RegularisationSure): void {
+    const key = this.keyOf(item);
+    this.unchecked.update((set) => {
+      const next = new Set(set);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  protected kindLabel(kind: 'vehicle' | 'chauffeur'): string {
+    return kind === 'vehicle' ? 'matricule' : 'nom de chauffeur';
+  }
+
+  protected demandesLabel(n: number): string {
+    return plural(n, 'demande');
+  }
+
+  protected loadProposals(): void {
+    this.proposalsState.set('loading');
+    this.demandeService.regularisationProposals().subscribe({
+      next: (proposals) => {
+        this.proposals.set(proposals);
+        this.proposalsState.set('ready');
+      },
+      error: () => this.proposalsState.set('error'),
+    });
+  }
+
+  /** « Rattacher les N »: the checked sure matches, all or nothing, after a confirmation (there is no way to unlink). */
+  protected applyChecked(): void {
+    const items = this.checked();
+    if (items.length === 0 || this.applying()) return;
+    this.confirmDialog
+      .confirm({
+        title: `Rattacher ${plural(items.length, 'correspondance')}`,
+        message: `${plural(items.length, 'rattachement')}, ${plural(this.checkedDemandes(), 'demande')} mise${this.checkedDemandes() > 1 ? 's' : ''} à jour. Cette action ne peut pas être annulée.`,
+        confirmLabel: items.length > 1 ? `Rattacher les ${items.length}` : 'Rattacher',
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.apply(items.map((s) => ({ kind: s.kind, value: s.value, targetId: s.target.id })));
+      });
+  }
+
+  /** A « à choisir » value: the user picked one of its candidates. */
+  protected choose(item: RegularisationAmbiguous, candidate: RegularisationAmbiguous['candidates'][number]): void {
+    if (this.applying()) return;
+    this.confirmDialog
+      .confirm({
+        title: item.kind === 'vehicle' ? 'Lier le véhicule' : 'Lier le chauffeur',
+        message: `Lier « ${item.value} » à ${candidate.label} ? ${plural(item.demandeCount, 'demande')} portant ce ${this.kindLabel(item.kind)} ${item.demandeCount > 1 ? 'seront mises' : 'sera mise'} à jour.`,
+        confirmLabel: 'Lier',
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.apply([{ kind: item.kind, value: item.value, targetId: candidate.id }]);
+      });
+  }
+
+  private apply(links: RegularisationLink[]): void {
+    this.applying.set(true);
+    this.demandeService.applyRegularisation(links).subscribe({
+      next: (result) => {
+        this.applying.set(false);
+        this.unchecked.set(new Set());
+        this.notifications.success(
+          result.updatedDemandes === 0
+            ? 'Rien à rattacher : ces demandes sont déjà liées.'
+            : `${plural(result.linkedGroups, 'rattachement')} · ${plural(result.updatedDemandes, 'demande')} mise${result.updatedDemandes > 1 ? 's' : ''} à jour.`,
+        );
+        this.badges.refreshUnlinked();
+        this.expandedId.set(null);
+        this.page = 1;
+        this.load();
+        this.loadProposals();
+      },
+      error: () => this.applying.set(false),
+    });
   }
 
   /** Same gates as the cards themselves (DossierUnlinkedComponent.visible): nothing to open without one of them. */
@@ -82,6 +207,8 @@ export class RegularisationComponent implements OnInit {
 
   /** A card linked its record: re-read the demande — fully linked leaves the list, half linked keeps the other card. */
   protected onLinked(demande: DemandeCarburant): void {
+    // The proposals depend on what is still unlinked.
+    this.loadProposals();
     this.demandeService.get(demande.id).subscribe({
       next: (updated) => {
         if (updated.vehicleId && updated.chauffeurId) {

@@ -29,6 +29,12 @@
         <dt class="text-xs">Mise en circulation</dt>
         <dd class="text-sm">{{ year(v.dateMiseEnCirculation) || '—' }}</dd>
       </div>
+      <div class="info-list__row">
+        <dt class="text-xs">Statut</dt>
+        <dd class="text-sm">
+          <ds-badge [variant]="v.actif ? 'success' : 'info'">{{ v.actif ? 'Actif' : 'Désactivé' }}</ds-badge>
+        </dd>
+      </div>
     </dl>
     <div class="stat-tiles">
       <div class="stat-tile">

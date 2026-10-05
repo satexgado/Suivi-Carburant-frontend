@@ -1,5 +1,11 @@
+<div class="entity-page">
 <div class="page-header">
-  <h1 class="text-3xl">Véhicules</h1>
+  <div>
+    <h1 class="text-3xl">Véhicules</h1>
+    @if (meta(); as m) {
+      <p class="text-sm page-header__subtitle">{{ m.total }} véhicule{{ m.total > 1 ? 's' : '' }}</p>
+    }
+  </div>
   @if (authService.hasPermission(Permission.VehiclesWrite)) {
     <a
       [routerLink]="offlineMode() ? null : 'new'"
@@ -22,26 +28,13 @@
   </form>
 
   <div class="list-toolbar__filters">
-    <div class="sort-control">
-      <select id="sort-field" [value]="sortField() ?? ''" (change)="onSortFieldChange($any($event.target).value)" aria-label="Trier par">
-        <option value="">Trier par…</option>
-        <option value="marque">Marque</option>
-        <option value="modele">Modèle</option>
-        <option value="immatriculation">Matricule</option>
-        <option value="date_mise_en_circulation">Date de mise en circulation</option>
-      </select>
-      @if (sortField()) {
-        <button
-          type="button"
-          class="icon-btn"
-          (click)="toggleSortDirection()"
-          [title]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
-          [attr.aria-label]="sortDirection() === 'asc' ? 'Ordre croissant' : 'Ordre décroissant'"
-        >
-          <i class="fas" [class.fa-sort-amount-up]="sortDirection() === 'asc'" [class.fa-sort-amount-down]="sortDirection() === 'desc'"></i>
-        </button>
-      }
-    </div>
+    <app-sort-control
+      [options]="sortOptions"
+      [field]="sortField()"
+      [direction]="sortDirection()"
+      (fieldChange)="onSortFieldChange($event)"
+      (directionToggle)="toggleSortDirection()"
+    />
 
     <ds-filter-popover [activeCount]="activeFilterCount()">
       <div class="filters__field">
@@ -79,30 +72,7 @@
       }
     </ds-filter-popover>
 
-    <div class="segmented-control" role="group" aria-label="Mode d'affichage">
-      <button
-        type="button"
-        class="segmented-control__btn"
-        [class.segmented-control__btn--active]="viewMode() === 'grid'"
-        [attr.aria-pressed]="viewMode() === 'grid'"
-        title="Vue cartes"
-        aria-label="Vue cartes"
-        (click)="setViewMode('grid')"
-      >
-        <i class="fas fa-th-large"></i>
-      </button>
-      <button
-        type="button"
-        class="segmented-control__btn"
-        [class.segmented-control__btn--active]="viewMode() === 'table'"
-        [attr.aria-pressed]="viewMode() === 'table'"
-        title="Vue tableau"
-        aria-label="Vue tableau"
-        (click)="setViewMode('table')"
-      >
-        <i class="fas fa-list"></i>
-      </button>
-    </div>
+    <app-view-toggle [mode]="viewMode()" (modeChange)="setViewMode($event)" />
   </div>
 
   <!-- The export endpoint (ImportExportController::ensureAdmin) is full-access only: a button for
@@ -145,35 +115,35 @@
     />
   }
 } @else if (viewMode() === 'table') {
-  <div class="vehicle-table">
+  <div class="entity-table">
     <table>
       <thead>
         <tr>
-          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('immatriculation') === 'asc' ? 'ascending' : sortIndicator('immatriculation') === 'desc' ? 'descending' : null" (click)="onHeaderSort('immatriculation')" (keydown.enter)="onHeaderSort('immatriculation')" (keydown.space)="$event.preventDefault(); onHeaderSort('immatriculation')">
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('immatriculation') === 'asc' ? 'ascending' : sortIndicator('immatriculation') === 'desc' ? 'descending' : null" (click)="onHeaderSort('immatriculation')" (keydown.enter)="onHeaderSort('immatriculation')" (keydown.space)="$event.preventDefault(); onHeaderSort('immatriculation')">
             Matricule
             @if (sortIndicator('immatriculation'); as dir) {
               <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
             }
           </th>
-          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('modele') === 'asc' ? 'ascending' : sortIndicator('modele') === 'desc' ? 'descending' : null" (click)="onHeaderSort('modele')" (keydown.enter)="onHeaderSort('modele')" (keydown.space)="$event.preventDefault(); onHeaderSort('modele')">
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('modele') === 'asc' ? 'ascending' : sortIndicator('modele') === 'desc' ? 'descending' : null" (click)="onHeaderSort('modele')" (keydown.enter)="onHeaderSort('modele')" (keydown.space)="$event.preventDefault(); onHeaderSort('modele')">
             Véhicule
             @if (sortIndicator('modele'); as dir) {
               <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
             }
           </th>
-          <th class="vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('derniereDemandeDate') === 'asc' ? 'ascending' : sortIndicator('derniereDemandeDate') === 'desc' ? 'descending' : null" (click)="onHeaderSort('derniereDemandeDate')" (keydown.enter)="onHeaderSort('derniereDemandeDate')" (keydown.space)="$event.preventDefault(); onHeaderSort('derniereDemandeDate')">
+          <th class="entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('derniereDemandeDate') === 'asc' ? 'ascending' : sortIndicator('derniereDemandeDate') === 'desc' ? 'descending' : null" (click)="onHeaderSort('derniereDemandeDate')" (keydown.enter)="onHeaderSort('derniereDemandeDate')" (keydown.space)="$event.preventDefault(); onHeaderSort('derniereDemandeDate')">
             Dernier ravitaillement
             @if (sortIndicator('derniereDemandeDate'); as dir) {
               <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
             }
           </th>
-          <th class="vehicle-table__numeric vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('consommationMoyenne') === 'asc' ? 'ascending' : sortIndicator('consommationMoyenne') === 'desc' ? 'descending' : null" (click)="onHeaderSort('consommationMoyenne')" (keydown.enter)="onHeaderSort('consommationMoyenne')" (keydown.space)="$event.preventDefault(); onHeaderSort('consommationMoyenne')">
+          <th class="entity-table__numeric entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('consommationMoyenne') === 'asc' ? 'ascending' : sortIndicator('consommationMoyenne') === 'desc' ? 'descending' : null" (click)="onHeaderSort('consommationMoyenne')" (keydown.enter)="onHeaderSort('consommationMoyenne')" (keydown.space)="$event.preventDefault(); onHeaderSort('consommationMoyenne')">
             Conso. moyenne
             @if (sortIndicator('consommationMoyenne'); as dir) {
               <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
             }
           </th>
-          <th class="vehicle-table__numeric vehicle-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('anomalies30j') === 'asc' ? 'ascending' : sortIndicator('anomalies30j') === 'desc' ? 'descending' : null" (click)="onHeaderSort('anomalies30j')" (keydown.enter)="onHeaderSort('anomalies30j')" (keydown.space)="$event.preventDefault(); onHeaderSort('anomalies30j')">
+          <th class="entity-table__numeric entity-table__sortable" role="button" tabindex="0" [attr.aria-sort]="sortIndicator('anomalies30j') === 'asc' ? 'ascending' : sortIndicator('anomalies30j') === 'desc' ? 'descending' : null" (click)="onHeaderSort('anomalies30j')" (keydown.enter)="onHeaderSort('anomalies30j')" (keydown.space)="$event.preventDefault(); onHeaderSort('anomalies30j')">
             Anomalies (30 j)
             @if (sortIndicator('anomalies30j'); as dir) {
               <i class="fas" [class.fa-sort-up]="dir === 'asc'" [class.fa-sort-down]="dir === 'desc'"></i>
@@ -187,44 +157,44 @@
         @if (loading()) {
           @for (i of skeletonRows; track i) {
             <tr>
-              <td><span class="skeleton skeleton--text skeleton--plate"></span></td>
-              <td><span class="skeleton skeleton--text skeleton--model"></span></td>
-              <td><span class="skeleton skeleton--text skeleton--model"></span></td>
-              <td class="vehicle-table__numeric"><span class="skeleton skeleton--text skeleton--owner"></span></td>
-              <td class="vehicle-table__numeric"><span class="skeleton skeleton--text skeleton--owner"></span></td>
-              <td><span class="skeleton skeleton--text skeleton--owner"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-title"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-line"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-line"></span></td>
+              <td class="entity-table__numeric"><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td class="entity-table__numeric"><span class="skeleton skeleton--text entity-sk-short"></span></td>
+              <td><span class="skeleton skeleton--text entity-sk-short"></span></td>
               <td></td>
             </tr>
           }
         } @else {
           @for (vehicle of displayedRows(); track vehicle.id) {
-            <tr [class.vehicle-table__row--inactive]="!vehicle.actif">
+            <tr [class.entity-table__row--inactive]="!vehicle.actif">
               <td class="mono">
-                <a class="vehicle-table__link" [routerLink]="[vehicle.id]">{{ vehicle.immatriculation ?? 'Sans matricule' }}</a>
+                <a class="entity-table__link" [routerLink]="[vehicle.id]">{{ vehicle.immatriculation ?? 'Sans matricule' }}</a>
               </td>
               <td>
                 {{ vehicle.marque }} {{ vehicle.modele }}
-                <span class="text-xs vehicle-table__sub">{{ vehicle.type }} · {{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span>
+                <span class="text-xs entity-table__sub">{{ vehicle.type }} · {{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span>
               </td>
               <td>
                 @if (vehicle.derniereDemandeDate) {
                   {{ vehicle.derniereDemandeDate | date: 'dd/MM/yyyy' }}
                 } @else {
-                  <span class="vehicle-table__empty">Aucun</span>
+                  <span class="entity-table__empty">Aucun</span>
                 }
               </td>
-              <td class="mono vehicle-table__numeric">
+              <td class="mono entity-table__numeric">
                 @if (vehicle.consommationMoyenne != null) {
                   {{ vehicle.consommationMoyenne | number: '1.1-1' }} L/100 km
                 } @else {
-                  <span class="vehicle-table__empty">—</span>
+                  <span class="entity-table__empty">—</span>
                 }
               </td>
-              <td class="mono vehicle-table__numeric">
+              <td class="mono entity-table__numeric">
                 @if ((vehicle.anomalies30j ?? 0) > 0) {
                   <ds-badge variant="warning">{{ vehicle.anomalies30j }}</ds-badge>
                 } @else {
-                  <span class="vehicle-table__empty">0</span>
+                  <span class="entity-table__empty">0</span>
                 }
               </td>
               <td>
@@ -234,7 +204,7 @@
                   <ds-badge variant="info">Désactivé</ds-badge>
                 }
               </td>
-              <td class="vehicle-table__actions">
+              <td class="entity-table__actions">
                 <ng-container *ngTemplateOutlet="vehicleActionsTpl; context: { $implicit: vehicle }" />
               </td>
             </tr>
@@ -248,45 +218,42 @@
     <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 } @else {
-  <div class="vehicle-grid">
+  <div class="entity-grid">
     @if (loading()) {
       @for (i of skeletonRows; track i) {
-        <ds-card class="vehicle-card">
-          <div class="vehicle-card__top">
-            <span class="skeleton skeleton--type-icon"></span>
-            <span class="skeleton skeleton--text skeleton--type-label"></span>
+        <ds-card class="entity-card">
+          <div class="entity-card__top">
+            <span class="skeleton entity-sk-icon"></span>
+            <span class="skeleton skeleton--text entity-sk-label"></span>
           </div>
-          <p class="skeleton skeleton--text skeleton--plate"></p>
-          <p class="skeleton skeleton--text skeleton--model"></p>
-          <div class="vehicle-card__footer">
-            <div class="vehicle-card__owner">
-              <span class="skeleton skeleton--avatar"></span>
-              <span class="skeleton skeleton--text skeleton--owner"></span>
-            </div>
+          <p class="skeleton skeleton--text entity-sk-title"></p>
+          <p class="skeleton skeleton--text entity-sk-line"></p>
+          <div class="entity-card__footer">
+            <span class="skeleton skeleton--text entity-sk-short"></span>
           </div>
         </ds-card>
       }
     } @else {
       @for (vehicle of rows(); track vehicle.id) {
-        <ds-card class="vehicle-card">
-          <div class="vehicle-card__top">
-            <span class="vehicle-card__type-icon"><i class="fas fa-car"></i></span>
-            <span class="text-xs vehicle-card__type-label">{{ vehicle.type }}</span>
-            <div class="vehicle-card__actions">
+        <ds-card class="entity-card">
+          <div class="entity-card__top">
+            <span class="entity-card__icon"><i class="fas fa-car"></i></span>
+            <span class="text-xs entity-card__label">{{ vehicle.type }}</span>
+            <div class="entity-card__actions">
               <a [routerLink]="[vehicle.id]" class="icon-btn" title="Voir le détail" aria-label="Voir le détail"><i class="fas fa-eye"></i></a>
               <ng-container *ngTemplateOutlet="vehicleActionsTpl; context: { $implicit: vehicle }" />
             </div>
           </div>
 
-          <p class="mono text-2xl vehicle-card__plate">{{ vehicle.immatriculation ?? 'Sans matricule' }}</p>
-          <p class="text-base vehicle-card__model">{{ vehicle.marque }} {{ vehicle.modele }}</p>
-          <p class="text-xs vehicle-card__fuel">{{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</p>
+          <p class="mono text-2xl entity-card__title">{{ vehicle.immatriculation ?? 'Sans matricule' }}</p>
+          <p class="text-base entity-card__subtitle">{{ vehicle.marque }} {{ vehicle.modele }}</p>
+          <p class="text-xs entity-card__meta">{{ vehicle.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</p>
           @if (year(vehicle.dateMiseEnCirculation); as y) {
-            <p class="text-sm vehicle-card__year">{{ y }}</p>
+            <p class="text-sm entity-card__meta">{{ y }}</p>
           }
 
-          <div class="vehicle-card__footer">
-            <span class="text-xs vehicle-card__dossiers">
+          <div class="entity-card__footer">
+            <span class="text-xs entity-card__count">
               {{ vehicle.demandesCarburantCount ?? 0 }} demande{{ (vehicle.demandesCarburantCount ?? 0) > 1 ? 's' : '' }}
             </span>
             @if (!vehicle.actif) {
@@ -302,6 +269,7 @@
     <ds-pagination [meta]="m" itemLabel="véhicules" (pageChange)="onPageChange($event)" />
   }
 }
+</div>
 
 <ng-template #vehicleActionsTpl let-vehicle>
   <ds-dropdown-menu ariaLabel="Actions sur ce véhicule">

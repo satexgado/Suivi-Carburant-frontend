@@ -22,6 +22,14 @@
   animation: preview-drawer-slide-in 0.2s ease-out;
 }
 
+.preview-drawer__panel--wide {
+  width: min(640px, 100vw);
+
+  .preview-drawer__body {
+    padding: 0;
+  }
+}
+
 @keyframes preview-drawer-slide-in {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }

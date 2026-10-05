@@ -60,6 +60,14 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.VehiclesRead],
   },
   {
+    id: 'chauffeurs',
+    title: 'Chauffeurs',
+    icon: 'fas fa-id-badge',
+    mdFile: 'chauffeurs.md',
+    route: '/chauffeurs',
+    permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage],
+  },
+  {
     id: 'administration',
     title: 'Administration',
     icon: 'fas fa-cog',

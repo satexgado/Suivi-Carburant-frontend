@@ -2,6 +2,7 @@
   <div class="preview-drawer__backdrop" (click)="close()"></div>
   <aside
     class="preview-drawer__panel"
+    [class.preview-drawer__panel--wide]="wide()"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title()"

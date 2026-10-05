@@ -68,17 +68,42 @@
       <ds-badge variant="danger">{{ p.errorCount }} erreurs</ds-badge>
     </div>
 
+    <p class="text-sm import-will-create" data-testid="import-will-create">
+      <strong>{{ p.validCount + p.warningCount }} {{ entityLabel() }}</strong> seront créés{{ previewHighlights() ? ' (' + previewHighlights() + ')' : '' }}.
+      @if (p.errorCount > 0) {
+        {{ p.errorCount }} ligne{{ p.errorCount | plural }} en erreur ser{{ p.errorCount > 1 ? 'ont' : 'a' }} ignorée{{ p.errorCount | plural }}.
+      }
+    </p>
+
+    <div class="import-tabs" role="tablist" aria-label="Filtrer les lignes">
+      @for (tab of previewTabs(); track tab.key) {
+        <button
+          type="button"
+          role="tab"
+          class="import-tab"
+          [class.import-tab--active]="previewFilter() === tab.key"
+          [attr.aria-selected]="previewFilter() === tab.key"
+          (click)="setPreviewFilter(tab.key)"
+        >
+          {{ tab.label }} <span class="import-tab__count">{{ tab.count }}</span>
+        </button>
+      }
+    </div>
+
     <div class="import-preview-table">
       <table>
         <thead>
           <tr>
             <th>Ligne</th>
             <th>Statut</th>
+            @for (col of columns(); track col.key) {
+              <th>{{ col.label }}</th>
+            }
             <th>Détail</th>
           </tr>
         </thead>
         <tbody>
-          @for (row of p.rows; track row.rowNumber) {
+          @for (row of previewPageRows(); track row.rowNumber) {
             <tr [class.import-row--error]="row.status === 'error'" [class.import-row--warning]="row.status === 'warning'">
               <td class="text-sm">{{ row.rowNumber }}</td>
               <td>
@@ -86,12 +111,22 @@
                   <i [class]="statusIcon(row.status)"></i> {{ statusLabel(row.status) }}
                 </ds-badge>
               </td>
-              <td class="text-sm">{{ row.messages.join(' · ') || '—' }}</td>
+              @for (col of columns(); track col.key) {
+                <td class="text-sm">{{ cell(row, col) }}</td>
+              }
+              <td class="text-sm import-detail">{{ row.messages.join(' · ') || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="text-sm import-empty" [attr.colspan]="columns().length + 3">Aucune ligne dans cette catégorie.</td>
             </tr>
           }
         </tbody>
       </table>
     </div>
+    @if (previewMeta().last_page > 1) {
+      <ds-pagination [meta]="previewMeta()" itemLabel="lignes" (pageChange)="previewPage.set($event)" />
+    }
 
     <div class="import-actions">
       <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">Annuler</button>
@@ -112,27 +147,39 @@
 
   @if (activeLog(); as log) {
     <div class="import-progress">
-      @if (log.status === 'processing' && !pollTimedOut()) {
-        <p class="text-sm">Import en cours… {{ log.processedRows }} / {{ log.totalRows }}</p>
+      @if (log.status === 'processing' && !interrupted()) {
+        <p class="text-sm" data-testid="import-progress">
+          Import en cours… {{ log.processedRows }} / {{ log.totalRows }}
+          · {{ log.successCount }} importée{{ log.successCount | plural }}@if (log.errorCount > 0) {, {{ log.errorCount }} en erreur}
+        </p>
         <div class="progress-bar">
           <div
             class="progress-bar__fill"
             [style.width.%]="log.totalRows ? (log.processedRows / log.totalRows) * 100 : 0"
           ></div>
         </div>
-      } @else if (pollTimedOut()) {
-        <p class="text-sm import-progress__timeout">
+        <ng-container [ngTemplateOutlet]="trackedTable" />
+      } @else if (interrupted()) {
+        <p class="text-sm import-progress__timeout" data-testid="import-interrupted">
           <i class="fas fa-exclamation-triangle"></i>
-          L'import prend plus de temps que prévu ({{ log.processedRows }} / {{ log.totalRows }} traitées). Le service de traitement est peut-être indisponible — réessayez plus tard.
+          Import interrompu après {{ log.processedRows }} ligne{{ log.processedRows | plural }} sur {{ log.totalRows }} (connexion ou serveur indisponible). Ce qui est déjà importé est conservé : « Reprendre » continue à la ligne suivante.
         </p>
-        <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">
-          <i class="fas fa-plus"></i> Nouvel import
-        </button>
+        <ng-container [ngTemplateOutlet]="trackedTable" />
+        <div class="import-actions">
+          <button type="button" class="btn btn--primary" (click)="onResume()"><i class="fas fa-redo"></i> Reprendre</button>
+          <button type="button" class="btn btn--secondary" (click)="onCancelPreview()">
+            <i class="fas fa-plus"></i> Nouvel import
+          </button>
+        </div>
       } @else {
         <div class="import-progress__result">
           <ds-badge [variant]="badgeVariant(log.status)">{{ statusLabel(log.status) }}</ds-badge>
           <p class="text-sm">{{ log.successCount }} ligne{{ log.successCount | plural }} importée{{ log.successCount | plural }}, {{ log.errorCount }} ligne{{ log.errorCount | plural }} ignorée{{ log.errorCount | plural }}.</p>
         </div>
+        @if (startFailure(); as failure) {
+          <p class="text-sm import-progress__timeout"><i class="fas fa-exclamation-triangle"></i> {{ failure }}</p>
+        }
+        <ng-container [ngTemplateOutlet]="trackedTable" />
         @if (log.errorCount > 0) {
           @if (log.errorCount > log.errors.length) {
             <p class="text-xs import-progress__truncated">
@@ -155,6 +202,81 @@
       }
     </div>
   }
+
+  <!-- Follow-up of the rows being imported (live) or imported (result): the same columns as the preview. -->
+  <ng-template #trackedTable>
+    @if (tracked().length > 0 && !startFailure()) {
+      @if (activeLog()?.status !== 'processing') {
+        <div class="import-tabs" role="tablist" aria-label="Filtrer le résultat">
+          @for (tab of trackedTabs(); track tab.key) {
+            <button
+              type="button"
+              role="tab"
+              class="import-tab"
+              [class.import-tab--active]="trackedFilter() === tab.key"
+              [attr.aria-selected]="trackedFilter() === tab.key"
+              (click)="setTrackedFilter(tab.key)"
+            >
+              {{ tab.label }} <span class="import-tab__count">{{ tab.count }}</span>
+            </button>
+          }
+        </div>
+      }
+      <div class="import-preview-table import-tracked" data-testid="import-tracked">
+        <table>
+          <thead>
+            <tr>
+              <th>Ligne</th>
+              <th>État</th>
+              @for (col of columns(); track col.key) {
+                <th>{{ col.label }}</th>
+              }
+              <th>Détail</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of trackedVisible(); track item.row.rowNumber) {
+              <tr
+                [class.import-row--error]="item.state === 'error'"
+                [class.import-row--current]="item.state === 'current'"
+                [class.import-row--pending]="item.state === 'pending'"
+                [attr.data-state]="item.state"
+              >
+                <td class="text-sm">{{ item.row.rowNumber }}</td>
+                <td>
+                  @switch (item.state) {
+                    @case ('done') {
+                      <ds-badge variant="success"><i class="fas fa-check"></i> Importée</ds-badge>
+                    }
+                    @case ('error') {
+                      <ds-badge variant="danger"><i class="fas fa-times"></i> Erreur</ds-badge>
+                    }
+                    @case ('current') {
+                      <ds-badge variant="neutral"><i class="fas fa-spinner fa-spin"></i> En cours</ds-badge>
+                    }
+                    @default {
+                      <ds-badge variant="neutral"><i class="far fa-clock"></i> En attente</ds-badge>
+                    }
+                  }
+                </td>
+                @for (col of columns(); track col.key) {
+                  <td class="text-sm">{{ cell(item.row, col) }}</td>
+                }
+                <td class="text-sm import-detail">{{ item.message ?? (item.row.messages.join(' · ') || '—') }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="text-sm import-empty" [attr.colspan]="columns().length + 3">Aucune ligne dans cette catégorie.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (activeLog()?.status !== 'processing' && trackedMeta().last_page > 1) {
+        <ds-pagination [meta]="trackedMeta()" itemLabel="lignes" (pageChange)="trackedPage.set($event)" />
+      }
+    }
+  </ng-template>
 </ds-card>
 
 <h3 class="text-xl import-history__title">Historique des imports (véhicules)</h3>

@@ -10,9 +10,11 @@
       }
     }
     <app-validation-view-switch class="page__view-switch" [mode]="viewMode()" (modeChange)="setViewMode($event)" />
-    <span class="page__shortcuts text-xs" title="Raccourcis clavier (hors saisie de texte)">
-      <kbd>V</kbd> valider · <kbd>R</kbd> rejeter · <kbd>J</kbd>/<kbd>K</kbd> naviguer
-    </span>
+    @if (viewMode() !== 'simple') {
+      <span class="page__shortcuts text-xs" title="Raccourcis clavier (hors saisie de texte)">
+        <kbd>V</kbd> valider · <kbd>R</kbd> rejeter · <kbd>J</kbd>/<kbd>K</kbd> naviguer
+      </span>
+    }
   </div>
 
   <!-- Filter tabs, "select the compliant ones" and sort: they sit in the queue column, above the list. -->
@@ -74,6 +76,30 @@
       />
     } @else if (rows().length === 0 && !search() && siteId() === null) {
       <app-empty-state icon="fas fa-check-circle" title="Aucune demande en attente" message="Toutes les demandes ont été traitées." />
+    } @else if (viewMode() === 'simple') {
+      <app-validation-simple-view
+        [rows]="rows()"
+        [selectedId]="selectedId()"
+        [detail]="selectedDemandeDetail()"
+        [readyCount]="readyIds().length"
+        [readyTotal]="readyTotal()"
+        [processingId]="processingId()"
+        [search]="search()"
+        [fullState]="fullState()"
+        [photoCompteurUrl]="photoCompteurUrl()"
+        [photoFactureUrl]="photoFactureUrl()"
+        [photoCompteurLoading]="photoCompteurLoading()"
+        [photoFactureLoading]="photoFactureLoading()"
+        [dynamicDocumentUrls]="dynamicDocumentUrls()"
+        (view)="selectRow($event)"
+        (closeDrawer)="selectedId.set(null)"
+        (approve)="onViewApprove($event)"
+        (reject)="reject($event)"
+        (validateReady)="validateReady()"
+        (searchChange)="onSearch($event)"
+        (enlarge)="openLightbox($event.url, $event.alt)"
+        (changed)="refreshSelected()"
+      />
     } @else if (viewMode() === 'tableau') {
       <app-validation-table-view
         [rows]="rows()"
@@ -219,7 +245,7 @@
           [photoFactureLoading]="photoFactureLoading()"
           [dynamicDocumentUrls]="dynamicDocumentUrls()"
           [processing]="processingId() === selectedId()"
-          (approve)="selectedRow() && approve(selectedRow()!, $event.motif)"
+          (approve)="selectedRow() && approve(selectedRow()!)"
           (reject)="selectedRow() && reject(selectedRow()!)"
           (enlarge)="openLightbox($event.url, $event.alt)"
           (changed)="refreshSelected()"
@@ -232,6 +258,13 @@
 </div>
 
 <app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />
+
+<app-validate-demande-modal
+  [open]="validateModalOpen()"
+  [matricule]="validateModalDemande()?.matricule ?? ''"
+  (confirmed)="confirmValidate($event)"
+  (closed)="closeValidateModal()"
+/>
 
 <app-reject-demande-modal
   [open]="rejectModalOpen()"

@@ -150,6 +150,13 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
       this.chipFilter.set('settings');
       this.filter = { ...this.filter, group: 'settings' };
     }
+    // Deep-link from a vehicle / chauffeur detail page ("Historique des modifications"): that record's log only.
+    const subjectType = this.route.snapshot.queryParamMap.get('subject_type');
+    const subjectId = Number(this.route.snapshot.queryParamMap.get('subject_id'));
+    if ((subjectType === 'Vehicle' || subjectType === 'Chauffeur') && subjectId > 0) {
+      this.subjectLabel.set(`${subjectType === 'Vehicle' ? 'Véhicule' : 'Chauffeur'} n° ${subjectId}`);
+      this.filter = { ...this.filter, subject_type: subjectType, subject_id: subjectId };
+    }
 
     this.loading.set(true);
     forkJoin({
@@ -221,7 +228,17 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  /** « Véhicule n° 12 ✕ » — shown while the log is narrowed to one record by a deep link. */
+  protected readonly subjectLabel = signal<string | null>(null);
+
+  protected clearSubject(): void {
+    this.subjectLabel.set(null);
+    this.filter = { ...this.filter, subject_type: undefined, subject_id: undefined, page: 1 };
+    this.load();
+  }
+
   protected resetFilters(): void {
+    this.subjectLabel.set(null);
     this.search.set('');
     this.actorFilter.set('');
     this.actionFilter.set('');

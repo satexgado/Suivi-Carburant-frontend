@@ -50,10 +50,10 @@
           <dd class="text-sm">{{ d.motifRejetLabel }}@if (d.motifRejetPrecision) { — {{ d.motifRejetPrecision }} }</dd>
         </div>
       }
-      @if (d.statut === StatutDemande.Valide && d.motifValidation) {
+      @if (d.statut === StatutDemande.Valide && d.motifValidationLabel) {
         <div class="info-list__row">
           <dt class="text-xs">Motif de validation</dt>
-          <dd class="text-sm">{{ d.motifValidation }}</dd>
+          <dd class="text-sm">{{ d.motifValidationLabel }}@if (d.motifValidationPrecision) { — {{ d.motifValidationPrecision }} }</dd>
         </div>
       }
     </dl>
@@ -79,15 +79,9 @@
       </a>
 
       @if (d.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
-        @if (hasHauteAnomalie(d)) {
-          <a routerLink="/validation" class="btn btn--secondary" (click)="closed.emit()" title="Une anomalie de gravité haute exige un motif de validation, saisi depuis la page Validation">
-            <i class="fas fa-clipboard-check"></i> Traiter dans Validation
-          </a>
-        } @else {
-          <button type="button" class="btn btn--success" [disabled]="offline()" (click)="approve.emit(d)">
-            <i class="fas fa-check"></i> Valider
-          </button>
-        }
+        <button type="button" class="btn btn--success" [disabled]="offline()" (click)="approve.emit(d)">
+          <i class="fas fa-check"></i> Valider
+        </button>
         <button type="button" class="btn btn--danger" [disabled]="offline()" (click)="reject.emit(d)">
           <i class="fas fa-times"></i> Rejeter
         </button>

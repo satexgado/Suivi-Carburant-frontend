@@ -40,14 +40,10 @@
     </div>
 
     <app-dossier-action-bar
-      [requiresMotif]="hasHauteAnomalie()"
-      [motif]="motifValidation()"
-      [canApprove]="canApprove()"
       [processing]="processing()"
-      [hasNext]="true"
+      [hasNext]="hasNext()"
       [showShortcuts]="true"
-      (motifChange)="motifValidation.set($event)"
-      (approve)="onApprove()"
+      (approve)="approve.emit()"
       (reject)="reject.emit()"
     />
   </div>

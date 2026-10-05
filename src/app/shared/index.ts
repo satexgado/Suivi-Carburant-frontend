@@ -28,5 +28,13 @@ export { VehiclePreviewDrawerComponent } from './ui/vehicle-preview-drawer/vehic
 export { ChauffeurPreviewDrawerComponent } from './ui/chauffeur-preview-drawer/chauffeur-preview-drawer.component';
 export { DemandePreviewDrawerComponent } from './ui/demande-preview-drawer/demande-preview-drawer.component';
 export { JustificatifThumbnailComponent } from './ui/justificatif-thumbnail/justificatif-thumbnail.component';
+export { ViewToggleComponent } from './ui/view-toggle/view-toggle.component';
+export type { ListViewMode } from './ui/view-toggle/view-toggle.component';
+export { SortControlComponent } from './ui/sort-control/sort-control.component';
+export type { SortOption } from './ui/sort-control/sort-control.component';
+export { DetailHeaderComponent } from './ui/detail-header/detail-header.component';
+export { KpiTileComponent } from './ui/kpi-tile/kpi-tile.component';
+export type { KpiTone } from './ui/kpi-tile/kpi-tile.component';
+export { SummarySentenceComponent } from './ui/summary-sentence/summary-sentence.component';
 export { FcfaPipe } from './pipes/fcfa.pipe';
 export { PluralPipe } from './pipes/plural.pipe';

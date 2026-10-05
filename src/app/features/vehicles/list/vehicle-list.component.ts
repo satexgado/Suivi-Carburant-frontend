@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
-import { EmptyStateComponent } from '../../../shared';
+import { EmptyStateComponent, ListViewMode, SortControlComponent, SortOption, ViewToggleComponent } from '../../../shared';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { VehicleService } from '../data/vehicle.service';
 import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
@@ -51,6 +51,8 @@ const OFFLINE_CACHE_KEY = 'vehicles-list';
     DsBadgeComponent,
     DsFilterPopoverComponent,
     ExportMenuComponent,
+    ViewToggleComponent,
+    SortControlComponent,
     DatePipe,
     DecimalPipe,
     NgTemplateOutlet,
@@ -79,7 +81,15 @@ export class VehicleListComponent implements OnInit, OnDestroy {
   /** T8 — grid (default) or table, persisted per user via WorkspaceProfileService. Local
    * signal seeded from the stored preference so a toggle is reflected immediately, without
    * waiting for the PATCH round trip. */
-  protected readonly viewMode = signal<'grid' | 'table'>(this.workspaceProfile.vehiclesViewMode());
+  protected readonly viewMode = signal<ListViewMode>(this.workspaceProfile.vehiclesViewMode());
+
+  /** Server-side sort fields of the « Trier par » select (the VehicleController::applyFilters whitelist). */
+  protected readonly sortOptions: SortOption[] = [
+    { value: 'marque', label: 'Marque' },
+    { value: 'modele', label: 'Modèle' },
+    { value: 'immatriculation', label: 'Matricule' },
+    { value: 'date_mise_en_circulation', label: 'Date de mise en circulation' },
+  ];
 
   /** T8 — the 3 aggregate columns (last fill-up, average consumption, 30-day anomalies) are
    * not real Vehicle columns, so the backend can't ORDER BY them; they sort client-side over
@@ -177,7 +187,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
     this.load();
   }
 
-  protected setViewMode(mode: 'grid' | 'table'): void {
+  protected setViewMode(mode: ListViewMode): void {
     if (this.viewMode() === mode) return;
     this.viewMode.set(mode);
     this.clientSort.set(null);

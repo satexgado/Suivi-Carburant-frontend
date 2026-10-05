@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { forkJoin } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
@@ -9,6 +9,7 @@ import {
   DemandeCarburant,
   RejectDemandePayload,
   StatutDemande,
+  ValidateDemandePayload,
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -20,6 +21,7 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
+import { ValidateDemandeModalComponent } from '../../../shared/ui/validate-demande-modal/validate-demande-modal.component';
 import { OfflineReadCacheService } from '../../../core/services/offline-read-cache.service';
 import { NetworkStatusService } from '../../../core/services/network-status.service';
 import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
@@ -32,6 +34,7 @@ import { SiteService } from '../../admin/reference-data/data/site.service';
 import { ValidationViewMode, ValidationViewSwitchComponent } from './views/validation-view-switch/validation-view-switch.component';
 import { ValidationTableViewComponent } from './views/validation-table-view/validation-table-view.component';
 import { ValidationAnalysisViewComponent } from './views/validation-analysis-view/validation-analysis-view.component';
+import { ValidationSimpleViewComponent } from './views/validation-simple-view/validation-simple-view.component';
 import { orderByGravity } from './views/validation-order.util';
 
 interface ValidationListSnapshot {
@@ -66,11 +69,13 @@ const QUEUE_SORT_PARAMS: Record<QueueSort, { sort: 'date' | 'montant'; direction
     DsBadgeComponent,
     ImageLightboxComponent,
     RejectDemandeModalComponent,
+    ValidateDemandeModalComponent,
     ValidationQueueItemComponent,
     ValidationFolderComponent,
     ValidationViewSwitchComponent,
     ValidationTableViewComponent,
     ValidationAnalysisViewComponent,
+    ValidationSimpleViewComponent,
   ],
   templateUrl: './validation.component.html',
   styleUrl: './validation.component.scss',
@@ -92,7 +97,14 @@ export class ValidationComponent implements OnInit, OnDestroy {
   protected readonly offlineMode = signal(false);
   protected readonly offlineSyncedAt = signal<Date | null>(null);
 
-  protected readonly rows = signal<DemandeCarburant[]>([]);
+  /** What the server returned for the loaded page(s). `rows` is this minus the demandes decided but still inside their « Annuler » window. */
+  private readonly allRows = signal<DemandeCarburant[]>([]);
+  /** Demandes decided on this screen whose real request is still held behind the undo toast — hidden from every view meanwhile. */
+  private readonly pendingDecisionIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly rows = computed(() => {
+    const pending = this.pendingDecisionIds();
+    return pending.size === 0 ? this.allRows() : this.allRows().filter((r) => !pending.has(r.id));
+  });
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
   protected readonly processingId = signal<number | null>(null);
@@ -146,14 +158,26 @@ export class ValidationComponent implements OnInit, OnDestroy {
     return { from: 'validation', label: 'Validation', query };
   });
 
-  // ---- Layouts: Dossier (split view), Tableau (grouped table), Analyse (queue by gravity + per-anomaly analysis) ----
+  // ---- Layouts: Simple (short lists + drawer, the default), Dossier (split view), Tableau (grouped table), Analyse (queue by gravity + per-anomaly analysis) ----
   protected readonly viewMode = signal<ValidationViewMode>(this.workspaceProfile.validationViewMode());
   protected readonly search = signal('');
   protected readonly siteId = signal<number | null>(null);
   protected readonly sites = signal<{ id: number; nom: string }[]>([]);
   /** Every compliant (anomaly-free) pending demande and their total montant — « Valider les 8 · 214 500 FCFA ». */
-  protected readonly readyIds = signal<number[]>([]);
-  protected readonly readyTotal = signal<number | null>(null);
+  private readonly readyIdsRaw = signal<number[]>([]);
+  private readonly readyTotalRaw = signal<number | null>(null);
+  protected readonly readyIds = computed(() => {
+    const pending = this.pendingDecisionIds();
+    return pending.size === 0 ? this.readyIdsRaw() : this.readyIdsRaw().filter((id) => !pending.has(id));
+  });
+  protected readonly readyTotal = computed(() => {
+    const total = this.readyTotalRaw();
+    const pending = this.pendingDecisionIds();
+    if (total === null || pending.size === 0) return total;
+    if (this.readyIds().length === 0) return 0;
+    const hidden = this.allRows().filter((r) => pending.has(r.id) && !(r.anomalies?.length)).reduce((sum, r) => sum + r.montant, 0);
+    return Math.max(0, Math.round((total - hidden) * 100) / 100);
+  });
   protected readonly skeletonTableRows = Array.from({ length: 8 }, (_, i) => i);
 
   /** Single-slot preload cache for the next queue item's justificatifs (V1 — "précharger la demande suivante"). */
@@ -165,6 +189,10 @@ export class ValidationComponent implements OnInit, OnDestroy {
 
   protected readonly rejectModalOpen = signal(false);
   protected readonly rejectModalDemande = signal<DemandeCarburant | null>(null);
+
+  /** Reason picker shown before validating a demande that carries a haute anomaly. */
+  protected readonly validateModalOpen = signal(false);
+  protected readonly validateModalDemande = signal<DemandeCarburant | null>(null);
 
   // ---- Multi-select + batch (V3) ----
   protected readonly selectedIds = signal<Set<number>>(new Set());
@@ -190,7 +218,10 @@ export class ValidationComponent implements OnInit, OnDestroy {
 
   protected readonly queueCounts = computed(() => {
     const server = this.serverCounts();
-    if (server) return server;
+    if (server) {
+      const { sans, avec } = this.countCategories(this.pendingDecisionIds());
+      return { toutes: server.toutes - sans - avec, sans_anomalie: server.sans_anomalie - sans, avec_anomalie: server.avec_anomalie - avec };
+    }
     // Offline snapshot (no counts saved): fall back to the loaded page.
     const rows = this.rows();
     const withAnomalie = rows.filter((r) => (r.anomalies?.length ?? 0) > 0).length;
@@ -232,7 +263,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    if (this.viewMode() !== 'dossier') {
+    if (this.viewMode() === 'tableau') {
       this.siteService.list().subscribe({ next: (sites) => this.sites.set(sites.map((s) => ({ id: s.id, nom: s.nom }))), error: () => {} });
     }
     // Deep link ?demande=<id> opens the queue on that demande (audit B-09).
@@ -253,7 +284,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
       this.selectRow(inPage);
       return;
     }
-    if (this.displayedRows().length > 0) {
+    if (this.viewMode() !== 'simple' && this.displayedRows().length > 0) {
       this.selectRow(this.displayedRows()[0]);
     }
     this.demandeService.get(id).subscribe({
@@ -262,7 +293,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
           this.notifications.info('Cette demande a déjà été traitée.');
           return;
         }
-        this.rows.update((rows) => [demande, ...rows.filter((r) => r.id !== demande.id)]);
+        this.allRows.update((rows) => [demande, ...rows.filter((r) => r.id !== demande.id)]);
         this.selectedId.set(null);
         this.selectRow(demande);
       },
@@ -283,9 +314,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
     switch (event.key.toLowerCase()) {
       case 'v': {
         const row = this.selectedRow();
-        if (row && !(row.anomalies?.some((a) => a.severite === 'haute'))) {
-          this.approve(row, undefined);
-        }
+        if (row) this.approve(row);
         break;
       }
       case 'r': {
@@ -294,10 +323,10 @@ export class ValidationComponent implements OnInit, OnDestroy {
         break;
       }
       case 'j':
-        this.moveSelection(1);
+        if (this.viewMode() !== 'simple' || this.selectedId() !== null) this.moveSelection(1);
         break;
       case 'k':
-        this.moveSelection(-1);
+        if (this.viewMode() !== 'simple' || this.selectedId() !== null) this.moveSelection(-1);
         break;
     }
   }
@@ -359,7 +388,9 @@ export class ValidationComponent implements OnInit, OnDestroy {
       this.loadDocsFor(demande, (url) => this.photoCompteurUrl.set(url), (url) => this.photoFactureUrl.set(url), (map) => this.dynamicDocumentUrls.set(map), this.photoCompteurLoading, this.photoFactureLoading);
     }
 
-    this.preloadNext(demande);
+    if (this.viewMode() !== 'simple') {
+      this.preloadNext(demande);
+    }
   }
 
   private preloadNext(current: DemandeCarburant): void {
@@ -434,7 +465,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected approve(demande: DemandeCarburant, motif: string | undefined): void {
+  protected approve(demande: DemandeCarburant): void {
     if (this.blockIfOffline()) {
       return;
     }
@@ -442,56 +473,27 @@ export class ValidationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // V5 — a demande carrying a haute-severity anomaly still requires an explicit
-    // confirmation (the motif already required by validation-folder makes this a real
-    // guardrail, not a redundant click) and commits immediately, same as before.
+    // A demande carrying a haute-severity anomaly goes through the reason modal first — see confirmValidate().
     if (demande.anomalies?.some((a) => a.severite === 'haute')) {
-      this.confirmDialog
-        .confirm({ title: 'Valider la demande', message: `Valider la demande de « ${demande.matricule} » ? Cette décision est définitive.`, confirmLabel: 'Valider' })
-        .subscribe((confirmed) => {
-          if (!confirmed) return;
-          this.processingId.set(demande.id);
-          this.demandeService.validateDemande(demande.id, { motifValidation: motif }).subscribe({
-            next: () => {
-              this.notifications.success(`Demande « ${demande.matricule} » validée.`);
-              this.decidedCount.update((n) => n + 1);
-              this.processingId.set(null);
-              this.load({ silent: true });
-              this.badges.refreshPending();
-            },
-            error: () => {
-              this.processingId.set(null);
-              // e.g. "already processed" by another validator (422): drop the stale row from the queue.
-              this.load({ silent: true });
-            },
-          });
-        });
+      this.validateModalDemande.set(demande);
+      this.validateModalOpen.set(true);
       return;
     }
 
-    // No anomaly haute — no confirmation, same undo-window pattern as validateSelection()
-    // below: the real POST is held behind an 8s bandeau instead of firing immediately behind
-    // a dialog. The queue advances to the next demande right away rather than waiting for it.
-    this.moveSelection(1);
-    this.undoToast.showUndo({
-      message: `Demande « ${demande.matricule} » validée`,
-      key: `validation-${demande.id}`,
-      durationMs: 8000,
-      onExpire: () => {
-        this.demandeService.validateDemande(demande.id, { motifValidation: motif }).subscribe({
-          next: () => {
-            this.decidedCount.update((n) => n + 1);
-            this.load({ silent: true });
-            this.badges.refreshPending();
-          },
-          error: () => {
-            this.notifications.error(`Échec de la validation de « ${demande.matricule} ».`);
-            this.load({ silent: true });
-          },
-        });
-      },
-      onUndo: () => {},
-    });
+    this.scheduleDecision([demande.id], `Demande « ${demande.matricule} » validée`, () => this.demandeService.validateDemande(demande.id, {}));
+  }
+
+  protected closeValidateModal(): void {
+    this.validateModalOpen.set(false);
+    this.validateModalDemande.set(null);
+  }
+
+  /** Reason picked in the modal: same flow as every other decision — the row leaves at once, « Annuler » holds the real POST. */
+  protected confirmValidate(payload: ValidateDemandePayload): void {
+    const demande = this.validateModalDemande();
+    if (!demande) return;
+    this.closeValidateModal();
+    this.scheduleDecision([demande.id], `Demande « ${demande.matricule} » validée`, () => this.demandeService.validateDemande(demande.id, payload));
   }
 
   protected reject(demande: DemandeCarburant): void {
@@ -510,24 +512,91 @@ export class ValidationComponent implements OnInit, OnDestroy {
   protected confirmReject(payload: RejectDemandePayload): void {
     const demande = this.rejectModalDemande();
     if (!demande) return;
-    this.rejectModalOpen.set(false);
-    this.processingId.set(demande.id);
-    this.demandeService.reject(demande.id, payload).subscribe({
-      next: () => {
-        this.notifications.success(`Demande « ${demande.matricule} » rejetée.`);
-        this.decidedCount.update((n) => n + 1);
-        this.processingId.set(null);
-        this.rejectModalDemande.set(null);
-        // Like an approval: the next demande of the queue opens (the rejected row is still in rows() here).
-        this.moveSelection(1);
-        this.load({ silent: true });
-        this.badges.refreshPending();
+    this.closeRejectModal();
+    this.scheduleDecision([demande.id], `Demande « ${demande.matricule} » rejetée`, () => this.demandeService.reject(demande.id, payload));
+  }
+
+  /**
+   * The one flow every decision of this screen goes through (valider, valider une anomalie haute, rejeter, tout valider):
+   * the demande(s) leave the lists at once, an « Annuler » toast keeps the real request back for a few seconds, and only
+   * then is it sent (the technicien is notified at that moment). Undo puts them back; a failure puts them back too.
+   */
+  private scheduleDecision<T>(ids: number[], message: string, run: () => Observable<T>, onSuccess?: (result: T) => void): void {
+    this.moveSelectionAway(ids);
+    this.pendingDecisionIds.update((pending) => new Set([...pending, ...ids]));
+    this.selectedIds.update((selected) => new Set([...selected].filter((id) => !ids.includes(id))));
+    this.decidedCount.update((n) => n + ids.length);
+
+    const restore = () => {
+      this.pendingDecisionIds.update((pending) => new Set([...pending].filter((id) => !ids.includes(id))));
+      this.decidedCount.update((n) => Math.max(0, n - ids.length));
+    };
+
+    this.undoToast.showUndo({
+      message,
+      key: `validation-${ids.length === 1 ? ids[0] : `batch-${ids[0]}-${ids.length}`}`,
+      durationMs: 8000,
+      onExpire: () => {
+        run().subscribe({
+          next: (result) => {
+            this.dropDecided(ids);
+            onSuccess?.(result);
+            this.load({ silent: true });
+            this.badges.refreshPending();
+          },
+          error: () => {
+            // The global HTTP interceptor already toasted the reason (e.g. « already processed » by another validator).
+            restore();
+            this.load({ silent: true });
+          },
+        });
       },
-      error: () => {
-        this.processingId.set(null);
-        this.rejectModalDemande.set(null);
-      },
+      onUndo: restore,
     });
+  }
+
+  /** The decided row was the open one: close the drawer (Simple) or open the row that takes its place (the queue views). */
+  private moveSelectionAway(ids: number[]): void {
+    const current = this.selectedId();
+    if (current === null || !ids.includes(current)) return;
+    if (this.viewMode() === 'simple') {
+      this.selectedId.set(null);
+      return;
+    }
+    const list = this.displayedRows();
+    const index = list.findIndex((r) => r.id === current);
+    const remaining = list.filter((r) => !ids.includes(r.id));
+    const next = list.slice(index + 1).find((r) => !ids.includes(r.id)) ?? remaining[remaining.length - 1];
+    if (next) {
+      this.selectRow(next);
+    } else {
+      this.selectedId.set(null);
+    }
+  }
+
+  /** The request went through: drop the rows for good and keep the counters right until the reload lands. */
+  private dropDecided(ids: number[]): void {
+    const set = new Set(ids);
+    const { sans, avec } = this.countCategories(set);
+    const readyMontant = this.allRows().filter((r) => set.has(r.id) && !(r.anomalies?.length)).reduce((sum, r) => sum + r.montant, 0);
+    this.serverCounts.update((c) => (c ? { toutes: c.toutes - sans - avec, sans_anomalie: c.sans_anomalie - sans, avec_anomalie: c.avec_anomalie - avec } : c));
+    this.readyIdsRaw.update((list) => list.filter((id) => !set.has(id)));
+    this.readyTotalRaw.update((total) => (total === null ? null : Math.max(0, Math.round((total - readyMontant) * 100) / 100)));
+    this.allRows.update((rows) => rows.filter((r) => !set.has(r.id)));
+    this.pendingDecisionIds.update((pending) => new Set([...pending].filter((id) => !set.has(id))));
+  }
+
+  /** How many of these (loaded) demandes carry no anomaly / at least one — the queue counters' categories. */
+  private countCategories(ids: ReadonlySet<number>): { sans: number; avec: number } {
+    let sans = 0;
+    let avec = 0;
+    if (ids.size === 0) return { sans, avec };
+    for (const row of this.allRows()) {
+      if (!ids.has(row.id)) continue;
+      if (row.anomalies?.length) avec++;
+      else sans++;
+    }
+    return { sans, avec };
   }
 
   // ---- Multi-select + batch (V3) ----
@@ -564,27 +633,11 @@ export class ValidationComponent implements OnInit, OnDestroy {
     }
     const ids = [...this.selectedIds()];
     if (ids.length === 0) return;
-    this.clearSelection();
 
-    this.undoToast.showUndo({
-      message: `${ids.length} demande(s) en cours de validation…`,
-      key: 'validation-batch',
-      durationMs: 10000,
-      onExpire: () => {
-        this.demandeService.validateBatch(ids).subscribe({
-          next: (result) => {
-            this.notifications.success(this.summarize(result));
-            this.decidedCount.update((n) => n + result.validated.length);
-            this.load({ silent: true });
-            this.badges.refreshPending();
-          },
-          error: () => {
-            this.notifications.error('Échec de la validation groupée.');
-            this.load({ silent: true });
-          },
-        });
-      },
-      onUndo: () => this.load({ silent: true }),
+    this.scheduleDecision(ids, `${ids.length} demande(s) validée(s)`, () => this.demandeService.validateBatch(ids), (result) => {
+      this.notifications.success(this.summarize(result));
+      // Demandes the server skipped (anomaly appeared, already treated) were not decided here.
+      this.decidedCount.update((n) => Math.max(0, n - result.skipped.length));
     });
   }
 
@@ -637,7 +690,9 @@ export class ValidationComponent implements OnInit, OnDestroy {
     // Remembered per user; a failed save only means the choice is not kept for next time.
     this.workspaceProfile.updateValidationViewMode(mode).subscribe({ error: () => {} });
     this.page = 1;
-    if (mode !== 'dossier' && this.sites().length === 0) {
+    // The other views keep a row selected; in the simple view that selection is an open drawer.
+    if (mode === 'simple') this.selectedId.set(null);
+    if (mode === 'tableau' && this.sites().length === 0) {
       this.siteService.list().subscribe({ next: (sites) => this.sites.set(sites.map((s) => ({ id: s.id, nom: s.nom }))), error: () => {} });
     }
     this.load();
@@ -664,8 +719,8 @@ export class ValidationComponent implements OnInit, OnDestroy {
     this.selectRow(row);
   }
 
-  protected onViewApprove(event: { row: DemandeCarburant; motif?: string }): void {
-    this.approve(event.row, event.motif);
+  protected onViewApprove(event: { row: DemandeCarburant }): void {
+    this.approve(event.row);
   }
 
   /** The ready group's checkbox: all of them, or none. */
@@ -702,12 +757,12 @@ export class ValidationComponent implements OnInit, OnDestroy {
       next: ({ avec, sans, ready }) => {
         this.loadError.set(false);
         this.serverCounts.set(avec.counts ?? null);
-        this.rows.set(orderByGravity([...avec.data, ...sans.data]));
+        this.allRows.set(orderByGravity([...avec.data, ...sans.data]));
         this.meta.set(null);
         this.loading.set(false);
         this.offlineMode.set(false);
-        this.readyIds.set(ready.ids);
-        this.readyTotal.set(ready.montantTotal);
+        this.readyIdsRaw.set(ready.ids);
+        this.readyTotalRaw.set(ready.montantTotal);
         // The table pre-checks the ready group (uncheck to leave one out); the analysis validates it as a whole.
         this.selectedIds.set(this.viewMode() === 'tableau' ? new Set(ready.ids) : new Set());
         this.applySelectionAfterLoad(this.rows());
@@ -730,7 +785,8 @@ export class ValidationComponent implements OnInit, OnDestroy {
       // Row content may have changed (e.g. after a single-item action); re-fetch its docs.
       this.selectedId.set(null);
       this.selectRow(stillSelected);
-    } else if (this.displayedRows().length > 0) {
+    } else if (this.viewMode() !== 'simple' && this.displayedRows().length > 0) {
+      // The simple view opens nothing by itself: its drawer only opens on « Voir ».
       this.selectRow(this.displayedRows()[0]);
     } else {
       this.selectedId.set(null);
@@ -752,7 +808,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.loadError.set(false);
         this.serverCounts.set(response.counts ?? null);
-        this.rows.set(response.data);
+        this.allRows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
         this.offlineMode.set(false);
@@ -772,7 +828,7 @@ export class ValidationComponent implements OnInit, OnDestroy {
           if (this.rows().length === 0) this.loadError.set(true);
           return;
         }
-        this.rows.set(snapshot.data.rows);
+        this.allRows.set(snapshot.data.rows);
         this.meta.set(snapshot.data.meta);
         this.offlineMode.set(true);
         this.offlineSyncedAt.set(snapshot.syncedAt);

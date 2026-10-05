@@ -57,6 +57,8 @@ export interface DemandeCarburant {
   motifRejetLabel?: string;
   motifRejetPrecision?: string;
   motifValidation?: string;
+  motifValidationLabel?: string;
+  motifValidationPrecision?: string;
   responsableId?: number;
   responsableName?: string;
   decidedAt?: string;
@@ -111,7 +113,9 @@ export interface RejectDemandePayload {
 }
 
 export interface ValidateDemandePayload {
+  /** One of VALIDATION_REASONS — required by the server when the demande carries a haute anomaly. */
   motifValidation?: string;
+  precision?: string;
 }
 
 export type BatchValidateSkipReason = 'has_anomalies' | 'already_traitee' | 'not_found';
@@ -128,6 +132,16 @@ export const REJECTION_REASONS: { value: string; label: string }[] = [
   { value: 'montant_hors_plafond', label: 'Montant hors plafond' },
   { value: 'motif_non_justifie', label: 'Motif non justifié' },
   { value: 'doublon', label: 'Doublon' },
+];
+
+/** Mirrors backend App\Enums\ValidationReason — kept in sync manually, same caveat as REJECTION_REASONS. */
+export const VALIDATION_REASONS: { value: string; label: string }[] = [
+  { value: 'erreur_saisie_corrigee', label: 'Erreur de saisie corrigée' },
+  { value: 'plafond_exceptionnel', label: 'Plafond exceptionnel autorisé' },
+  { value: 'mission_urgente', label: 'Mission urgente justifiée' },
+  { value: 'piece_hors_appli', label: 'Pièce justificative reçue hors appli' },
+  { value: 'cas_deja_traite', label: 'Cas déjà traité / connu' },
+  { value: 'autre', label: 'Autre' },
 ];
 
 export interface DemandeCarburantFilter extends BaseFilter {

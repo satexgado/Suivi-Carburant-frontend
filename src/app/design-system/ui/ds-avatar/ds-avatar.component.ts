@@ -20,8 +20,16 @@ export class DsAvatarComponent {
   readonly name = input.required<string>();
   readonly size = input<DsAvatarSize>('md');
   readonly variant = input<DsAvatarVariant>('accent');
+  /** Two letters ("MN" for Moussa Ndiaye) instead of one — for a person's identity on a detail page or card. */
+  readonly twoLetters = input(false);
 
-  protected readonly initial = computed(() => this.name().trim().charAt(0).toUpperCase() || '?');
+  protected readonly initial = computed(() => {
+    const name = this.name().trim();
+    if (!this.twoLetters()) return name.charAt(0).toUpperCase() || '?';
+    const words = name.split(/\s+/).filter(Boolean);
+    const letters = words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) ?? '';
+    return letters.toUpperCase() || '?';
+  });
 
   protected readonly colorClass = computed(() => {
     if (this.variant() === 'auto') return 'ds-avatar--palette-' + this.paletteIndex();

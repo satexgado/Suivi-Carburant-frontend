@@ -59,7 +59,7 @@ export class ValidationAnalysisViewComponent {
   readonly fullState = input<DemandeNavState>({ from: 'validation', label: 'Validation' });
 
   readonly select = output<DemandeCarburant>();
-  readonly approve = output<{ row: DemandeCarburant; motif?: string }>();
+  readonly approve = output<{ row: DemandeCarburant }>();
   readonly reject = output<DemandeCarburant>();
   readonly validateReady = output<void>();
   /** Narrow screens show one pane at a time: « Retour à la liste » leaves the analysis (the host clears the selection). */
@@ -67,7 +67,6 @@ export class ValidationAnalysisViewComponent {
   readonly enlarge = output<{ url: string; alt: string }>();
 
   protected readonly AnomalyType = AnomalyType;
-  protected readonly motif = signal('');
   protected readonly photosOpen = signal(false);
 
   protected readonly insight = signal<ValidationInsight | null>(null);
@@ -97,7 +96,6 @@ export class ValidationAnalysisViewComponent {
     return this.insight()?.items.find((i) => i.type === type) ?? null;
   });
 
-  protected readonly hasHaute = computed(() => this.anomalies().some((a) => a.severite === 'haute'));
   protected readonly kmAlert = computed(() => this.anomalies().some((a) => a.type === AnomalyType.KmRegression));
   protected readonly photoCount = computed(() => {
     const row = this.selected();
@@ -107,11 +105,10 @@ export class ValidationAnalysisViewComponent {
   private loadedFor: number | null = null;
 
   constructor() {
-    // A different demande selected: fetch its analysis (stale answers are dropped), reset the tab and the motif.
+    // A different demande selected: fetch its analysis (stale answers are dropped), reset the tab.
     effect(() => {
       const id = this.selectedId();
       untracked(() => {
-        this.motif.set('');
         this.activeType.set(null);
         this.photosOpen.set(false);
         if (id === null || id === this.loadedFor) return;
@@ -151,15 +148,8 @@ export class ValidationAnalysisViewComponent {
     return parts.length < 2 ? name : `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
   }
 
-  protected canApprove(): boolean {
-    return !this.hasHaute() || this.motif().trim().length > 0;
-  }
-
   protected onApprove(): void {
     const row = this.selected();
-    if (!row || !this.canApprove()) return;
-    const motif = this.motif().trim();
-    this.approve.emit({ row, motif: motif || undefined });
-    this.motif.set('');
+    if (row) this.approve.emit({ row });
   }
 }

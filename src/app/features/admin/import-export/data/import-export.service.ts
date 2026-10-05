@@ -30,6 +30,11 @@ export class ImportExportService {
     return this.http.post<ImportCommitResult>(`${this.baseUrl}/${entity}/commit`, { previewToken });
   }
 
+  /** Handles the next rows of a running import (a few seconds at most) and returns its up-to-date log — called again until it is over. */
+  process(id: number): Observable<ImportLog> {
+    return this.http.post<ImportLog>(`${this.baseUrl}/logs/${id}/process`, {});
+  }
+
   getLog(id: number): Observable<ImportLog> {
     return this.http.get<ImportLog>(`${this.baseUrl}/logs/${id}`);
   }

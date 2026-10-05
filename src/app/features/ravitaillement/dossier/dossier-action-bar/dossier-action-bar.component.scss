@@ -41,12 +41,6 @@
   min-width: 0;
 }
 
-.action-bar__label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-danger-text);
-}
-
 .action-bar__actions {
   display: flex;
   gap: var(--space-3);

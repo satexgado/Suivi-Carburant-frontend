@@ -159,12 +159,8 @@
     </div>
     @if (showActionBar()) {
       <app-dossier-action-bar
-        [requiresMotif]="hasHauteAnomalie()"
-        [motif]="motifValidation()"
-        [canApprove]="canApprove()"
         [processing]="processing()"
         [hasNext]="nextId() !== null"
-        (motifChange)="motifValidation.set($event)"
         (approve)="approve()"
         (reject)="reject()"
       />
@@ -172,6 +168,13 @@
   </div>
 
   <app-image-lightbox [open]="lightboxOpen()" [src]="lightboxUrl()" [alt]="lightboxAlt()" (closed)="closeLightbox()" />
+
+  <app-validate-demande-modal
+    [open]="validateModalOpen()"
+    [matricule]="d.matricule"
+    (confirmed)="confirmValidate($event)"
+    (closed)="closeValidateModal()"
+  />
 
   <app-reject-demande-modal
     [open]="rejectModalOpen()"

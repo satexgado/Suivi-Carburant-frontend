@@ -8,6 +8,8 @@ import { closestMatch } from '../../../core/utils/levenshtein.util';
 export interface SearchableSelectOption {
   id: number | string;
   label: string;
+  /** Short muted text shown after the label (e.g. « 12 fois · dernier 03/10 ») — rendered in the `contextual` section. */
+  hint?: string;
 }
 
 export interface SearchableSelectSuggestions {
@@ -19,6 +21,12 @@ export interface SearchableSelectSuggestions {
    * suggestions (smart-defaults scoping audit). Optional for backward compatibility with
    * any caller not yet returning it. */
   teamRecents?: SearchableSelectOption[];
+  /**
+   * The most probable picks given something the form already knows (e.g. the chauffeurs who already drove the chosen
+   * vehicle), shown FIRST under their own heading. The same options are dropped from the other sections so nothing
+   * is listed twice. Optional: callers that know no context simply leave it out.
+   */
+  contextual?: { label: string; options: SearchableSelectOption[] };
 }
 
 const MIN_QUERY_LENGTH = 2;
@@ -253,6 +261,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     if (this.showSuggestions() || this.showAllSection()) {
       const s = this.suggestions();
       return [
+        ...(s?.contextual?.options ?? []),
         ...(s?.recents ?? []),
         ...(s?.frequents ?? []),
         ...(this.showTeamRecents() ? (s?.teamRecents ?? []) : []),
@@ -263,9 +272,15 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     return freeText ? [...this.visibleOptions(), freeText] : this.visibleOptions();
   });
 
+  protected readonly contextualCount = computed(() => this.suggestions()?.contextual?.options.length ?? 0);
+  protected readonly contextualLabel = computed(() => this.suggestions()?.contextual?.label ?? '');
   protected readonly recentsCount = computed(() => this.suggestions()?.recents.length ?? 0);
   protected readonly frequentsCount = computed(() => this.suggestions()?.frequents.length ?? 0);
   protected readonly teamRecentsCount = computed(() => (this.showTeamRecents() ? (this.suggestions()?.teamRecents?.length ?? 0) : 0));
+  // Where each section starts in activeItems() (the contextual block, when there is one, comes first).
+  protected readonly frequentsStart = computed(() => this.contextualCount() + this.recentsCount());
+  protected readonly teamStart = computed(() => this.frequentsStart() + this.frequentsCount());
+  protected readonly allStart = computed(() => this.teamStart() + this.teamRecentsCount());
   /** Only shown when the user has zero personal récents/fréquents — never alongside them. */
   protected readonly showTeamRecents = computed(
     () => this.recentsCount() === 0 && this.frequentsCount() === 0 && (this.suggestions()?.teamRecents?.length ?? 0) > 0
@@ -466,9 +481,20 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     this.suggestionsFetched = true;
     this.suggestionsLoading.set(true);
     fn().subscribe((groups) => {
-      this.suggestions.set(groups);
+      this.suggestions.set(this.withoutContextualDuplicates(groups));
       this.suggestionsLoading.set(false);
     });
+  }
+
+  /** A pick already listed in the `contextual` section is not repeated in Récents / Fréquents / équipe. */
+  private withoutContextualDuplicates(groups: SearchableSelectSuggestions): SearchableSelectSuggestions {
+    const contextual = groups.contextual?.options ?? [];
+    if (contextual.length === 0) {
+      return groups;
+    }
+    const taken = new Set(contextual.map((o) => o.id));
+    const keep = (list: SearchableSelectOption[]) => list.filter((o) => !taken.has(o.id));
+    return { ...groups, recents: keep(groups.recents), frequents: keep(groups.frequents), teamRecents: groups.teamRecents ? keep(groups.teamRecents) : undefined };
   }
 
   private loadAllFirstPageOnce(): void {
@@ -520,7 +546,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
       return fromOptions;
     }
     const s = this.suggestions();
-    const fromSuggestions = s ? [...s.recents, ...s.frequents, ...(s.teamRecents ?? [])].find((o) => o.id === optionId) : undefined;
+    const fromSuggestions = s ? [...(s.contextual?.options ?? []), ...s.recents, ...s.frequents, ...(s.teamRecents ?? [])].find((o) => o.id === optionId) : undefined;
     if (fromSuggestions) {
       return fromSuggestions;
     }

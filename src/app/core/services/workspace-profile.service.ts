@@ -265,9 +265,10 @@ export class WorkspaceProfileService {
 
   /** Vehicles list grid/table layout (audit v2, T8). */
   readonly vehiclesViewMode = computed<'grid' | 'table'>(() => this.prefs()?.vehiclesViewMode ?? 'grid');
+  readonly chauffeursViewMode = computed<'grid' | 'table'>(() => this.prefs()?.chauffeursViewMode ?? 'grid');
 
-  /** Validation screen layout: the dossier split view (default), the grouped table, or the analysis view. */
-  readonly validationViewMode = computed<'dossier' | 'tableau' | 'analyse'>(() => this.prefs()?.validationViewMode ?? 'dossier');
+  /** Validation screen layout: the simple list (default), the dossier split view, the grouped table, or the analysis view. */
+  readonly validationViewMode = computed<'simple' | 'dossier' | 'tableau' | 'analyse'>(() => this.prefs()?.validationViewMode ?? 'simple');
 
   /**
    * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
@@ -416,8 +417,22 @@ export class WorkspaceProfileService {
     });
   }
 
+  /** Same direct-PATCH shape as updateVehiclesViewMode() — the chauffeurs list has the same cards/table toggle. */
+  updateChauffeursViewMode(mode: 'grid' | 'table'): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { chauffeursViewMode: mode }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
   /** Same direct-PATCH shape as updateVehiclesViewMode(). */
-  updateValidationViewMode(mode: 'dossier' | 'tableau' | 'analyse'): Observable<User> {
+  updateValidationViewMode(mode: 'simple' | 'dossier' | 'tableau' | 'analyse'): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { validationViewMode: mode }).subscribe({
         next: (user) => {

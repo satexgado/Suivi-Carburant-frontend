@@ -316,19 +316,6 @@
   color: var(--color-text-secondary);
 }
 
-.tv__motif {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-width: 480px;
-
-  span {
-    font-size: var(--text-sm);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-danger-text);
-  }
-}
-
 .tv__actions {
   display: flex;
   align-items: center;

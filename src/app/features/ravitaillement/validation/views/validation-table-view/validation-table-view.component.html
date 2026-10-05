@@ -107,14 +107,8 @@
                 <p class="tv__context">
                   {{ row.site }}@if (row.region) { · {{ row.region }} } · {{ row.projet }} · {{ row.motif }} · saisie à {{ row.createdAt | date: 'HH:mm' }}@if (d?.createdByName) { par {{ d!.createdByName }} }
                 </p>
-                @if (hasHaute(row)) {
-                  <label class="tv__motif">
-                    <span>Motif requis pour valider malgré l'anomalie haute</span>
-                    <input type="text" class="input" maxlength="150" placeholder="Ex. erreur de saisie confirmée par photo…" [value]="motif()" (input)="motif.set($any($event.target).value)" (click)="$event.stopPropagation()" />
-                  </label>
-                }
                 <div class="tv__actions">
-                  <button type="button" class="btn btn--success" [disabled]="processingId() === row.id || (hasHaute(row) && !motif().trim())" (click)="onApprove(row)">
+                  <button type="button" class="btn btn--success" [disabled]="processingId() === row.id" (click)="onApprove(row)">
                     <i class="fas fa-check" aria-hidden="true"></i> Valider <kbd class="btn__kbd">V</kbd>
                   </button>
                   <button type="button" class="btn btn--danger" [disabled]="processingId() === row.id" (click)="reject.emit(row)">

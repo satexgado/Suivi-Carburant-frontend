@@ -47,8 +47,8 @@
           {{ statutLabel(d.statut) }}
         }
       </div>
-      @if (d.statut === StatutDemande.Valide && d.motifValidation) {
-        <div class="identity__note">Motif : {{ d.motifValidation }}</div>
+      @if (d.statut === StatutDemande.Valide && d.motifValidationLabel) {
+        <div class="identity__note">Motif : {{ d.motifValidationLabel }}@if (d.motifValidationPrecision) { — {{ d.motifValidationPrecision }} }</div>
       }
     </div>
   </div>

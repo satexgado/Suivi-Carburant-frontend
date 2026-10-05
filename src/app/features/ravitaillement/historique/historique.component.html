@@ -71,7 +71,7 @@
     <div class="pill-options">
       <button type="button" class="pill-option" [class.pill-option--active]="!dateFrom() && !dateTo()" (click)="onPeriodChange('', ''); periodPill.close()">Toutes les dates</button>
       @for (option of periodOptions; track option.value) {
-        <button type="button" class="pill-option" (click)="setPeriod(option.value); periodPill.close()">{{ option.label }}</button>
+        <button type="button" class="pill-option" [class.pill-option--active]="activePeriodPreset() === option.value" (click)="setPeriod(option.value); periodPill.close()">{{ option.label }}</button>
       }
     </div>
     <div class="pill-divider"></div>
@@ -164,7 +164,7 @@
       (action)="retry()"
     />
   } @else if (!loading() && rows().length === 0) {
-    <app-empty-state icon="fas fa-folder-open" title="Aucune demande" message="Aucune demande ne correspond à ces critères." />
+    <app-empty-state icon="fas fa-folder-open" [title]="emptyState().title" [message]="emptyState().message" [actionLabel]="emptyState().actionLabel" (action)="onEmptyAction()" />
   } @else {
     <div class="historique-table">
       <table>
@@ -411,15 +411,9 @@
       </a>
       @if (demande.statut === StatutDemande.EnAttente && authService.hasPermission(Permission.RavitaillementValidate)) {
         <div class="ds-dropdown-menu__divider"></div>
-        @if (hasHauteAnomalie(demande)) {
-          <a routerLink="/validation" class="ds-dropdown-menu__item" title="Une anomalie de gravité haute exige un motif de validation, saisi depuis la page Validation">
-            <i class="fas fa-clipboard-check"></i> Traiter dans Validation
-          </a>
-        } @else {
-          <button type="button" class="ds-dropdown-menu__item" [disabled]="offline()" (click)="approveDemande(demande)">
-            <i class="fas fa-check"></i> Valider
-          </button>
-        }
+        <button type="button" class="ds-dropdown-menu__item" [disabled]="offline()" (click)="approveDemande(demande)">
+          <i class="fas fa-check"></i> Valider
+        </button>
         <button type="button" class="ds-dropdown-menu__item" [disabled]="offline()" (click)="startReject(demande)">
           <i class="fas fa-times"></i> Rejeter
         </button>
@@ -450,6 +444,13 @@
   (reject)="startReject($event)"
   (redo)="redoDemande($event)"
   (remove)="deleteDemande($event)"
+/>
+
+<app-validate-demande-modal
+  [open]="validateTarget() !== null"
+  [matricule]="validateTarget()?.matricule ?? ''"
+  (confirmed)="confirmValidate($event)"
+  (closed)="closeValidate()"
 />
 
 <app-reject-demande-modal

@@ -63,13 +63,36 @@
       (scroll)="onPanelScroll($event)"
     >
       @if (showSuggestions() || showAllSection()) {
-        @if (recentsCount() > 0) {
-          <li class="ds-searchable-select__section-label" role="presentation">Récents</li>
-          @for (opt of activeItems().slice(0, recentsCount()); track opt.id; let i = $index) {
+        @if (contextualCount() > 0) {
+          <li class="ds-searchable-select__section-label ds-searchable-select__section-label--contextual" role="presentation">{{ contextualLabel() }}</li>
+          @for (opt of activeItems().slice(0, contextualCount()); track opt.id; let i = $index) {
             <li
               [id]="optionId(i)"
               class="ds-searchable-select__option"
               [class.ds-searchable-select__option--active]="i === highlightedIndex()"
+              [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
+              role="option"
+              [attr.aria-selected]="isSelected(opt.id)"
+              (mousedown)="$event.preventDefault()"
+              (click)="selectOption(opt)"
+            >
+              {{ opt.label }}
+              @if (opt.hint) {
+                <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+              }
+              @if (isSelected(opt.id)) {
+                <i class="fas fa-check ds-searchable-select__check"></i>
+              }
+            </li>
+          }
+        }
+        @if (recentsCount() > 0) {
+          <li class="ds-searchable-select__section-label" role="presentation">Récents</li>
+          @for (opt of activeItems().slice(contextualCount(), contextualCount() + recentsCount()); track opt.id; let i = $index) {
+            <li
+              [id]="optionId(contextualCount() + i)"
+              class="ds-searchable-select__option"
+              [class.ds-searchable-select__option--active]="contextualCount() + i === highlightedIndex()"
               [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
               role="option"
               [attr.aria-selected]="isSelected(opt.id)"
@@ -85,11 +108,11 @@
         }
         @if (frequentsCount() > 0) {
           <li class="ds-searchable-select__section-label" role="presentation">Fréquents</li>
-          @for (opt of activeItems().slice(recentsCount(), recentsCount() + frequentsCount()); track opt.id; let i = $index) {
+          @for (opt of activeItems().slice(frequentsStart(), frequentsStart() + frequentsCount()); track opt.id; let i = $index) {
             <li
-              [id]="optionId(recentsCount() + i)"
+              [id]="optionId(frequentsStart() + i)"
               class="ds-searchable-select__option"
-              [class.ds-searchable-select__option--active]="recentsCount() + i === highlightedIndex()"
+              [class.ds-searchable-select__option--active]="frequentsStart() + i === highlightedIndex()"
               [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
               role="option"
               [attr.aria-selected]="isSelected(opt.id)"
@@ -105,11 +128,11 @@
         }
         @if (showTeamRecents()) {
           <li class="ds-searchable-select__section-label" role="presentation">Récents dans l'équipe</li>
-          @for (opt of activeItems().slice(recentsCount() + frequentsCount(), recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
+          @for (opt of activeItems().slice(teamStart(), teamStart() + teamRecentsCount()); track opt.id; let i = $index) {
             <li
-              [id]="optionId(recentsCount() + frequentsCount() + i)"
+              [id]="optionId(teamStart() + i)"
               class="ds-searchable-select__option"
-              [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + i === highlightedIndex()"
+              [class.ds-searchable-select__option--active]="teamStart() + i === highlightedIndex()"
               [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
               role="option"
               [attr.aria-selected]="isSelected(opt.id)"
@@ -126,11 +149,11 @@
         @if (showAllSection()) {
           @if (allItems().length > 0) {
             <li class="ds-searchable-select__section-label" role="presentation">Tous</li>
-            @for (opt of activeItems().slice(recentsCount() + frequentsCount() + teamRecentsCount()); track opt.id; let i = $index) {
+            @for (opt of activeItems().slice(allStart()); track opt.id; let i = $index) {
               <li
-                [id]="optionId(recentsCount() + frequentsCount() + teamRecentsCount() + i)"
+                [id]="optionId(allStart() + i)"
                 class="ds-searchable-select__option"
-                [class.ds-searchable-select__option--active]="recentsCount() + frequentsCount() + teamRecentsCount() + i === highlightedIndex()"
+                [class.ds-searchable-select__option--active]="allStart() + i === highlightedIndex()"
                 [class.ds-searchable-select__option--selected]="isSelected(opt.id)"
                 role="option"
                 [attr.aria-selected]="isSelected(opt.id)"

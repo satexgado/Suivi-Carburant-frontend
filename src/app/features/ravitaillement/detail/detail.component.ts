@@ -2,21 +2,19 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { finalize } from 'rxjs';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
-import { DemandeActionsService } from '../data/demande-actions.service';
+import { DecisionHooks, DemandeActionsService } from '../data/demande-actions.service';
 import { DemandeNavState, DemandeNavigationService } from '../data/demande-navigation';
 import { FichierService } from '../../fichiers/data/fichier.service';
-import { DemandeCarburant, RejectDemandePayload, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { DemandeCarburant, REJECTION_REASONS, RejectDemandePayload, StatutDemande, VALIDATION_REASONS, ValidateDemandePayload } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
 import { AuthService } from '../../../core/services/auth.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { RavitaillementBadgeService } from '../../../core/services/ravitaillement-badge.service';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { RejectDemandeModalComponent } from '../../../shared/ui/reject-demande-modal/reject-demande-modal.component';
+import { ValidateDemandeModalComponent } from '../../../shared/ui/validate-demande-modal/validate-demande-modal.component';
 import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { DossierFiguresComponent } from '../dossier/dossier-figures/dossier-figures.component';
 import { DossierAnomaliesComponent } from '../dossier/dossier-anomalies/dossier-anomalies.component';
@@ -38,6 +36,7 @@ import { DossierActionBarComponent } from '../dossier/dossier-action-bar/dossier
     DsBadgeComponent,
     DsDropdownMenuComponent,
     RejectDemandeModalComponent,
+    ValidateDemandeModalComponent,
     ImageLightboxComponent,
     DossierFiguresComponent,
     DossierAnomaliesComponent,
@@ -56,8 +55,6 @@ export class DetailComponent implements OnInit {
   private readonly demandeActions = inject(DemandeActionsService);
   private readonly navigation = inject(DemandeNavigationService);
   private readonly fichierService = inject(FichierService);
-  private readonly notifications = inject(NotificationService);
-  private readonly badges = inject(RavitaillementBadgeService);
   protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly authService = inject(AuthService);
   protected readonly Permission = Permission;
@@ -90,10 +87,9 @@ export class DetailComponent implements OnInit {
   protected readonly skeletonFields = Array.from({ length: 6 }, (_, i) => i);
   protected readonly processing = signal(false);
   protected readonly rejectModalOpen = signal(false);
-  /** Required by the server to validate a demande carrying a haute-severity anomaly (see DemandeCarburantController::validateDemande). */
-  protected readonly motifValidation = signal('');
+  /** A demande carrying a haute-severity anomaly is validated through the reason modal (see DemandeCarburantController::validateDemande). */
+  protected readonly validateModalOpen = signal(false);
   protected readonly hasHauteAnomalie = computed(() => !!this.demande() && this.demandeActions.hasHauteAnomalie(this.demande()!));
-  protected readonly canApprove = computed(() => !this.hasHauteAnomalie() || this.motifValidation().trim().length > 0);
   protected readonly photoCompteurUrl = signal<string | null>(null);
   protected readonly photoFactureUrl = signal<string | null>(null);
   protected readonly photoCompteurLoading = signal(false);
@@ -170,7 +166,7 @@ export class DetailComponent implements OnInit {
   private resetForNewDemande(): void {
     this.demande.set(null);
     this.rejectModalOpen.set(false);
-    this.motifValidation.set('');
+    this.validateModalOpen.set(false);
     this.lightboxOpen.set(false);
     this.revokeUrls();
   }
@@ -237,22 +233,58 @@ export class DetailComponent implements OnInit {
     this.demandeActions.redo(demande);
   }
 
-  /** "Valider et suivante": validates (after the usual confirmation), then opens the next demande of the origin list. */
+  /** "Valider et suivante": validates (through the reason modal for a haute anomaly), then opens the next demande of the origin list. */
   protected approve(): void {
     const demande = this.demande();
-    if (!demande || !this.canApprove()) return;
-    this.processing.set(true);
-    this.demandeActions
-      .approve(demande, this.hasHauteAnomalie() ? this.motifValidation() : undefined)
-      .pipe(finalize(() => this.processing.set(false)))
-      .subscribe((updated) => {
-        if (!updated) return;
-        if (this.hasNavigation()) {
-          this.continueAfterDecision();
-        } else {
-          this.refreshDemande(demande.id);
-        }
-      });
+    if (!demande) return;
+    if (this.hasHauteAnomalie()) {
+      this.validateModalOpen.set(true);
+      return;
+    }
+    this.runApprove(demande);
+  }
+
+  protected closeValidateModal(): void {
+    this.validateModalOpen.set(false);
+  }
+
+  protected confirmValidate(reason: ValidateDemandePayload): void {
+    const demande = this.demande();
+    if (!demande) return;
+    this.validateModalOpen.set(false);
+    this.runApprove(demande, reason);
+  }
+
+  private runApprove(demande: DemandeCarburant, reason?: ValidateDemandePayload): void {
+    const label = VALIDATION_REASONS.find((r) => r.value === reason?.motifValidation)?.label;
+    this.demandeActions.validate(
+      demande,
+      reason,
+      this.decisionHooks(demande, { statut: StatutDemande.Valide, motifValidationLabel: label, motifValidationPrecision: reason?.precision }),
+    );
+  }
+
+  /**
+   * A decision is held behind the « Annuler » toast (see DemandeActionsService.validate): with a list context the next
+   * demande opens at once and an undo brings this one back; without one the page shows the new statut in place and
+   * re-reads the demande once the request went through.
+   */
+  private decisionHooks(demande: DemandeCarburant, outcome: Partial<DemandeCarburant>): DecisionHooks {
+    const inList = this.hasNavigation();
+    const id = demande.id;
+    return {
+      apply: () => {
+        if (inList) this.continueAfterDecision();
+        else this.demande.set({ ...demande, ...outcome });
+      },
+      restore: () => {
+        if (inList) this.router.navigate(['/demandes', id], { state: this.navState });
+        else if (this.currentId === id) this.demande.set(demande);
+      },
+      settled: () => {
+        if (!inList && this.currentId === id) this.refreshDemande(id);
+      },
+    };
   }
 
   protected reject(): void {
@@ -279,20 +311,12 @@ export class DetailComponent implements OnInit {
     const demande = this.demande();
     if (!demande) return;
     this.rejectModalOpen.set(false);
-    this.processing.set(true);
-    this.demandeService.reject(demande.id, payload).subscribe({
-      next: () => {
-        this.processing.set(false);
-        this.notifications.success('Demande rejetée.');
-        this.badges.refreshPending();
-        if (this.hasNavigation()) {
-          this.continueAfterDecision();
-        } else {
-          this.refreshDemande(demande.id);
-        }
-      },
-      error: () => this.processing.set(false),
-    });
+    const label = REJECTION_REASONS.find((r) => r.value === payload.motifRejet)?.label;
+    this.demandeActions.reject(
+      demande,
+      payload,
+      this.decisionHooks(demande, { statut: StatutDemande.Rejete, motifRejet: payload.motifRejet, motifRejetLabel: label, motifRejetPrecision: payload.precision }),
+    );
   }
 
   protected openLightbox(image: { url: string; alt: string }): void {

@@ -1,9 +1,12 @@
 import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { BaseApiService, RequestOptions } from '../../../core/services/http/base-api.service';
 import { Chauffeur } from '../../../core/models/chauffeur/chauffeur.model';
 import { VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
 import { ChauffeurFilter } from '../../../core/models/chauffeur/chauffeur-filter.model';
+import { ChauffeurOverview } from '../../../core/models/chauffeur/chauffeur-overview.model';
+import { SKIP_ERROR_HANDLING } from '../../../core/services/http/api-error.util';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 import { SearchableSelectSuggestions } from '../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
 
@@ -42,7 +45,26 @@ export class ChauffeurService extends BaseApiService {
     return this.http.patch<Chauffeur>(`${this.url(id)}/actif`, { actif });
   }
 
+  /** The figures of the detail page (pleins, spend, consumption, missing invoices, vehicles driven, summary). */
+  getOverview(id: number): Observable<ChauffeurOverview> {
+    return this.http.get<ChauffeurOverview>(`${this.url(id)}/overview`, { headers: { [SKIP_ERROR_HANDLING]: '1' } });
+  }
+
   delete(id: number): Observable<void> {
     return this.remove(id);
+  }
+
+  /** Excel export of the list (full access only): the filtered results as shown, or everything with `all`. */
+  exportData(filters: object = {}, all = false): Observable<Blob> {
+    let params = new HttpParams();
+    if (all) {
+      params = params.set('all', '1');
+    }
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== '') {
+        params = params.set(key, String(value));
+      }
+    });
+    return this.http.get(`${this.resourceUrl()}/export`, { params, responseType: 'blob' });
   }
 }

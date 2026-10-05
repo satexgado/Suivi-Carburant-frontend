@@ -69,15 +69,10 @@
               placeholder="Rechercher ou saisir un matricule…"
               [search]="vehicleSearch"
               [getSuggestions]="vehicleGetSuggestions"
+              [suggestionsKey]="contextKey()"
               [loadPage]="vehicleLoadPage"
               [allowFreeText]="true"
               [errorMessage]="form.controls.matricule.invalid && form.controls.matricule.touched ? 'Matricule requis.' : null"
-            />
-            <app-vehicle-resume-banner
-              [visible]="showResumeBanner()"
-              [date]="lastDemandeForVehicle()?.date ?? null"
-              (ignore)="ignoreResume()"
-              (apply)="applyResume()"
             />
             @if (unknownMatriculeChecked()) {
               <!-- Shown right under the field: the same information used to sit only in the
@@ -125,10 +120,14 @@
               placeholder="Rechercher ou saisir un nom…"
               [search]="chauffeurSearch"
               [getSuggestions]="chauffeurGetSuggestions"
+              [suggestionsKey]="contextKey()"
               [loadPage]="chauffeurLoadPage"
               [allowFreeText]="true"
               [errorMessage]="form.controls.chauffeur.invalid && form.controls.chauffeur.touched ? 'Chauffeur requis.' : null"
             />
+            @if (autofillHint('chauffeur'); as hint) {
+              <span class="text-xs field-hint field-hint--autofill" role="status"><i class="fas fa-magic" aria-hidden="true"></i> {{ hint }}</span>
+            }
           </div>
 
           <div class="field">
@@ -142,12 +141,28 @@
               [attr.aria-describedby]="form.controls.regionId.invalid && form.controls.regionId.touched ? 'regionId-error' : null"
             >
               <option [ngValue]="null">Sélectionner…</option>
-              @for (region of referenceData()?.regions ?? []; track region.id) {
-                <option [ngValue]="region.id">{{ region.nom }}</option>
+              @if (probableRegions().length > 0) {
+                <optgroup label="Probables">
+                  @for (region of probableRegions(); track region.id) {
+                    <option [ngValue]="region.id">{{ region.nom }}</option>
+                  }
+                </optgroup>
+                <optgroup label="Toutes les régions">
+                  @for (region of referenceData()?.regions ?? []; track region.id) {
+                    <option [ngValue]="region.id">{{ region.nom }}</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (region of referenceData()?.regions ?? []; track region.id) {
+                  <option [ngValue]="region.id">{{ region.nom }}</option>
+                }
               }
             </select>
             @if (form.controls.regionId.invalid && form.controls.regionId.touched) {
               <span id="regionId-error" class="field-error" role="alert">Région requise.</span>
+            }
+            @if (autofillHint('regionId'); as hint) {
+              <span class="text-xs field-hint field-hint--autofill" role="status"><i class="fas fa-magic" aria-hidden="true"></i> {{ hint }}</span>
             }
           </div>
 
@@ -160,11 +175,15 @@
               placeholder="Rechercher ou saisir un site…"
               [search]="siteSearch"
               [getSuggestions]="siteGetSuggestions"
+              [suggestionsKey]="contextKey()"
               [loadPage]="siteLoadPage"
               [initialOption]="siteInitialOption()"
               [allowFreeText]="true"
               [errorMessage]="form.controls.siteId.invalid && form.controls.siteId.touched ? 'Site requis.' : null"
             />
+            @if (autofillHint('siteId'); as hint) {
+              <span class="text-xs field-hint field-hint--autofill" role="status"><i class="fas fa-magic" aria-hidden="true"></i> {{ hint }}</span>
+            }
           </div>
 
           <div class="field">
@@ -177,12 +196,28 @@
               [attr.aria-describedby]="form.controls.projetId.invalid && form.controls.projetId.touched ? 'projetId-error' : null"
             >
               <option [ngValue]="null">Sélectionner…</option>
-              @for (projet of referenceData()?.projets ?? []; track projet.id) {
-                <option [ngValue]="projet.id">{{ projet.nom }}</option>
+              @if (probableProjets().length > 0) {
+                <optgroup label="Probables">
+                  @for (projet of probableProjets(); track projet.id) {
+                    <option [ngValue]="projet.id">{{ projet.nom }}</option>
+                  }
+                </optgroup>
+                <optgroup label="Tous les projets">
+                  @for (projet of referenceData()?.projets ?? []; track projet.id) {
+                    <option [ngValue]="projet.id">{{ projet.nom }}</option>
+                  }
+                </optgroup>
+              } @else {
+                @for (projet of referenceData()?.projets ?? []; track projet.id) {
+                  <option [ngValue]="projet.id">{{ projet.nom }}</option>
+                }
               }
             </select>
             @if (form.controls.projetId.invalid && form.controls.projetId.touched) {
               <span id="projetId-error" class="field-error" role="alert">Projet requis.</span>
+            }
+            @if (autofillHint('projetId'); as hint) {
+              <span class="text-xs field-hint field-hint--autofill" role="status"><i class="fas fa-magic" aria-hidden="true"></i> {{ hint }}</span>
             }
           </div>
 
@@ -195,10 +230,14 @@
               placeholder="Rechercher ou saisir un motif…"
               [search]="motifSearch"
               [getSuggestions]="motifGetSuggestions"
+              [suggestionsKey]="contextKey()"
               [loadPage]="motifLoadPage"
               [allowFreeText]="true"
               [errorMessage]="form.controls.motif.invalid && form.controls.motif.touched ? 'Motif requis.' : null"
             />
+            @if (autofillHint('motif'); as hint) {
+              <span class="text-xs field-hint field-hint--autofill" role="status"><i class="fas fa-magic" aria-hidden="true"></i> {{ hint }}</span>
+            }
           </div>
         </div>
       </fieldset>
@@ -213,7 +252,7 @@
               type="number"
               min="0"
               class="input mono"
-              placeholder="km"
+              [placeholder]="lastKnownKm() !== null ? '> ' + lastKnownKm() + ' km' : 'km'"
               formControlName="kmAvant"
               [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
               [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
@@ -228,9 +267,15 @@
                   · {{ delta > 0 ? '+' : '' }}{{ delta }} km
                 }
               </span>
+            } @else if (lastKnownKm(); as lastKm) {
+              <span class="text-xs field-hint">
+                Dernier relevé connu : {{ lastKm }} km@if (lastKnownKmDate(); as lastDate) { (le {{ shortDate(lastDate, true) }}) }
+              </span>
             }
             @if (hasPreviewAnomaly(AnomalyType.KmRegression)) {
               <span class="text-xs field-error" role="status">Inférieur au dernier relevé : la demande sera signalée (kilométrage en régression).</span>
+            } @else if (kmBelowLastKnown()) {
+              <span class="text-xs field-error" role="status">Inférieur au dernier relevé connu ({{ lastKnownKm() }} km) : vérifiez le chiffre lu sur le compteur.</span>
             }
           </div>
 
@@ -252,6 +297,18 @@
             }
             @if (hasPreviewAnomaly(AnomalyType.AmountOverCeiling)) {
               <span class="text-xs field-error" role="status">Au-dessus du plafond autorisé : la demande sera signalée.</span>
+            }
+            @if (usualMontant(); as usual) {
+              <span class="text-xs field-hint montant-usual">
+                @if (usual.typical !== null) {
+                  Habituel ≈
+                  <button type="button" class="montant-usual__chip" (click)="useMontant(usual.typical)">{{ usual.typical | fcfa }}</button>
+                }
+                @if (usual.last !== usual.typical) {
+                  · dernier
+                  <button type="button" class="montant-usual__chip" (click)="useMontant(usual.last)">{{ usual.last | fcfa }}</button>
+                }
+              </span>
             }
             @if (estimatedLitres() || referenceData()?.plafondMontant) {
               <span class="text-xs field-hint">

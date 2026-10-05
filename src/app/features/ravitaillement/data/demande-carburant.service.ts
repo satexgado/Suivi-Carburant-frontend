@@ -11,6 +11,8 @@ import {
   ValidateDemandePayload,
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
+import { SaisieContext } from '../../../core/models/ravitaillement/saisie-context.model';
+import { RegularisationLink, RegularisationProposals, RegularisationResult } from '../../../core/models/ravitaillement/regularisation.model';
 import { ValidationInsight } from '../../../core/models/ravitaillement/validation-insight.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 
@@ -157,6 +159,18 @@ export class DemandeCarburantService extends BaseApiService {
     return this.http.post<AnomalyPreview>(`${this.resourceUrl()}/preview-anomalies`, payload);
   }
 
+  /**
+   * What history says about a matricule and/or a chauffeur (usual chauffeur, place, projet, motif, last reading…) plus
+   * the user's own last demande — the Saisie form's autofill. A convenience: a failure is silent, the form just works
+   * without suggestions.
+   */
+  context(params: { matricule?: string; chauffeur?: string } = {}): Observable<SaisieContext> {
+    const query: Record<string, string> = {};
+    if (params.matricule) query['matricule'] = params.matricule;
+    if (params.chauffeur) query['chauffeur'] = params.chauffeur;
+    return this.http.get<SaisieContext>(`${this.resourceUrl()}/context`, { params: query, headers: { [SKIP_ERROR_HANDLING]: '1' } });
+  }
+
   /** Definitive deletion, full access only (any statut) — see DemandeCarburantController::destroy(). */
   delete(id: number): Observable<void> {
     return this.remove(id);
@@ -195,5 +209,15 @@ export class DemandeCarburantService extends BaseApiService {
   linkChauffeur(id: number, chauffeurId: number, skipErrorHandling = false): Observable<DemandeCarburant> {
     const headers = skipErrorHandling ? { [SKIP_ERROR_HANDLING]: '1' } : undefined;
     return this.http.patch<DemandeCarburant>(`${this.url(id)}/chauffeur`, { chauffeurId }, { headers });
+  }
+
+  /** Régularisation « en un geste »: the record that clearly matches each free-text matricule / name, and the ones to choose. */
+  regularisationProposals(): Observable<RegularisationProposals> {
+    return this.http.get<RegularisationProposals>(`${this.resourceUrl()}/regularisation`, { headers: { [SKIP_ERROR_HANDLING]: '1' } });
+  }
+
+  /** Links every unlinked demande typed with each value to the chosen record, all or nothing. */
+  applyRegularisation(links: RegularisationLink[]): Observable<RegularisationResult> {
+    return this.http.post<RegularisationResult>(`${this.resourceUrl()}/regularisation/apply`, { links });
   }
 }

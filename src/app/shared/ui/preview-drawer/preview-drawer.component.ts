@@ -19,6 +19,8 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 export class PreviewDrawerComponent {
   readonly open = input(false);
   readonly title = input('');
+  /** Wider panel with an unpadded body, for content that brings its own padding (e.g. a full dossier). */
+  readonly wide = input(false);
 
   readonly closed = output<void>();
 

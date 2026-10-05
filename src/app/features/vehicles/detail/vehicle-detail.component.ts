@@ -1,14 +1,10 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RemoteUpdateWatcherService } from '../../../core/services/remote-update-watcher.service';
 import { VehicleService } from '../data/vehicle.service';
-import { ActivityLogService } from '../../admin/activity-log/data/activity-log.service';
-import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
-import { Vehicle, VehicleConsumption } from '../../../core/models/vehicle/vehicle.model';
-import { ActivityLog } from '../../../core/models/admin/activity-log.model';
-import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
-import { actionLabel, actionVariant } from '../../../core/utils/activity-log.util';
+import { Vehicle } from '../../../core/models/vehicle/vehicle.model';
+import { VehicleOverview } from '../../../core/models/vehicle/vehicle-overview.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
@@ -16,12 +12,36 @@ import { DeferredDeleteService } from '../../../core/services/deferred-delete.se
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { UserLinkComponent, RefreshToastComponent, FcfaPipe } from '../../../shared';
+import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
+import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
+import { DetailHeaderComponent, FcfaPipe, KpiTileComponent, RefreshToastComponent, SummarySentenceComponent } from '../../../shared';
+import { InsightBarPoint, InsightBarsComponent } from '../../ravitaillement/validation/insight/insight-bars/insight-bars.component';
 
+const fr = (value: number, decimals = 0): string => value.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+/**
+ * Vehicle detail: header with the actions menu, a server-written summary sentence, four key figures, the monthly
+ * consumption chart against the threshold, the latest pleins, who drives the vehicle and its characteristics. The figures
+ * come from GET /vehicles/:id/overview (demande content: only asked of whoever may read ravitaillement).
+ */
 @Component({
   selector: 'app-vehicle-detail',
-  imports: [RouterLink, DatePipe, DsCardComponent, DsBadgeComponent, UserLinkComponent, RefreshToastComponent, FcfaPipe],
+  imports: [
+    RouterLink,
+    DatePipe,
+    NgTemplateOutlet,
+    DsCardComponent,
+    DsBadgeComponent,
+    DsAvatarComponent,
+    DsDropdownMenuComponent,
+    DetailHeaderComponent,
+    KpiTileComponent,
+    SummarySentenceComponent,
+    InsightBarsComponent,
+    RefreshToastComponent,
+    FcfaPipe,
+  ],
   templateUrl: './vehicle-detail.component.html',
   styleUrl: './vehicle-detail.component.scss',
 })
@@ -29,8 +49,6 @@ export class VehicleDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly vehicleService = inject(VehicleService);
-  private readonly activityLogService = inject(ActivityLogService);
-  private readonly demandeCarburantService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly deferredDelete = inject(DeferredDeleteService);
@@ -46,54 +64,63 @@ export class VehicleDetailComponent implements OnInit {
 
   protected readonly vehicle = signal<Vehicle | null>(null);
   protected readonly loading = signal(true);
-  protected readonly activity = signal<ActivityLog[]>([]);
-  protected readonly demandes = signal<DemandeCarburant[]>([]);
-  protected readonly consumption = signal<VehicleConsumption | null>(null);
-  protected readonly consumptionError = signal(false);
+  protected readonly overview = signal<VehicleOverview | null>(null);
+  protected readonly overviewLoading = signal(false);
 
-  protected readonly actionLabel = actionLabel;
-  protected readonly actionVariant = actionVariant;
+  protected readonly canSeeDemandes = computed(() =>
+    this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])
+  );
+
+  protected readonly fr = fr;
+
+  /** The six monthly bars: over the threshold they turn amber; a month with no usable interval draws nothing. */
+  protected readonly chartPoints = computed<InsightBarPoint[]>(() => {
+    const o = this.overview();
+    if (!o) return [];
+    return o.byMonth.map((m) => ({
+      label: new Date(Number(m.month.slice(0, 4)), Number(m.month.slice(5, 7)) - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }),
+      value: m.value,
+      display: m.value === null ? '—' : fr(m.value, 1),
+      tone: m.value !== null && m.value > o.consumption.threshold ? 'warning' : 'neutral',
+    }));
+  });
+
+  protected readonly chartThreshold = computed(() => {
+    const o = this.overview();
+    return o ? { value: o.consumption.threshold, label: `seuil ${fr(o.consumption.threshold, 1)}`, tone: 'warning' as const } : null;
+  });
+
+  protected readonly consumptionTone = computed(() => {
+    const o = this.overview();
+    return o && o.consumption.value !== null && o.consumption.value > o.consumption.threshold ? 'warning' : 'neutral';
+  });
+
+  /** « −20 % vs août » — the previous month is named, so the figure is not ambiguous. */
+  protected readonly spendSub = computed(() => {
+    const o = this.overview();
+    if (!o) return '';
+    const previous = new Date();
+    previous.setDate(1);
+    previous.setMonth(previous.getMonth() - 1);
+    const name = previous.toLocaleDateString('fr-FR', { month: 'long' });
+    if (o.spend.deltaPercent === null) return `Rien le mois dernier (${name})`;
+    const sign = o.spend.deltaPercent > 0 ? '+' : o.spend.deltaPercent < 0 ? '−' : '';
+    return `${sign}${Math.abs(o.spend.deltaPercent)} % vs ${name}`;
+  });
 
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id'));
       this.currentVehicleId = id;
       this.load(id);
-      if (this.authService.isFullAccess) {
-        this.loadActivity(id);
-      }
-      if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-        this.loadDemandes(id);
-        this.loadConsumption(id);
+      if (this.canSeeDemandes()) {
+        this.loadOverview(id);
       }
     });
   }
 
-  protected monthLabel(month: string): string {
-    const [year, m] = month.split('-').map(Number);
-    return new Date(year, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  }
-
-  protected statutVariant(statut: StatutDemande): DsBadgeVariant {
-    switch (statut) {
-      case StatutDemande.Valide:
-        return 'success';
-      case StatutDemande.Rejete:
-        return 'danger';
-      default:
-        return 'neutral';
-    }
-  }
-
-  protected statutLabel(statut: StatutDemande): string {
-    switch (statut) {
-      case StatutDemande.Valide:
-        return 'Validée';
-      case StatutDemande.Rejete:
-        return 'Rejetée';
-      default:
-        return 'En attente';
-    }
+  protected year(date?: string): string | null {
+    return date ? new Date(date).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : null;
   }
 
   protected openDemande(demandeId: number): void {
@@ -127,7 +154,7 @@ export class VehicleDetailComponent implements OnInit {
       .subscribe((confirmed) => {
         if (!confirmed) return;
         this.vehicleService.updateActif(vehicle.id, nextActif).subscribe((updated) => {
-          this.vehicle.set(updated);
+          this.vehicle.set({ ...vehicle, ...updated });
           // Re-arm the concurrent-edit watcher against the new updatedAt — otherwise the
           // next poll compares against the stale baseline from load() and this self-triggered
           // change falsely surfaces as "modified by someone else" (same as load()'s own start() call).
@@ -173,24 +200,16 @@ export class VehicleDetailComponent implements OnInit {
     });
   }
 
-  private loadActivity(id: number): void {
-    this.activityLogService.list({ subject_type: 'Vehicle', subject_id: id, per_page: 5 }).subscribe({
-      next: (response) => this.activity.set(response.data),
-      error: () => this.activity.set([]),
-    });
-  }
-
-  private loadDemandes(id: number): void {
-    this.demandeCarburantService.list({ vehicle_id: id, per_page: 10 }).subscribe({
-      next: (response) => this.demandes.set(response.data),
-      error: () => this.demandes.set([]),
-    });
-  }
-
-  private loadConsumption(id: number): void {
-    this.vehicleService.getConsumption(id).subscribe({
-      next: (consumption) => this.consumption.set(consumption),
-      error: () => this.consumptionError.set(true),
+  /** A failure leaves the page without its figures (header and characteristics stay) — never a toast. */
+  private loadOverview(id: number): void {
+    this.overviewLoading.set(true);
+    this.overview.set(null);
+    this.vehicleService.getOverview(id).subscribe({
+      next: (overview) => {
+        this.overview.set(overview);
+        this.overviewLoading.set(false);
+      },
+      error: () => this.overviewLoading.set(false),
     });
   }
 }
