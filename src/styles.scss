@@ -6,6 +6,8 @@
 // usage anywhere in application code before removal.
 @import 'styles/tokens';
 @import 'styles/primitives';
+@import 'styles/forms';
+@import 'styles/overlay';
 @import 'styles/entity-list';
 @import 'styles/detail-pages';
 @import 'styles/breakpoints';
@@ -15,11 +17,6 @@ html {
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
   background-color: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-sans);

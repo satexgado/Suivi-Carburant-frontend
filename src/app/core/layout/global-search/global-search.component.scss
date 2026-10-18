@@ -4,6 +4,7 @@
 // Mirrors the .topbar__search container styling that used to wrap the old
 // inert <input> directly in backoffice-shell — kept local here since this
 // component now owns the whole search concern.
+@use '../../../../styles/breakpoints' as bp;
 :host {
   position: relative;
   flex: 1;
@@ -32,10 +33,10 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 
-  @media (max-width: 768px) {
+  @include bp.until(md) {
     display: flex;
   }
 }
@@ -82,7 +83,7 @@
 // longer does that; this component now handles its own mobile layout).
 // Placed after the .global-search base rule above so it wins the cascade —
 // a media-scoped rule doesn't outrank a later rule of equal specificity.
-@media (max-width: 768px) {
+@include bp.until(md) {
   :host {
     flex: 0 0 auto;
     max-width: none;
@@ -105,7 +106,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: var(--space-2);
-  z-index: 40;
+  z-index: var(--z-popover);
 }
 
 .global-search__state {
@@ -164,7 +165,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 }
 
@@ -208,19 +209,4 @@
 .global-search__result-row {
   display: flex;
   flex-direction: column;
-}
-
-.global-search__result-titulaire {
-  padding: 0 var(--space-2) var(--space-1) calc(28px + var(--space-3) + var(--space-2));
-  color: var(--color-text-tertiary);
-  font-size: var(--text-xs);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  &:hover {
-    color: var(--color-accent);
-    text-decoration: underline;
-  }
 }

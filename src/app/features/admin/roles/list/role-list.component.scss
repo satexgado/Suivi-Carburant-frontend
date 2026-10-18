@@ -3,28 +3,6 @@
 
 // .toolbar/.toolbar__input live in styles/_primitives.scss.
 
-ds-card.list-card {
-  display: block;
-}
-
-// ---- Loading skeleton ----
-.skeleton--icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-}
-
-.skeleton--label {
-  width: 140px;
-  margin-bottom: 4px;
-}
-
-.skeleton--meta {
-  width: 180px;
-  height: 12px;
-}
-
 // ---- Preview drawer content — .preview-spinner/.preview-section-title/
 // .preview-note/.preview-permission-group(s)/.permission-tag/.preview-full-link
 // live in styles/_primitives.scss. Only what's unique to this screen's
@@ -57,7 +35,7 @@ ds-card.list-card {
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 }
 

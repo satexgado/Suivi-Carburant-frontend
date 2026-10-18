@@ -1,3 +1,5 @@
+@use '../../../../../../styles/breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -10,8 +12,8 @@
 
   // Same threshold and logic as the Dossier view: one pane at a time — the list, or the analysis of the
   // selected demande with a « Retour à la liste » button.
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+  @include bp.until(lg) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -20,7 +22,7 @@
   align-self: flex-start;
 }
 
-@media (max-width: 900px) {
+@include bp.until(lg) {
   // Doubled selectors: .av__queue / .av__panel set `display: flex` further down and must not win.
   .av__queue.av__queue--hidden-mobile,
   .av__panel.av__panel--hidden-mobile {
@@ -87,7 +89,7 @@
 .av__item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   width: 100%;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
@@ -104,7 +106,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 
@@ -153,7 +155,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 
-  @media (max-width: 700px) {
+  @include bp.until(md) {
     padding: var(--space-3);
   }
 }
@@ -180,7 +182,7 @@
 }
 
 .av__pill {
-  padding: 2px var(--space-3);
+  padding: var(--space-0-5) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--color-warning-tint);
   color: var(--color-warning-text);
@@ -213,7 +215,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
     border-radius: var(--radius-sm);
   }
 }
@@ -254,7 +256,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 

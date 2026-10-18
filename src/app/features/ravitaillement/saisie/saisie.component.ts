@@ -1,4 +1,4 @@
-import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -138,7 +138,8 @@ export class SaisieComponent implements OnInit {
   private readonly dynamicDocumentControls = new Map<number, FormControl<FileUploadValue | null>>();
   // Signal counterpart of the map above, same lazy-creation reason as photoCompteurValue —
   // documentControlFor() is first called from the template (not an injection context), so
-  // toSignal() here needs the injector captured in the constructor above.
+  // toSignal() here needs the injector captured in the constructor above, and runs inside
+  // untracked() because the template executes in a reactive context (NG0602 otherwise).
   private readonly dynamicDocumentValues = new Map<number, Signal<FileUploadValue | null>>();
 
   protected documentControlFor(docTypeId: number): FormControl<FileUploadValue | null> {
@@ -148,7 +149,7 @@ export class SaisieComponent implements OnInit {
       this.dynamicDocumentControls.set(docTypeId, control);
       this.dynamicDocumentValues.set(
         docTypeId,
-        toSignal(control.valueChanges, { initialValue: null, injector: this.injector })
+        untracked(() => toSignal(control!.valueChanges, { initialValue: null, injector: this.injector }))
       );
     }
     return control;

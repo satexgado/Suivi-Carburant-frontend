@@ -4,7 +4,7 @@
 
 .onboarding-tour__popover {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-tour);
   width: 300px;
   max-width: calc(100vw - var(--space-4) * 2);
   max-height: calc(100vh - var(--space-4) * 2);
@@ -17,14 +17,14 @@
 
   &:focus {
     outline: none;
-    box-shadow: var(--shadow-lg), 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-lg), var(--shadow-focus-thin);
   }
 }
 
 .onboarding-tour__progress {
   display: inline-block;
   margin-bottom: var(--space-2);
-  padding: 2px var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-full);
   background: var(--color-accent-tint);
   color: var(--color-accent);
@@ -42,7 +42,7 @@
   margin: 0 0 var(--space-4);
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--lh-normal);
 }
 
 .onboarding-tour__actions {

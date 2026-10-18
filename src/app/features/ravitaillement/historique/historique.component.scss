@@ -48,7 +48,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
     border-radius: var(--radius-sm);
   }
 
@@ -81,7 +81,7 @@
   height: 14px;
   border-radius: 50%;
   color: inherit;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   opacity: .6;
 
   &:hover {
@@ -172,7 +172,7 @@
 .pill-options {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .pill-option,
@@ -250,7 +250,7 @@
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 768px) {
+@include bp.until(md) {
   .historique-tabs {
     flex-direction: column;
     align-items: stretch;
@@ -275,7 +275,7 @@
   // Table and cards run edge to edge: no inner padding around them (rows/cells carry their own).
   --ds-card-padding: 0;
 
-  @media (max-width: 1100px) {
+  @include bp.until(xl) {
     overflow-x: auto;
   }
 }
@@ -333,12 +333,12 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-inset);
   }
 
   i {
     margin-left: var(--space-1);
-    font-size: 10px;
+    font-size: var(--text-2xs);
   }
 }
 
@@ -390,7 +390,7 @@
 }
 
 .historique-row__secondary {
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
   color: var(--color-text-tertiary);
   font-size: var(--text-xs);
 }
@@ -420,7 +420,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .historique-state__anomaly {
@@ -552,10 +552,6 @@
   color: var(--color-text-secondary);
 }
 
-.historique-card__anomalies {
-  margin-top: 2px;
-}
-
 @include bp.until(md) {
   .historique-table {
     display: none;
@@ -596,9 +592,6 @@
   width: 64px;
   height: 20px;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-sunken) 25%, var(--color-border) 50%, var(--color-sunken) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
 .skeleton--card-line {

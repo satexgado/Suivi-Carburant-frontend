@@ -31,7 +31,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 
@@ -53,7 +53,7 @@
 }
 
 .documents__tab-note {
-  font-weight: 400;
+  font-weight: var(--font-weight-normal);
 }
 
 .documents__viewer {
@@ -109,7 +109,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 

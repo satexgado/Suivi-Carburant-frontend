@@ -8,7 +8,7 @@
         @if (suggestions().length > 0) {
           {{ suggestions().length > 1 ? 'Fiches proches' : 'Fiche proche' }} :
           @for (s of suggestions(); track s.id; let last = $last) {
-            <button type="button" class="chip" [disabled]="saving()" (click)="link(s.id)">{{ s.label }}</button>@if (!last) {, }
+            <button type="button" class="unlinked__chip" [disabled]="saving()" (click)="link(s.id)">{{ s.label }}</button>@if (!last) {, }
           }
         }
       </p>

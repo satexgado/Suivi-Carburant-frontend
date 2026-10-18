@@ -25,7 +25,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 
@@ -34,7 +34,7 @@
   top: calc(100% + var(--space-1));
   // `left` is set inline via [style.left.px] — clamped in TS so the panel never crosses
   // either viewport edge (see HelpTooltipComponent.recomputePosition()).
-  z-index: 20;
+  z-index: var(--z-dropdown);
   width: 240px;
   padding: var(--space-3);
   background: var(--color-surface);
@@ -46,7 +46,7 @@
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--text-sm);
-    line-height: 1.5;
+    line-height: var(--lh-normal);
   }
 }
 

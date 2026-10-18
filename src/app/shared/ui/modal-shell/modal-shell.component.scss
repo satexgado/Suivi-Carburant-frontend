@@ -1,51 +1,6 @@
-.modal-shell__backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--color-backdrop);
-  backdrop-filter: blur(1px);
-  z-index: 300;
-}
-
+// Backdrop, panel chrome, header and body are the shared .overlay-* classes (styles/_overlay.scss); only the size is local.
 .modal-shell__panel {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
   width: min(1600px, 96vw);
   height: min(92vh, 1000px);
-  display: flex;
-  flex-direction: column;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  z-index: 301;
   overflow: hidden;
-  animation: modal-shell-pop-in 0.15s ease-out;
-}
-
-@keyframes modal-shell-pop-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-
-.modal-shell__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-
-  h2 {
-    margin: 0;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-  }
-}
-
-.modal-shell__body {
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--space-5);
 }

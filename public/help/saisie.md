@@ -18,5 +18,5 @@ Cet écran sert à créer une nouvelle demande de ravitaillement carburant. Tous
 ## Pièges courants
 
 - Le contrôle automatique est informatif : il n'empêche pas l'envoi de la demande même s'il signale une anomalie — la détection définitive et le blocage éventuel se jouent à l'écran Validation.
-- Un matricule ou un chauffeur saisi qui ne correspond à aucune fiche existante est accepté quand même ; la demande apparaîtra ensuite comme « sans véhicule/chauffeur lié » dans Historique.
+- Un matricule ou un chauffeur saisi qui ne correspond à aucune fiche existante est accepté quand même ; la demande apparaîtra ensuite comme « sans véhicule/chauffeur lié » dans Historique. Une fois rattachée à la bonne fiche (ou si la saisie correspond déjà à une fiche), la demande affiche le matricule et le nom de la fiche, et non la saisie d'origine.
 - Si vous quittez l'écran sans envoyer, un brouillon est sauvegardé automatiquement et vous sera proposé à la restauration à votre retour.

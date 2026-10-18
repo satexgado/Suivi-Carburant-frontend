@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 .data-table {
   width: 100%;
   overflow-x: auto;
@@ -27,7 +29,7 @@
 
       &:focus-visible {
         outline: none;
-        box-shadow: inset 0 0 0 2px var(--focus-ring);
+        box-shadow: var(--shadow-focus-inset);
       }
     }
 
@@ -54,7 +56,7 @@
 // hand-author bespoke card markup per consumer — instead each <td> carries
 // its own column label via [attr.data-label], surfaced with a ::before
 // pseudo-element, and the row itself becomes a card. ----
-@media (max-width: 768px) {
+@include bp.until(md) {
   .data-table {
     overflow-x: visible;
 

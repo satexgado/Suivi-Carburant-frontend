@@ -11,7 +11,6 @@ import { VALIDATION_REASONS, ValidateDemandePayload } from '../../../core/models
   selector: 'app-validate-demande-modal',
   imports: [ModalShellComponent],
   templateUrl: './validate-demande-modal.component.html',
-  styleUrl: './validate-demande-modal.component.scss',
 })
 export class ValidateDemandeModalComponent {
   readonly open = input(false);

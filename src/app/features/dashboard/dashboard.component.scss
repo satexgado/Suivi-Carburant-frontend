@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as bp;
+
 .dashboard__header-actions {
   display: flex;
   align-items: center;
@@ -16,13 +18,15 @@
   color: var(--color-text-secondary);
 }
 
-.dashboard__todo-grid {
+.dashboard__todo-grid,
+.dashboard__kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-4);
 }
 
-.dashboard__todo-tile {
+.dashboard__todo-tile,
+.dashboard__kpi-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -33,7 +37,7 @@
   box-shadow: var(--shadow-sm);
   text-decoration: none;
   color: inherit;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 
   &:hover {
     border-color: var(--color-accent);
@@ -55,40 +59,23 @@
   color: var(--color-text-secondary);
 }
 
-.dashboard__todo-tile-value {
+.dashboard__todo-tile-value,
+.dashboard__kpi-value {
   font-weight: var(--font-weight-extrabold);
   color: var(--color-text-primary);
+}
+
+.dashboard__kpi-value {
+  word-break: break-word;
 }
 
 .dashboard__todo-tile-subtext {
   color: var(--color-text-tertiary);
 }
 
-// ---- KPI cards ----
+// ---- KPI cards (same tile + grid as the to-do tiles above) ----
 .dashboard__kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-4);
   margin-bottom: var(--space-5);
-}
-
-.dashboard__kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  text-decoration: none;
-  color: inherit;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
-
-  &:hover {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow);
-  }
 }
 
 // Icon lives in its own header row with the label rather than position:absolute over the
@@ -109,16 +96,10 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-full);
   background: var(--color-accent-tint);
   color: var(--color-accent);
   font-size: var(--text-base);
-}
-
-.dashboard__kpi-value {
-  font-weight: var(--font-weight-extrabold);
-  color: var(--color-text-primary);
-  word-break: break-word;
 }
 
 .dashboard__kpi-label {
@@ -163,7 +144,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@include bp.until(md) {
   .dashboard__sections {
     // `1fr` alone is minmax(auto, 1fr): a section whose content is wider than the screen (the spend chart) would stretch
     // the column past the viewport and make the whole page scroll sideways.
@@ -223,7 +204,7 @@
 .dashboard-severity-bar__fill {
   height: 100%;
   border-radius: var(--radius-sm);
-  transition: width 0.3s ease;
+  transition: width var(--duration-slow) var(--ease-standard);
 
   &--haute {
     background: var(--color-danger);
@@ -306,7 +287,7 @@
 // columns and the disabled (grayed, dashed) state on top of it.
 .dashboard__picker-row {
   gap: var(--space-3);
-  transition: opacity 0.15s ease, border-color 0.15s ease;
+  transition: opacity var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .dashboard__picker-row--disabled {
@@ -346,11 +327,11 @@
 }
 
 .cdk-drag-animating {
-  transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+  transition: transform var(--duration-base) var(--ease-decel);
 }
 
 .dashboard__picker-list.cdk-drop-list-dragging .dashboard__picker-row:not(.cdk-drag-placeholder) {
-  transition: transform 0.2s cubic-bezier(0, 0, 0.2, 1);
+  transition: transform var(--duration-base) var(--ease-decel);
 }
 
 .dashboard__picker-footer {

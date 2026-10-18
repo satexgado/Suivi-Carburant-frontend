@@ -1,49 +1,8 @@
-ds-card.list-card {
-  display: block;
-}
-
 // ---- Toolbar ----
-.filter-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.toolbar__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 200px;
+@use '../../../../../styles/breakpoints' as bp;
+// .list-toolbar and the .toolbar search pill live in styles/_primitives.scss; this screen's pill is a bit narrower.
+.list-toolbar .toolbar {
   max-width: 280px;
-  height: 38px;
-  padding: 0 var(--space-3);
-  background: var(--color-sunken);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text-tertiary);
-
-  &:focus-within {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-}
-
-.toolbar__search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-
-  &::placeholder {
-    color: var(--color-text-tertiary);
-  }
 }
 
 // ---- Quick-filter chips (frequent cases — popover below stays for finer combinations) ----
@@ -54,47 +13,15 @@ ds-card.list-card {
   flex-wrap: wrap;
 }
 
-.chip {
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full, 999px);
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-sunken);
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-}
-
-.chip--active {
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
 // .filters__field/.filters__clear live in styles/_primitives.scss; the Filtres
 // trigger/panel chrome (including the keepMounted .filters__panel--hidden case) lives in
 // ds-filter-popover.
 
-@media (max-width: 768px) {
-  .filter-toolbar {
+@include bp.until(md) {
+  .list-toolbar {
     // ds-filter-popover's own mobile breakpoint switches its panel to
     // position:static and anchors against the nearest positioned ancestor
-    // instead — this is that ancestor. (Was targeting `.list-toolbar`, a class
-    // that doesn't exist in this template — copy-paste leftover from
-    // vehicle-list.component.scss that never actually matched anything, audit
-    // finding — this screen's own container is `.filter-toolbar`.)
+    // instead — this is that ancestor.
     position: relative;
   }
 }
@@ -137,7 +64,7 @@ ds-card.list-card {
 .activity-sparkline__stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 // A3 — normal case, 13px (overrides the .text-xs utility class on the <span> in the template).
@@ -229,7 +156,7 @@ ds-card.list-card {
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 }
 
@@ -266,8 +193,8 @@ ds-card.list-card {
   width: 260px;
 }
 
-@media (max-width: 768px) {
-  .toolbar__search {
+@include bp.until(md) {
+  .list-toolbar .toolbar {
     max-width: none;
   }
 }

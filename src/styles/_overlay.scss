@@ -1,0 +1,52 @@
+// Shared chrome of the overlays — centered dialogs (modal-shell, confirm-dialog, image-lightbox) and the side drawer
+// (preview-drawer). Each component keeps only its own size / layout; classes are added next to its BEM ones.
+
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--color-backdrop);
+  backdrop-filter: blur(1px);
+  z-index: var(--z-modal-backdrop);
+}
+
+// Centered dialog panel. Size (width/height/padding) comes from the component.
+.overlay-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-modal);
+  animation: overlay-pop-in var(--duration-fast) var(--ease-out);
+}
+
+@keyframes overlay-pop-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.overlay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+
+  h2 {
+    margin: 0;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-primary);
+  }
+}
+
+.overlay-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+}

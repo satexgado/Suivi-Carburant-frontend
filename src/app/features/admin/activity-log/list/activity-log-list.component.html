@@ -3,10 +3,10 @@
 </div>
 
 <ds-card class="list-card">
-  <div class="filter-toolbar">
-    <form class="toolbar__search" (ngSubmit)="onSearch(searchInput.value)">
+  <div class="list-toolbar">
+    <form class="toolbar" (ngSubmit)="onSearch(searchInput.value)">
       <i class="fas fa-search"></i>
-      <input #searchInput type="search" class="toolbar__search-input" placeholder="Rechercher…" aria-label="Rechercher dans le journal" [value]="search()" (input)="onSearch(searchInput.value)" />
+      <input #searchInput type="search" class="toolbar__input" placeholder="Rechercher…" aria-label="Rechercher dans le journal" [value]="search()" (input)="onSearch(searchInput.value)" />
     </form>
 
     @if (subjectLabel(); as subject) {

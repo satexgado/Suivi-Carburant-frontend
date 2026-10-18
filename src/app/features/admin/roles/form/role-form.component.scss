@@ -1,73 +1,13 @@
-// .back-link, .field(*), .input, .btn(*) all live in styles/_primitives.scss.
-
-.page-container {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.system-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  margin-bottom: var(--space-5);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-sunken);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-
-  i {
-    color: var(--color-text-tertiary);
-    margin-top: 2px;
-  }
-}
+// Page chrome (.page-container, .system-notice, .form-section__header, .form-grid, .form-footer, .required) lives in
+// styles/_forms.scss; .back-link, .field(*), .input, .btn(*) in styles/_primitives.scss.
+@use '../../../../../styles/breakpoints' as bp;
 
 ds-card.form-section {
-  display: block;
   margin-bottom: var(--space-5);
-}
-
-.form-section__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-
-  i {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent-tint);
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    flex-shrink: 0;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-  }
 }
 
 .form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5) var(--space-4);
   margin-bottom: var(--space-4);
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.required {
-  color: var(--color-danger);
 }
 
 // ---- Permission matrix ----
@@ -87,14 +27,11 @@ ds-card.form-section {
 
 .permission-group__items {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
 
-  // Custom breakpoint (not the standard 640/768/900 scale in _breakpoints.scss) —
-  // same recurring 560px exception used by _primitives.scss's .checkbox-group__items
-  // and document-type-form.component.scss's .form-grid, below the smallest named step.
-  @media (max-width: 560px) {
-    grid-template-columns: 1fr;
+  @include bp.until(sm) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -115,37 +52,12 @@ ds-card.form-section {
 
     &:focus-visible {
       outline: none;
-      box-shadow: 0 0 0 2px var(--focus-ring);
-      border-radius: 2px;
+      box-shadow: var(--shadow-focus-thin);
+      border-radius: var(--radius-xs);
     }
   }
 
   &:has(input:focus-visible) {
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
-}
-
-.form-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
-}
-
-.form-footer__error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-danger-text);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.form-footer__actions {
-  display: flex;
-  gap: var(--space-3);
-  margin-left: auto;
 }

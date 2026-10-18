@@ -1,7 +1,9 @@
+@use '../../../../../../styles/breakpoints' as bp;
+
 .view-switch {
   display: inline-flex;
   padding: 3px;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -29,7 +31,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 
@@ -45,7 +47,7 @@
 }
 
 // On a phone only the icons stay (the labels are in the tooltips / aria-pressed state).
-@media (max-width: 520px) {
+@include bp.until(xs) {
   .view-switch__btn span {
     display: none;
   }

@@ -28,7 +28,7 @@
   position: absolute;
   width: 62%;
   max-width: 56px;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   background: var(--color-border-strong);
 }
 
@@ -80,7 +80,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 1;
+  z-index: var(--z-base);
   border-top: 1px dashed var(--color-warning);
   pointer-events: none;
 
@@ -92,7 +92,7 @@
     background: var(--color-surface);
     color: var(--color-warning-text);
     font-size: var(--text-xs);
-    line-height: 1.2;
+    line-height: var(--lh-tight);
   }
 }
 

@@ -9,8 +9,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  transition: all 0.2s ease;
+  z-index: var(--z-loader);
+  transition: all var(--duration-base) var(--ease-standard);
 }
 
 // The loader itself lives in <ds-cube-loader> (design-system/ui/ds-cube-loader). Behavior

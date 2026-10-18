@@ -1,5 +1,6 @@
 // Detail dossier of a demande: header (breadcrumb, pager, title, ⋮ menu), two columns — figures,
 // anomalies, links, identity | documents — and a sticky decision bar at the bottom.
+@use '../../../../styles/breakpoints' as bp;
 
 .dossier {
   display: flex;
@@ -12,7 +13,7 @@
   // The bar sticks to the bottom of the viewport but stays inside the dossier's rounded border.
   overflow: clip;
 
-  @media (max-width: 700px) {
+  @include bp.until(md) {
     padding: var(--space-4) var(--space-3) 0;
   }
 }
@@ -24,8 +25,8 @@
   padding-bottom: var(--space-6);
   align-items: start;
 
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+  @include bp.until(lg) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -66,7 +67,7 @@
 }
 
 .crumbs__sep {
-  font-size: 9px;
+  font-size: var(--text-2xs);
   color: var(--color-text-tertiary);
 }
 
@@ -111,7 +112,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px var(--focus-ring);
+    box-shadow: var(--shadow-focus-thin);
   }
 }
 

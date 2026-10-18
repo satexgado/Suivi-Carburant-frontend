@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as bp;
+
 .help-center__page-header {
   display: flex;
   align-items: center;
@@ -13,55 +15,22 @@
   flex-wrap: wrap;
 }
 
-// Same .toolbar/.toolbar__input shape as client-list/dossier-list search boxes.
+// The .toolbar search pill (styles/_primitives.scss), full width up to 480px.
 .help-center__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   width: 100%;
   max-width: 480px;
-  height: 38px;
-  padding: 0 var(--space-3);
   margin-bottom: var(--space-5);
-  background: var(--color-sunken);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text-tertiary);
-
-  &:focus-within {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-
-  .toolbar__input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    outline: none;
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    color: var(--color-text-primary);
-
-    &::placeholder {
-      color: var(--color-text-tertiary);
-    }
-  }
 }
 
 .help-center-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+  @include bp.until(lg) {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
-
-ds-card.help-center__sommaire {
-  display: block;
 }
 
 .help-center__sommaire-title {
@@ -76,7 +45,7 @@ ds-card.help-center__sommaire {
   gap: var(--space-3);
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  margin-bottom: 2px;
+  margin-bottom: var(--space-0-5);
   background: none;
   border: none;
   border-radius: var(--radius-md);
@@ -109,7 +78,6 @@ ds-card.help-center__sommaire {
 }
 
 ds-card.help-center__content {
-  display: block;
   min-width: 0;
 }
 
@@ -147,7 +115,7 @@ ds-card.help-center__content {
   kbd {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    padding: 2px 6px;
+    padding: var(--space-0-5) var(--space-1-5);
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border-strong);
     background: var(--color-surface-2);
@@ -158,7 +126,7 @@ ds-card.help-center__content {
 // Rendered markdown (see simple-markdown.util.ts) — plain reading typography.
 .help-center__body {
   color: var(--color-text-primary);
-  line-height: 1.6;
+  line-height: var(--lh-relaxed);
 
   h3 {
     margin: var(--space-4) 0 var(--space-2);

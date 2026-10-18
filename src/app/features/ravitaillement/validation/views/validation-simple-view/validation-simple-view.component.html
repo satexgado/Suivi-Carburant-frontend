@@ -8,9 +8,9 @@
 
 <div class="sv">
   <div class="sv__toolbar">
-    <label class="sv__search">
+    <label class="toolbar toolbar--bordered">
       <i class="fas fa-search" aria-hidden="true"></i>
-      <input type="search" class="sv__search-input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
+      <input type="search" class="toolbar__input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
     </label>
   </div>
 

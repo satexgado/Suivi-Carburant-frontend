@@ -19,7 +19,16 @@
           <i class="fas fa-exclamation-triangle identity__warn" title="Aucun chauffeur lié" aria-label="Aucun chauffeur lié"></i>
         }
       </div>
+      @if (d.chauffeurSaisi) {
+        <div class="identity__note">Saisi : {{ d.chauffeurSaisi }}</div>
+      }
     </div>
+    @if (d.matriculeSaisi) {
+      <div>
+        <div class="identity__label">Matricule saisi</div>
+        <div class="identity__value identity__value--muted mono">{{ d.matriculeSaisi }}</div>
+      </div>
+    }
     <div>
       <div class="identity__label">Lieu</div>
       <div class="identity__value">{{ d.site }}@if (d.region) { · {{ d.region }} }</div>

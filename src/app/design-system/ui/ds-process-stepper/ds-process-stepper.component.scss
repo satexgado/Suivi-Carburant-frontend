@@ -28,7 +28,7 @@
   font-weight: var(--font-weight-bold);
   background: var(--color-sunken);
   color: var(--color-text-tertiary);
-  z-index: 1;
+  z-index: var(--z-base);
 }
 
 .ds-process-stepper__item--done .ds-process-stepper__marker {
@@ -112,7 +112,7 @@
 .ds-process-stepper--vertical .ds-process-stepper__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   padding-top: 4px;
 }
 
@@ -156,7 +156,7 @@
 .ds-process-stepper--horizontal .ds-process-stepper__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   margin-top: var(--space-2);
   padding: 0 var(--space-1);
 }

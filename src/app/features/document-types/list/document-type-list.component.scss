@@ -4,25 +4,3 @@
 // .list-toolbar, .sort-control, .toolbar/.toolbar__input live in
 // styles/_primitives.scss — shared with vehicle-list and
 // process-template-list.
-
-ds-card.list-card {
-  display: block;
-}
-
-// ---- Loading skeleton ----
-.skeleton--icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  flex-shrink: 0;
-}
-
-.skeleton--label {
-  width: 140px;
-  margin-bottom: 4px;
-}
-
-.skeleton--meta {
-  width: 180px;
-  height: 12px;
-}

@@ -1,12 +1,12 @@
 <app-modal-shell [open]="open()" [title]="'Rejeter la demande ' + matricule()" (closed)="cancel()">
-  <p class="text-sm reject-modal__subtitle">Le motif sera visible par {{ chauffeur() }}.</p>
+  <p class="text-sm reason-modal__subtitle">Le motif sera visible par {{ chauffeur() }}.</p>
 
-  <div class="reject-modal__chips" role="group" aria-label="Motif du rejet">
+  <div class="reason-modal__chips" role="group" aria-label="Motif du rejet">
     @for (reason of reasons; track reason.value) {
       <button
         type="button"
-        class="reject-chip"
-        [class.reject-chip--active]="selectedReason() === reason.value"
+        class="chip chip--lg"
+        [class.chip--active]="selectedReason() === reason.value"
         [attr.aria-pressed]="selectedReason() === reason.value"
         (click)="selectReason(reason.value)"
       >
@@ -26,7 +26,7 @@
     />
   </div>
 
-  <div class="reject-modal__footer">
+  <div class="reason-modal__footer">
     <button type="button" class="btn btn--secondary" (click)="cancel()">Annuler</button>
     <button type="button" class="btn btn--danger" [disabled]="!selectedReason()" (click)="confirm()">
       <i class="fas fa-times"></i> Rejeter

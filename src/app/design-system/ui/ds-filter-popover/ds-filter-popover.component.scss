@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 :host {
   display: inline-block;
 }
@@ -20,7 +22,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
   color: var(--color-on-accent);
   font-size: var(--text-xs);
@@ -41,7 +43,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   padding: var(--space-4);
-  z-index: 40;
+  z-index: var(--z-popover);
 }
 
 // Used only when `keepMounted` is true — see the component doc comment. Must come after
@@ -50,7 +52,7 @@
   display: none;
 }
 
-@media (max-width: 768px) {
+@include bp.until(md) {
   .ds-filter-popover {
     // The consuming screen's own toolbar container becomes the anchor instead — the
     // trigger button itself can wrap to anywhere in a flex row on narrow viewports, so

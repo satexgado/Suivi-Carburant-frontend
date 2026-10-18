@@ -1,5 +1,5 @@
 @if (open()) {
-  <div class="preview-drawer__backdrop" (click)="close()"></div>
+  <div class="overlay-backdrop preview-drawer__backdrop" (click)="close()"></div>
   <aside
     class="preview-drawer__panel"
     [class.preview-drawer__panel--wide]="wide()"
@@ -9,13 +9,13 @@
     cdkTrapFocus
     cdkTrapFocusAutoCapture
   >
-    <div class="preview-drawer__header">
+    <div class="overlay-header">
       <h2 class="text-lg">{{ title() }}</h2>
       <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer l'aperçu">
         <i class="fas fa-times"></i>
       </button>
     </div>
-    <div class="preview-drawer__body">
+    <div class="overlay-body preview-drawer__body">
       <ng-content></ng-content>
     </div>
   </aside>

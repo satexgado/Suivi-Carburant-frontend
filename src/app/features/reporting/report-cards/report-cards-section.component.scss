@@ -2,12 +2,6 @@
   margin-bottom: var(--space-5);
 }
 
-.report-cards-section__title {
-  margin: 0 0 var(--space-3);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-}
-
 .report-cards-section__empty {
   color: var(--color-text-secondary);
   margin: 0;
@@ -29,10 +23,6 @@
   height: 92px;
   border-radius: var(--radius-lg);
 }
-
-// .compact-list* (row style for report/widget lists inside a ds-accordion body) now lives in
-// src/styles/_primitives.scss — reused by default-reports-section AND dashboard's "Widgets
-// disponibles" list, which is why it isn't scoped to this component anymore.
 
 // Lighter than a real report-card — dashed border, muted text, "+" icon — reads as an
 // empty slot to fill, not as a disabled/greyed-out report.
@@ -62,4 +52,70 @@
 
 .report-card-ghost__text {
   font-size: var(--text-sm);
+}
+
+// ---- Compact list — bordered single-column rows for a list of items grouped inside a
+// ds-accordion body (report list on Statistiques). Two shapes
+// of item content are supported: a clickable row (.compact-list__run, icon + title, wraps in a
+// <button>) for items with a run action, or a plain .compact-list__title on its own for items
+// that are just a label (no click behavior) — __title carries flex: 1 either way so it works
+// standalone or nested inside __run. ----
+.compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compact-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.compact-list__run {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.compact-list__icon {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.compact-list__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.compact-list__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+
+  // Same pinned-state treatment as .report-card__actions .icon-btn--active.
+  .icon-btn--active {
+    color: var(--color-accent);
+    background: var(--color-accent-tint);
+  }
 }

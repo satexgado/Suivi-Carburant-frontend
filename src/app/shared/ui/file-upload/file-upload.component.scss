@@ -7,7 +7,7 @@
   border: 2px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color var(--duration-base), background var(--duration-base);
 }
 
 .file-upload--dragover {
@@ -36,7 +36,7 @@
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 }
 

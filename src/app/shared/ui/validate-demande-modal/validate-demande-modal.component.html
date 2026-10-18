@@ -1,12 +1,12 @@
 <app-modal-shell [open]="open()" [title]="'Valider la demande ' + matricule()" (closed)="cancel()">
-  <p class="text-sm validate-modal__subtitle">Cette demande présente une anomalie haute. Indiquez pourquoi vous la validez malgré tout.</p>
+  <p class="text-sm reason-modal__subtitle">Cette demande présente une anomalie haute. Indiquez pourquoi vous la validez malgré tout.</p>
 
-  <div class="validate-modal__chips" role="group" aria-label="Motif de la validation">
+  <div class="reason-modal__chips" role="group" aria-label="Motif de la validation">
     @for (reason of reasons; track reason.value) {
       <button
         type="button"
-        class="validate-chip"
-        [class.validate-chip--active]="selectedReason() === reason.value"
+        class="chip chip--lg"
+        [class.chip--active]="selectedReason() === reason.value"
         [attr.aria-pressed]="selectedReason() === reason.value"
         (click)="selectReason(reason.value)"
       >
@@ -27,7 +27,7 @@
     />
   </div>
 
-  <div class="validate-modal__footer">
+  <div class="reason-modal__footer">
     <button type="button" class="btn btn--secondary" (click)="cancel()">Annuler</button>
     <button type="button" class="btn btn--success" [disabled]="!selectedReason()" (click)="confirm()">
       <i class="fas fa-check"></i> Valider

@@ -1,11 +1,8 @@
 // .icon-btn, .text-lg live in styles/_primitives.scss.
 
+// Backdrop, header and body chrome are the shared .overlay-* classes (styles/_overlay.scss); the drawer sits above the nav.
 .preview-drawer__backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--color-backdrop);
-  backdrop-filter: blur(1px);
-  z-index: 200;
+  z-index: var(--z-drawer-backdrop);
 }
 
 .preview-drawer__panel {
@@ -18,8 +15,8 @@
   flex-direction: column;
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
-  z-index: 201;
-  animation: preview-drawer-slide-in 0.2s ease-out;
+  z-index: var(--z-drawer);
+  animation: preview-drawer-slide-in var(--duration-base) var(--ease-out);
 }
 
 .preview-drawer__panel--wide {
@@ -33,26 +30,4 @@
 @keyframes preview-drawer-slide-in {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
-}
-
-.preview-drawer__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-
-  h2 {
-    margin: 0;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-  }
-}
-
-.preview-drawer__body {
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--space-5);
 }

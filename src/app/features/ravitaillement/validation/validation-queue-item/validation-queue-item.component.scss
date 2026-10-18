@@ -32,7 +32,7 @@
 .queue-item__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
   flex: 1;
 }
@@ -56,7 +56,7 @@
 // severity + anomaly type.
 .queue-item__severity-badge {
   align-self: stretch;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .queue-item__meta {

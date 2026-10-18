@@ -17,5 +17,6 @@ Cet écran donne une vue d'ensemble de toutes les demandes de ravitaillement, to
 ## Pièges courants
 
 - « Chauffeur non lié » ou « Véhicule non lié » signale qu'aucune fiche ne correspond à ce nom. Depuis le détail de la demande concernée, une carte « Chauffeur non lié » / « Véhicule non lié » propose les fiches proches (une faute de frappe, une initiale…) : un clic rattache la fiche. « Lier à une fiche » ouvre une recherche, et « Créer » crée la fiche manquante et rattache automatiquement cette demande — ainsi que toute autre demande orpheline portant le même nom.
+- Au rattachement, le matricule ou le nom saisi est **remplacé par celui de la fiche** sur toutes les demandes concernées : la faute de frappe disparaît des listes, de la recherche et des exports, et la demande rejoint l'historique du bon véhicule (ses anomalies sont recalculées). Ce qui avait été saisi reste visible, en discret, dans le détail de la demande (« Saisi : … »).
 - Le nombre affiché sur un onglet est celui de la vue seule : il ne tient pas compte des filtres que vous avez ajoutés par-dessus.
 - Les exports « FUEL » et « Team » complets sont sur l'écran Import / Export (accès administrateur).

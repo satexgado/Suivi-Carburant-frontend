@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column-reverse;
   gap: var(--space-2);
-  z-index: 1002;
+  z-index: var(--z-toast);
   max-width: min(420px, calc(100vw - var(--space-6)));
   pointer-events: none;
 }
@@ -23,7 +23,7 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-toast);
   overflow: hidden;
-  animation: notification-toast-slide-in 0.2s ease-out;
+  animation: notification-toast-slide-in var(--duration-base) var(--ease-out);
   pointer-events: auto;
 
   &--paused .notification-toast__progress {
@@ -64,7 +64,7 @@
 .notification-toast__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   flex: 1;
   min-width: 0;
 }

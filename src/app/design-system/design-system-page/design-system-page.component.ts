@@ -122,7 +122,7 @@ export class DesignSystemPageComponent {
     { token: '--color-navy', label: 'Navy (chrome)' },
     { token: '--color-accent', label: 'Accent' },
     { token: '--color-accent-hover', label: 'Accent hover' },
-    { token: '--color-accent-2', label: 'Accent 2 (teal)' },
+    { token: '--color-accent-2', label: 'Accent 2' },
   ];
 
   protected readonly statusColors: ColorSwatch[] = [

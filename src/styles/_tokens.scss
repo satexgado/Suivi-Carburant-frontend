@@ -7,9 +7,9 @@
 // without affecting the rest of the app (see design-system-page).
 //
 // Values match the redesign proposal in /design exactly (light + dark).
-// Nothing here is consumed by any existing screen yet — additive only.
 
 :root {
+  color-scheme: light;
   // ---- Surfaces ----
   --color-bg: #F1F4F8;
   --color-surface: #FFFFFF;
@@ -36,7 +36,6 @@
   --focus-ring-on-navy: rgba(255, 255, 255, .55);
   // Translucent white overlays for icon badges/pills sitting directly on the navy surface
   // (see dossier-request/dossier-form preview-card headers) — same rationale as --focus-ring-on-navy.
-  --color-on-navy-overlay-subtle: rgba(255, 255, 255, .1);
   --color-on-navy-overlay: rgba(255, 255, 255, .12);
 
   // ---- Accent (navy brand — see ALKAN SENEGAL logo, --color-brand below) ----
@@ -50,14 +49,11 @@
   --color-accent-tint: oklch(94% 0.02 255);
   --color-accent-2: oklch(52% 0.13 255); // lighter navy — links, active icons, focus rings
 
-  --focus-ring: oklch(36% 0.10 255 / .30);
+  --focus-ring: color-mix(in oklch, var(--color-accent) 30%, transparent);
 
   // ---- Text/icon color for solid vivid backgrounds (--color-accent/-success/-warning/-danger) ----
   // Light theme's accent/status colors are dark enough that white reads fine on them.
   --color-on-accent: #fff;
-  --color-on-success: #fff;
-  --color-on-warning: #fff;
-  --color-on-danger: #fff;
 
   // ---- Semantic status ----
   --color-success: #15A34A;
@@ -82,8 +78,6 @@
   --shadow-sm: 0 1px 2px rgba(15, 27, 42, .06);
   --shadow: 0 4px 14px -4px rgba(15, 27, 42, .10);
   --shadow-lg: 0 24px 48px -18px rgba(15, 27, 42, .24);
-  // Floating toasts (notification stack, refresh toast): the large shadow plus a hairline and a close drop.
-  --shadow-toast: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / .04), 0 12px 32px rgb(0 0 0 / .28);
 
   // ---- Overlay scrim — modal/drawer backdrop, same value everywhere it's used
   // (preview-drawer, mobile sidebar overlays) regardless of theme. ----
@@ -99,6 +93,7 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
 
+  --text-2xs: 10px;
   --text-xs: 12px;
   --text-xs-lh: 16px;
   --text-sm: 13px;
@@ -114,9 +109,18 @@
   --text-3xl: 32px;
   --text-3xl-lh: 38px;
 
-  // ---- Spacing — 8pt grid (4px half-step included for tight cases) ----
+  // Unitless line-heights for text that isn't on the --text-*-lh scale (headings, badges, long-form copy).
+  --lh-tight: 1.2;
+  --lh-snug: 1.4;
+  --lh-normal: 1.5;
+  --lh-relaxed: 1.6;
+
+  // ---- Spacing — 8pt grid, plus the 2 / 6 / 10px half-steps for tight cases ----
+  --space-0-5: 2px;
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
+  --space-2-5: 10px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
@@ -127,11 +131,41 @@
   --space-16: 64px;
 
   // ---- Radius ----
+  --radius-xs: 2px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 999px;
 
+  // ---- Stacking order — one scale, so layers never collide by accident ----
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 20;
+  --z-popover: 40;
+  --z-topbar: 50;
+  --z-topbar-menu: 60;
+  --z-sidebar: 100;
+  --z-sidebar-flyout: 110;
+  --z-nav-backdrop: 199;
+  --z-nav: 200;
+  --z-drawer-backdrop: 250;
+  --z-drawer: 251;
+  --z-modal-backdrop: 300;
+  --z-modal: 301;
+  --z-progress: 400;
+  --z-tour-highlight: 999;
+  --z-tour: 1000;
+  --z-toast: 1100;
+  --z-skip-link: 1200;
+  --z-loader: 1300;
+
+  // ---- Motion ----
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease-standard: ease;
+  --ease-out: ease-out;
+  --ease-decel: cubic-bezier(0, 0, 0.2, 1);
   // ---- Brand navy (Login + Sidebar identity — matches the ALKAN SENEGAL logo's
   // navy blue; replaces the earlier indigo placeholder). Fixed across both themes,
   // same rationale as --color-navy above: this is the app's own identity color,
@@ -141,8 +175,6 @@
   --color-brand-hover: oklch(28% 0.10 255);
   --color-brand-ink: oklch(16% 0.03 255);
   --color-brand-ink-2: oklch(22% 0.07 255);
-  --color-brand-tint: oklch(90% 0.02 255);
-  --color-brand-tint-text: oklch(38% 0.09 255);
   --color-on-brand: #fff;
 }
 
@@ -171,16 +203,13 @@
   --color-accent-tint: oklch(70% 0.11 255 / .16);
   --color-accent-2: oklch(74% 0.11 255);
 
-  --focus-ring: oklch(70% 0.11 255 / .35);
+  --focus-ring: color-mix(in oklch, var(--color-accent) 35%, transparent);
 
   // Dark theme's accent/success/warning/danger are deliberately lighter/more
   // vivid than their light-theme counterparts (so they read against a dark
   // surface) — white text/icons on top of them drops as low as ~2:1, well
   // under WCAG AA. A dark ink reads correctly against all four instead.
   --color-on-accent: #0A121B;
-  --color-on-success: #0A121B;
-  --color-on-warning: #0A121B;
-  --color-on-danger: #0A121B;
 
   --color-success: #34D07A;
   --color-success-tint: rgba(34, 197, 94, .15);
@@ -201,4 +230,22 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow: 0 6px 18px -6px rgba(0, 0, 0, .5);
   --shadow-lg: 0 28px 56px -20px rgba(0, 0, 0, .65);
+  // Native controls, scrollbars and popups follow the theme.
+  color-scheme: dark;
+}
+
+// Tokens composed from theme-varying ones. A custom property that uses var() is resolved where it is *declared*, so
+// these live in a rule that matches both :root and any scoped [data-theme] container, after both theme blocks above —
+// that way every scope composes them from its own --focus-ring / --shadow-lg / --color-on-accent.
+:root,
+[data-theme] {
+  --shadow-focus: 0 0 0 3px var(--focus-ring);
+  --shadow-focus-thin: 0 0 0 2px var(--focus-ring);
+  --shadow-focus-inset: inset 0 0 0 2px var(--focus-ring);
+  // Floating toasts (notification stack, refresh toast): the large shadow plus a hairline and a close drop.
+  --shadow-toast: var(--shadow-lg), 0 0 0 1px rgb(0 0 0 / .04), 0 12px 32px rgb(0 0 0 / .28);
+  // Solid vivid status backgrounds all take the same ink as --color-on-accent.
+  --color-on-success: var(--color-on-accent);
+  --color-on-warning: var(--color-on-accent);
+  --color-on-danger: var(--color-on-accent);
 }

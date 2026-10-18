@@ -1,20 +1,20 @@
 @if (open()) {
-  <div class="modal-shell__backdrop" (click)="close()"></div>
+  <div class="overlay-backdrop" (click)="close()"></div>
   <div
-    class="modal-shell__panel"
+    class="overlay-panel modal-shell__panel"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title()"
     cdkTrapFocus
     cdkTrapFocusAutoCapture
   >
-    <div class="modal-shell__header">
+    <div class="overlay-header">
       <h2 class="text-lg">{{ title() }}</h2>
       <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer">
         <i class="fas fa-times"></i>
       </button>
     </div>
-    <div class="modal-shell__body">
+    <div class="overlay-body">
       <ng-content></ng-content>
     </div>
   </div>

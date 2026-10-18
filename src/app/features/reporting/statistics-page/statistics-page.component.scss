@@ -1,5 +1,6 @@
 // Communicates a binary on/off state (show the table facet or not) — clearer than a
 // button whose own label text used to flip between "Ajouter"/"Retirer".
+@use '../../../../styles/breakpoints' as bp;
 .table-facet-toggle {
   display: flex;
   align-items: center;
@@ -25,10 +26,6 @@
   min-width: 0;
 }
 
-ds-card.analytics-card {
-  display: block;
-}
-
 .reports-section-header {
   display: flex;
   align-items: center;
@@ -40,7 +37,7 @@ ds-card.analytics-card {
   // matching what used to be the panel/result column's own 1200px switch: below
   // 720px there isn't room for "Rapports" + 4 controls on one line, so the whole
   // header stacks instead of letting individual controls wrap unpredictably.
-  @media (max-width: 720px) {
+  @include bp.until(md) {
     flex-direction: column;
     align-items: stretch;
   }
@@ -58,7 +55,7 @@ ds-card.analytics-card {
   gap: var(--space-3);
   flex-wrap: wrap;
 
-  @media (max-width: 720px) {
+  @include bp.until(md) {
     flex-direction: column;
     align-items: stretch;
   }

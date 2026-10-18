@@ -1,51 +1,10 @@
 // .icon-btn, .list-toolbar, .sort-control live in styles/_primitives.scss.
-
-ds-card.list-card {
-  display: block;
-}
+@use '../../../../../styles/breakpoints' as bp;
 
 // ---- Toolbar ----
-.filter-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.toolbar__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1;
-  min-width: 200px;
+// .list-toolbar and the .toolbar search pill live in styles/_primitives.scss; this screen's pill is a bit wider.
+.list-toolbar .toolbar {
   max-width: 360px;
-  height: 38px;
-  padding: 0 var(--space-3);
-  background: var(--color-sunken);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  color: var(--color-text-tertiary);
-
-  &:focus-within {
-    border-color: var(--color-accent);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-}
-
-.toolbar__search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-
-  &::placeholder {
-    color: var(--color-text-tertiary);
-  }
 }
 
 .toolbar__select {
@@ -61,7 +20,7 @@ ds-card.list-card {
   &:focus-visible {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px var(--focus-ring);
+    box-shadow: var(--shadow-focus);
   }
 }
 
@@ -221,8 +180,8 @@ ds-card.list-card {
   gap: var(--space-1);
 }
 
-@media (max-width: 768px) {
-  .toolbar__search {
+@include bp.until(md) {
+  .list-toolbar .toolbar {
     max-width: none;
   }
 

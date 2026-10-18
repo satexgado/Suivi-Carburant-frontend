@@ -1,26 +1,20 @@
-// Shared responsive breakpoints — the three values already used as a de facto
-// convention across the app: 640px (header/form stacking), 768px (table →
-// card-list collapse, the load-bearing one used by shared/ui/data-table and
-// the clients/dossiers list screens), 900px (.detail-layout 2-col → 1-col).
+// Shared responsive breakpoints — the one scale every `max-width` query uses:
+//   xs 480px (phone portrait: single column, stacked actions)   sm 640px (header/form stacking)
+//   md 768px (table → card-list collapse, sidebar → drawer)    lg 900px (.detail-layout 2-col → 1-col, split views)
+//   xl 1100px (3-up card grids → 2-up).
+// Queries that used 520/560 now map to xs/sm, and 700/720 to md.
 //
-// Angular compiles each component stylesheet in isolation (no
-// stylePreprocessorOptions.includePaths configured), so this partial is
-// registered globally in styles.scss for discoverability, but any component
-// that wants the mixin must @use it locally, e.g. from
-// src/app/features/fichiers/list/fichier-list.component.scss:
+// Angular compiles each component stylesheet in isolation (no stylePreprocessorOptions.includePaths configured), so
+// any component that wants the mixin must @use it locally, e.g. from src/app/features/fichiers/list/fichier-list.component.scss:
 //   @use '../../../../styles/breakpoints' as bp;
 //   @include bp.until(md) { ... }
-//
-// Most other @media queries in features/*.scss are still written inline with
-// literal px values (not always one of sm/md/lg above) rather than through
-// this mixin — reaching for `bp.until()` when adding a new one keeps future
-// breakpoints consistent with these three, but existing inline queries are
-// left as-is here rather than mass-migrated.
 
 $breakpoints: (
+  xs: 480px,
   sm: 640px,
   md: 768px,
   lg: 900px,
+  xl: 1100px,
 );
 
 @mixin until($name) {

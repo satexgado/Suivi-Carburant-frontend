@@ -12,7 +12,6 @@ import { REJECTION_REASONS, RejectDemandePayload } from '../../../core/models/ra
   selector: 'app-reject-demande-modal',
   imports: [ModalShellComponent],
   templateUrl: './reject-demande-modal.component.html',
-  styleUrl: './reject-demande-modal.component.scss',
 })
 export class RejectDemandeModalComponent {
   readonly open = input(false);

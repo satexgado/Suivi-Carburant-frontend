@@ -41,7 +41,6 @@ const fr = (value: number, decimals = 0): string => value.toLocaleString('fr-FR'
     FcfaPipe,
   ],
   templateUrl: './chauffeur-detail.component.html',
-  styleUrl: './chauffeur-detail.component.scss',
 })
 export class ChauffeurDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

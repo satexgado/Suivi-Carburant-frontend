@@ -1,3 +1,5 @@
+@use '../../../../../../styles/breakpoints' as bp;
+
 :host {
   display: block;
 }
@@ -14,32 +16,11 @@
   justify-content: flex-end;
 }
 
-.sv__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+// The search box is the shared .toolbar pill (bordered variant, styles/_primitives.scss), at its natural width here.
+.sv__toolbar .toolbar {
+  flex: 0 1 auto;
+  max-width: none;
   min-width: 240px;
-  height: 38px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text-tertiary);
-
-  &:focus-within {
-    box-shadow: 0 0 0 3px var(--focus-ring);
-  }
-}
-
-.sv__search-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: var(--text-sm);
 }
 
 // ---- Sections ----
@@ -114,7 +95,7 @@
 .sv__main {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
 }
 
@@ -189,7 +170,7 @@
 }
 
 // ---- Narrow screens: the buttons wrap under the sentence ----
-@media (max-width: 700px) {
+@include bp.until(md) {
   .sv__row--check {
     grid-template-columns: 10px minmax(0, 1fr) auto;
   }
@@ -214,7 +195,7 @@
   }
 
   .sv__toolbar,
-  .sv__search {
+  .sv__toolbar .toolbar {
     width: 100%;
   }
 }

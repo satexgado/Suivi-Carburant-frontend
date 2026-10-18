@@ -1,7 +1,7 @@
 @if (service.state(); as state) {
-  <div class="confirm-dialog__backdrop" (click)="cancel()"></div>
+  <div class="overlay-backdrop" (click)="cancel()"></div>
   <div
-    class="confirm-dialog__panel"
+    class="overlay-panel confirm-dialog__panel"
     role="alertdialog"
     aria-modal="true"
     [attr.aria-label]="state.title"

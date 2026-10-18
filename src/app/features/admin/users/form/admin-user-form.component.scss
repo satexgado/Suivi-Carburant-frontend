@@ -1,71 +1,10 @@
-// .back-link, .field(*), .input, .select, .btn(*), .hint all live in
-// styles/_primitives.scss — shared with every create/edit screen.
-
-.page-container {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-ds-card.form-section {
-  display: block;
-}
+// Page chrome (.page-container, .form-grid, .form-footer, .required) lives in styles/_forms.scss;
+// .back-link, .field(*), .input, .select, .btn(*), .hint in styles/_primitives.scss.
 
 .form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5) var(--space-4);
   margin-bottom: var(--space-4);
 
   &:last-child {
     margin-bottom: 0;
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.required {
-  color: var(--color-danger);
-}
-
-.form-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-border);
-}
-
-.form-footer__error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-danger-text);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.form-footer__actions {
-  display: flex;
-  gap: var(--space-3);
-  margin-left: auto;
-}
-
-.link-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  margin-left: var(--space-2);
-  color: var(--color-accent);
-  font-size: inherit;
-  font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-accent-hover, var(--color-accent));
   }
 }

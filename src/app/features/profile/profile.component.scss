@@ -1,38 +1,6 @@
-// .field(*), .input, .btn(*) all live in styles/_primitives.scss.
-
-.page-container {
-  max-width: 640px;
-  margin: 0 auto;
-}
+// .page-container and .form-section__header live in styles/_forms.scss;
+// .field(*), .input, .btn(*) in styles/_primitives.scss.
 
 ds-card.form-section {
-  display: block;
   margin-bottom: var(--space-5);
-}
-
-.form-section__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-
-  i {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-md);
-    background: var(--color-accent-tint);
-    color: var(--color-accent);
-    font-size: var(--text-sm);
-    flex-shrink: 0;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-primary);
-  }
 }

@@ -20,7 +20,7 @@
 .anomaly {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
   // Left stripe by severity.

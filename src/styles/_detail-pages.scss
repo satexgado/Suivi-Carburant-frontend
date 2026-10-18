@@ -1,5 +1,6 @@
 // Shared look of the entity detail pages — Véhicule and Chauffeur: header, summary sentence, key figures, « Derniers pleins »
 // table, side lists. (.detail-layout, ds-card.section-card, .info-list… live in _primitives.scss.)
+@use 'breakpoints' as bp;
 
 // ---- Header ----
 .detail-header {
@@ -75,9 +76,8 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   font-size: var(--text-lg);
-  line-height: 1.55;
+  line-height: var(--lh-normal);
   color: var(--color-text-primary);
-
 }
 
 .summary-sentence__strong {
@@ -85,7 +85,7 @@
 }
 
 .summary-sentence__warning {
-  color: var(--color-warning-text, var(--color-warning));
+  color: var(--color-warning-text);
 }
 
 // ---- Key figures ----
@@ -95,11 +95,11 @@
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 
-  @media (max-width: 900px) {
+  @include bp.until(lg) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @media (max-width: 480px) {
+  @include bp.until(xs) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -107,7 +107,7 @@
 .kpi-tile {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   height: 100%;
   padding: var(--space-4);
   background: var(--color-surface);
@@ -131,13 +131,13 @@
 
 .kpi-tile--warning .kpi-tile__label,
 .kpi-tile--warning .kpi-tile__note {
-  color: var(--color-warning-text, var(--color-warning));
+  color: var(--color-warning-text);
 }
 
 .kpi-tile__value {
   font-size: var(--text-3xl);
   font-weight: var(--font-weight-bold);
-  line-height: 1.2;
+  line-height: var(--lh-tight);
   color: var(--color-text-primary);
 }
 
@@ -154,7 +154,7 @@
 
 .kpi-tile__note {
   font-weight: var(--font-weight-semibold);
-  color: var(--color-warning-text, var(--color-warning));
+  color: var(--color-warning-text);
 }
 
 // ---- « Derniers pleins » ----
@@ -204,7 +204,7 @@
 }
 
 .pleins-table__warn {
-  color: var(--color-warning-text, var(--color-warning));
+  color: var(--color-warning-text);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -267,4 +267,45 @@
 
 .detail-chart-legend {
   color: var(--color-text-tertiary);
+}
+
+// ---- « Derniers pleins » rows are clickable ----
+.pleins-row {
+  cursor: pointer;
+
+  &:hover td {
+    background: var(--color-surface-2);
+  }
+}
+
+// ---- Loading skeleton ----
+.detail-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.detail-skeleton__crumb {
+  width: 90px;
+}
+
+.detail-skeleton__title {
+  width: 220px;
+  height: 32px;
+}
+
+.detail-skeleton__sub {
+  width: 260px;
+}
+
+.detail-skeleton__tile {
+  display: block;
+  height: 96px;
+  border-radius: var(--radius-lg);
+}
+
+.detail-skeleton__block {
+  display: block;
+  height: 120px;
+  border-radius: var(--radius-lg);
 }

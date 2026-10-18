@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 .page__header {
   display: flex;
   align-items: center;
@@ -111,7 +113,7 @@
 // ---- Vue scindée (V1) — même seuil que .detail-layout (900px, _breakpoints.scss) ----
 .split-view {
   display: grid;
-  grid-template-columns: minmax(280px, 360px) 1fr;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
@@ -147,9 +149,9 @@
   display: none;
 }
 
-@media (max-width: 900px) {
+@include bp.until(lg) {
   .split-view {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .split-view__left--hidden-mobile {
@@ -189,7 +191,7 @@
 .queue-item__body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   min-width: 0;
   flex: 1;
 }
@@ -210,7 +212,7 @@
 .folder__identity {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .folder__figures {
@@ -225,7 +227,7 @@
 .folder__figure {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .folder__photos {

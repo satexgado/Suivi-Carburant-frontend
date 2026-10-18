@@ -36,8 +36,11 @@ export interface DemandeCarburant {
   date: string;
   vehicleId?: number;
   matricule: string;
+  /** What was typed, only when the demande was later linked to a record spelled differently (the link replaces the text by the record's). */
+  matriculeSaisi?: string | null;
   chauffeurId?: number;
   chauffeur: string;
+  chauffeurSaisi?: string | null;
   regionId: number;
   region?: string;
   siteId: number;

@@ -1,8 +1,8 @@
 <div class="tv">
   <div class="tv__toolbar">
-    <label class="tv__search">
+    <label class="toolbar toolbar--bordered">
       <i class="fas fa-search" aria-hidden="true"></i>
-      <input type="search" class="tv__search-input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
+      <input type="search" class="toolbar__input" placeholder="Matricule, chauffeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch($any($event.target).value)" />
     </label>
     <select class="select tv__site" aria-label="Filtrer par site" [value]="siteId() ?? ''" (change)="onSite($any($event.target).value)">
       <option value="">Site : tous</option>

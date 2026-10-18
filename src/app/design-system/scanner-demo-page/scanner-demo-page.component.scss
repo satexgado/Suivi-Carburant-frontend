@@ -4,7 +4,7 @@
   color: var(--color-text-primary);
   font-family: var(--font-sans);
   padding: var(--space-8) var(--space-8) var(--space-16);
-  transition: background-color .2s ease, color .2s ease;
+  transition: background-color var(--duration-base) var(--ease-standard), color var(--duration-base) var(--ease-standard);
 }
 
 .ds-header {

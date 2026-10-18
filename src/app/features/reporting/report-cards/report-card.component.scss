@@ -26,7 +26,7 @@
 
   app-help-tooltip {
     flex-shrink: 0;
-    margin-top: 2px; // optical alignment with the title's first line
+    margin-top: var(--space-0-5); // optical alignment with the title's first line
   }
 }
 
@@ -63,7 +63,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
   font-size: var(--text-sm);
-  line-height: 1.3;
+  line-height: var(--lh-snug);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
