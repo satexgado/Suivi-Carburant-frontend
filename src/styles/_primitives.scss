@@ -1050,6 +1050,14 @@
   text-decoration: underline dotted;
   text-decoration-color: var(--color-border-strong);
   text-underline-offset: 2px;
+  position: relative;
+
+  // Hit area of at least 24px high (WCAG 2.5.8) without changing the layout: the visible text stays inline.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+  }
 
   &:hover {
     color: var(--color-accent);

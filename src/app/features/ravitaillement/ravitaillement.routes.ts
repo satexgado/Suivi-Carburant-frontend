@@ -31,7 +31,7 @@ export const RAVITAILLEMENT_ROUTES: Routes = [
     path: 'historique/a-regulariser',
     loadComponent: () => import('./regularisation/regularisation.component').then((m) => m.RegularisationComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Demandes à régulariser', permissions: [Permission.RavitaillementValidate, Permission.VehiclesWrite, Permission.ChauffeursManage] },
+    data: { title: 'Demandes à régulariser', permissions: [Permission.VehiclesWrite, Permission.ChauffeursManage] },
   },
   {
     path: 'demandes/:id',

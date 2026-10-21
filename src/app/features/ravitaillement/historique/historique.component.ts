@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { DemandeCarburantService, HistoriqueListResponse } from '../data/demande-carburant.service';
+import { DemandeCarburantService, FuelExportError, HistoriqueListResponse } from '../data/demande-carburant.service';
 import { DecisionHooks, DemandeActionsService } from '../data/demande-actions.service';
 import { DemandeNavState } from '../data/demande-navigation';
 import {
@@ -700,19 +700,22 @@ export class HistoriqueComponent implements OnInit {
 
   // ---- Export / table helpers ----
 
-  /** Excel export of the demandes matching the CURRENT filters (same endpoint as Administration > Import / Export). */
+  /** Excel export of the demandes matching the CURRENT filters — as CSV when the selection is too big for a workbook. */
   protected exportCurrentView(): void {
     if (this.exporting()) return;
     this.exporting.set(true);
     const { page: _page, per_page: _perPage, ...filters } = this.filter;
-    this.demandeService.exportFuelCanevas(filters).subscribe({
-      next: (blob) => {
-        downloadBlob(blob, 'demandes_carburant.xlsx');
+    this.demandeService.exportFuelCanevasFile(filters).subscribe({
+      next: (file) => {
+        downloadBlob(file.blob, file.switchedToCsv ? 'demandes_carburant.csv' : 'demandes_carburant.xlsx');
         this.exporting.set(false);
+        if (file.switchedToCsv) {
+          this.notifications.info("Sélection trop grande pour Excel : le fichier a été exporté en CSV (il s'ouvre dans Excel).");
+        }
       },
-      error: () => {
+      error: (error: unknown) => {
         this.exporting.set(false);
-        this.notifications.error("L'export a échoué. Réessayez.");
+        this.notifications.error(error instanceof FuelExportError ? error.message : "L'export a échoué. Réessayez.");
       },
     });
   }

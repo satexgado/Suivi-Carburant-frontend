@@ -5,6 +5,7 @@
 }
 
 .help-tooltip__trigger {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -17,6 +18,13 @@
   font-size: var(--text-sm);
   cursor: pointer;
   border-radius: 50%;
+
+  // The 18px icon keeps its look; its clickable area grows to 24px (WCAG 2.5.8).
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
 
   &:hover,
   &[aria-expanded='true'] {

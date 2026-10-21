@@ -106,9 +106,7 @@
 
 // Progress meter — 10 required FormGroup fields + 2 fixed photos + any active
 // obligatoire dynamic document type (see progressTotal()/progressCompleted()
-// in the component). Deliberately local, not ds-progress-bar — that one is a
-// fixed, indeterminate, viewport-top bar wired app-wide to LoadingService;
-// this is a determinate, in-flow meter for a single form.
+// in the component). A determinate, in-flow meter for a single form.
 // S4 — the progress meter is now a <button> (clickable → focuses the first missing
 // field), so it needs a full native-button reset on top of the original layout.
 .saisie-progress {

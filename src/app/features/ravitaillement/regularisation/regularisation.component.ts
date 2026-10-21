@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { concatMap, from, tap } from 'rxjs';
 import { DemandeCarburantService } from '../data/demande-carburant.service';
 import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-carburant.model';
 import {
@@ -24,6 +25,9 @@ import { DossierUnlinkedComponent } from '../dossier/dossier-unlinked/dossier-un
 
 type DetailState = 'loading' | 'error';
 type ProposalsState = 'loading' | 'ready' | 'error';
+
+/** Links sent per request: each one rewrites every demande typed the same way, so a big batch is cut into short, safe requests. */
+export const REGULARISATION_CHUNK_SIZE = 20;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
 
@@ -74,6 +78,8 @@ export class RegularisationComponent implements OnInit {
   /** Sure matches the user unchecked (`kind:value`) — everything else is checked by default. */
   private readonly unchecked = signal<ReadonlySet<string>>(new Set());
   protected readonly applying = signal(false);
+  /** Progress of a batch cut into several requests (« 40 sur 100 »); null when nothing is running. */
+  protected readonly progress = signal<{ done: number; total: number } | null>(null);
 
   protected readonly sure = computed(() => this.proposals()?.sure ?? []);
   protected readonly ambiguous = computed(() => this.proposals()?.ambiguous ?? []);
@@ -162,25 +168,63 @@ export class RegularisationComponent implements OnInit {
       });
   }
 
+  /**
+   * Sends the links in chunks of REGULARISATION_CHUNK_SIZE, one request after the other (each chunk is one
+   * server transaction, and the endpoint accepts at most 200 links). Stops at the first chunk that fails: what the
+   * earlier chunks linked stays linked, and the screen is refreshed to show exactly that.
+   */
   private apply(links: RegularisationLink[]): void {
+    const chunks: RegularisationLink[][] = [];
+    for (let i = 0; i < links.length; i += REGULARISATION_CHUNK_SIZE) {
+      chunks.push(links.slice(i, i + REGULARISATION_CHUNK_SIZE));
+    }
+
+    const sum = { linkedGroups: 0, updatedDemandes: 0, sent: 0 };
     this.applying.set(true);
-    this.demandeService.applyRegularisation(links).subscribe({
-      next: (result) => {
-        this.applying.set(false);
-        this.unchecked.set(new Set());
-        this.notifications.success(
-          result.updatedDemandes === 0
-            ? 'Rien à rattacher : ces demandes sont déjà liées.'
-            : `${plural(result.linkedGroups, 'rattachement')} · ${plural(result.updatedDemandes, 'demande')} mise${result.updatedDemandes > 1 ? 's' : ''} à jour.`,
-        );
-        this.badges.refreshUnlinked();
-        this.expandedId.set(null);
-        this.page = 1;
-        this.load();
-        this.loadProposals();
-      },
-      error: () => this.applying.set(false),
-    });
+    this.progress.set(chunks.length > 1 ? { done: 0, total: links.length } : null);
+
+    from(chunks)
+      .pipe(
+        concatMap((chunk) =>
+          this.demandeService.applyRegularisation(chunk).pipe(
+            tap((result) => {
+              sum.linkedGroups += result.linkedGroups;
+              sum.updatedDemandes += result.updatedDemandes;
+              sum.sent += chunk.length;
+              if (chunks.length > 1) this.progress.set({ done: sum.sent, total: links.length });
+            }),
+          ),
+        ),
+      )
+      .subscribe({
+        error: () => this.finishApply(sum, false),
+        complete: () => this.finishApply(sum, true),
+      });
+  }
+
+  private finishApply(sum: { linkedGroups: number; updatedDemandes: number }, completed: boolean): void {
+    this.applying.set(false);
+    this.progress.set(null);
+    this.unchecked.set(new Set());
+
+    if (completed) {
+      this.notifications.success(
+        sum.updatedDemandes === 0
+          ? 'Rien à rattacher : ces demandes sont déjà liées.'
+          : `${plural(sum.linkedGroups, 'rattachement')} · ${plural(sum.updatedDemandes, 'demande')} mise${sum.updatedDemandes > 1 ? 's' : ''} à jour.`,
+      );
+    } else if (sum.linkedGroups > 0) {
+      // The failure itself was already toasted by the global interceptor; say what did go through.
+      this.notifications.warning(
+        `${plural(sum.linkedGroups, 'rattachement')} déjà effectué${sum.linkedGroups > 1 ? 's' : ''} (${plural(sum.updatedDemandes, 'demande')}) avant l'arrêt. Le reste n'a pas été rattaché : relancez.`,
+      );
+    }
+
+    this.badges.refreshUnlinked();
+    this.expandedId.set(null);
+    this.page = 1;
+    this.load();
+    this.loadProposals();
   }
 
   /** Same gates as the cards themselves (DossierUnlinkedComponent.visible): nothing to open without one of them. */

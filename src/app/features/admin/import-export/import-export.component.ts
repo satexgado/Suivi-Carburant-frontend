@@ -12,7 +12,7 @@ import { ImportEntity, ImportLog, ImportPreviewResult, ImportPreviewRow, ImportR
 import { NotificationService } from '../../../core/services/notification.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ImportExportService } from './data/import-export.service';
-import { DemandeCarburantService } from '../../ravitaillement/data/demande-carburant.service';
+import { DemandeCarburantService, FuelExportError } from '../../ravitaillement/data/demande-carburant.service';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 
 const ENTITY_LABELS: Record<ImportEntity, string> = {
@@ -226,8 +226,14 @@ export class ImportExportComponent implements OnInit {
 
   /** "Canevas FUEL" (plan addendum 3/11) — always the full, unfiltered export, matching this page's own "Exporter tout" convention (no filter UI exists here, unlike the Historique screen this was moved from). */
   protected onExportFuel(): void {
-    this.demandeService.exportFuelCanevas().subscribe((blob) => {
-      downloadBlob(blob, 'fuel_export.xlsx');
+    this.demandeService.exportFuelCanevasFile().subscribe({
+      next: (file) => {
+        downloadBlob(file.blob, file.filename);
+        if (file.switchedToCsv) {
+          this.notifications.info("Trop de demandes pour Excel : le fichier a été exporté en CSV (il s'ouvre dans Excel).");
+        }
+      },
+      error: (error: unknown) => this.notifications.error(error instanceof FuelExportError ? error.message : "L'export a échoué. Réessayez."),
     });
   }
 

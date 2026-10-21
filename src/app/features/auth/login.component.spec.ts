@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
 import { SKIP_ERROR_HANDLING } from '../../core/services/http/api-error.util';
+import { errorInterceptor } from '../../core/interceptors/error.interceptor';
 import { LoginComponent } from './login.component';
 
 describe('Login', () => {
@@ -16,10 +17,10 @@ describe('Login', () => {
     await TestBed.configureTestingModule({
       imports: [LoginComponent, ReactiveFormsModule],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParams: {} } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParams: {} }, queryParamMap: of(convertToParamMap({})) } },
       ],
     }).compileComponents();
 
@@ -38,7 +39,7 @@ describe('Login', () => {
   });
 
   it('shows a single error message on failed login, without triggering the global error toast', () => {
-    component.loginForm.setValue({ login: 'admin@autosuivi.test', password: 'wrong' });
+    component.loginForm.setValue({ login: 'admin@carburant.test', password: 'wrong', remember: false });
     component.onSubmit();
 
     // csrf-cookie fetch, then the actual login POST.
@@ -50,9 +51,13 @@ describe('Login', () => {
     // this component's own error message.
     expect(loginReq.request.headers.has(SKIP_ERROR_HANDLING)).toBe(true);
 
-    loginReq.flush({ message: 'Les identifiants sont incorrects.' }, { status: 401, statusText: 'Unauthorized' });
+    // What AuthController::login() really answers for a wrong password: a 422 validation error.
+    loginReq.flush(
+      { message: 'Les identifiants sont incorrects.', errors: { login: ['Les identifiants sont incorrects.'] } },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
 
-    expect(component.errorMessage()).toBe('Identifiants incorrects');
+    expect(component.errorMessage()).toBe('Les identifiants sont incorrects.');
     expect(component.loading()).toBe(false);
   });
 });

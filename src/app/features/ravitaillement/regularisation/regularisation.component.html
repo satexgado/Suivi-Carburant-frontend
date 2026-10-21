@@ -27,7 +27,12 @@
       </div>
       <button type="button" class="btn btn--primary regul-card__action" [disabled]="checked().length === 0 || applying()" (click)="applyChecked()">
         <i class="fas fa-link" aria-hidden="true"></i>
-        {{ checked().length === 1 ? 'Rattacher' : 'Rattacher les ' + checked().length }}
+        @if (progress(); as p) {
+          {{ p.done }} sur {{ p.total }}…
+          <span class="sr-only" role="status">Rattachement en cours : {{ p.done }} sur {{ p.total }}</span>
+        } @else {
+          {{ checked().length === 1 ? 'Rattacher' : 'Rattacher les ' + checked().length }}
+        }
       </button>
     </div>
     <ul class="regul-list">

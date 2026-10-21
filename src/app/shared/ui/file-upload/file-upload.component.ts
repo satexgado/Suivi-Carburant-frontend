@@ -15,6 +15,7 @@ import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { DocumentScannerComponent, ScanSessionResult } from '../document-scanner';
 import { fileIcon } from '../../../core/utils/file-icon.util';
 import { formatBytes } from '../../../core/utils/file-size.util';
+import { isPreparableImage, preparePhoto } from '../../../core/utils/image-compress.util';
 
 export interface FileUploadValue {
   file: File;
@@ -51,6 +52,8 @@ export class FileUploadComponent implements ControlValueAccessor {
   protected readonly selectedFile = signal<FileUploadValue | null>(null);
   protected readonly dragOver = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  /** A photo is being prepared (converted to a light JPEG) — a second or two on a phone. */
+  protected readonly preparing = signal(false);
 
   protected readonly fileLabel = computed(() => {
     const file = this.selectedFile();
@@ -91,10 +94,12 @@ export class FileUploadComponent implements ControlValueAccessor {
   protected onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (file) {
-      this.applyFile(file);
+    if (!file) {
+      input.value = '';
+      return;
     }
-    input.value = '';
+    // The input is only emptied once the file has been read: on iOS the picked photo is a temporary copy.
+    void this.applyFile(file).finally(() => (input.value = ''));
   }
 
   protected onDrop(event: DragEvent): void {
@@ -105,7 +110,7 @@ export class FileUploadComponent implements ControlValueAccessor {
     }
     const file = event.dataTransfer?.files?.[0];
     if (file) {
-      this.applyFile(file);
+      void this.applyFile(file);
     }
   }
 
@@ -139,7 +144,7 @@ export class FileUploadComponent implements ControlValueAccessor {
     const horodatage = new Date().toISOString().replace(/[:.]/g, '-');
     const file = new File([result.pdfBlob], `document-scanne-${horodatage}.pdf`, { type: 'application/pdf' });
     this.scannerOpen.set(false);
-    this.applyFile(file);
+    void this.applyFile(file);
   }
 
   /**
@@ -166,12 +171,26 @@ export class FileUploadComponent implements ControlValueAccessor {
     });
   }
 
-  private applyFile(file: File): void {
-    if (!this.matchesAccept(file)) {
+  private async applyFile(original: File): Promise<void> {
+    if (!this.matchesAccept(original)) {
       const expected = this.accept().trim().toLowerCase() === 'image/*' ? 'une image (JPG, PNG, HEIC…)' : this.accept().split(',').join(', ');
       this.errorMessage.set(`Format non accepté. Formats attendus : ${expected}.`);
       return;
     }
+
+    // A phone photo (3–12 Mo, HEIC on an iPhone) is redrawn as a light JPEG before anything else: lighter upload,
+    // readable everywhere, and it spares the iPhones whose original-file uploads reached the server empty.
+    let file = original;
+    if (isPreparableImage(original)) {
+      this.errorMessage.set(null);
+      this.preparing.set(true);
+      try {
+        file = await preparePhoto(original);
+      } finally {
+        this.preparing.set(false);
+      }
+    }
+
     const maxBytes = this.maxSizeMo() * 1024 * 1024;
     if (file.size > maxBytes) {
       this.errorMessage.set(`Le fichier dépasse ${this.maxSizeMo()} Mo.`);

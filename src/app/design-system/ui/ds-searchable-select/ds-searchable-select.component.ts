@@ -322,7 +322,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     // Focus the search input the instant it appears (closed→open swaps a <button> for an
     // <input> via @if) — reading searchInputRef() inside the effect makes it re-run once
     // the signal query resolves post-render, not synchronously on open.set(), which is
-    // what a zoneless app needs here (see ds-progress-bar's lesson this session).
+    // what a zoneless app needs here.
     effect(() => {
       if (this.open()) {
         this.searchInputRef()?.nativeElement.focus();

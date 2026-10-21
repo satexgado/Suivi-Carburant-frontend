@@ -10,7 +10,7 @@ Cet écran permet d'importer des véhicules en masse depuis un fichier Excel, d'
 - Suivre l'import en direct (par lots de quelques secondes) : les mêmes lignes passent de « En attente » à « En cours » puis « Importée » (ou « Erreur » avec le motif), avec le compteur et la barre de progression. Une fois terminé, les onglets Tout / Importées / Erreurs permettent de relire le résultat.
 - Consulter l'historique des imports déjà effectués et télécharger le rapport d'erreurs d'un import.
 - Exporter tous les véhicules existants vers un fichier Excel.
-- Exporter le canevas **FUEL** : reprend l'ensemble des demandes de ravitaillement avec les colonnes calculées Consommé/Moyenne/Normal KM/Restant, à partir de l'historique de chaque véhicule.
+- Exporter le canevas **FUEL** : reprend l'ensemble des demandes de ravitaillement avec les colonnes calculées Consommé/Moyenne/Normal KM/Restant, à partir de l'historique de chaque véhicule. Au-delà de 3 000 demandes, le fichier est fourni en CSV (qui s'ouvre dans Excel) plutôt qu'en .xlsx ; au-delà de 100 000, un message demande d'affiner depuis l'Historique, qui permet de filtrer par période.
 - Exporter le canevas **Team** : grille chauffeur × jour pour un mois choisi — sélectionnez le mois avant de cliquer sur « Exporter (Team) ».
 
 ## Pièges courants

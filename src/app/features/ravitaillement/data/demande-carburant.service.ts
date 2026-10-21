@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { BaseApiService } from '../../../core/services/http/base-api.service';
 import { SKIP_ERROR_HANDLING } from '../../../core/services/http/api-error.util';
 import {
@@ -15,6 +15,7 @@ import { SaisieContext } from '../../../core/models/ravitaillement/saisie-contex
 import { RegularisationLink, RegularisationProposals, RegularisationResult } from '../../../core/models/ravitaillement/regularisation.model';
 import { ValidationInsight } from '../../../core/models/ravitaillement/validation-insight.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
+import { ApiError } from '../../../core/models/common/api-response.model';
 
 /** GET /demandes-carburant/pending — a page of the queue plus counts over the WHOLE queue. */
 export interface PendingListResponse extends PaginatedResponse<DemandeCarburant> {
@@ -26,6 +27,16 @@ export interface HistoriqueListResponse extends PaginatedResponse<DemandeCarbura
   totals: { count: number; montant: number; litres: number };
   dayTotals: Record<string, { count: number; montant: number }>;
 }
+
+/** A canevas FUEL file ready to be saved. `switchedToCsv`: the selection was too big for Excel, so it came as CSV. */
+export interface FuelCanevasFile {
+  blob: Blob;
+  filename: string;
+  switchedToCsv: boolean;
+}
+
+/** Thrown by exportFuelCanevasFile() with the server's own sentence ("12 400 demandes : trop pour… Affinez la période"). */
+export class FuelExportError extends Error {}
 
 /** Ordered ids of a list plus its real size — `total` may exceed `ids.length` (capped at `limit`). */
 export interface DemandeIdsContext {
@@ -69,11 +80,9 @@ export class DemandeCarburantService extends BaseApiService {
   }
 
   pendingList(filter?: DemandeCarburantFilter): Observable<PendingListResponse> {
-    return this.trackLoading(
-      this.http.get<PendingListResponse>(`${this.resourceUrl()}/pending`, {
-        params: this.toHttpParams(filter),
-      })
-    );
+    return this.http.get<PendingListResponse>(`${this.resourceUrl()}/pending`, {
+      params: this.toHttpParams(filter),
+    });
   }
 
   /** Ordered ids of the filtered Historique list (capped server-side) — the detail page's "N sur M" context. Silent on failure. */
@@ -104,12 +113,33 @@ export class DemandeCarburantService extends BaseApiService {
     return this.http.get<ValidationInsight>(`${this.url(id)}/insight`, { headers: { [SKIP_ERROR_HANDLING]: '1' } });
   }
 
-  /** "Canevas FUEL" export (see plan addendum 3) — same filters as the current Historique view. */
-  exportFuelCanevas(filter?: DemandeCarburantFilter): Observable<Blob> {
+  /** "Canevas FUEL" export (see plan addendum 3) — same filters as the current Historique view. `csv`: streamed, for big selections. */
+  exportFuelCanevas(filter?: DemandeCarburantFilter, format: 'xlsx' | 'csv' = 'xlsx'): Observable<Blob> {
     return this.http.get(`${this.resourceUrl()}/export-fuel`, {
-      params: this.toHttpParams(filter),
+      params: this.toHttpParams({ ...filter, format }),
       responseType: 'blob',
+      headers: { [SKIP_ERROR_HANDLING]: '1' },
     });
+  }
+
+  /**
+   * The canevas FUEL as a file: Excel by default; when the selection is too big for a workbook the server answers 422 with
+   * `suggestion: 'csv'` and the CSV is fetched instead (no dead end for the user). Any other refusal — beyond even the
+   * CSV limit — becomes a FuelExportError carrying the server's sentence, to show as is.
+   */
+  exportFuelCanevasFile(filter?: DemandeCarburantFilter): Observable<FuelCanevasFile> {
+    return this.exportFuelCanevas(filter, 'xlsx').pipe(
+      map((blob): FuelCanevasFile => ({ blob, filename: 'fuel_export.xlsx', switchedToCsv: false })),
+      catchError((error: ApiError) => {
+        if (error?.status !== 422) {
+          return throwError(() => error);
+        }
+        if (error.details?.['suggestion'] === 'csv') {
+          return this.exportFuelCanevas(filter, 'csv').pipe(map((blob): FuelCanevasFile => ({ blob, filename: 'fuel_export.csv', switchedToCsv: true })));
+        }
+        return throwError(() => new FuelExportError(error.message));
+      }),
+    );
   }
 
   /** "Canevas Team" export (see plan addendum 5) — chauffeur × zone × jour grid for the given month. */

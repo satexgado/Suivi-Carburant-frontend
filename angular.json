@@ -27,7 +27,10 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": [
+                  "vendor/fontawesome/{css,js,less,scss,svgs,sprites,metadata,webfonts}/**"
+                ]
               }
             ],
             "styles": [

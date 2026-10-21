@@ -126,12 +126,12 @@
                   <tbody>
                     @for (p of o.recent; track p.id) {
                       <tr class="pleins-row" [class.pleins-table__row--anomalie]="p.anomalies.length > 0" [attr.title]="p.anomalies.join(', ') || null" (click)="openDemande(p.id)">
-                        <td class="mono">@if (p.anomalies.length > 0) {<span class="pleins-table__dot" aria-hidden="true"></span>}{{ p.date | date: 'dd/MM' }}</td>
-                        <td>{{ p.chauffeur }}</td>
-                        <td class="mono pleins-table__num">{{ fr(p.km) }}</td>
-                        <td class="mono pleins-table__num">{{ fr(p.litres, 1) }}</td>
-                        <td class="mono pleins-table__num">{{ p.montant | fcfa }}</td>
-                        <td class="mono pleins-table__num" [class.pleins-table__warn]="p.anomalies.length > 0">{{ p.consommation !== null ? fr(p.consommation, 1) : '—' }}</td>
+                        <td data-label="Date" class="mono">@if (p.anomalies.length > 0) {<span class="pleins-table__dot" aria-hidden="true"></span>}{{ p.date | date: 'dd/MM' }}</td>
+                        <td data-label="Chauffeur">{{ p.chauffeur }}</td>
+                        <td data-label="Compteur" class="mono pleins-table__num">{{ fr(p.km) }}</td>
+                        <td data-label="Litres" class="mono pleins-table__num">{{ fr(p.litres, 1) }}</td>
+                        <td data-label="Montant" class="mono pleins-table__num">{{ p.montant | fcfa }}</td>
+                        <td data-label="L/100" class="mono pleins-table__num" [class.pleins-table__warn]="p.anomalies.length > 0">{{ p.consommation !== null ? fr(p.consommation, 1) : '—' }}</td>
                       </tr>
                     }
                   </tbody>

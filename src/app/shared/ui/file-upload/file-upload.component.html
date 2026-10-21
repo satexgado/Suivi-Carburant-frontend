@@ -62,6 +62,10 @@
   </button>
 }
 
+@if (preparing()) {
+  <p class="file-upload__preparing" role="status"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Préparation de la photo…</p>
+}
+
 @if (errorMessage()) {
   <p class="file-upload__error" role="alert">{{ errorMessage() }}</p>
 }

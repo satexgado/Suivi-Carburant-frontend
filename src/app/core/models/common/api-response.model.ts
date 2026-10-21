@@ -15,4 +15,6 @@ export interface ApiError {
   status: number;
   message: string;
   validationErrors?: Record<string, string[]>;
+  /** The rest of the server's JSON body (e.g. an export refusal's `total`, `max`, `suggestion`), when it sent one. */
+  details?: Record<string, unknown>;
 }

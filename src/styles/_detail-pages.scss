@@ -209,7 +209,7 @@
 }
 
 .pleins-table__ok {
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .pleins-table__link {
@@ -219,6 +219,62 @@
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+// Under md the table becomes one card per plein (the cells carry their own label in `data-label`),
+// like the Historique and the vehicle list do — no horizontal scrolling on a phone.
+@include bp.until(md) {
+  .pleins-table {
+    overflow-x: visible;
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    .pleins-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-1) var(--space-4);
+      margin-bottom: var(--space-2);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    td {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 0;
+      border-top: 0;
+      white-space: normal;
+
+      &::before {
+        content: attr(data-label);
+        font-family: var(--font-sans);
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+      }
+    }
+
+    .pleins-table__num {
+      text-align: left;
+    }
+  }
+
+  .pleins-table__row--anomalie {
+    background: var(--color-warning-tint);
+
+    td {
+      background: transparent;
+    }
   }
 }
 

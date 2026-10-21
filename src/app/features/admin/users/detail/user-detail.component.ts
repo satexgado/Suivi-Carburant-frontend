@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
-import { EmptyStateComponent, PreviewDrawerComponent, RefreshToastComponent } from '../../../../shared';
+import { EmptyStateComponent, RefreshToastComponent } from '../../../../shared';
 import { RemoteUpdateWatcherService } from '../../../../core/services/remote-update-watcher.service';
 import { AdminUserService } from '../data/admin-user.service';
 import { ActivityLogService } from '../../activity-log/data/activity-log.service';
@@ -28,7 +28,6 @@ import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-ava
     RouterLink,
     DatePipe,
     EmptyStateComponent,
-    PreviewDrawerComponent,
     DsCardComponent,
     DsBadgeComponent,
     DsAvatarComponent,

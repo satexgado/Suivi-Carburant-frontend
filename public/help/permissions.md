@@ -6,15 +6,15 @@ Ce chapitre liste les 11 permissions du catalogue RBAC (visible sur l'écran **R
 
 - **Demandes de ravitaillement — lecture** (`ravitaillement:read`) — voir les demandes de carburant (Historique, détail d'une demande) sans pouvoir en soumettre ni en valider.
 - **Demandes de ravitaillement — saisie** (`ravitaillement:write`) — soumettre une nouvelle demande de carburant depuis l'écran Saisie.
-- **Demandes de ravitaillement — validation** (`ravitaillement:validate`) — valider ou rejeter les demandes en attente depuis l'écran Validation. C'est aussi cette permission qui donne accès à l'écran « Demandes à régulariser » et au widget de tableau de bord correspondant.
+- **Demandes de ravitaillement — validation** (`ravitaillement:validate`) — valider ou rejeter les demandes en attente depuis l'écran Validation.
 - **Anomalies — lecture** (`anomalies:read`) — voir l'écran Anomalies listant les demandes ayant déclenché une détection automatique.
 
 ## Véhicules et chauffeurs
 
 - **Véhicules — lecture** (`vehicles:read`) — voir la liste et la fiche détaillée des véhicules du parc.
-- **Véhicules — écriture** (`vehicles:write`) — créer, modifier, activer/désactiver et supprimer des véhicules.
+- **Véhicules — écriture** (`vehicles:write`) — créer, modifier, activer/désactiver et supprimer des véhicules. C'est aussi, avec la gestion des chauffeurs, ce qui donne accès à l'écran « Demandes à régulariser » (rattacher les demandes à une fiche véhicule) et au widget de tableau de bord correspondant.
 - **Chauffeurs — lecture** (`chauffeurs:read`) — voir la liste et la fiche détaillée des chauffeurs.
-- **Chauffeurs — gestion** (`chauffeurs:manage`) — créer, modifier, activer/désactiver et supprimer des chauffeurs.
+- **Chauffeurs — gestion** (`chauffeurs:manage`) — créer, modifier, activer/désactiver et supprimer des chauffeurs. Ouvre aussi l'écran « Demandes à régulariser » (rattacher les demandes à une fiche chauffeur).
 
 ## Administration
 
