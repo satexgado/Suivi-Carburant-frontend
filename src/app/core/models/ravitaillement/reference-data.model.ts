@@ -13,12 +13,20 @@ export interface DocumentTypeDynamique {
   tailleMaxMo: number;
 }
 
+/** Admin setting of one of the 2 fixed photo slots (compteur, facture) — whether the Saisie asks for it, and whether it is required. */
+export interface PhotoFixeSetting {
+  obligatoire: boolean;
+  actif: boolean;
+}
+
 export interface ReferenceData {
   regions: ReferenceDataOption[];
   sitesByRegion: Record<number, ReferenceDataOption[]>;
   motifs: ReferenceDataOption[];
   projets: ReferenceDataOption[];
   documentTypesDynamiques: DocumentTypeDynamique[];
+  /** Absent from an older server answer: the form then keeps its historical behaviour (both photos asked and required). */
+  photosFixes?: { photo_compteur: PhotoFixeSetting; photo_facture: PhotoFixeSetting };
   plafondMontant: number;
   consoMaxFallback: number;
   prixLitreEssence: number;

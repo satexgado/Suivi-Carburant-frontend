@@ -2,7 +2,13 @@
   <ds-card class="form-section">
     <div class="form-section__header">
       <h1 class="text-3xl">Nouvelle demande de ravitaillement</h1>
-      <p class="text-sm form-section__subtitle">Tous les champs sont obligatoires avant envoi pour validation.</p>
+      <p class="text-sm form-section__subtitle">
+        @if (hasOptionalDocuments()) {
+          Tous les champs sont obligatoires avant envoi pour validation, sauf les justificatifs marqués « facultatif ».
+        } @else {
+          Tous les champs sont obligatoires avant envoi pour validation.
+        }
+      </p>
       <button
         type="button"
         class="saisie-progress"
@@ -327,30 +333,34 @@
       <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 2">
         <legend class="saisie-group__title">Justificatifs</legend>
         <div class="form-grid form-grid--photos">
-          <div class="field">
-            <app-file-upload
-              label="Photo du compteur kilométrique"
-              [formControl]="photoCompteurControl"
-              accept="image/*"
-              [maxSizeMo]="10"
-              [allowScanner]="false"
-            />
-            @if (submitAttempted() && photoCompteurMissing()) {
-              <span class="field-error" role="alert">Photo du compteur requise.</span>
-            }
-          </div>
-          <div class="field">
-            <app-file-upload
-              label="Photo de la facture carburant précédente"
-              [formControl]="photoFactureControl"
-              accept="image/*"
-              [maxSizeMo]="10"
-              [allowScanner]="false"
-            />
-            @if (submitAttempted() && photoFactureMissing()) {
-              <span class="field-error" role="alert">Photo de la facture requise.</span>
-            }
-          </div>
+          @if (photoCompteurAsked()) {
+            <div class="field">
+              <app-file-upload
+                [label]="'Photo du compteur kilométrique' + (photoCompteurRequired() ? '' : ' (facultatif)')"
+                [formControl]="photoCompteurControl"
+                accept="image/*"
+                [maxSizeMo]="10"
+                [allowScanner]="false"
+              />
+              @if (submitAttempted() && photoCompteurMissing()) {
+                <span class="field-error" role="alert">Photo du compteur requise.</span>
+              }
+            </div>
+          }
+          @if (photoFactureAsked()) {
+            <div class="field">
+              <app-file-upload
+                [label]="'Photo de la facture carburant précédente' + (photoFactureRequired() ? '' : ' (facultatif)')"
+                [formControl]="photoFactureControl"
+                accept="image/*"
+                [maxSizeMo]="10"
+                [allowScanner]="false"
+              />
+              @if (submitAttempted() && photoFactureMissing()) {
+                <span class="field-error" role="alert">Photo de la facture requise.</span>
+              }
+            </div>
+          }
 
           @for (docType of referenceData()?.documentTypesDynamiques ?? []; track docType.id) {
             <div class="field">
@@ -361,6 +371,9 @@
                 [maxSizeMo]="docType.tailleMaxMo"
                 [allowScanner]="false"
               />
+              @if (submitAttempted() && isDynamicDocumentMissing(docType.id)) {
+                <span class="field-error" role="alert">Document requis : {{ docType.label }}.</span>
+              }
             </div>
           }
         </div>

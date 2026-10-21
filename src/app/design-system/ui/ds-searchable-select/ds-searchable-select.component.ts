@@ -2,7 +2,7 @@ import { Component, ElementRef, HostListener, computed, effect, inject, input, s
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Observable, Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
-import { normalizeForSearch } from '../../../core/utils/normalize-for-search.util';
+import { matchesSearch, normalizeForSearch, searchRank } from '../../../core/utils/normalize-for-search.util';
 import { closestMatch } from '../../../core/utils/levenshtein.util';
 
 export interface SearchableSelectOption {
@@ -184,12 +184,15 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
   );
 
   private readonly filteredLocalOptions = computed<SearchableSelectOption[]>(() => {
-    const q = normalizeForSearch(this.query());
+    const query = this.query();
     const all = this.options();
-    if (!q) {
+    if (!normalizeForSearch(query)) {
       return all;
     }
-    return all.filter((o) => normalizeForSearch(o.label).includes(q));
+    // Tolerant match ("ab992" finds "AB 992 KH"), best answers first (Array.sort is stable: ties keep their order).
+    return all
+      .filter((o) => matchesSearch(o.label, query))
+      .sort((a, b) => searchRank(a.label, query) - searchRank(b.label, query));
   });
 
   protected readonly visibleOptions = computed<SearchableSelectOption[]>(() =>

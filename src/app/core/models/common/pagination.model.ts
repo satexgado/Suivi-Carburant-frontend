@@ -15,6 +15,8 @@ export interface PaginationMeta {
   total: number;
   from?: number;
   to?: number;
+  /** Set by the server when a search found nothing but a close plate / name exists ("Vouliez-vous dire … ?"). */
+  didYouMean?: { label: string; search: string };
 }
 
 export interface PaginatedResponse<T> {

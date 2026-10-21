@@ -17,6 +17,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsAvatarComponent } from '../../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { ScrollMemoryService } from '../../../../core/services/scroll-memory.service';
+import { matchesSearch } from '../../../../core/utils/normalize-for-search.util';
 
 @Component({
   selector: 'app-role-list',
@@ -41,13 +42,11 @@ export class RoleListComponent implements OnInit, OnDestroy {
 
   /** Client-side filter — RoleService.list() is unpaginated (small catalog by design), no need for a backend round-trip. */
   protected readonly filteredRows = computed(() => {
-    const term = this.search().trim().toLowerCase();
+    const term = this.search().trim();
     if (!term) {
       return this.rows();
     }
-    return this.rows().filter(
-      (role) => role.label.toLowerCase().includes(term) || role.name.toLowerCase().includes(term)
-    );
+    return this.rows().filter((role) => matchesSearch(role.label, term) || matchesSearch(role.name, term));
   });
 
   /** Fixed-length placeholder array for skeleton rows while loading(). */

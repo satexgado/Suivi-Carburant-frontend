@@ -5,7 +5,7 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 ## Actions principales
 
 - **Bibliothèque de fichiers** : consulter et gérer les fichiers (photos, documents) attachés aux demandes de ravitaillement.
-- **Types de documents** : définir les pièces jointes, obligatoires ou optionnelles, proposées sur l'écran Saisie en plus des photos du compteur et de la facture.
+- **Types de documents** : définir les pièces jointes, obligatoires ou optionnelles, proposées sur l'écran Saisie en plus des photos du compteur et de la facture. Le réglage « Obligatoire / Optionnel » s'applique aussi à ces deux photos : une photo optionnelle n'est plus exigée par la Saisie (son absence reste signalée comme anomalie), et une photo désactivée n'est plus demandée du tout.
 - **Régions et sites** : gérer la hiérarchie région → site utilisée sur Saisie et dans les filtres.
 - **Motifs, projets et types de véhicule** : gérer ces trois listes de référence à suggestions (Mode 3 : les plus fréquentes en premier, saisie libre possible).
 - **Marques et modèles** : gérer les marques et modèles suggérés sur la fiche véhicule — chaque modèle est rattaché à une marque.

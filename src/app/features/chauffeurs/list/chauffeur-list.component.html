@@ -90,11 +90,21 @@
   />
 } @else if (!loading() && rows().length === 0) {
   @if (activeFilterCount() > 0 || search()) {
-    <app-empty-state
-      icon="fas fa-id-badge"
-      title="Aucun résultat"
-      message="Aucun chauffeur ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
-    />
+    @if (meta()?.didYouMean; as dym) {
+      <app-empty-state
+        icon="fas fa-id-badge"
+        title="Aucun résultat"
+        [message]="'Aucun chauffeur ne correspond à « ' + search() + ' ».'"
+        [actionLabel]="'Vouliez-vous dire « ' + dym.label + ' » ?'"
+        (action)="onSearch(dym.search)"
+      />
+    } @else {
+      <app-empty-state
+        icon="fas fa-id-badge"
+        title="Aucun résultat"
+        message="Aucun chauffeur ne correspond à ces filtres. Essayez de les modifier ou de les réinitialiser."
+      />
+    }
   } @else {
     <app-empty-state
       icon="fas fa-id-badge"

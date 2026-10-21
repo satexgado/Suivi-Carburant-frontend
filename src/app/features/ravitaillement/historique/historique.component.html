@@ -163,6 +163,14 @@
       actionLabel="Réessayer"
       (action)="retry()"
     />
+  } @else if (!loading() && rows().length === 0 && meta()?.didYouMean; as dym) {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun résultat"
+      [message]="'Aucune demande ne correspond à « ' + search() + ' ».'"
+      [actionLabel]="'Vouliez-vous dire « ' + dym.label + ' » ?'"
+      (action)="onSearch(dym.search)"
+    />
   } @else if (!loading() && rows().length === 0) {
     <app-empty-state icon="fas fa-folder-open" [title]="emptyState().title" [message]="emptyState().message" [actionLabel]="emptyState().actionLabel" (action)="onEmptyAction()" />
   } @else {

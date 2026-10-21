@@ -123,12 +123,40 @@ export class SaisieComponent implements OnInit {
     initialValue: this.photoFactureControl.value,
   });
 
-  // The 2 justificatifs are mandatory: sending without them used to be possible (only flagged as
-  // an anomaly), contradicting "tous les champs sont obligatoires" (audit B-10). The server-side
-  // "manquante" anomalies stay as the backstop for a client bypass.
-  protected readonly photoCompteurMissing = computed(() => !this.photoCompteurValue());
-  protected readonly photoFactureMissing = computed(() => !this.photoFactureValue());
+  // The 2 fixed justificatifs follow the admin's setting on their DocumentType ("Types de documents"): asked or not (actif),
+  // required or not (obligatoire). Until the reference data is loaded — or when an older server does not send it — both are
+  // asked and required, as they always were (audit B-10: sending without them used to be possible, only flagged as an
+  // anomaly). The server-side "manquante" anomalies stay in every case: an absent photo is always visible to the responsable.
+  protected readonly photoCompteurAsked = computed(() => this.referenceData()?.photosFixes?.photo_compteur.actif ?? true);
+  protected readonly photoFactureAsked = computed(() => this.referenceData()?.photosFixes?.photo_facture.actif ?? true);
+  protected readonly photoCompteurRequired = computed(
+    () => this.photoCompteurAsked() && (this.referenceData()?.photosFixes?.photo_compteur.obligatoire ?? true),
+  );
+  protected readonly photoFactureRequired = computed(
+    () => this.photoFactureAsked() && (this.referenceData()?.photosFixes?.photo_facture.obligatoire ?? true),
+  );
+  protected readonly photoCompteurMissing = computed(() => this.photoCompteurRequired() && !this.photoCompteurValue());
+  protected readonly photoFactureMissing = computed(() => this.photoFactureRequired() && !this.photoFactureValue());
   protected readonly photosMissing = computed(() => this.photoCompteurMissing() || this.photoFactureMissing());
+
+  /** Added document types set to "Obligatoire" that still have no file: they block the sending like the fixed photos do. */
+  protected readonly dynamicRequiredMissing = computed(() =>
+    (this.referenceData()?.documentTypesDynamiques ?? []).filter((d) => d.obligatoire && !this.dynamicDocumentValues.get(d.id)?.()),
+  );
+  /** Reads the signal-backed list (not the control's plain `.value`) so the template updates as soon as a file is chosen. */
+  protected isDynamicDocumentMissing(docTypeId: number): boolean {
+    return this.dynamicRequiredMissing().some((d) => d.id === docTypeId);
+  }
+
+  /** True when at least one justificatif is asked but not required — the form's subtitle then says so. */
+  protected readonly hasOptionalDocuments = computed(
+    () =>
+      (this.photoCompteurAsked() && !this.photoCompteurRequired()) ||
+      (this.photoFactureAsked() && !this.photoFactureRequired()) ||
+      (this.referenceData()?.documentTypesDynamiques ?? []).some((d) => !d.obligatoire),
+  );
+  /** Any required justificatif (fixed photo or added type) still missing. */
+  protected readonly documentsMissing = computed(() => this.photosMissing() || this.dynamicRequiredMissing().length > 0);
 
   // One independent FileUploadValue control per active, non-locked DocumentType — appears/
   // disappears on the form as referenceData()'s documentTypesDynamiques changes (an admin
@@ -509,7 +537,7 @@ export class SaisieComponent implements OnInit {
    */
   protected readonly progressTotal = computed(() => {
     const dynamicRequired = (this.referenceData()?.documentTypesDynamiques ?? []).filter((d) => d.obligatoire).length;
-    return 10 + 2 + dynamicRequired;
+    return 10 + (this.photoCompteurRequired() ? 1 : 0) + (this.photoFactureRequired() ? 1 : 0) + dynamicRequired;
   });
 
   protected readonly progressCompleted = computed(() => {
@@ -527,8 +555,9 @@ export class SaisieComponent implements OnInit {
     if (raw.kmAvant !== null) completed++;
     if (raw.montant !== null) completed++;
 
-    if (this.photoCompteurValue()) completed++;
-    if (this.photoFactureValue()) completed++;
+    // Only the required justificatifs count: an optional photo, filled or not, is outside the total.
+    if (this.photoCompteurRequired() && this.photoCompteurValue()) completed++;
+    if (this.photoFactureRequired() && this.photoFactureValue()) completed++;
 
     for (const docType of this.referenceData()?.documentTypesDynamiques ?? []) {
       if (docType.obligatoire && this.dynamicDocumentValues.get(docType.id)?.()) {
@@ -546,6 +575,9 @@ export class SaisieComponent implements OnInit {
 
   ngOnInit(): void {
     this.referenceDataService.get().subscribe((data) => {
+      // The signals of the added document types are created BEFORE the data is published: the required-document
+      // computations read them, and a computed that ran first would never see a signal created later by the template.
+      data.documentTypesDynamiques.forEach((docType) => this.documentControlFor(docType.id));
       this.referenceData.set(data);
       // The complete site list is already here: feeds knownSites (région of a picked site, label of a restored one).
       const regionNom = new Map(data.regions.map((r) => [r.id, r.nom]));
@@ -747,7 +779,8 @@ export class SaisieComponent implements OnInit {
     return (
       Object.values(this.form.controls).filter((control) => control.invalid).length +
       (this.photoCompteurMissing() ? 1 : 0) +
-      (this.photoFactureMissing() ? 1 : 0)
+      (this.photoFactureMissing() ? 1 : 0) +
+      this.dynamicRequiredMissing().length
     );
   }
 
@@ -770,7 +803,7 @@ export class SaisieComponent implements OnInit {
 
   /** True once a submit was attempted and something (a field or a justificatif) still blocks it. */
   protected hasBlockingErrors(): boolean {
-    return this.submitAttempted() && (this.form.invalid || this.photosMissing());
+    return this.submitAttempted() && (this.form.invalid || this.documentsMissing());
   }
 
   /** S8 — reads formValue() purely to force computed() dependents (stepViews/firstErrorStep)
@@ -781,8 +814,10 @@ export class SaisieComponent implements OnInit {
     const invalidFields = (Object.keys(FIELD_STEP) as (keyof typeof this.form.controls)[]).filter(
       (name) => FIELD_STEP[name] === step && this.form.controls[name].invalid
     ).length;
-    // Step 2 ("Justificatifs") holds the 2 mandatory photos, which live outside the FormGroup.
-    return step === 2 ? invalidFields + (this.photoCompteurMissing() ? 1 : 0) + (this.photoFactureMissing() ? 1 : 0) : invalidFields;
+    // Step 2 ("Justificatifs") holds the required photos and documents, which live outside the FormGroup.
+    return step === 2
+      ? invalidFields + (this.photoCompteurMissing() ? 1 : 0) + (this.photoFactureMissing() ? 1 : 0) + this.dynamicRequiredMissing().length
+      : invalidFields;
   }
 
   protected nextStep(): void {
@@ -917,6 +952,10 @@ export class SaisieComponent implements OnInit {
   }
 
   protected onProgressClick(): void {
+    if (this.form.valid && this.documentsMissing()) {
+      this.focusPhotos();
+      return;
+    }
     this.focusFirstInvalidField();
   }
 
@@ -958,7 +997,7 @@ export class SaisieComponent implements OnInit {
     const order = Object.keys(FIELD_STEP) as (keyof typeof this.form.controls)[];
     const firstInvalidName = order.find((name) => FIELD_STEP[name] === step && this.form.controls[name].invalid);
     if (!firstInvalidName) {
-      if (step === 2 && this.photosMissing()) this.focusPhotos();
+      if (step === 2 && this.documentsMissing()) this.focusPhotos();
       return;
     }
     setTimeout(() => {
@@ -969,7 +1008,7 @@ export class SaisieComponent implements OnInit {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.photosMissing()) {
+    if (this.form.invalid || this.documentsMissing()) {
       this.form.markAllAsTouched();
       this.submitAttempted.set(true);
       if (this.form.invalid) {

@@ -16,6 +16,7 @@ import { environment } from '../../../../environments/environment';
 import { CommandDefinition, buildCommandDefinitions } from './command-definitions';
 import { EntityViewItem } from '../../models/entity-view-item.model';
 import { RecentSearchesService } from '../../services/recent-searches.service';
+import { matchesSearch } from '../../utils/normalize-for-search.util';
 
 // Client/Dossier/Titulaire/ProcessTemplate search was removed along with the
 // immatriculation domain (see plan step 1). Chauffeur is deliberately not a search
@@ -86,7 +87,7 @@ export class GlobalSearchComponent implements OnInit {
     if (q.length < MIN_QUERY_LENGTH) {
       return [];
     }
-    return this.allCommands.filter((c) => c.label.toLowerCase().includes(q));
+    return this.allCommands.filter((c) => matchesSearch(c.label, q));
   });
 
   protected readonly suggestions = signal<CommandPaletteSuggestions | null>(null);
