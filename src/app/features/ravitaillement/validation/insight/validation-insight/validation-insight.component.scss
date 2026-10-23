@@ -46,102 +46,90 @@
   }
 }
 
-// ---- Zones: the day on a timeline + one card per demande ----
-.zones {
+// ---- Same day, same place: the verdict banner + one card per fill-up of the day ----
+.verdict {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  color: var(--color-text-primary);
 
-.zones__track {
-  position: relative;
-  height: 4px;
-  margin: 34px var(--space-4) 30px;
-  border-radius: var(--radius-full);
-  background: var(--color-border);
-}
-
-.zones__span {
-  position: absolute;
-  top: 0;
-  height: 4px;
-  background: var(--color-accent);
-  opacity: 0.55;
-
-  span {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-size: var(--text-xs);
-    color: var(--color-text-secondary);
+  i {
+    margin-top: 4px;
   }
 }
 
-.zones__dot {
-  position: absolute;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  border: 3px solid var(--color-navy);
-  border-radius: 50%;
-  background: var(--color-surface);
-  transform: translate(-50%, -50%);
-
-  span {
-    position: absolute;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-primary);
-  }
-}
-
-.zones__dot--current {
+.verdict--danger {
   border-color: var(--color-danger);
-
-  span {
-    color: var(--color-danger-text);
-  }
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
 }
 
-.zones__cards {
+.verdict--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+}
+
+.fills {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-3);
 }
 
-.zone-card {
-  padding: var(--space-3);
+.fill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font-size: var(--text-sm);
 }
 
-.zone-card--current {
+.fill-card--danger {
   border-color: var(--color-danger);
   background: var(--color-danger-tint);
 }
 
-.zone-card__time {
+.fill-card--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-tint);
+}
+
+.fill-card__label {
   color: var(--color-text-secondary);
 }
 
-.zone-card--current .zone-card__time {
+.fill-card--danger .fill-card__label {
   color: var(--color-danger-text);
 }
 
-.zone-card__place {
-  font-weight: var(--font-weight-semibold);
+.fill-card--warning .fill-card__label {
+  color: var(--color-warning-text);
+}
+
+.fill-card__time {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 
-.zone-card__meta {
+.fill-card__who {
+  color: var(--color-text-primary);
+}
+
+.fill-card__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 

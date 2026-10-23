@@ -23,7 +23,7 @@ const ANOMALY_LABELS: Record<AnomalyType, string> = {
   [AnomalyType.MissingOdometerPhoto]: 'Photo du compteur manquante',
   [AnomalyType.AmountOverCeiling]: 'Montant supérieur au plafond',
   [AnomalyType.HighConsumption]: 'Consommation anormale',
-  [AnomalyType.ConcurrentZones]: 'Utilisation simultanée dans deux zones',
+  [AnomalyType.SameDaySamePlace]: 'Utilisé deux fois le même jour au même endroit',
 };
 
 interface AnomaliesListSnapshot {

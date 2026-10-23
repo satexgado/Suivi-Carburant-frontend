@@ -26,6 +26,7 @@ export interface InsightZoneEntry {
   chauffeur: string;
   km: number;
   litres: number;
+  montant: number;
   statut: string | null;
   current: boolean;
 }
@@ -55,6 +56,8 @@ export interface InsightItem {
   label: string;
   severite: 'haute' | 'moyenne';
   sentence: string;
+  /** Same-day anomaly only: the verdict of the banner ("Oui : ce véhicule a déjà été ravitaillé le même jour à …, 2 h 35 plus tôt."). */
+  headline?: string | null;
   typicalDistance?: number | null;
   plafond?: number;
   usualDays?: number | null;

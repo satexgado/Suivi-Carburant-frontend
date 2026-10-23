@@ -24,29 +24,22 @@
       </div>
       <app-insight-bars [points]="amountPoints()" [threshold]="amountThreshold()" ariaLabel="Montant des derniers pleins en francs CFA, comparé au plafond" />
     }
-    @case (AnomalyType.ConcurrentZones) {
-      <div class="insight__head">
-        <h3 class="insight__title">Journée du {{ ins.recent[ins.recent.length - 1]?.date | date: 'dd/MM' }} pour ce véhicule</h3>
-        <span class="insight__unit">06:00 – 20:00</span>
-      </div>
-      <div class="zones" role="img" aria-label="Chronologie des demandes de la journée pour ce véhicule">
-        <div class="zones__track">
-          @if (zoneSpan(); as span) {
-            <div class="zones__span" [style.left.%]="span.left" [style.width.%]="span.width"><span>{{ span.label }}</span></div>
-          }
-          @for (z of zones(); track z.id) {
-            <div class="zones__dot" [class.zones__dot--current]="z.current" [style.left.%]="zonePosition(z)"><span>{{ z.time }}</span></div>
-          }
+    @case (AnomalyType.SameDaySamePlace) {
+      @if (it.headline) {
+        <div class="verdict" [class.verdict--danger]="tone() === 'danger'" [class.verdict--warning]="tone() === 'warning'" role="status">
+          <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ it.headline }}</span>
         </div>
-        <div class="zones__cards">
-          @for (z of zones(); track z.id) {
-            <div class="zone-card" [class.zone-card--current]="z.current">
-              <div class="zone-card__time">{{ z.time }} · {{ z.current ? 'Cette demande' : z.statut === 'validé' ? 'Validée' : z.statut === 'rejeté' ? 'Rejetée' : 'En attente' }}</div>
-              <div class="zone-card__place">{{ z.site }}@if (z.region) { · {{ z.region }} }</div>
-              <div class="zone-card__meta">{{ z.chauffeur }} · <span class="mono">{{ fmt(z.km) }} km</span> · {{ fmt(z.litres, 1) }} L</div>
-            </div>
-          }
-        </div>
+      }
+      <div class="fills" role="list" aria-label="Pleins de la journée pour ce véhicule">
+        @for (z of zones(); track z.id; let i = $index) {
+          <div class="fill-card" role="listitem" [class.fill-card--current]="z.current" [class.fill-card--danger]="z.current && tone() === 'danger'" [class.fill-card--warning]="z.current && tone() === 'warning'">
+            <div class="fill-card__label">{{ fillLabel(z, i) }}</div>
+            <div class="fill-card__time">{{ z.time }}</div>
+            <div class="fill-card__who">{{ z.chauffeur }}</div>
+            <div class="fill-card__meta">{{ fmt(z.km) }} km · {{ fmt(z.litres, 1) }} L · {{ fmt(z.montant) }} FCFA</div>
+          </div>
+        }
       </div>
     }
     @case (AnomalyType.MissingInvoice) {

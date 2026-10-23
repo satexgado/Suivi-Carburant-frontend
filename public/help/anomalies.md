@@ -9,7 +9,7 @@ Ce tableau de bord liste toutes les demandes de ravitaillement présentant au mo
 - **Photo du compteur manquante** — aucune photo du compteur kilométrique n'a été jointe.
 - **Montant supérieur au plafond** — le montant demandé dépasse le plafond global.
 - **Consommation anormale** — la consommation calculée s'écarte trop de la moyenne habituelle du véhicule (ou du seuil de repli s'il n'a pas encore assez d'historique).
-- **Utilisation simultanée dans deux zones** — deux demandes du même véhicule à la même date, sur des sites différents.
+- **Utilisé deux fois le même jour au même endroit** — deux demandes (ou plus) du même véhicule à la même date, sur le même site (gravité moyenne) : double saisie ou deux pleins dans la journée à vérifier. Deux sites différents le même jour ne déclenchent pas d'anomalie. La carte d'anomalie de la demande donne le constat (« ce véhicule a déjà été ravitaillé le même jour… », avec l'écart de temps) et rappelle l'autre plein : heure, chauffeur, kilométrage, montant.
 
 Le détail exact des seuils utilisés (plafond, multiplicateur de consommation…) est expliqué dans le chapitre « Paramètres ».
 

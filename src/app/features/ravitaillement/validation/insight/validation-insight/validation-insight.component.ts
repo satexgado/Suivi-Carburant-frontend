@@ -81,24 +81,12 @@ export class ValidationInsightComponent {
 
   protected readonly zones = computed<InsightZoneEntry[]>(() => (this.item().entries ?? []) as InsightZoneEntry[]);
 
-  /** Timeline window 06:00 – 20:00; a dot outside it is pinned to the nearest end. */
-  protected zonePosition(entry: InsightZoneEntry): number {
-    const minutes = entry.minutes ?? 360;
-    return Math.min(100, Math.max(0, ((minutes - 360) / (1200 - 360)) * 100));
+  /** "Premier plein · validé", "2ᵉ plein · en attente", or "Cette demande" for the one being examined. */
+  protected fillLabel(entry: InsightZoneEntry, index: number): string {
+    if (entry.current) return 'Cette demande';
+    const status = entry.statut === 'validé' ? 'validé' : entry.statut === 'rejeté' ? 'rejeté' : 'en attente';
+    return `${index === 0 ? 'Premier' : `${index + 1}ᵉ`} plein · ${status}`;
   }
-
-  protected readonly zoneSpan = computed(() => {
-    const zones = this.zones();
-    if (zones.length < 2) return null;
-    const start = this.zonePosition(zones[0]);
-    const end = this.zonePosition(zones[zones.length - 1]);
-    const minutes = this.item().durationMinutes;
-    return {
-      left: Math.min(start, end),
-      width: Math.abs(end - start),
-      label: `${minutes !== null && minutes !== undefined ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : ''} · ${FR_INT.format(this.item().deltaKm ?? 0)} km`,
-    };
-  });
 
   protected readonly invoiceEntries = computed<InsightInvoiceEntry[]>(() => (this.item().entries ?? []) as InsightInvoiceEntry[]);
 

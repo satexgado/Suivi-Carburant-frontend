@@ -23,6 +23,8 @@ describe('resolveSeriesLabels', () => {
   it('translates anomaly types only for the anomalies metric', () => {
     expect(labelsOf(resolveSeriesLabels(series('km_regression'), 'type', 'anomalies_count'))).toEqual(['Kilométrage en régression']);
 
+    expect(labelsOf(resolveSeriesLabels(series('same_day_same_place'), 'type', 'anomalies_count'))).toEqual(['Utilisé deux fois le même jour au même endroit']);
+
     // On the vehicles metric "type" is the body category (Camion, Berline…): left untouched.
     const vehicles = series('Camion');
     expect(resolveSeriesLabels(vehicles, 'type', 'vehicles_count')).toBe(vehicles);

@@ -4,7 +4,7 @@ export enum AnomalyType {
   MissingOdometerPhoto = 'missing_odometer_photo',
   AmountOverCeiling = 'amount_over_ceiling',
   HighConsumption = 'high_consumption',
-  ConcurrentZones = 'concurrent_zones',
+  SameDaySamePlace = 'same_day_same_place',
 }
 
 export interface Anomalie {

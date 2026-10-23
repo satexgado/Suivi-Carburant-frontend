@@ -19,7 +19,7 @@ const SHORT_LABELS: Record<AnomalyType, string> = {
   [AnomalyType.MissingOdometerPhoto]: 'Photo compteur manquante',
   [AnomalyType.AmountOverCeiling]: 'Plafond dépassé',
   [AnomalyType.HighConsumption]: 'Conso. anormale',
-  [AnomalyType.ConcurrentZones]: 'Deux zones le même jour',
+  [AnomalyType.SameDaySamePlace]: 'Deux fois le même jour, même lieu',
 };
 
 /**
