@@ -23,5 +23,6 @@ Le détail exact des seuils utilisés (plafond, multiplicateur de consommation�
 
 ## Pièges courants
 
+- Les anomalies se calculent sans tenir compte des demandes rejetées (elles ne servent ni de dernier relevé, ni de plein de référence pour « utilisé deux fois le même jour »).
 - Une demande peut apparaître ici même si elle a déjà été validée ou rejetée — contrairement à l'écran Validation, celui-ci liste par anomalie et pas par statut à traiter.
 - Un seul filtre de type est actif à la fois ; il n'est pas possible de cumuler plusieurs types d'anomalie dans le filtre.

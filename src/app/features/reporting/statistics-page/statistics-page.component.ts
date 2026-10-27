@@ -63,8 +63,8 @@ const METRIC_PERMISSION: Record<string, Permission> = {
 
 const METRICS: ChartOption[] = [
   { value: 'demandes_count', label: 'Nombre de demandes' },
-  { value: 'demandes_montant_total', label: 'Montant total demandé' },
-  { value: 'demandes_litres_total', label: 'Litres total demandés' },
+  { value: 'demandes_montant_total', label: 'Montant total (hors rejetées)' },
+  { value: 'demandes_litres_total', label: 'Litres totaux (hors rejetées)' },
   { value: 'demandes_delai_validation_moyen', label: 'Délai moyen de validation' },
   { value: 'anomalies_count', label: "Nombre d'anomalies" },
   { value: 'vehicles_count', label: 'Nombre de véhicules' },

@@ -15,5 +15,6 @@ Le module Statistiques et Analyse permet de construire des graphiques et des tab
 
 - Le bouton « Valider » reste désactivé jusqu'à ce qu'une métrique et une dimension aient été choisies — ce n'est pas un bug, juste une étape manquante.
 - Les rapports comparant l'année en cours à l'année précédente affichent deux séries de couleurs différentes sur le même graphique — une série à zéro en tout début d'année n'est pas une erreur, l'historique se remplit progressivement.
+- Les montants et les litres (« Montant total », « Litres totaux ») ne comptent **pas** les demandes rejetées : une demande rejetée n'est pas une dépense. Le nombre de demandes, lui, les compte toutes (avec leur statut).
 - Le « Délai moyen de validation » est exprimé en jours (entre la saisie de la demande et sa décision) et ne porte que sur les demandes déjà validées ou rejetées ; il n'est visible que pour les comptes qui peuvent valider.
 - Changer l'affichage d'un graphique (barres, ligne, nuage de points) dans l'en-tête ne relance aucune requête et ne modifie pas le rapport enregistré — c'est un aperçu local, à distinguer du type de graphique choisi dans le panneau Paramètres.

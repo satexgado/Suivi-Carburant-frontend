@@ -26,6 +26,7 @@ Le sélecteur « Simple · Dossier · Tableau · Analyse » à côté du titre c
 ## Pièges courants
 
 - Valider une demande est définitif : il n'existe pas de bouton pour annuler une décision depuis cet écran.
+- Une demande **rejetée** ne sert plus de référence : le « dernier relevé » (kilométrage, consommation) et le contrôle « même jour, même endroit » ignorent les demandes rejetées, et quand vous en rejetez une, les anomalies des demandes suivantes du véhicule sont recalculées. Refaire une demande rejetée repart donc du dernier relevé retenu.
 - Une anomalie signalée est un avertissement, pas un blocage automatique — c'est au responsable de juger si elle justifie un rejet (un motif est simplement demandé, dans une fenêtre, pour valider malgré une anomalie haute).
 - Cet écran ne montre que les demandes en attente ; une fois validée ou rejetée, une demande n'y apparaît plus (elle reste consultable dans Historique).
 - Seuls les comptes ayant la permission de validation voient cet écran.
