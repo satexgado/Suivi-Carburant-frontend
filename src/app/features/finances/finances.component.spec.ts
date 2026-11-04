@@ -133,6 +133,75 @@ describe('FinancesComponent', () => {
     await answerAll();
   });
 
+  describe('search', () => {
+    const typeInSearch = (value: string) => {
+      const input = root.querySelector<HTMLInputElement>('.finances-search input')!;
+      input.value = value;
+      return input;
+    };
+    const emptyPage = (didYouMean?: { label: string; search: string }) => ({
+      data: [],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 0, ...(didYouMean ? { didYouMean } : {}) },
+      totals: { count: 0, montant: 0, litres: 0 },
+    });
+
+    it('is worded like the Historique\'s', () => {
+      const input = root.querySelector<HTMLInputElement>('.finances-search input')!;
+
+      expect(input.placeholder).toBe('Matricule, chauffeur, site…');
+      expect(input.getAttribute('aria-label')).toBe('Rechercher');
+    });
+
+    it('waits for a pause in the typing, but Enter applies at once', async () => {
+      await answerAll();
+
+      const input = typeInSearch('ab992');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+      expect(summaryRequests()).toHaveLength(0);
+
+      root.querySelector('.finances-search')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle();
+      const [applied] = summaryRequests();
+      expect(applied.request.params.get('search')).toBe('ab992');
+    });
+
+    it('offers the closest plate when nothing is found, and applies it on a click', async () => {
+      http.match((r) => r.url.endsWith('/finances/lignes')).forEach((r) => r.flush(emptyPage()));
+      await answerAll();
+
+      typeInSearch('ab993kh');
+      root.querySelector('.finances-search')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle();
+      http.match((r) => r.url.endsWith('/finances/lignes'))[0].flush(emptyPage({ label: 'AB 992 KH', search: 'AB 992 KH' }));
+      await settle();
+
+      const empty = root.querySelector('app-empty-state')!;
+      expect(empty.textContent).toContain('Aucune demande ne correspond à « ab993kh ».');
+      const action = empty.querySelector<HTMLButtonElement>('.empty-state__action')!;
+      expect(action.textContent).toContain('Vouliez-vous dire « AB 992 KH » ?');
+
+      action.click();
+      await settle();
+      const [lines] = http.match((r) => r.url.endsWith('/finances/lignes'));
+      expect(lines.request.params.get('search')).toBe('AB 992 KH');
+      expect(root.querySelector<HTMLInputElement>('.finances-search input')!.value).toBe('AB 992 KH');
+    });
+
+    it('offers to clear the search when nothing is found and nothing is close', async () => {
+      await answerAll();
+
+      typeInSearch('zz555');
+      root.querySelector('.finances-search')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle();
+      http.match((r) => r.url.endsWith('/finances/lignes'))[0].flush(emptyPage());
+      await settle();
+
+      const action = root.querySelector('app-empty-state .empty-state__action')!;
+      expect(action.textContent).toContain('Tout effacer');
+    });
+  });
+
   describe('« Mois précis »', () => {
     const year = new Date().getFullYear();
 

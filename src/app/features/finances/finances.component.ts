@@ -134,6 +134,8 @@ export class FinancesComponent {
   protected readonly totals = signal<{ count: number; montant: number; litres: number } | null>(null);
   protected readonly linesLoading = signal(false);
   protected readonly linesFailed = signal(false);
+  /** The closest plate / name when the search found nothing (from the first page of the table). */
+  protected readonly didYouMean = signal<{ label: string; search: string } | null>(null);
   protected readonly exporting = signal(false);
   private readonly linesPage = signal(0);
   private readonly linesLastPage = signal(1);
@@ -362,6 +364,7 @@ export class FinancesComponent {
     this.linesLastPage.set(1);
     this.linesFailed.set(false);
     this.linesLoading.set(false);
+    this.didYouMean.set(null);
     this.fetchNextLines();
   }
 
@@ -387,6 +390,7 @@ export class FinancesComponent {
         this.linesPage.set(page.meta.current_page);
         this.linesLastPage.set(page.meta.last_page);
         this.totals.set(page.totals);
+        this.didYouMean.set(page.meta.didYouMean ?? null);
         this.linesLoading.set(false);
       },
       error: () => {
@@ -437,9 +441,26 @@ export class FinancesComponent {
 
   // ---- Filters ----
 
+  /**
+   * Typing waits 250 ms after the last key, like the Historique — and here it matters more: each change of search reloads
+   * three endpoints (≈ 7 queries), and two of them share the `analyze` rate limit (120 per minute, the dashboard's too), so one
+   * request per keystroke would soon get answers refused. Do not "simplify" this into an immediate search.
+   */
   protected onSearch(value: string): void {
     clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => this.search.set(value.trim()), 250);
+  }
+
+  /** Enter applies at once, as in the Historique: a deliberate action is one request, there is nothing to wait for. */
+  protected submitSearch(value: string): void {
+    clearTimeout(this.searchTimer);
+    this.search.set(value.trim());
+  }
+
+  /** « Vouliez-vous dire … ? » accepted. */
+  protected applySuggestion(search: string): void {
+    clearTimeout(this.searchTimer);
+    this.search.set(search);
   }
 
   protected setRegion(value: string): void {

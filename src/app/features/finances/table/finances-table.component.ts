@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
+import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { FcfaPipe } from '../../../shared/pipes/fcfa.pipe';
 import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scroll.directive';
 import { FinanceLine, FinanceSortField } from '../../../core/models/finances/finances.model';
@@ -13,7 +14,7 @@ const FR = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, minimumFra
  */
 @Component({
   selector: 'app-finances-table',
-  imports: [DsBadgeComponent, FcfaPipe, InfiniteScrollDirective],
+  imports: [DsBadgeComponent, EmptyStateComponent, FcfaPipe, InfiniteScrollDirective],
   templateUrl: './finances-table.component.html',
   styleUrl: './finances-table.component.scss',
 })
@@ -35,6 +36,12 @@ export class FinancesTableComponent {
   readonly loadMore = output<void>();
   readonly retry = output<void>();
   readonly clearFilters = output<void>();
+  /** The term typed in the search box (named in the « no result » message). */
+  readonly searchTerm = input('');
+  /** The closest plate / name when the search found nothing. */
+  readonly suggestion = input<{ label: string; search: string } | null>(null);
+  /** The reader accepted the suggestion: the page applies it as the search. */
+  readonly applySuggestion = output<string>();
 
   protected readonly skeleton = Array.from({ length: 8 }, (_, i) => i);
   protected readonly thisYear = new Date().getFullYear();

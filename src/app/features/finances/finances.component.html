@@ -13,9 +13,10 @@
   <!-- Search, period, filters and the chips of the active ones. -->
   <ds-card class="filters-card">
     <div class="filters-row">
-      <form class="toolbar toolbar--bordered finances-search" (submit)="$event.preventDefault()">
+      <!-- The Historique's search: same words (matricule, chauffeur, site…), same plates with or without separators. -->
+      <form class="toolbar toolbar--bordered finances-search" (submit)="$event.preventDefault(); submitSearch(searchInput.value)">
         <i class="fas fa-search" aria-hidden="true"></i>
-        <input #searchInput type="search" class="toolbar__input" placeholder="Matricule ou chauffeur" aria-label="Rechercher un matricule ou un chauffeur" [value]="search()" (input)="onSearch(searchInput.value)" />
+        <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur, site…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
       </form>
 
       <ds-filter-pill #periodPill [label]="resolved().buttonLabel" [active]="periodKey() !== 'all'">
@@ -198,6 +199,9 @@
       (loadMore)="loadMoreLines()"
       (retry)="retryLines()"
       (clearFilters)="clearAll()"
+      [searchTerm]="search()"
+      [suggestion]="didYouMean()"
+      (applySuggestion)="applySuggestion($event)"
     />
   </ds-card>
 </div>

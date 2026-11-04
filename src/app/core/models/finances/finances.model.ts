@@ -84,7 +84,8 @@ export interface FinanceLine {
 
 export interface FinanceLinesPage {
   data: FinanceLine[];
-  meta: { current_page: number; last_page: number; per_page: number; total: number };
+  /** `didYouMean`: a search that found nothing, and the closest plate / name that exists (the Historique's suggestion). */
+  meta: { current_page: number; last_page: number; per_page: number; total: number; didYouMean?: { label: string; search: string } };
   /** The whole filtered period (validated + pending), not just the loaded pages. */
   totals: { count: number; montant: number; litres: number };
 }

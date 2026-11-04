@@ -86,10 +86,20 @@
 </div>
 
 @if (!loading() && lines().length === 0 && !failed()) {
-  <div class="state">
-    Aucune demande ne correspond à ces filtres.
-    <button type="button" class="link" (click)="clearFilters.emit()">Tout effacer</button>
-  </div>
+  <!-- Same empty state as the Historique: with a typo in the search, the closest plate / name is offered. -->
+  @if (suggestion(); as suggested) {
+    <app-empty-state
+      icon="fas fa-folder-open"
+      title="Aucun résultat"
+      [message]="'Aucune demande ne correspond à « ' + searchTerm() + ' ».'"
+      [actionLabel]="'Vouliez-vous dire « ' + suggested.label + ' » ?'"
+      (action)="applySuggestion.emit(suggested.search)"
+    />
+  } @else if (searchTerm()) {
+    <app-empty-state icon="fas fa-folder-open" title="Aucun résultat" [message]="'Aucune demande ne correspond à « ' + searchTerm() + ' » avec ces filtres.'" actionLabel="Tout effacer" (action)="clearFilters.emit()" />
+  } @else {
+    <app-empty-state icon="fas fa-folder-open" title="Aucune demande" message="Aucune demande ne correspond à ces filtres." actionLabel="Tout effacer" (action)="clearFilters.emit()" />
+  }
 }
 
 <!-- The sentinel of the infinite scroll: asks for the next page as it nears the viewport. -->

@@ -11,7 +11,7 @@ La page Finances montre les dépenses carburant : combien a été dépensé, en 
 ## Actions principales
 
 - Choisir une **période** (toutes les dates par défaut) : toutes les dates, aujourd'hui, 7 ou 30 derniers jours, ce mois, mois dernier, un mois ou une année précis, ou deux dates (« Du / Au »). La variation de la « Dépense validée » compare la période à la précédente de même durée.
-- **Rechercher** un matricule ou un chauffeur, et **filtrer** par région, site, projet, motif, carburant ou statut (validée / en attente). Les filtres actifs s'affichent en puces ; « Tout effacer » les retire d'un coup.
+- **Rechercher** comme dans l'Historique : la recherche couvre matricule, chauffeur, motif, site, région et projet, ignore les espaces et les tirets d'une plaque (« ab992 » trouve « AB 992 KH ») et, si rien ne correspond, propose le résultat le plus proche (« Vouliez-vous dire … ? »). La touche Entrée l'applique tout de suite. Vous pouvez aussi **filtrer** par région, site, projet, motif, carburant ou statut (validée / en attente). Les filtres actifs s'affichent en puces ; « Tout effacer » les retire d'un coup.
 - Lire les cinq chiffres du haut : dépense validée, litres (et prix moyen), coût au kilomètre, nombre de demandes (dont celles au-dessus du plafond) et montant en attente.
 - Dans « Dépenses par mois », cliquer sur un mois pour n'afficher que lui. Les mois couverts par la période sont en couleur, les autres sont grisés.
 - Dans « Répartition », choisir la dimension (projet, site, véhicule, chauffeur, motif), cliquer sur une ligne pour filtrer toute la page dessus (un second clic retire le filtre) et ouvrir « Voir tout » pour la liste complète.
