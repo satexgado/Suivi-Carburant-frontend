@@ -928,6 +928,45 @@
   }
 }
 
+// ---- ds-filter-pill projected content (Historique, Finances): the list of choices of a pill's panel. Projected content is
+// styled by the source component's stylesheet, so it lives here (promoted out of historique.component.scss). ----
+.pill-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.pill-option,
+.pill-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.pill-option--active {
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.pill-divider {
+  height: 1px;
+  background: var(--color-border);
+}
+
 .filters__clear {
   display: flex;
   align-items: center;

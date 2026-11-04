@@ -116,6 +116,14 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     section: 'analyse',
   },
   {
+    label: 'Finances',
+    route: '/finances',
+    icon: 'fas fa-coins',
+    // Held by no seeded role: the administrator (full access) has it implicitly, a custom role can be given it.
+    permissions: [Permission.FinancesRead],
+    section: 'analyse',
+  },
+  {
     label: 'Administration',
     route: '/admin',
     icon: 'fas fa-cog',

@@ -1,0 +1,346 @@
+// Finances: a 1320 px column of cards on the page background (the maquette's layout), all colours from the tokens so the
+// dark theme follows.
+:host {
+  display: block;
+}
+
+.finances {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1320px;
+  margin: 0 auto;
+
+  // The maquette's header: the title block and the export button share the bottom line, a 30 px title, a 40 px button.
+  .page-header {
+    align-items: flex-end;
+    margin-bottom: 0;
+
+    h1 {
+      font-size: 30px;
+      line-height: 36px;
+      margin: 0;
+    }
+
+    .btn {
+      height: 40px;
+    }
+  }
+}
+
+// The period and filter triggers are 40 px high with 12 px corners and a bolder label in the maquette.
+.filters-row ::ng-deep {
+  .ds-filter-pill__trigger,
+  .ds-filter-popover .btn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// The cards of the maquette: 18 × 20 padding, a plain 1 px border (no shadow).
+.filters-card,
+.duo-card,
+.table-card {
+  --ds-card-padding: 18px 20px;
+
+  display: block;
+  min-width: 0;
+}
+
+.filters-card {
+  --ds-card-padding: 14px 16px;
+
+  // The progress bar sits along the foot of the card (it must not clip the popovers, hence no overflow here).
+  position: relative;
+}
+
+// ---- Loading ----
+// Indeterminate bar along the foot of the filters card while the page loads or refreshes.
+.progress {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.progress__bar {
+  display: block;
+  width: 35%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-2);
+  animation: finances-progress 1.1s ease-in-out infinite;
+}
+
+@keyframes finances-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress__bar {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+// The figures on screen while newer ones load: dimmed, not removed.
+.kpis--refreshing {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.failed {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.link--inline {
+  margin-left: 4px;
+}
+
+.breakdown-rows--refreshing {
+  opacity: 0.5;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+// Three rows shaped like the real ones (name + amount, bar, sub-line), so the card keeps its height.
+.breakdown-skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.breakdown-skeleton__row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.breakdown-skeleton__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.breakdown-skeleton__name {
+  width: 38%;
+  height: 14px;
+}
+
+.breakdown-skeleton__amount {
+  width: 26%;
+  height: 14px;
+}
+
+.breakdown-skeleton__track {
+  height: 6px;
+  border-radius: var(--radius-full);
+}
+
+.breakdown-skeleton__sub {
+  width: 30%;
+  height: 11px;
+}
+
+.table-card {
+  --ds-card-padding: 0;
+
+  overflow: hidden;
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filters-card ::ng-deep .ds-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: none;
+}
+
+.duo-card ::ng-deep .ds-card,
+.table-card ::ng-deep .ds-card {
+  box-shadow: none;
+}
+
+.finances-search {
+  flex: 1 1 220px;
+  max-width: none;
+  min-width: 180px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.month-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+// The fields of the panels shrink with the panel (a date or a select has a wide intrinsic width: it must not push the
+// panel past the screen).
+.filters__field select,
+.filters__field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+// The anchor of the pills' panels on a narrow screen (see ds-filter-pill.component.scss, ds-filter-popover.component.scss).
+@media (max-width: 768px) {
+  .filters-row {
+    position: relative;
+  }
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+}
+
+.duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.breakdown-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.breakdown-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.breakdown-head .dims {
+  margin-left: auto;
+}
+
+.dim {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.dim--active,
+.dim--active:hover {
+  background: var(--color-text-primary);
+  color: var(--color-surface);
+}
+
+.breakdown-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-text-tertiary);
+}
+
+.breakdown-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-tertiary);
+}
+
+.link {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+// ---- Drawer « Répartition par … » ----
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.drawer-sub {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.drawer-total {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: 14px var(--space-4);
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-sunken);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+
+  .mono {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}

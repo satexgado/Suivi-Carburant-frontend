@@ -94,6 +94,15 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
   },
   {
+    id: 'finances',
+    title: 'Finances',
+    icon: 'fas fa-coins',
+    mdFile: 'finances.md',
+    route: '/finances',
+    // Same permission as the /finances route and its menu entry.
+    permissions: [Permission.FinancesRead],
+  },
+  {
     id: 'parametres',
     title: 'Paramètres',
     icon: 'fas fa-sliders-h',

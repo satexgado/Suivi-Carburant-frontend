@@ -1,0 +1,224 @@
+<div class="finances">
+  <div class="page-header">
+    <div>
+      <h1 class="text-3xl">Finances</h1>
+      <p class="text-sm page-header__subtitle">Dépenses carburant · {{ periodLabel() }}</p>
+    </div>
+    <button type="button" class="btn btn--primary" [disabled]="exporting() || !totals() || totals()!.count === 0" (click)="exportCsv()" title="Exporter en CSV les demandes correspondant aux filtres">
+      <i class="fas" [class.fa-file-export]="!exporting()" [class.fa-circle-notch]="exporting()" [class.fa-spin]="exporting()"></i>
+      {{ exporting() ? 'Export…' : exportLabel() }}
+    </button>
+  </div>
+
+  <!-- Search, period, filters and the chips of the active ones. -->
+  <ds-card class="filters-card">
+    <div class="filters-row">
+      <form class="toolbar toolbar--bordered finances-search" (submit)="$event.preventDefault()">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input #searchInput type="search" class="toolbar__input" placeholder="Matricule ou chauffeur" aria-label="Rechercher un matricule ou un chauffeur" [value]="search()" (input)="onSearch(searchInput.value)" />
+      </form>
+
+      <ds-filter-pill #periodPill [label]="resolved().buttonLabel" [active]="periodKey() !== 'all'">
+        <div class="pill-options">
+          @for (preset of presets; track preset.key) {
+            <button type="button" class="pill-option" [class.pill-option--active]="periodKey() === preset.key" (click)="setPreset(preset.key, periodPill)">{{ preset.label }}</button>
+          }
+        </div>
+        <div class="pill-divider"></div>
+        <div class="filters__field">
+          <label for="finances-month">Mois précis</label>
+          <!-- The year first, then the month: a month only makes sense within a year. -->
+          <div class="month-row">
+            <select id="finances-year" aria-label="Année" (change)="setYear($any($event.target).value)">
+              <option value="" [selected]="yearValue() === ''">Année</option>
+              @for (year of years; track year) {
+                <option [value]="year" [selected]="yearValue() === '' + year">{{ year }}</option>
+              }
+            </select>
+            <select id="finances-month" aria-label="Mois" [disabled]="yearValue() === ''" title="Choisissez d'abord une année" (change)="setMonth($any($event.target).value)">
+              <option value="" [selected]="monthValue() === ''">Mois</option>
+              @for (month of monthOptions(); track month.value) {
+                <option [value]="month.value" [selected]="monthValue() === month.value">{{ month.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="pill-divider"></div>
+        <div class="filters__field">
+          <label for="finances-from">Du</label>
+          <input id="finances-from" type="date" [value]="fromValue()" [max]="toValue() || today" (change)="setFrom($any($event.target).value)" />
+        </div>
+        <div class="filters__field">
+          <label for="finances-to">Au</label>
+          <input id="finances-to" type="date" [value]="toValue()" [min]="fromValue() || null" [max]="today" (change)="setTo($any($event.target).value)" />
+        </div>
+      </ds-filter-pill>
+
+      <ds-filter-popover [activeCount]="activeFilterCount()">
+        <div class="filters__field">
+          <label for="finances-region">Région</label>
+          <select id="finances-region" (change)="setRegion($any($event.target).value)">
+            <option value="" [selected]="!regionId()">Toutes les régions</option>
+            @for (region of regions(); track region.id) {
+              <option [value]="region.id" [selected]="regionId() === '' + region.id">{{ region.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="finances-site">Site</label>
+          <select id="finances-site" (change)="siteId.set($any($event.target).value)">
+            <option value="" [selected]="!siteId()">Tous les sites</option>
+            @for (site of siteOptions(); track site.id) {
+              <option [value]="site.id" [selected]="siteId() === '' + site.id">{{ site.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="finances-projet">Projet</label>
+          <select id="finances-projet" (change)="projetId.set($any($event.target).value)">
+            <option value="" [selected]="!projetId()">Tous les projets</option>
+            @for (projet of projets(); track projet.id) {
+              <option [value]="projet.id" [selected]="projetId() === '' + projet.id">{{ projet.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="finances-motif">Motif</label>
+          <select id="finances-motif" (change)="motif.set($any($event.target).value)">
+            <option value="" [selected]="!motif()">Tous les motifs</option>
+            @for (item of motifs(); track item.id) {
+              <option [value]="item.nom" [selected]="motif() === item.nom">{{ item.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="finances-carburant">Carburant</label>
+          <select id="finances-carburant" (change)="typeCarburant.set($any($event.target).value)">
+            <option value="" [selected]="!typeCarburant()">Tous carburants</option>
+            @for (carburant of carburants; track carburant.value) {
+              <option [value]="carburant.value" [selected]="typeCarburant() === carburant.value">{{ carburant.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="finances-statut">Statut</label>
+          <select id="finances-statut" (change)="statut.set($any($event.target).value)">
+            <option value="" [selected]="!statut()">Tous les statuts</option>
+            @for (item of statuts; track item.value) {
+              <option [value]="item.value" [selected]="statut() === item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
+        <button type="button" class="filters__clear" [disabled]="activeFilterCount() === 0" (click)="clearFilters()">Effacer les filtres</button>
+      </ds-filter-popover>
+    </div>
+
+    <app-finances-filter-chips [chips]="chips()" (removed)="removeChip($event)" (cleared)="clearAll()" />
+
+    <!-- Something is loading (first load, new period, filter or sort): a thin bar along the foot of the card. -->
+    <div class="progress" [class.progress--on]="working()" role="status">
+      @if (working()) {
+        <span class="sr-only">Chargement des données…</span>
+        <span class="progress__bar"></span>
+      }
+    </div>
+  </ds-card>
+
+  <div class="kpis" [class.kpis--refreshing]="summaryRefreshing()" role="group" aria-label="Chiffres de la période" [attr.aria-busy]="summaryLoading()">
+    @for (kpi of kpis(); track kpi.label) {
+      <app-kpi-tile [label]="kpi.label" [value]="kpi.value" [unit]="kpi.unit" [sub]="kpi.sub" [tone]="kpi.tone" [compact]="true" [loading]="kpisLoading()" />
+    }
+  </div>
+  @if (summaryFailed()) {
+    <p class="failed text-sm" role="alert">
+      Impossible de charger les chiffres de la période.
+      <button type="button" class="link link--inline" (click)="retrySummary()">Réessayer</button>
+    </p>
+  }
+
+  <div class="duo">
+    <ds-card class="duo-card">
+      <app-finances-monthly-chart [months]="summary()?.mois ?? []" [loading]="summaryLoading()" [failed]="summaryFailed()" (monthSelected)="showMonth($event)" (retry)="retrySummary()" />
+    </ds-card>
+
+    <ds-card class="duo-card">
+      <div class="breakdown">
+        <div class="breakdown-head">
+          <h2 class="breakdown-title">Répartition</h2>
+          <div class="dims" role="tablist" aria-label="Répartir par">
+            <ng-container *ngTemplateOutlet="dimTabs" />
+          </div>
+        </div>
+
+        @if (groups().length === 0 && groupsLoading()) {
+          <!-- First load, or another dimension: three rows of the same shape as the real ones. -->
+          <div class="breakdown-skeleton" role="status" aria-label="Chargement de la répartition">
+            @for (i of skeletonRows; track i) {
+              <div class="breakdown-skeleton__row" aria-hidden="true">
+                <span class="breakdown-skeleton__line"><span class="skeleton breakdown-skeleton__name"></span><span class="skeleton breakdown-skeleton__amount"></span></span>
+                <span class="skeleton breakdown-skeleton__track"></span>
+                <span class="skeleton breakdown-skeleton__sub"></span>
+              </div>
+            }
+          </div>
+        } @else if (groupsFailed() && groups().length === 0) {
+          <p class="breakdown-empty text-sm" role="alert">
+            Impossible de charger la répartition.
+            <button type="button" class="link link--inline" (click)="retryGroups()">Réessayer</button>
+          </p>
+        } @else {
+          <app-finances-breakdown-list class="breakdown-rows" [class.breakdown-rows--refreshing]="groupsRefreshing()" [attr.aria-busy]="groupsLoading()" [groups]="topGroups()" [isActive]="isGroupActive" [mono]="dimension() === 'vehicule'" (selected)="applyGroup($event)" />
+
+          @if (!groupsLoading() && groups().length === 0) {
+            <p class="breakdown-empty text-sm">Aucune dépense validée sur cette période.</p>
+          }
+        }
+
+        <div class="breakdown-foot">
+          <span class="text-xs">Cliquez une ligne pour filtrer la page dessus.</span>
+          @if (groups().length > 3) {
+            <button type="button" class="link" (click)="openDrawer()">Voir tout · {{ groups().length }}</button>
+          }
+        </div>
+      </div>
+    </ds-card>
+  </div>
+
+  <ds-card class="table-card">
+    <app-finances-table
+      [lines]="lines()"
+      [totals]="totals()"
+      [loading]="linesLoading()"
+      [hasMore]="linesHasMore()"
+      [failed]="linesFailed()"
+      [sortField]="sortField()"
+      [sortDirection]="sortDirection()"
+      [plafond]="plafond()"
+      (sortChange)="sortBy($event)"
+      (loadMore)="loadMoreLines()"
+      (retry)="retryLines()"
+      (clearFilters)="clearAll()"
+    />
+  </ds-card>
+</div>
+
+<!-- The tabs are the same in the card and in the drawer. -->
+<ng-template #dimTabs>
+  @for (item of dimensions; track item.key) {
+    <button type="button" role="tab" class="dim" [class.dim--active]="dimension() === item.key" [attr.aria-selected]="dimension() === item.key" (click)="dimension.set(item.key)">{{ item.label }}</button>
+  }
+</ng-template>
+
+<app-preview-drawer [open]="drawerOpen()" [title]="'Répartition par ' + dimensionTitle()" (closed)="drawerOpen.set(false)">
+  <div class="drawer">
+    <p class="drawer-sub text-sm">{{ resolved().label }} · dépense validée</p>
+    <div class="dims" role="tablist" aria-label="Répartir par">
+      <ng-container *ngTemplateOutlet="dimTabs" />
+    </div>
+    <app-finances-breakdown-list [groups]="groups()" [isActive]="isGroupActive" [numbered]="true" [mono]="dimension() === 'vehicule'" (selected)="applyGroup($event)" />
+    <div class="drawer-total">
+      <span>Total · {{ groups().length }}</span>
+      <span class="mono">{{ spentText() }}</span>
+    </div>
+  </div>
+</app-preview-drawer>

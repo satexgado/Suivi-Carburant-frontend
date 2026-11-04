@@ -1,0 +1,49 @@
+<div class="chart-head">
+  <h2 class="chart-title">Dépenses par mois</h2>
+  <span class="chart-legend">
+    <span class="chart-legend__item"><span class="chart-legend__swatch chart-legend__swatch--valid"></span>Validé</span>
+    <span class="chart-legend__item"><span class="chart-legend__swatch chart-legend__swatch--pending"></span>En attente</span>
+  </span>
+</div>
+
+@if (empty()) {
+  <!-- First load (or a failed one): same frame as the chart, so nothing jumps when the bars arrive. -->
+  <div class="chart-bars chart-bars--skeleton" [style.grid-template-columns]="columns()" [style.gap]="gap()" aria-hidden="true">
+    @for (height of skeletonBars; track $index) {
+      <span class="skeleton chart-skeleton" [style.height.px]="failed() ? 0 : height"></span>
+    }
+  </div>
+  <div class="chart-labels" [style.grid-template-columns]="columns()" [style.gap]="gap()" aria-hidden="true">
+    @for (height of skeletonBars; track $index) {
+      <span class="skeleton chart-skeleton-label"></span>
+    }
+  </div>
+  @if (failed()) {
+    <p class="chart-failed text-sm" role="alert">
+      Impossible de charger le graphique.
+      <button type="button" class="link" (click)="retry.emit()">Réessayer</button>
+    </p>
+  } @else {
+    <p class="chart-hint text-xs" role="status">Chargement des dépenses par mois…</p>
+  }
+} @else {
+  <div class="chart-bars" [style.grid-template-columns]="columns()" [style.gap]="gap()">
+    @for (bar of bars(); track bar.key) {
+      <button type="button" class="chart-col" [attr.title]="bar.title" [attr.aria-label]="bar.title" [disabled]="loading()" (click)="select(bar)">
+        <span class="chart-value mono" [class.chart-value--on]="bar.on">{{ bar.total }}</span>
+        <span class="chart-stack">
+          <span class="chart-pending" [class.chart-pending--on]="bar.on" [style.height.px]="bar.pendingPx"></span>
+          <span class="chart-valid" [class.chart-valid--on]="bar.on" [style.height.px]="bar.validPx"></span>
+        </span>
+      </button>
+    }
+  </div>
+
+  <div class="chart-labels" [style.grid-template-columns]="columns()" [style.gap]="gap()">
+    @for (bar of bars(); track bar.key) {
+      <span class="chart-label" [class.chart-label--on]="bar.on">{{ bar.label }}</span>
+    }
+  </div>
+
+  <p class="chart-hint text-xs">Les mois couverts par la période sont en couleur. Cliquez un mois pour l’afficher seul.</p>
+}

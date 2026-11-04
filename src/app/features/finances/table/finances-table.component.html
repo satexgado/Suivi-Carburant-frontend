@@ -1,0 +1,107 @@
+<div class="table-head">
+  <h2 class="table-title">Demandes</h2>
+  @if (totals()) {
+    <span class="table-count text-sm">{{ totals()!.count }} sur la période</span>
+  } @else if (loading()) {
+    <span class="skeleton skeleton-count" aria-hidden="true"></span>
+  }
+</div>
+
+<div class="table-scroll">
+  <table class="finances-table">
+    <thead>
+      <tr>
+        <th class="col-date" [attr.aria-sort]="ariaSort('date')">
+          <button type="button" class="sort" (click)="sortChange.emit('date')">Date <i [class]="icon('date')" aria-hidden="true"></i></button>
+        </th>
+        <th class="col-vehicle">Véhicule</th>
+        <th>Chauffeur</th>
+        <th>Site</th>
+        <th>Projet</th>
+        <th class="num col-litres">Litres</th>
+        <th class="num col-price">Prix/L</th>
+        <th class="num col-amount" [attr.aria-sort]="ariaSort('montant')">
+          <button type="button" class="sort sort--end" (click)="sortChange.emit('montant')">Montant <i [class]="icon('montant')" aria-hidden="true"></i></button>
+        </th>
+        <th class="col-status">Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.line.id) {
+        <tr>
+          <td class="mono muted" [attr.title]="row.line.date">{{ row.date }}</td>
+          <td class="mono vehicle">{{ row.line.matricule }}</td>
+          <td class="clip">{{ row.line.chauffeur }}</td>
+          <td class="clip muted">{{ row.place }}</td>
+          <td class="clip muted">{{ row.line.projet ?? '—' }}</td>
+          <td class="num mono">{{ row.litres }}</td>
+          <td class="num mono muted">{{ row.prix }}</td>
+          <td class="num mono amount" [class.amount--over]="row.over" [attr.title]="row.over ? 'Au-dessus du plafond' : null">{{ row.line.montant | fcfa: false }}</td>
+          <td><ds-badge [variant]="row.validated ? 'success' : 'info'">{{ row.validated ? 'Validée' : 'En attente' }}</ds-badge></td>
+        </tr>
+      }
+      @if (loading() && lines().length === 0) {
+        @for (i of skeleton; track i) {
+          <tr aria-hidden="true">
+            <td colspan="9"><span class="skeleton skeleton--text skeleton-row"></span></td>
+          </tr>
+        }
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5">
+          Total ·
+          @if (totals()) {
+            {{ totals()!.count }} demandes
+          } @else if (loading()) {
+            <span class="skeleton skeleton-total" aria-hidden="true"></span>
+          } @else {
+            —
+          }
+        </td>
+        <td class="num mono">
+          @if (totals()) {
+            {{ totalLitres() }}
+          } @else if (loading()) {
+            <span class="skeleton skeleton-total skeleton-total--end" aria-hidden="true"></span>
+          } @else {
+            —
+          }
+        </td>
+        <td></td>
+        <td class="num mono">
+          @if (totals()) {
+            {{ totals()!.montant | fcfa }}
+          } @else if (loading()) {
+            <span class="skeleton skeleton-total skeleton-total--end" aria-hidden="true"></span>
+          } @else {
+            —
+          }
+        </td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+@if (!loading() && lines().length === 0 && !failed()) {
+  <div class="state">
+    Aucune demande ne correspond à ces filtres.
+    <button type="button" class="link" (click)="clearFilters.emit()">Tout effacer</button>
+  </div>
+}
+
+<!-- The sentinel of the infinite scroll: asks for the next page as it nears the viewport. -->
+<div class="sentinel" appInfiniteScroll scrollMargin="320px" [scrollDisabled]="loading() || !hasMore() || failed()" (appInfiniteScroll)="loadMore.emit()"></div>
+
+@if (failed()) {
+  <div class="state state--quiet" role="alert">
+    Impossible de charger les demandes.
+    <button type="button" class="link" (click)="retry.emit()">Réessayer</button>
+  </div>
+} @else if (loading() && lines().length > 0) {
+  <div class="state state--quiet" role="status"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Chargement des demandes suivantes…</div>
+} @else if (!hasMore() && lines().length > 0) {
+  <div class="state state--quiet">Fin de la liste · {{ lines().length }} demande{{ lines().length > 1 ? 's' : '' }}</div>
+}

@@ -125,6 +125,55 @@
   border-color: var(--color-danger);
 }
 
+.kpi-tile--compact {
+  gap: 3px;
+  min-height: 98px;
+  padding: 14px 16px;
+  border-radius: 12px;
+
+  .kpi-tile__value {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    line-height: 28px;
+    white-space: nowrap;
+  }
+
+  .kpi-tile__label,
+  .kpi-tile__sub {
+    font-size: var(--text-xs);
+    line-height: normal;
+  }
+
+  // The unit follows the value in the same monospace face, one space (13 px at this size) away.
+  .kpi-tile__unit {
+    margin-left: 13px;
+    font-size: var(--text-xs);
+  }
+}
+
+// Loading: the value and the sub-line as bars (the .skeleton shimmer is global, in _primitives.scss).
+.kpi-tile__skeleton--value {
+  width: 62%;
+  height: var(--text-3xl);
+  margin: var(--space-1) 0;
+}
+
+.kpi-tile__skeleton--sub {
+  width: 78%;
+  height: 12px;
+}
+
+.kpi-tile--compact {
+  .kpi-tile__skeleton--value {
+    height: 22px;
+    margin: 3px 0;
+  }
+
+  .kpi-tile__skeleton--sub {
+    height: 11px;
+  }
+}
+
 .kpi-tile__label {
   color: var(--color-text-secondary);
 }

@@ -11,4 +11,5 @@ export enum Permission {
   DocumentTypesManage = 'document-types:manage',
   ReferenceDataManage = 'reference-data:manage',
   SettingsManage = 'settings:manage',
+  FinancesRead = 'finances:read',
 }

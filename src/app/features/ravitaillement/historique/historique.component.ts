@@ -43,6 +43,7 @@ import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.servi
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
+import { localIso } from '../../../core/utils/period.util';
 
 interface HistoriqueListSnapshot {
   rows: DemandeCarburant[];
@@ -102,12 +103,6 @@ const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
   { value: 'ce_mois', label: 'Ce mois' },
   { value: 'mois_dernier', label: 'Mois dernier' },
 ];
-
-/** Local calendar date as Y-m-d (toISOString() would shift it to UTC). */
-function localIso(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /** The dates (Y-m-d) a Période preset stands for, today being `today`. */
 function periodRange(preset: PeriodPreset, today = new Date()): { from: string; to: string } {

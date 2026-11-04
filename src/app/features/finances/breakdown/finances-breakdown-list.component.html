@@ -1,0 +1,14 @@
+@for (row of rows(); track row.group.key ?? row.group.name) {
+  <button type="button" class="row" [class.row--active]="row.active" [attr.aria-pressed]="row.active" (click)="selected.emit(row.group)">
+    <span class="row-line">
+      @if (numbered()) {
+        <span class="row-rank mono">{{ row.rank }}</span>
+      }
+      <span class="row-name" [class.mono]="mono()">{{ row.group.name }}</span>
+      <span class="row-amount mono">{{ row.amount }}</span>
+      <span class="row-share mono">{{ row.share }}</span>
+    </span>
+    <span class="row-track" [class.row-track--indented]="numbered()"><span class="row-bar" [class.row-bar--active]="row.active" [style.width]="row.width"></span></span>
+    <span class="row-sub text-xs" [class.row-sub--indented]="numbered()">{{ row.sub }}</span>
+  </button>
+}

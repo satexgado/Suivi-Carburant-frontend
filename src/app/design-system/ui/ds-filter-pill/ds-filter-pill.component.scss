@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 :host {
   display: inline-block;
 }
@@ -73,4 +75,23 @@
 .ds-filter-pill__panel--end {
   left: auto;
   right: 0;
+}
+
+// Narrow screens: the pill can wrap to anywhere in its row, so a panel hung from it can run off-screen. The consuming
+// screen's row of filters becomes the anchor instead and the panel takes its whole width — the same rule as
+// ds-filter-popover. (Each screen gives that row `position: relative` in this same breakpoint: view encapsulation
+// stops this component from styling a class it does not own.) Declared last so it wins over --end.
+@include bp.until(md) {
+  .ds-filter-pill {
+    position: static;
+  }
+
+  .ds-filter-pill__panel,
+  .ds-filter-pill__panel--end {
+    left: 0;
+    right: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
 }
