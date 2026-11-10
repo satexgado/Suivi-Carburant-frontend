@@ -1,0 +1,54 @@
+<div class="online-users">
+  <button
+    type="button"
+    class="online-users__trigger"
+    aria-haspopup="true"
+    aria-controls="online-users-panel"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="triggerLabel()"
+    [title]="triggerLabel()"
+    (click)="toggle()"
+  >
+    <span class="online-users__dot" [class.online-users__dot--off]="online.failed() || !online.loaded()" aria-hidden="true"></span>
+    <span class="online-users__count">{{ online.loaded() ? online.count() : '–' }}</span>
+    <span class="online-users__label">en ligne</span>
+  </button>
+
+  @if (open()) {
+    <div id="online-users-panel" class="ds-dropdown-menu-panel online-users__panel">
+      <div class="online-users__header">
+        <span class="text-sm online-users__title">En ligne maintenant</span>
+        <span class="text-xs online-users__hint">Actifs dans les 2 dernières minutes</span>
+      </div>
+
+      @if (online.failed()) {
+        <p class="text-sm online-users__message" role="alert">
+          La liste n'a pas pu être chargée.
+          <button type="button" class="btn btn--secondary" (click)="online.refresh()"><i class="fas fa-redo"></i> Réessayer</button>
+        </p>
+      } @else if (!online.loaded()) {
+        <p class="text-sm online-users__message" role="status">Chargement…</p>
+      } @else if (online.users().length === 0) {
+        <p class="text-sm online-users__message">Personne n'est en ligne.</p>
+      } @else {
+        <ul class="online-users__list">
+          @for (user of online.users(); track user.id) {
+            <li class="online-users__item">
+              <ds-avatar [name]="user.name" size="sm" variant="auto" />
+              <span class="online-users__who">
+                <span class="text-sm online-users__name">
+                  {{ user.name }}
+                  @if (user.id === selfId()) {
+                    <span class="online-users__self">vous</span>
+                  }
+                </span>
+                <span class="text-xs online-users__role">{{ user.roleLabel }}</span>
+              </span>
+              <span class="text-xs online-users__since">{{ since(user.lastSeenAt) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>

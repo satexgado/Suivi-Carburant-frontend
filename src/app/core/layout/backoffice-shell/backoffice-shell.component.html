@@ -165,6 +165,9 @@
         >
           <i class="fas" [class.fa-moon]="themeService.theme() === 'light'" [class.fa-sun]="themeService.theme() === 'dark'"></i>
         </button>
+        @if (authService.isFullAccess) {
+          <app-online-users />
+        }
         @if (authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementWrite, Permission.RavitaillementValidate])) {
           <app-notification-bell />
         }

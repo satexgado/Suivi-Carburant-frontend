@@ -14,6 +14,7 @@ import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
+import { OnlineUsersComponent } from '../online-users/online-users.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
 import { environment } from '../../../../environments/environment';
 
@@ -36,6 +37,7 @@ import { environment } from '../../../../environments/environment';
     OnboardingTourComponent,
     DsConnectivityStatusComponent,
     NotificationBellComponent,
+    OnlineUsersComponent,
   ],
   templateUrl: './backoffice-shell.component.html',
   styleUrl: './backoffice-shell.component.scss',

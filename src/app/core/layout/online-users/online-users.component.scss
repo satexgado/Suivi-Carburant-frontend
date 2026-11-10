@@ -1,0 +1,154 @@
+// .ds-dropdown-menu-panel base lives in styles/_primitives.scss — reused for the panel chrome, like the notification bell.
+@use '../../../../styles/breakpoints' as bp;
+
+.online-users {
+  position: relative;
+}
+
+.online-users__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.online-users__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+
+  &--off {
+    background: var(--color-text-tertiary);
+  }
+}
+
+.online-users__count {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.online-users__label {
+  color: var(--color-text-secondary);
+
+  // On a phone the topbar has no room for words: the dot and the figure remain (the button keeps its accessible name).
+  @include bp.until(sm) {
+    display: none;
+  }
+}
+
+.online-users__panel {
+  min-width: 280px;
+  max-width: 340px;
+  padding: 0;
+
+  // On a phone the pill sits far from the left edge, so a panel anchored to it would run off the screen: it spans the screen
+  // instead, under the 64 px top bar, with a gutter on both sides.
+  @include bp.until(sm) {
+    position: fixed;
+    top: calc(64px + var(--space-1));
+    left: var(--space-3);
+    right: var(--space-3);
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.online-users__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.online-users__title {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.online-users__hint {
+  color: var(--color-text-tertiary);
+}
+
+.online-users__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+
+.online-users__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.online-users__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: var(--color-sunken);
+  }
+}
+
+.online-users__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.online-users__name {
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.online-users__self {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+  background: var(--color-success-tint);
+  color: var(--color-success-text);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.online-users__role {
+  color: var(--color-text-secondary);
+}
+
+.online-users__since {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
