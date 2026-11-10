@@ -13,7 +13,8 @@ Le module Administration regroupe les réglages qui définissent comment l'appli
 - **Utilisateurs** : créer des comptes pour les membres de l'équipe et leur attribuer un rôle.
 - **Rôles & permissions** : créer un rôle (libellé, identifiant, description) et lui attribuer soit l'« Accès complet » (équivalent administrateur — obtient automatiquement toutes les permissions, actuelles et futures), soit un ensemble de permissions individuelles cochées, regroupées par domaine. Les rôles système (ceux fournis avec l'application) sont verrouillés — non modifiables ni supprimables, pour garantir qu'un accès complet reste toujours disponible. L'aperçu d'un rôle liste ses permissions et les utilisateurs qui le portent actuellement.
 - **Journal d'activité** : consulter l'historique de toutes les actions effectuées, par qui et quand.
-- **Import / Export** : importer des véhicules en masse et exporter les canevas Excel de suivi — voir le chapitre dédié « Import / Export Excel ».
+- **Export ravitaillement** : produire les canevas Excel du suivi carburant (FUEL, Team) et des exports personnalisés, avec filtres, colonnes et formules — voir le chapitre dédié « Export ravitaillement ».
+- **Import / Export Véhicule** : importer des véhicules en masse et exporter la liste des véhicules — voir le chapitre dédié « Import / Export Véhicule ».
 
 ## Pièges courants
 

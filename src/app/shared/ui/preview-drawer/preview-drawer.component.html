@@ -15,7 +15,7 @@
         <i class="fas fa-times"></i>
       </button>
     </div>
-    <div class="overlay-body preview-drawer__body">
+    <div class="overlay-body preview-drawer__body" [class.preview-drawer__body--fill]="fill()">
       <ng-content></ng-content>
     </div>
   </aside>

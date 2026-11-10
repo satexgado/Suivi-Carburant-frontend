@@ -87,7 +87,7 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'import-export',
     route: '/admin/import-export',
     targetSelector: '[data-tour="import-export-page"]',
-    title: 'Import / Export Excel',
+    title: 'Import / Export Véhicule',
     body: 'Importez des véhicules en masse depuis un fichier Excel, ou exportez les données existantes.',
     placement: 'bottom',
     // Gated by requiresFullAccess (see nav-items.ts): a responsable used to be sent to this

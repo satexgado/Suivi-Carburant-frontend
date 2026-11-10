@@ -4,6 +4,7 @@ import html2canvas from 'html2canvas';
 import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { formatQuantity } from '../../../core/utils/number-format.util';
 import { ChartSummaryComponent } from '../chart-summary/chart-summary.component';
 
 /**
@@ -53,6 +54,17 @@ export class ChartRendererComponent {
   /** "Afficher en" dropdown open state — same popover pattern as export-menu.component.ts. */
   protected readonly typeMenuOpen = signal(false);
 
+  /** What the values measure (« FCFA », « L », « jours »): on the axis and in the tooltips, so a bar is never an unexplained number. */
+  protected readonly unit = computed(() => this.series()[0]?.unit ?? '');
+
+  /** The chart is a picture to a screen reader: its name says what it shows and how many series it holds. */
+  protected readonly canvasLabel = computed(() => {
+    const count = this.series().length;
+    const parts = [this.title() ?? 'Graphique', this.subtitle() || `${count} série${count > 1 ? 's' : ''}`];
+    const label = parts.join(' — ');
+    return this.unit() && !label.includes(this.unit()) ? `${label} (en ${this.unit()})` : label;
+  });
+
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
   private chart: Chart | null = null;
@@ -91,6 +103,7 @@ export class ChartRendererComponent {
 
       const labels = this.buildLabels(series);
       const { textColor, gridColor } = this.themeColors(canvasRef.nativeElement);
+      const unit = this.unit();
 
       // Deferred to the next frame (audit finding, confirmed live via a diagnostic read):
       // at the exact synchronous moment this effect runs, Angular hasn't necessarily flushed
@@ -127,9 +140,17 @@ export class ChartRendererComponent {
             maintainAspectRatio: false,
             scales: {
               x: { ticks: { color: textColor }, grid: { color: gridColor } },
-              y: { min: 0, ticks: { color: textColor }, grid: { color: gridColor } },
+              y: {
+                min: 0,
+                ticks: { color: textColor, callback: (value) => formatQuantity(Number(value)) },
+                grid: { color: gridColor },
+                title: { display: !!unit && !this.compact(), text: unit, color: textColor },
+              },
             },
-            plugins: { legend: { display: false } },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (item) => `${item.dataset.label ? item.dataset.label + ' : ' : ''}${formatQuantity(Number(item.parsed.y), unit)}` } },
+            },
           },
         });
       });

@@ -1,4 +1,5 @@
 export { EmptyStateComponent } from './ui/empty-state/empty-state.component';
+export { ModalShellComponent } from './ui/modal-shell/modal-shell.component';
 export { FileUploadComponent } from './ui/file-upload/file-upload.component';
 export type { FileUploadValue } from './ui/file-upload/file-upload.component';
 export { DataTableComponent } from './ui/data-table/data-table.component';

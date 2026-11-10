@@ -1,4 +1,4 @@
-import { localIso, parseIso, resolvePeriod } from './period.util';
+import { localIso, parseIso, periodSelectionToRange, rangeToPeriodSelection, resolvePeriod } from './period.util';
 
 // Tuesday 3 November 2026.
 const TODAY = new Date(2026, 10, 3);
@@ -60,5 +60,38 @@ describe('period.util', () => {
 
   it('shows the year of the start only when the range crosses a year', () => {
     expect(resolvePeriod({ key: 'custom', from: '2025-12-20', to: '2026-01-10' }, TODAY).label).toBe('Personnalisée · 20 déc. 2025 – 10 janv. 2026');
+  });
+});
+
+describe('period.util — the range a report keeps', () => {
+  it('keeps a whole year to 31 December and a month to its last day, not clipped at today', () => {
+    expect(periodSelectionToRange({ key: 'ym', year: 2026, month: null }, TODAY)).toEqual(['2026-01-01', '2026-12-31']);
+    expect(periodSelectionToRange({ key: 'ym', year: 2026, month: 1 }, TODAY)).toEqual(['2026-02-01', '2026-02-28']);
+    expect(periodSelectionToRange({ key: 'ym', year: 2028, month: 1 }, TODAY)).toEqual(['2028-02-01', '2028-02-29']);
+  });
+
+  it('keeps free dates as typed (an empty end stays open) and « Toutes les dates » as no bound', () => {
+    expect(periodSelectionToRange({ key: 'custom', from: '2026-03-01', to: '' }, TODAY)).toEqual(['2026-03-01', '']);
+    expect(periodSelectionToRange({ key: 'all' }, TODAY)).toEqual(['', '']);
+  });
+
+  it('keeps a preset as the dates it stands for today', () => {
+    expect(periodSelectionToRange({ key: '7d' }, TODAY)).toEqual(['2026-10-28', '2026-11-03']);
+  });
+
+  it('shows a stored range as a year, a month or two dates', () => {
+    expect(rangeToPeriodSelection('2026-01-01', '2026-12-31')).toEqual({ key: 'ym', year: 2026, month: null });
+    expect(rangeToPeriodSelection('2026-02-01', '2026-02-28')).toEqual({ key: 'ym', year: 2026, month: 1 });
+    expect(rangeToPeriodSelection('2026-02-01', '2026-02-27')).toEqual({ key: 'custom', from: '2026-02-01', to: '2026-02-27' });
+    expect(rangeToPeriodSelection('2026-03-01', '')).toEqual({ key: 'custom', from: '2026-03-01', to: '' });
+    expect(rangeToPeriodSelection('', '')).toEqual({ key: 'all' });
+  });
+
+  it('round-trips a year and a month', () => {
+    const year = { key: 'ym' as const, year: 2025, month: null };
+    const month = { key: 'ym' as const, year: 2025, month: 10 };
+
+    expect(rangeToPeriodSelection(...periodSelectionToRange(year, TODAY))).toEqual(year);
+    expect(rangeToPeriodSelection(...periodSelectionToRange(month, TODAY))).toEqual(month);
   });
 });

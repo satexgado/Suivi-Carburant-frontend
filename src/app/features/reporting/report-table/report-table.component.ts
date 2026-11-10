@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnChanges, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
 import { DataTableComponent, TableColumn } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
-import { REPORT_COLUMNS_BY_ENTITY, ReportEntity, ReportTableRow } from '../../../core/models/reporting/reporting.model';
+import { REPORT_COLUMNS_BY_ENTITY, ReportEntity, ReportScope, ReportTableRow } from '../../../core/models/reporting/reporting.model';
 import { ReportTableService } from '../data/report-table.service';
-import { NotificationService } from '../../../core/services/notification.service';
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { typeCarburantLabel } from '../../../core/models/vehicle/vehicle.model';
 
@@ -20,9 +19,14 @@ export interface ReportTableConfig {
   entity: ReportEntity;
   columns: string[];
   filters: Record<string, unknown>;
+  /** The report's scope the table follows (null: the entity's own list filters) — an export of this table must carry it too. */
+  scope: ReportScope | null;
 }
 
-/** Bloc-2 tabular report — column picker + <app-data-table>, same filters as the active chart/report context. */
+/**
+ * Bloc-2 tabular report — column picker + <app-data-table>. With a `scope` (the metric and filters of the chart above) it lists
+ * exactly the rows that chart adds up; without, the entity's list-screen filters.
+ */
 @Component({
   selector: 'app-report-table',
   imports: [DsCardComponent, DsBadgeComponent, DataTableComponent],
@@ -32,12 +36,14 @@ export interface ReportTableConfig {
 })
 export class ReportTableComponent implements OnChanges {
   private readonly tableService = inject(ReportTableService);
-  private readonly notifications = inject(NotificationService);
   private readonly datePipe = inject(DatePipe);
 
   readonly entity = input.required<ReportEntity>();
   readonly filters = input<Record<string, unknown>>({});
+  readonly scope = input<ReportScope | null>(null);
   readonly initialColumns = input<string[] | null>(null);
+  /** What the table is about when it is not the whole report (several series: the first one) — shown under the title. */
+  readonly caption = input<string | null>(null);
 
   readonly configChange = output<ReportTableConfig>();
 
@@ -46,6 +52,7 @@ export class ReportTableComponent implements OnChanges {
   protected readonly rows = signal<ReportTableRow[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
   protected readonly pickerOpen = signal(false);
 
   protected readonly columns = computed<TableColumn<ReportTableRow>[]>(() =>
@@ -59,11 +66,14 @@ export class ReportTableComponent implements OnChanges {
   );
 
   private page = 1;
+  /** Only the answer of the latest request is shown: a slow earlier one must not overwrite a newer page or scope. */
+  private requestId = 0;
 
-  ngOnChanges(): void {
-    const defaults = this.initialColumns() ?? this.availableColumns().slice(0, 4).map((c) => c.key);
-    if (this.selectedColumns().length === 0) {
-      this.selectedColumns.set(defaults);
+  ngOnChanges(changes: SimpleChanges): void {
+    // The columns follow the report the table belongs to: a new report (or another entity) starts from its own columns, never from the
+    // previous one's; the user's own choices only last as long as the same report stays on screen.
+    if (this.selectedColumns().length === 0 || changes['entity'] || changes['initialColumns']) {
+      this.selectedColumns.set(this.validColumns(this.initialColumns()) ?? this.availableColumns().slice(0, 4).map((c) => c.key));
     }
     this.page = 1;
     this.load();
@@ -93,22 +103,43 @@ export class ReportTableComponent implements OnChanges {
     this.load();
   }
 
+  protected retry(): void {
+    this.load();
+  }
+
+  private validColumns(keys: string[] | null): string[] | null {
+    const known = this.availableColumns().map((c) => c.key);
+    const valid = (keys ?? []).filter((key) => known.includes(key));
+    return valid.length > 0 ? valid : null;
+  }
+
   private load(): void {
     const columns = this.selectedColumns();
     if (columns.length === 0) {
       return;
     }
+    const request = ++this.requestId;
     this.loading.set(true);
-    this.tableService.fetch(this.entity(), columns, this.filters(), this.page).subscribe({
+    this.failed.set(false);
+    // The table's configuration is known as soon as its columns are: a report saved or exported before the rows arrive (or when
+    // they fail to) must still carry them.
+    this.configChange.emit({ entity: this.entity(), columns, filters: this.filters(), scope: this.scope() });
+    // A failure is toasted once by the global error interceptor; the card only keeps an inline way to try again.
+    this.tableService.fetch({ entity: this.entity(), columns, filters: this.filters(), scope: this.scope(), page: this.page }).subscribe({
       next: (result) => {
+        if (request !== this.requestId) {
+          return;
+        }
         this.rows.set(result.data);
         this.meta.set(result.meta);
         this.loading.set(false);
-        this.configChange.emit({ entity: this.entity(), columns, filters: this.filters() });
       },
       error: () => {
+        if (request !== this.requestId) {
+          return;
+        }
         this.loading.set(false);
-        this.notifications.error('Impossible de charger le tableau du rapport.');
+        this.failed.set(true);
       },
     });
   }

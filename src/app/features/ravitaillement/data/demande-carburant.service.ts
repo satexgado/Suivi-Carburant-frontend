@@ -24,7 +24,8 @@ export interface PendingListResponse extends PaginatedResponse<DemandeCarburant>
 
 /** GET /demandes-carburant — a page, plus the totals of the WHOLE filtered selection and the per-day figures of the days on the page. */
 export interface HistoriqueListResponse extends PaginatedResponse<DemandeCarburant> {
-  totals: { count: number; montant: number; litres: number };
+  /** `exportCount`: the lines "Exporter N demandes" produces — the selection without its rejected demandes, unless the statut filter asks for them. */
+  totals: { count: number; montant: number; litres: number; exportCount?: number };
   dayTotals: Record<string, { count: number; montant: number }>;
 }
 
@@ -140,14 +141,6 @@ export class DemandeCarburantService extends BaseApiService {
         return throwError(() => new FuelExportError(error.message));
       }),
     );
-  }
-
-  /** "Canevas Team" export (see plan addendum 5) — chauffeur × zone × jour grid for the given month. */
-  exportTeamCanevas(month: number, year: number): Observable<Blob> {
-    return this.http.get(`${this.resourceUrl()}/export-team`, {
-      params: { month, year },
-      responseType: 'blob',
-    });
   }
 
   get(id: number): Observable<DemandeCarburant> {

@@ -21,6 +21,8 @@ export class PreviewDrawerComponent {
   readonly title = input('');
   /** Wider panel with an unpadded body, for content that brings its own padding (e.g. a full dossier). */
   readonly wide = input(false);
+  /** The body neither pads nor scrolls: the content lays out its own regions (a list that scrolls, a form and a footer that stay in view). */
+  readonly fill = input(false);
 
   readonly closed = output<void>();
 

@@ -3,11 +3,18 @@
     <div class="dashboard-widget__loading">
       <i class="fas fa-spinner fa-spin"></i>
     </div>
-  } @else if (errored()) {
-    <div class="dashboard-widget__error">
+  } @else if (problem(); as problem) {
+    <div class="dashboard-widget__error" role="status">
       <i class="fas fa-exclamation-triangle"></i>
-      <p class="text-sm">Ce rapport n'est plus accessible.</p>
-      <button type="button" class="btn btn--secondary" (click)="onUnpin()">Retirer</button>
+      @if (problem === 'unavailable') {
+        <p class="text-sm">Ce rapport n'est plus accessible.</p>
+        @if (pinned()) {
+          <button type="button" class="btn btn--secondary" (click)="onUnpin()">Retirer</button>
+        }
+      } @else {
+        <p class="text-sm">Ce rapport n'a pas pu être chargé.</p>
+        <button type="button" class="btn btn--secondary" (click)="load()"><i class="fas fa-redo"></i> Réessayer</button>
+      }
     </div>
   } @else if (report(); as r) {
     @if (pinned()) {

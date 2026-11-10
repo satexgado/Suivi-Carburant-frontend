@@ -1,0 +1,519 @@
+// « Export ravitaillement »: a column of cards, like Finances. Colours come from the tokens (the dark theme follows); buttons, inputs,
+// segmented control and the drawer shell are the global ones.
+:host {
+  display: block;
+}
+
+.export-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.model-item {
+  display: flex;
+  align-items: center;
+
+  &__name {
+    flex: 1;
+  }
+}
+
+.model-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.model-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  .input {
+    flex: 1 1 220px;
+    max-width: 360px;
+  }
+}
+
+.templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.template {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+
+  &--on {
+    border: 2px solid var(--color-accent);
+    padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px);
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--color-sunken);
+    color: var(--color-text-secondary);
+  }
+
+  &--on &__icon {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    font-weight: var(--font-weight-bold);
+  }
+
+  &__sub {
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+  }
+
+  &__badge {
+    margin-left: var(--space-2);
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-warning-tint);
+    color: var(--color-warning-text);
+    font-size: var(--text-2xs);
+  }
+
+  &__check {
+    color: var(--color-accent);
+  }
+}
+
+.preview-card {
+  --ds-card-padding: 0;
+}
+
+.preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+
+  &__text {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  &__summary {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+
+    // The month of the Team grid: as wide as its text, level with the buttons (`.input` alone fills the row).
+    input[type='month'] {
+      flex: none;
+      width: 170px;
+    }
+  }
+}
+
+.count {
+  min-width: 20px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  text-align: center;
+
+  &--muted {
+    background: var(--color-sunken);
+    color: var(--color-text-secondary);
+  }
+}
+
+.export-progress {
+  height: 3px;
+
+  &--on {
+    background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: export-slide 1.1s linear infinite;
+  }
+}
+
+@keyframes export-slide {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .export-progress--on {
+    animation: none;
+    background: var(--color-accent-tint);
+  }
+}
+
+.export-alert {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+.export-link {
+  margin-left: var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.export-empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.export-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+// Inside a drawer the note is a plain paragraph, not a footer line.
+.drawer-form .export-note {
+  padding: 0;
+  border-top: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--color-border);
+
+  &--busy {
+    opacity: 0.55;
+  }
+}
+
+.export-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-3);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  th {
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  td {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .num {
+    text-align: right;
+    font-family: var(--font-mono);
+  }
+
+  th.calc {
+    color: var(--color-accent-2);
+  }
+
+  td.calc {
+    background: var(--color-accent-tint);
+  }
+
+  td.err {
+    color: var(--color-danger-text);
+  }
+
+  tfoot td {
+    background: var(--color-surface-2);
+    border-top: 1px solid var(--color-border-strong);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.fx {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--color-accent-tint);
+  color: var(--color-accent-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+// ---- Drawers ----
+.drawer-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  select,
+  input:not([type='checkbox']),
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.drawer-limit {
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+
+  &__label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &__row,
+  &__quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  // Beats `.drawer-form input { width: 100% }`.
+  .drawer-limit__input {
+    width: 90px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.chip {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}
+
+.drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+// The drawers lay out their own regions (the shared drawer is in `fill` mode): the main part takes the height left by the fixed
+// footer, the list scrolls inside its frame, and what sits under it (the dashed button, or the form) never leaves the screen.
+.drawer-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-5) var(--space-5) 0;
+  overflow: hidden;
+
+  &--scroll {
+    overflow-y: auto;
+    padding-bottom: var(--space-5);
+  }
+}
+
+// It gives way before the footer does: on a short screen the form scrolls inside its own area (the list keeps at least 112 px).
+.drawer-under {
+  flex: 0 1 auto;
+  min-height: 96px;
+  padding: var(--space-3) 0 var(--space-4);
+  overflow-y: auto;
+}
+
+.drawer-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+
+  &__note {
+    color: var(--color-text-secondary);
+  }
+}
+
+.col-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 40px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-accent-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.col-list {
+  flex: 1 1 0;
+  min-height: 112px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.col-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1-5) var(--space-2);
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  &--off {
+    background: var(--color-surface-2);
+    color: var(--color-text-tertiary);
+  }
+
+  // The row the form (under the list) is editing.
+  &--editing {
+    background: var(--color-accent-tint);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+  }
+
+  &__main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__label {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__sub {
+    overflow: hidden;
+    font-size: var(--text-xs);
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.col-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+
+
+  // On a short screen the form scrolls inside its area: its buttons stay at the foot of that area instead of below the fold.
+  .drawer-actions {
+    position: sticky;
+    bottom: calc(var(--space-3) * -1);
+    margin-bottom: calc(var(--space-3) * -1);
+    padding: var(--space-2) 0 var(--space-3);
+    background: var(--color-surface-2);
+  }
+}
+
+.test {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+
+  &--ok {
+    background: var(--color-success-tint);
+    color: var(--color-success-text);
+  }
+
+  &--bad {
+    background: var(--color-danger-tint);
+    color: var(--color-danger-text);
+  }
+}

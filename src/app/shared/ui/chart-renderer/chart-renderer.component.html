@@ -11,7 +11,7 @@
   @if (!compact()) {
     <div class="chart-renderer__toolbar">
       <div class="chart-type-dropdown">
-        <button type="button" class="btn btn--secondary" (click)="toggleTypeMenu()">
+        <button type="button" class="btn btn--secondary" aria-haspopup="menu" [attr.aria-expanded]="typeMenuOpen()" (click)="toggleTypeMenu()">
           <i [class]="chartTypeIcon(effectiveType())"></i> Afficher en : {{ chartTypeLabel(effectiveType()) }}
           <i class="fas fa-chevron-down chart-type-dropdown__caret"></i>
         </button>
@@ -67,6 +67,6 @@
   }
 
   <div class="chart-renderer__canvas-wrap" [class.chart-renderer__canvas-wrap--compact]="compact()">
-    <canvas #canvas></canvas>
+    <canvas #canvas role="img" [attr.aria-label]="canvasLabel()"></canvas>
   </div>
 </div>

@@ -5,7 +5,7 @@ const series = (...labels: string[]): ChartSeries[] => [
   { label: 'Série', color: '#000', type: 'bar', points: labels.map((label, i) => ({ label, value: i + 1 })) } as ChartSeries,
 ];
 
-const labelsOf = (result: ChartSeries[]) => result[0].points.map((p) => p.label);
+const labelsOf = (result: ChartSeries[], index = 0) => result[index].points.map((p) => p.label);
 
 describe('resolveSeriesLabels', () => {
   it('translates the raw statut keys into French labels', () => {
@@ -39,6 +39,31 @@ describe('resolveSeriesLabels', () => {
     resolveSeriesLabels(input, 'statut', 'demandes_count');
 
     expect(labelsOf(input)).toEqual(['en_attente']);
-    expect(resolveSeriesLabels(input, 'mois', 'demandes_count')).toBe(input);
+    expect(resolveSeriesLabels(input, 'site_id', 'demandes_count')).toBe(input);
+  });
+
+  it('writes the months as words', () => {
+    expect(labelsOf(resolveSeriesLabels(series('1', '3', '12'), 'mois', 'demandes_count'))).toEqual(['Janvier', 'Mars', 'Décembre']);
+  });
+
+  it('puts the months of every series in calendar order, a missing figure reading 0', () => {
+    const twoYears: ChartSeries[] = [
+      { label: '2026', color: '#000', type: 'bar', points: [{ label: '1', value: 10 }, { label: '3', value: 30 }] },
+      { label: '2027', color: '#111', type: 'bar', points: [{ label: '2', value: 20 }] },
+    ];
+
+    const result = resolveSeriesLabels(twoYears, 'mois', 'demandes_count');
+
+    expect(labelsOf(result, 0)).toEqual(['Janvier', 'Février', 'Mars']);
+    expect(labelsOf(result, 1)).toEqual(['Janvier', 'Février', 'Mars']);
+    expect(result[0].points.map((p) => p.value)).toEqual([10, 0, 30]);
+    expect(result[1].points.map((p) => p.value)).toEqual([0, 20, 0]);
+    expect(result[1].points.map((p) => !!p.filled)).toEqual([true, false, true]);
+  });
+
+  it('leaves a month dimension it does not understand untouched', () => {
+    const odd = series('janvier');
+
+    expect(resolveSeriesLabels(odd, 'mois', 'demandes_count')).toBe(odd);
   });
 });

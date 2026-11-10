@@ -4,13 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ChartSeries } from '../../../core/models/common/chart.model';
 import { StatisticsAnalyzeRequest } from '../../../core/models/reporting/reporting.model';
-
-interface AnalyticsResponseEntry {
-  libelle: string;
-  couleur: string;
-  type: ChartSeries['type'];
-  data: { libelle: string; data: number }[];
-}
+import { AnalyticsResponseEntry, toChartSeries } from './analytics-response.util';
 
 /** POSTs a chart-builder query to /reporting/analyze — spans demande_carburant/anomalie/vehicle metrics. */
 @Injectable({ providedIn: 'root' })
@@ -22,15 +16,6 @@ export class StatisticsService {
    * DashboardComponent) that shouldn't count as genuine Statistiques et Analyse usage server-side. */
   analyze(payload: StatisticsAnalyzeRequest, options?: { silent?: boolean }): Observable<ChartSeries[]> {
     const headers = options?.silent ? { 'X-Skip-Activity-Log': '1' } : undefined;
-    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/reporting/analyze`, payload, headers ? { headers } : {}).pipe(
-      map((entries) =>
-        entries.map((entry) => ({
-          label: entry.libelle,
-          color: entry.couleur,
-          type: entry.type,
-          points: entry.data.map((d) => ({ label: d.libelle, value: d.data })),
-        }))
-      )
-    );
+    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/reporting/analyze`, payload, headers ? { headers } : {}).pipe(map(toChartSeries));
   }
 }

@@ -19,41 +19,7 @@
         <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur, site…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
       </form>
 
-      <ds-filter-pill #periodPill [label]="resolved().buttonLabel" [active]="periodKey() !== 'all'">
-        <div class="pill-options">
-          @for (preset of presets; track preset.key) {
-            <button type="button" class="pill-option" [class.pill-option--active]="periodKey() === preset.key" (click)="setPreset(preset.key, periodPill)">{{ preset.label }}</button>
-          }
-        </div>
-        <div class="pill-divider"></div>
-        <div class="filters__field">
-          <label for="finances-month">Mois précis</label>
-          <!-- The year first, then the month: a month only makes sense within a year. -->
-          <div class="month-row">
-            <select id="finances-year" aria-label="Année" (change)="setYear($any($event.target).value)">
-              <option value="" [selected]="yearValue() === ''">Année</option>
-              @for (year of years; track year) {
-                <option [value]="year" [selected]="yearValue() === '' + year">{{ year }}</option>
-              }
-            </select>
-            <select id="finances-month" aria-label="Mois" [disabled]="yearValue() === ''" title="Choisissez d'abord une année" (change)="setMonth($any($event.target).value)">
-              <option value="" [selected]="monthValue() === ''">Mois</option>
-              @for (month of monthOptions(); track month.value) {
-                <option [value]="month.value" [selected]="monthValue() === month.value">{{ month.label }}</option>
-              }
-            </select>
-          </div>
-        </div>
-        <div class="pill-divider"></div>
-        <div class="filters__field">
-          <label for="finances-from">Du</label>
-          <input id="finances-from" type="date" [value]="fromValue()" [max]="toValue() || today" (change)="setFrom($any($event.target).value)" />
-        </div>
-        <div class="filters__field">
-          <label for="finances-to">Au</label>
-          <input id="finances-to" type="date" [value]="toValue()" [min]="fromValue() || null" [max]="today" (change)="setTo($any($event.target).value)" />
-        </div>
-      </ds-filter-pill>
+      <app-period-pill [(selection)]="period" idPrefix="finances" />
 
       <ds-filter-popover [activeCount]="activeFilterCount()">
         <div class="filters__field">

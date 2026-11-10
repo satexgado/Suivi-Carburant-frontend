@@ -27,6 +27,13 @@
   }
 }
 
+.preview-drawer__body--fill {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
 @keyframes preview-drawer-slide-in {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }

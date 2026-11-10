@@ -1,5 +1,6 @@
 import { UserRole } from './user-role.enum';
 import { HistoriqueSavedView } from '../ravitaillement/demande-carburant.model';
+import { SavedExportTemplate } from '../ravitaillement/export-ravitaillement.model';
 
 export interface User {
   id: number;
@@ -20,6 +21,8 @@ export interface User {
     homeRoute?: string | null;
     /** User-created Historique filter/sort presets (plan Vague 2, T3). */
     historiqueSavedViews?: HistoriqueSavedView[] | null;
+    /** « Mes modèles » of the Export ravitaillement page. */
+    ravitaillementExportTemplates?: SavedExportTemplate[] | null;
     /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
     vehiclesViewMode?: 'grid' | 'table' | null;
     chauffeursViewMode?: 'grid' | 'table' | null;

@@ -91,3 +91,107 @@ describe('ChartBuilderComponent — filters follow the metric', () => {
     expect(view.removedFiltersNotice()).toBeNull();
   });
 });
+
+/** The period filter (two days, picked in the shared period pill) replaces the free-text years; the old year filter only stays for the reports saved with it. */
+describe('ChartBuilderComponent — period filter', () => {
+  let fixture: ComponentFixture<ChartBuilderComponent>;
+  interface PeriodFilter {
+    controls: { type: { value: string; setValue(v: string): void }; value: { value: string | string[]; valid: boolean; errors: Record<string, unknown> | null } };
+  }
+  let view: {
+    form: { controls: { metric: { setValue(v: string): void }; qualite: { setValue(v: string): void } } };
+    datasets: { at(i: number): unknown };
+    filtersOf(dataset: unknown): { length: number; at(i: number): PeriodFilter; clear(): void };
+    addFilter(dataset: unknown): void;
+    offeredFilterTypes(filter: PeriodFilter): { value: string; label: string }[];
+    availableDimensions(): { value: string; label: string }[];
+    onPeriodChange(filter: PeriodFilter, selection: unknown): void;
+    periodSelectionOf(filter: PeriodFilter): unknown;
+    periodText(filter: PeriodFilter): string;
+    filterErrorText(filter: PeriodFilter): string;
+    submit(): void;
+  };
+  let emitted: { datasets: { filters: { type: string; value: string[] }[] }[] }[];
+
+  const FILTER_TYPES: ChartFilterTypeConfig[] = [
+    { value: 'periode', label: 'Période', kind: 'period' },
+    { value: 'annee', label: 'Année (ancien format)', kind: 'yearRange', legacy: true },
+    { value: 'statut', label: 'Statut', kind: 'multiselect', options: [{ value: 'validé', label: 'Validée' }] },
+  ];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [ChartBuilderComponent],
+      providers: [{ provide: ConfirmDialogService, useValue: { confirm: () => ({ subscribe: () => {} }) } }],
+    });
+    fixture = TestBed.createComponent(ChartBuilderComponent);
+    fixture.componentRef.setInput('metrics', [{ value: 'vehicles_count', label: 'Véhicules' }]);
+    fixture.componentRef.setInput('dimensions', [{ value: 'type', label: 'Type' }]);
+    fixture.componentRef.setInput('dimensionLabelsByMetric', { vehicles_count: { type: 'Type de véhicule' } });
+    fixture.componentRef.setInput('filterTypes', FILTER_TYPES);
+    fixture.componentRef.setInput('filterLabelsByMetric', { vehicles_count: { periode: "Période d'ajout" } });
+    fixture.detectChanges();
+    view = fixture.componentInstance as unknown as typeof view;
+    emitted = [];
+    fixture.componentInstance.submitted.subscribe((value) => emitted.push(value as never));
+    view.form.controls.metric.setValue('vehicles_count');
+    view.form.controls.qualite.setValue('type');
+  });
+
+  function periodRow(): PeriodFilter {
+    const dataset = view.datasets.at(0);
+    view.filtersOf(dataset).clear();
+    view.addFilter(dataset);
+    return view.filtersOf(dataset).at(0);
+  }
+
+  it('proposes the period — not the former year filter — for a new filter', () => {
+    const filter = periodRow();
+
+    expect(filter.controls.type.value).toBe('periode');
+    expect(view.offeredFilterTypes(filter).map((f) => f.value)).toEqual(['periode', 'statut']);
+  });
+
+  it('keeps the former year filter selectable on the row of a report saved with it', () => {
+    const filter = periodRow();
+    filter.controls.type.setValue('annee');
+
+    expect(view.offeredFilterTypes(filter).map((f) => f.value)).toEqual(['periode', 'annee', 'statut']);
+  });
+
+  it('is invalid until a day is chosen, and says what is expected', () => {
+    const filter = periodRow();
+
+    expect(filter.controls.value.valid).toBe(false);
+    expect(view.filterErrorText(filter)).toBe('Choisissez une période (au moins une date).');
+  });
+
+  it('keeps a whole year as its two bounds (to 31 December), shows it as a year, and emits [from, to]', () => {
+    const filter = periodRow();
+
+    view.onPeriodChange(filter, { key: 'ym', year: 2026, month: null });
+
+    expect(filter.controls.value.value).toEqual(['2026-01-01', '2026-12-31']);
+    expect(filter.controls.value.valid).toBe(true);
+    expect(view.periodSelectionOf(filter)).toEqual({ key: 'ym', year: 2026, month: null });
+    view.submit();
+    expect(emitted[0].datasets[0].filters).toEqual([{ type: 'periode', value: ['2026-01-01', '2026-12-31'] }]);
+  });
+
+  it('accepts a period with one open end and refuses reversed dates', () => {
+    const filter = periodRow();
+
+    view.onPeriodChange(filter, { key: 'custom', from: '2026-03-01', to: '' });
+    expect(filter.controls.value.valid).toBe(true);
+    expect(view.periodText(filter)).toContain('depuis le');
+
+    view.onPeriodChange(filter, { key: 'custom', from: '2026-03-10', to: '2026-03-01' });
+    expect(filter.controls.value.valid).toBe(false);
+    expect(view.filterErrorText(filter)).toBe('La première date doit précéder la dernière.');
+  });
+
+  it('words the dimension and the filter for what the metric measures', () => {
+    expect(view.availableDimensions()).toEqual([{ value: 'type', label: 'Type de véhicule' }]);
+    expect(view.offeredFilterTypes(periodRow())[0].label).toBe("Période d'ajout");
+  });
+});

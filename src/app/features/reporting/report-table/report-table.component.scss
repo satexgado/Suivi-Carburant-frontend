@@ -47,3 +47,21 @@
     background: var(--color-surface-2);
   }
 }
+
+.report-table-card__caption {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.report-table-card__error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+
+  i {
+    color: var(--color-warning, var(--color-text-secondary));
+  }
+}

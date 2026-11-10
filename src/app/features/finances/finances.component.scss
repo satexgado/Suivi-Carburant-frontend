@@ -195,12 +195,6 @@
   border-radius: 12px;
 }
 
-.month-row {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
 // The fields of the panels shrink with the panel (a date or a select has a wide intrinsic width: it must not push the
 // panel past the screen).
 .filters__field select,

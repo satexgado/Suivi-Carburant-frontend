@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { delay } from 'rxjs/operators';
@@ -13,6 +13,7 @@ import {
   SearchableSelectSuggestions,
 } from '../ui/ds-searchable-select/ds-searchable-select.component';
 import { DsCheckboxGroupComponent } from '../ui/ds-checkbox-group/ds-checkbox-group.component';
+import { DsMultiSelectComponent, MultiSelectOption, MultiSelectValue } from '../ui/ds-multi-select/ds-multi-select.component';
 import { DsDropdownMenuComponent } from '../ui/ds-dropdown-menu/ds-dropdown-menu.component';
 import { DsCubeLoaderComponent } from '../ui/ds-cube-loader/ds-cube-loader.component';
 import { DsHandLoaderComponent } from '../ui/ds-hand-loader/ds-hand-loader.component';
@@ -57,11 +58,13 @@ interface AccordionDemoVariant {
     DsAccordionComponent,
     DsSearchableSelectComponent,
     DsCheckboxGroupComponent,
+    DsMultiSelectComponent,
     DsDropdownMenuComponent,
     DsCubeLoaderComponent,
     DsHandLoaderComponent,
     FileUploadComponent,
     FormsModule,
+    ReactiveFormsModule,
     JsonPipe,
     RouterLink,
   ],
@@ -323,6 +326,29 @@ export class DesignSystemPageComponent {
   protected readonly extensionGroups = DOCUMENT_EXTENSION_GROUPS;
 
   protected readonly selectedExtensions = signal<string[]>(['pdf', 'jpg']);
+
+  // ---- ds-searchable-select `multiple` demo values ----
+  protected readonly demoMultiStatut = signal<(string | number)[]>(['en_cours']);
+  protected readonly demoMultiClients = signal<(string | number)[]>([]);
+
+  // ---- ds-multi-select demo data ----
+  protected readonly multiStatutOptions: MultiSelectOption[] = [
+    { value: 'en_attente', label: 'En attente' },
+    { value: 'validé', label: 'Validée' },
+    { value: 'rejeté', label: 'Rejetée' },
+    { value: 'brouillon', label: 'Brouillon' },
+    { value: 'archivé', label: 'Archivée', disabled: true },
+  ];
+  protected readonly multiProjetOptions: MultiSelectOption[] = ['Wave', 'Expresso', 'Nokia', 'Orange', 'Free', 'Moov', 'Tigo'].map((label) => ({ value: label.toLowerCase(), label }));
+  protected readonly multiSiteOptions: MultiSelectOption[] = ['Dakar Plateau', 'Pikine', 'Rufisque', 'Thiès', 'Tivaouane', 'Mbour', 'Saly', 'Kaolack', 'Kaffrine', 'Diourbel', 'Touba', 'Saint-Louis', 'Louga', 'Ziguinchor', 'Tambacounda'].map(
+    (label, i) => ({ value: i + 1, label, hint: `${(i * 37) % 90 + 5} demandes` }),
+  );
+  protected readonly multiStatut = signal<MultiSelectValue[]>(['en_attente', 'validé']);
+  protected readonly multiProjet = signal<MultiSelectValue[]>(['wave', 'expresso', 'nokia', 'orange']);
+  protected readonly multiSite = signal<MultiSelectValue[]>([]);
+  protected readonly multiMax = new FormControl<MultiSelectValue[]>(['wave', 'nokia'], { nonNullable: true });
+  protected readonly multiRequired = new FormControl<MultiSelectValue[]>([], { nonNullable: true, validators: [Validators.required] });
+  protected readonly multiDisabled = new FormControl<MultiSelectValue[]>({ value: ['validé', 'rejeté'], disabled: true }, { nonNullable: true });
 
   // ---- app-file-upload demo — two instances to validate both preview paths: thumbnail
   // (image) and icon+name+size (any other type). ----

@@ -1,0 +1,120 @@
+<div class="field ds-multi-select">
+  @if (label(); as l) {
+    <label [id]="labelId" (click)="trigger.focus()">
+      {{ l }}
+      @if (required()) {
+        <span class="required">*</span>
+      }
+    </label>
+  }
+
+  <div class="ds-multi-select__control">
+    <!-- A div, not a button: the chips carry buttons of their own (a button cannot hold a button). -->
+    <div
+      #trigger
+      class="select ds-multi-select__trigger"
+      [class.ds-multi-select__trigger--chips]="display() === 'chips'"
+      [class.ds-multi-select__trigger--error]="!!errorMessage()"
+      [class.ds-multi-select__trigger--open]="open()"
+      [class.ds-multi-select__trigger--disabled]="cvaDisabled()"
+      [attr.tabindex]="cvaDisabled() ? -1 : 0"
+      role="combobox"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listboxId : null"
+      [attr.aria-activedescendant]="showSearch() ? null : highlightedId()"
+      [attr.aria-labelledby]="label() ? labelId : null"
+      [attr.aria-label]="label() ? null : ariaLabel()"
+      [attr.aria-disabled]="cvaDisabled() ? true : null"
+      [attr.aria-invalid]="errorMessage() ? true : null"
+      [attr.aria-describedby]="errorMessage() ? errorId : null"
+      [attr.aria-required]="required() ? true : null"
+      (click)="toggleOpen()"
+      (keydown)="onKeydown($event)"
+    >
+      @if (display() === 'chips' && selectedOptions().length > 0) {
+        @for (option of visibleChips(); track option.value) {
+          <span class="ds-multi-select__chip">
+            {{ option.label }}
+            <button type="button" class="ds-multi-select__chip-remove" tabindex="-1" [attr.aria-label]="'Retirer ' + option.label" [disabled]="cvaDisabled()" (click)="remove(option, $event)">
+              <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
+          </span>
+        }
+        @if (hiddenChips() > 0) {
+          <span class="ds-multi-select__chip ds-multi-select__chip--more" [attr.title]="'Et ' + hiddenChips() + ' autre(s)'">+{{ hiddenChips() }}</span>
+        }
+      } @else {
+        <span class="ds-multi-select__summary" [class.ds-multi-select__summary--placeholder]="selectedOptions().length === 0">{{ summaryText() }}</span>
+      }
+    </div>
+
+    @if (open()) {
+      <div class="ds-multi-select__panel" (mousedown)="$event.preventDefault()">
+        @if (showSearch()) {
+          <div class="ds-multi-select__search">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input
+              #searchInput
+              type="text"
+              class="input"
+              placeholder="Rechercher…"
+              aria-label="Rechercher dans la liste"
+              autocomplete="off"
+              role="searchbox"
+              [attr.aria-controls]="listboxId"
+              [attr.aria-activedescendant]="highlightedId()"
+              [value]="query()"
+              (input)="onSearch($any($event.target).value)"
+              (keydown)="onKeydown($event)"
+            />
+          </div>
+        }
+
+        <ul class="ds-multi-select__list" [id]="listboxId" role="listbox" aria-multiselectable="true" [attr.aria-labelledby]="label() ? labelId : null" [attr.aria-label]="label() ? null : ariaLabel()">
+          @for (option of filteredOptions(); track option.value; let i = $index) {
+            <li
+              class="ds-multi-select__option"
+              role="option"
+              [id]="optionId(i)"
+              [class.ds-multi-select__option--active]="highlighted() === i"
+              [class.ds-multi-select__option--blocked]="isBlocked(option)"
+              [attr.aria-selected]="isSelected(option)"
+              [attr.aria-disabled]="isBlocked(option) ? true : null"
+              (click)="toggle(option)"
+              (mouseenter)="!isBlocked(option) && highlighted.set(i)"
+            >
+              <span class="ds-multi-select__box" [class.ds-multi-select__box--on]="isSelected(option)" aria-hidden="true">
+                @if (isSelected(option)) {
+                  <i class="fas fa-check"></i>
+                }
+              </span>
+              <span class="ds-multi-select__option-label">{{ option.label }}</span>
+              @if (option.hint) {
+                <span class="ds-multi-select__option-hint">{{ option.hint }}</span>
+              } @else if (atMax() && !isSelected(option) && !option.disabled) {
+                <span class="ds-multi-select__option-hint">Maximum atteint</span>
+              }
+            </li>
+          } @empty {
+            <li class="ds-multi-select__empty" role="presentation">
+              {{ options().length === 0 ? 'Aucune option.' : 'Aucun résultat pour « ' + query() + ' ».' }}
+            </li>
+          }
+        </ul>
+
+        @if (showActions() && options().length > 0) {
+          <div class="ds-multi-select__foot">
+            <button type="button" class="ds-multi-select__action" [disabled]="addable().length === 0" (click)="selectAll()">Tout sélectionner</button>
+            <button type="button" class="ds-multi-select__action" [disabled]="selected().length === 0" (click)="clear()">Effacer</button>
+            <span class="ds-multi-select__count" aria-live="polite">{{ selectedOptions().length }}/{{ options().length }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (errorMessage(); as message) {
+    <p class="field-error" [id]="errorId" role="alert">{{ message }}</p>
+  }
+</div>

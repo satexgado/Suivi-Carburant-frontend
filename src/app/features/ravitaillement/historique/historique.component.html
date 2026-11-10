@@ -3,7 +3,7 @@
     <h1 class="text-3xl">Historique</h1>
     <p class="text-sm page-header__subtitle">Toutes les demandes de ravitaillement, quel que soit leur statut</p>
   </div>
-  <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportCurrentView()" title="Exporter les demandes correspondant aux filtres (Excel)">
+  <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportCurrentView()" title="Exporter les demandes correspondant aux filtres (Excel). Les demandes rejetées n'y figurent pas, sauf si le filtre de statut est « Rejeté ».">
     <i class="fas" [class.fa-file-export]="!exporting()" [class.fa-circle-notch]="exporting()" [class.fa-spin]="exporting()"></i>
     {{ exporting() ? 'Export…' : exportLabel() }}
   </button>

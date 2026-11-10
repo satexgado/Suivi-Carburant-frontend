@@ -298,6 +298,28 @@
   align-items: flex-end;
 }
 
+.ds-subtitle {
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+// ds-multi-select demos: a few cards side by side, each with its bound value underneath.
+.ds-multi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-multi-states {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-when {
+  padding-left: var(--space-5);
+}
+
 // A3 — normal case (font-size 13px already via the .text-sm class in the template).
 .ds-card-eyebrow {
   margin: 0;

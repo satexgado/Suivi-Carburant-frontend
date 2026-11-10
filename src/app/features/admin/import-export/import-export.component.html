@@ -1,5 +1,5 @@
 <div class="page-header" data-tour="import-export-page">
-  <h1 class="text-3xl">Import / Export</h1>
+  <h1 class="text-3xl">Import / Export Véhicule</h1>
 </div>
 
 <section class="import-export-domain">
@@ -308,30 +308,4 @@
 @if (logsMeta(); as m) {
   <ds-pagination [meta]="m" itemLabel="imports" (pageChange)="onLogsPageChange($event)" />
 }
-</section>
-
-<section class="import-export-domain">
-  <h2 class="text-xl import-export-domain__title"><i class="fas fa-gas-pump"></i> Ravitaillement</h2>
-
-  <ds-card class="import-export-ravitaillement">
-    <h3 class="text-lg">Exports ravitaillement</h3>
-    <p class="text-sm import-export-card__hint">Canevas Excel utilisés pour le suivi carburant, toutes demandes confondues. Aucun import correspondant — ces demandes sont toujours créées via la Saisie.</p>
-    <div class="import-export-ravitaillement__actions">
-      <button type="button" class="btn btn--secondary" (click)="onExportFuel()">
-        <i class="fas fa-file-excel"></i> Exporter (FUEL)
-      </button>
-      <div class="import-export-ravitaillement__team">
-        <input
-          type="month"
-          class="input"
-          aria-label="Mois à exporter (Team)"
-          [value]="exportMonth()"
-          (change)="onExportMonthChange($any($event.target).value)"
-        />
-        <button type="button" class="btn btn--secondary" (click)="onExportTeam()">
-          <i class="fas fa-file-excel"></i> Exporter (Team)
-        </button>
-      </div>
-    </div>
-  </ds-card>
 </section>

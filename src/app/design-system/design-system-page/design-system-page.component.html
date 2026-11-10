@@ -456,6 +456,96 @@
       souvent avec cette marque remontent en « Fréquents » — sans qu'aucun lien ne soit imposé en base entre les deux
       listes.
     </p>
+    <h3 class="text-lg ds-subtitle">Mode multiple (<code class="mono">[multiple]="true"</code>)</h3>
+    <p class="text-sm ds-section__desc">
+      Option déjà présente sur <code class="mono">ds-searchable-select</code>, pas encore utilisée dans l'application : on peut
+      cocher plusieurs entrées (le panneau reste ouvert et la saisie est vidée après chaque choix), la valeur liée est un
+      <strong>tableau d'identifiants</strong>, et le champ affiche les libellés séparés par des virgules. Tous les modes
+      ci-dessus restent combinables (liste locale, recherche serveur, suggestions, « Tous »).
+    </p>
+    <div class="ds-row ds-row--fields">
+      <ds-searchable-select
+        label="Statuts (multiple, liste courte, filtrage local)"
+        placeholder="Tous les statuts"
+        [multiple]="true"
+        [options]="demoStatusOptions"
+        [ngModel]="demoMultiStatut()"
+        (ngModelChange)="demoMultiStatut.set($event)"
+        name="demoMultiStatut"
+      />
+      <ds-searchable-select
+        label="Clients (multiple, recherche serveur + suggestions + Tous)"
+        placeholder="Rechercher des clients…"
+        [multiple]="true"
+        [search]="demoClientSearch"
+        [getSuggestions]="demoClientSuggestions"
+        [loadPage]="demoClientLoadAll"
+        [ngModel]="demoMultiClients()"
+        (ngModelChange)="demoMultiClients.set($event)"
+        name="demoMultiClients"
+      />
+    </div>
+    <div class="ds-row">
+      <pre class="ds-code mono text-xs">Statuts : {{ demoMultiStatut() | json }}</pre>
+      <pre class="ds-code mono text-xs">Clients : {{ demoMultiClients() | json }}</pre>
+    </div>
+  </section>
+
+  <section class="ds-section">
+    <h2 class="text-xl">Composants — Sélection multiple</h2>
+    <p class="text-base ds-section__desc">
+      Plusieurs choix dans une liste <strong>courte et connue</strong> (statuts, projets, sites) — le pendant multi-choix d'un
+      <code class="mono">&lt;select&gt;</code> natif, avec le même aspect de champ et une liaison de formulaire
+      (<code class="mono">FormControl&lt;(string | number)[]&gt;</code>). Le panneau reste ouvert pendant qu'on coche.
+    </p>
+    <ul class="text-sm ds-section__desc ds-when">
+      <li><strong>Un seul choix, peu d'options</strong> : <code class="mono">&lt;select&gt;</code> natif.</li>
+      <li><strong>Un seul choix, liste longue ou venant du serveur</strong> : <code class="mono">ds-searchable-select</code>.</li>
+      <li><strong>Plusieurs choix, liste courte</strong> : <code class="mono">ds-multi-select</code> (ici).</li>
+      <li><strong>Un filtre dans une barre d'outils</strong> : <code class="mono">ds-filter-pill</code>.</li>
+    </ul>
+
+    <div class="ds-multi-grid">
+      <ds-card>
+        <p class="ds-card-eyebrow text-sm">1 · Résumé dans le champ</p>
+        <ds-multi-select label="Statut" noun="statuts" placeholder="Tous les statuts" [options]="multiStatutOptions" [ngModel]="multiStatut()" (ngModelChange)="multiStatut.set($event)" name="multiStatut" />
+        <pre class="ds-code mono text-xs">{{ multiStatut() | json }}</pre>
+      </ds-card>
+
+      <ds-card>
+        <p class="ds-card-eyebrow text-sm">2 · Pastilles retirables (3 visibles, puis « +N »)</p>
+        <ds-multi-select label="Projets" display="chips" placeholder="Choisir des projets" [options]="multiProjetOptions" [ngModel]="multiProjet()" (ngModelChange)="multiProjet.set($event)" name="multiProjet" />
+        <pre class="ds-code mono text-xs">{{ multiProjet() | json }}</pre>
+      </ds-card>
+
+      <ds-card>
+        <p class="ds-card-eyebrow text-sm">3 · Recherche, tout sélectionner / effacer, compteur (15 sites)</p>
+        <ds-multi-select label="Sites" noun="sites" placeholder="Tous les sites" [options]="multiSiteOptions" [ngModel]="multiSite()" (ngModelChange)="multiSite.set($event)" name="multiSite" />
+        <pre class="ds-code mono text-xs">{{ multiSite() | json }}</pre>
+      </ds-card>
+
+      <ds-card>
+        <p class="ds-card-eyebrow text-sm">4 · États : maximum de 3, erreur, désactivé</p>
+        <div class="ds-multi-states">
+          <ds-multi-select label="Au plus 3 projets" display="chips" placeholder="Choisir jusqu'à 3 projets" [maxSelected]="3" [options]="multiProjetOptions" [formControl]="multiMax" />
+          <ds-multi-select
+            label="Projet obligatoire"
+            [required]="true"
+            placeholder="Choisir au moins un projet"
+            [options]="multiProjetOptions"
+            [formControl]="multiRequired"
+            [errorMessage]="multiRequired.invalid && multiRequired.touched ? 'Choisissez au moins un projet.' : null"
+          />
+          <ds-multi-select label="Désactivé" noun="statuts" [options]="multiStatutOptions" [formControl]="multiDisabled" />
+        </div>
+        <p class="text-xs ds-section__desc">Le champ « obligatoire » affiche son erreur dès qu'on ferme le panneau sans rien cocher.</p>
+      </ds-card>
+    </div>
+    <p class="text-xs ds-section__desc">
+      Clavier : flèches (les options inactives sont sautées), Début/Fin, Espace ou Entrée pour cocher, Échap pour fermer
+      (le focus revient au champ), Tab ferme aussi ; avec des pastilles, Retour arrière retire la dernière. Les valeurs
+      sont émises dans l'ordre des options, quel que soit l'ordre des clics.
+    </p>
   </section>
 
   <section class="ds-section">

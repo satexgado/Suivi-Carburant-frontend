@@ -1,12 +1,12 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
-import { DsFilterPillComponent } from '../../design-system/ui/ds-filter-pill/ds-filter-pill.component';
 import { DsFilterPopoverComponent } from '../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { KpiTileComponent, KpiTone } from '../../shared/ui/kpi-tile/kpi-tile.component';
 import { PreviewDrawerComponent } from '../../shared/ui/preview-drawer/preview-drawer.component';
 import { downloadBlob } from '../../core/utils/download-blob.util';
-import { FR_MONTHS, PERIOD_PRESETS, PeriodKey, PeriodSelection, localIso, resolvePeriod } from '../../core/utils/period.util';
+import { FR_MONTHS, PeriodSelection, resolvePeriod } from '../../core/utils/period.util';
+import { PeriodPillComponent } from '../../shared/ui/period-pill/period-pill.component';
 import {
   FinanceDimension,
   FinanceGroup,
@@ -60,7 +60,7 @@ const STATUTS: { value: FinanceStatut; label: string }[] = [
   imports: [
     NgTemplateOutlet,
     DsCardComponent,
-    DsFilterPillComponent,
+    PeriodPillComponent,
     DsFilterPopoverComponent,
     KpiTileComponent,
     PreviewDrawerComponent,
@@ -76,14 +76,11 @@ export class FinancesComponent {
   private readonly finances = inject(FinancesService);
   private readonly referenceDataService = inject(ReferenceDataService);
 
-  protected readonly presets = PERIOD_PRESETS;
   protected readonly dimensions = DIMENSIONS;
   /** Placeholder rows of the breakdown while it loads (the real card shows the top 3). */
   protected readonly skeletonRows = [0, 1, 2];
   protected readonly carburants = CARBURANTS;
   protected readonly statuts = STATUTS;
-  protected readonly today = localIso(new Date());
-  protected readonly years = [new Date().getFullYear(), new Date().getFullYear() - 1];
 
   // ---- What the reader chose ----
   // « Toutes les dates » to begin with: the page opens on the whole history, the reader narrows it down from there.
@@ -255,22 +252,6 @@ export class FinancesComponent {
     return chips;
   });
 
-  // ---- Period popover ----
-  protected readonly periodKey = computed<PeriodKey>(() => this.period().key);
-  protected readonly isPreciseMonth = computed(() => this.period().key === 'ym');
-  protected readonly isCustom = computed(() => this.period().key === 'custom');
-  /** The year of a precise month / whole year; empty (« Année » placeholder) for every other period, so the selector never suggests a year that is not applied. */
-  protected readonly yearValue = computed(() => (this.period().key === 'ym' ? String(this.period().year ?? new Date().getFullYear()) : ''));
-  protected readonly monthValue = computed(() => (this.period().key === 'ym' && this.period().month !== null && this.period().month !== undefined ? String(this.period().month) : ''));
-  protected readonly monthOptions = computed(() => {
-    const year = Number(this.yearValue()) || new Date().getFullYear();
-    const last = year === new Date().getFullYear() ? new Date().getMonth() : 11;
-
-    return FR_MONTHS.slice(0, last + 1).map((label, value) => ({ value: String(value), label: label.charAt(0).toUpperCase() + label.slice(1) }));
-  });
-  protected readonly fromValue = computed(() => (this.isCustom() ? (this.period().from ?? '') : (this.resolved().from ?? '')));
-  protected readonly toValue = computed(() => (this.isCustom() ? (this.period().to ?? '') : this.period().key === 'all' ? '' : this.resolved().to));
-
   constructor() {
     this.referenceDataService.get().subscribe({
       next: (data: ReferenceData) => {
@@ -402,37 +383,6 @@ export class FinancesComponent {
   }
 
   // ---- Period ----
-
-  protected setPreset(key: PeriodKey, pill: { close(): void }): void {
-    this.period.set({ key });
-    pill.close();
-  }
-
-  protected setYear(value: string): void {
-    // « Année » (the empty choice): no year, hence no month either — back to the whole history.
-    if (value === '') {
-      this.period.set({ key: 'all' });
-      return;
-    }
-
-    const year = Number(value);
-    const month = this.period().key === 'ym' ? this.period().month : null;
-    // A month of the current year that is still to come does not exist yet: fall back to the whole year.
-    const valid = month !== null && month !== undefined && (year < new Date().getFullYear() || month <= new Date().getMonth());
-    this.period.set({ key: 'ym', year, month: valid ? month : null });
-  }
-
-  protected setMonth(value: string): void {
-    this.period.set({ key: 'ym', year: Number(this.yearValue()), month: value === '' ? null : Number(value) });
-  }
-
-  protected setFrom(value: string): void {
-    this.period.set({ key: 'custom', from: value, to: this.toValue() });
-  }
-
-  protected setTo(value: string): void {
-    this.period.set({ key: 'custom', from: this.fromValue(), to: value });
-  }
 
   /** A click on a month of the chart shows that month alone. */
   protected showMonth(selection: { year: number; month: number }): void {

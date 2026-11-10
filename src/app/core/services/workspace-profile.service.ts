@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { User } from '../models/auth/user.model';
 import { Permission } from '../models/auth/permission.enum';
 import { HistoriqueSavedView } from '../models/ravitaillement/demande-carburant.model';
+import { SavedExportTemplate } from '../models/ravitaillement/export-ravitaillement.model';
 import { environment } from '../../../environments/environment';
 
 /** Picker-facing grouping only (for "Widgets disponibles") — unrelated to `category` below, which is a layout hint. */
@@ -263,6 +264,9 @@ export class WorkspaceProfileService {
    * frontend constant, not part of this array. */
   readonly historiqueSavedViews = computed<HistoriqueSavedView[]>(() => this.prefs()?.historiqueSavedViews ?? []);
 
+  /** The export models the user saved on the Export ravitaillement page. */
+  readonly ravitaillementExportTemplates = computed<SavedExportTemplate[]>(() => this.prefs()?.ravitaillementExportTemplates ?? []);
+
   /** Vehicles list grid/table layout (audit v2, T8). */
   readonly vehiclesViewMode = computed<'grid' | 'table'>(() => this.prefs()?.vehiclesViewMode ?? 'grid');
   readonly chauffeursViewMode = computed<'grid' | 'table'>(() => this.prefs()?.chauffeursViewMode ?? 'grid');
@@ -435,6 +439,20 @@ export class WorkspaceProfileService {
   updateValidationViewMode(mode: 'simple' | 'dossier' | 'tableau' | 'analyse'): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { validationViewMode: mode }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  /** Persists the complete list of saved export models (atomic replace, like the Historique's views). */
+  saveRavitaillementExportTemplates(templates: SavedExportTemplate[]): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { ravitaillementExportTemplates: templates }).subscribe({
         next: (user) => {
           this.authService.setCurrentUser(user);
           subscriber.next(user);

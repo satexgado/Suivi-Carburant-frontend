@@ -13,10 +13,6 @@
   gap: var(--space-4);
 }
 
-.chart-builder__header {
-  margin-bottom: 0;
-}
-
 .section-header {
   display: flex;
   align-items: center;
@@ -164,6 +160,19 @@
   }
 }
 
+.filter-period {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter-period__range {
+  color: var(--color-text-secondary);
+}
+
 .filter-multiselect {
   flex: 1;
   min-width: 0;
@@ -275,6 +284,7 @@
     }
 
     .input,
+    .filter-period,
     .filter-multiselect {
       flex-basis: 100%;
     }

@@ -716,7 +716,8 @@ export class HistoriqueComponent implements OnInit {
   }
 
   protected readonly exportLabel = computed(() => {
-    const count = this.totals()?.count;
+    const totals = this.totals();
+    const count = totals ? (totals.exportCount ?? totals.count) : undefined;
     return count === undefined ? 'Exporter' : `Exporter ${count} demande${count > 1 ? 's' : ''}`;
   });
 

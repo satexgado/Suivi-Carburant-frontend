@@ -23,12 +23,15 @@ export interface ChartFilterTypeConfig {
   /** Matches a ChartOption.value from the consumer's `dimensions` input. */
   value: string;
   label: string;
-  kind: 'yearRange' | 'multiselect';
+  /** `period`: two days (from / to, either may stay empty) picked in the shared period pill; `yearRange`: the former free-text years. */
+  kind: 'yearRange' | 'multiselect' | 'period';
   /** Required when kind === 'multiselect' — fully pre-resolved by the caller, never fetched by the builder itself. */
   options?: ChartOption[];
+  /** A filter kept so that a report saved with it still opens, but no longer offered for a new one. */
+  legacy?: boolean;
 }
 
-/** Always string[] on the wire, regardless of the originating filter kind (yearRange text is parsed before emission). */
+/** Always string[] on the wire, regardless of the originating filter kind (yearRange text is parsed before emission; a period is [from, to]). */
 export interface ChartFormFilter {
   type: string;
   value: string[];
@@ -53,6 +56,8 @@ export interface ChartFormData {
 export interface ChartSeriesPoint {
   label: string;
   value: number;
+  /** A point added only so every series shares the same axis (a month this series has no figure for): drawn as 0, but not a measured value. */
+  filled?: boolean;
 }
 
 export interface ChartSeries {
@@ -60,4 +65,10 @@ export interface ChartSeries {
   color: string;
   type: ChartType;
   points: ChartSeriesPoint[];
+  /** What the values measure (« FCFA », « L », « jours »), empty for a count. */
+  unit?: string;
+  /** Whether the values of the categories can be added up — false for an average, whose « total » means nothing. */
+  additive?: boolean;
+  /** Filters of a saved report the server could not apply any more: the figures are NOT filtered by them. */
+  ignoredFilters?: string[];
 }

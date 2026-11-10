@@ -2,11 +2,26 @@
   <h1 class="text-3xl">Statistiques et Analyse</h1>
 </div>
 
-@if (!ready()) {
+@if (loadFailed()) {
+  <ds-card class="analytics-card">
+    <app-empty-state
+      icon="fas fa-exclamation-triangle"
+      title="Les données n'ont pas pu être chargées"
+      message="Les listes (régions, projets, motifs…) dont les filtres ont besoin n'ont pas répondu. Vérifiez votre connexion puis réessayez."
+      actionLabel="Réessayer"
+      (action)="loadReferenceData()"
+    />
+  </ds-card>
+} @else if (!ready()) {
   <div class="report-cards-grid report-cards-grid--skeleton">
     @for (i of [1, 2, 3]; track i) {
       <span class="skeleton report-card-skeleton"></span>
     }
+  </div>
+  <div class="analytics-result">
+    <ds-card class="analytics-card">
+      <span class="skeleton skeleton--result-block"></span>
+    </ds-card>
   </div>
 } @else {
   <div class="reports-section-header">
@@ -21,19 +36,21 @@
       </button>
 
       @if (hasSubmitted()) {
-        <div class="table-facet-toggle">
-          <span class="table-facet-toggle__label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
-          <button
-            type="button"
-            role="switch"
-            class="toggle-switch"
-            [attr.aria-checked]="showTableFacet()"
-            aria-label="Afficher aussi en tableau"
-            (click)="onToggleTableFacet()"
-          >
-            <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
-          </button>
-        </div>
+        @if (tableEntity()) {
+          <div class="table-facet-toggle">
+            <span class="table-facet-toggle__label" id="table-facet-label"><i class="fas fa-table"></i> Afficher aussi en tableau</span>
+            <button
+              type="button"
+              role="switch"
+              class="toggle-switch"
+              [attr.aria-checked]="showTableFacet()"
+              aria-labelledby="table-facet-label"
+              (click)="onToggleTableFacet()"
+            >
+              <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+            </button>
+          </div>
+        }
 
         <button type="button" class="btn btn--secondary" (click)="onSaveReport()">
           <i class="fas fa-save"></i> Enregistrer ce rapport
@@ -48,7 +65,9 @@
         [metrics]="metrics"
         [dimensions]="dimensions()"
         [dimensionsByMetric]="dimensionsByMetric"
+        [dimensionLabelsByMetric]="dimensionLabelsByMetric"
         [filterTypesByMetric]="filterTypesByMetric"
+        [filterLabelsByMetric]="filterLabelsByMetric"
         [filterTypes]="filterTypes()"
         [initialValue]="chartBuilderInitial()"
         (submitted)="onSubmitted($event)"
@@ -78,10 +97,17 @@
       </button>
     </div>
 
+    @if (reportsLoadFailed()) {
+      <p class="text-sm reports-load-error" role="alert">
+        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> La liste des rapports n'a pas pu être chargée.
+        <button type="button" class="btn btn--secondary" (click)="loadReportLists()"><i class="fas fa-redo"></i> Réessayer</button>
+      </p>
+    }
+
     @if (reportsView() === 'default') {
       <app-default-reports-section
         [reports]="defaultReports()"
-        [loading]="reportsLoading()"
+        [loading]="defaultReportsLoading()"
         [pinnedReportIds]="pinnedReportIds()"
         (run)="onRunReport($event)"
         (customize)="onCustomizeReport($event)"
@@ -90,7 +116,7 @@
     } @else {
       <app-my-reports-section
         [reports]="myReports()"
-        [loading]="reportsLoading()"
+        [loading]="myReportsLoading()"
         [pinnedReportIds]="pinnedReportIds()"
         (run)="onRunReport($event)"
         (delete)="onDeleteReport($event)"
@@ -98,35 +124,54 @@
       />
     }
   </app-preview-drawer>
-}
 
-@if (!ready()) {
-  <div class="analytics-result">
-    <ds-card class="analytics-card">
-      <span class="skeleton skeleton--result-block"></span>
-    </ds-card>
-  </div>
-} @else {
+  <app-modal-shell [open]="saveDialogOpen()" title="Enregistrer ce rapport" (closed)="closeSaveDialog()">
+    <form class="save-report" (submit)="$event.preventDefault(); confirmSaveReport()">
+      <div class="field">
+        <label for="save-report-name">Nom du rapport <span class="required">*</span></label>
+        <input
+          id="save-report-name"
+          name="name"
+          type="text"
+          class="input"
+          maxlength="150"
+          autocomplete="off"
+          cdkFocusInitial
+          [value]="saveName()"
+          [attr.aria-invalid]="saveNameInvalid()"
+          (input)="saveName.set($any($event.target).value); saveNameInvalid.set(false)"
+        />
+        @if (saveNameInvalid()) {
+          <span class="field-error" role="alert">Donnez un nom au rapport (150 caractères au plus).</span>
+        }
+      </div>
+      <p class="text-sm save-report__hint">Il sera retrouvé dans « Mes rapports », avec ses séries, ses filtres et, si le tableau est affiché, ses colonnes.</p>
+      <div class="save-report__footer">
+        <button type="button" class="btn btn--secondary" (click)="closeSaveDialog()">Annuler</button>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()"><i class="fas fa-save"></i> Enregistrer</button>
+      </div>
+    </form>
+  </app-modal-shell>
+
   <div class="analytics-result">
     @if (!hasSubmitted()) {
       <ds-card class="analytics-card">
         <app-empty-state
           icon="fas fa-chart-bar"
           title="Aucune analyse encore"
-          message="Configurez les paramètres du graphique ci-dessus, ou choisissez un rapport, puis cliquez sur Valider pour afficher un graphique."
+          message="Choisissez un rapport, ou réglez les paramètres du graphique (boutons ci-dessus) puis validez, pour afficher un graphique."
           helpChapter="statistiques"
         />
       </ds-card>
     } @else if (isEmptyResult()) {
       <ds-card class="analytics-card">
-        <app-empty-state
-          icon="fas fa-inbox"
-          title="Aucun résultat"
-          message="Aucune donnée ne correspond à ces critères. Essayez d'élargir vos filtres."
-          helpChapter="statistiques"
-        />
+        <app-empty-state icon="fas fa-inbox" title="Aucun résultat" [message]="emptyResultMessage()" helpChapter="statistiques" />
       </ds-card>
     } @else {
+      @if (ignoredFilterNotice(); as notice) {
+        <p class="text-sm analytics-notice" role="status"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ notice }}</p>
+      }
+
       <ds-card class="analytics-card">
         <app-chart-renderer
           [series]="series()"
@@ -141,7 +186,13 @@
       </ds-card>
 
       @if (showTableFacet() && tableEntity()) {
-        <app-report-table [entity]="tableEntity()!" (configChange)="onTableConfigChange($event)" />
+        <app-report-table
+          [entity]="tableEntity()!"
+          [scope]="tableScope()"
+          [initialColumns]="tableInitialColumns()"
+          [caption]="tableCaption()"
+          (configChange)="onTableConfigChange($event)"
+        />
       }
     }
   </div>

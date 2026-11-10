@@ -167,3 +167,49 @@ export function resolvePeriod(selection: PeriodSelection, today: Date = new Date
     buttonLabel: selection.key === 'all' ? 'Période' : name,
   };
 }
+
+/**
+ * The two bounds (Y-m-d, empty = open) a selection stands for **when a report keeps it**: a saved report must not freeze « the year
+ * so far » at the day it was saved, so a whole year runs to 31 December and a month to its last day (resolvePeriod() clips both at
+ * today, which is right for a screen that looks at the present, wrong for a stored filter). A preset (« 30 derniers jours ») can only
+ * be kept as the dates it stands for today.
+ */
+export function periodSelectionToRange(selection: PeriodSelection, today: Date = new Date()): [string, string] {
+  switch (selection.key) {
+    case 'all':
+      return ['', ''];
+    case 'custom':
+      return [selection.from ?? '', selection.to ?? ''];
+    case 'ym': {
+      const year = selection.year ?? today.getFullYear();
+      if (selection.month !== null && selection.month !== undefined) {
+        const index = year * 12 + selection.month;
+        return [localIso(monthStart(index)), localIso(monthEnd(index))];
+      }
+      return [`${year}-01-01`, `${year}-12-31`];
+    }
+    default: {
+      const resolved = resolvePeriod(selection, today);
+      return [resolved.from ?? '', resolved.to];
+    }
+  }
+}
+
+/** The reverse, to show a stored range in the period pill: a whole year or a whole month reads as such, anything else as two dates. */
+export function rangeToPeriodSelection(from: string, to: string): PeriodSelection {
+  if (!from && !to) {
+    return { key: 'all' };
+  }
+  const start = parseIso(from);
+  const end = parseIso(to);
+  if (start && end && start.getFullYear() === end.getFullYear()) {
+    const year = start.getFullYear();
+    if (start.getMonth() === 0 && start.getDate() === 1 && end.getMonth() === 11 && end.getDate() === 31) {
+      return { key: 'ym', year, month: null };
+    }
+    if (start.getMonth() === end.getMonth() && start.getDate() === 1 && localIso(end) === localIso(monthEnd(year * 12 + start.getMonth()))) {
+      return { key: 'ym', year, month: start.getMonth() };
+    }
+  }
+  return { key: 'custom', from, to };
+}

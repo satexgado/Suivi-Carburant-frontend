@@ -1,4 +1,4 @@
-import { ChartFormDataset, ChartType } from '../common/chart.model';
+import { ChartFormDataset, ChartFormFilter, ChartType } from '../common/chart.model';
 
 export type ReportEntity = 'vehicles' | 'demandes-carburant';
 
@@ -21,7 +21,15 @@ export interface ReportTableRow {
   [columnKey: string]: unknown;
 }
 
+/** The rows a report's chart adds up: the metric it measures and the filters of its first series — what its table and its table export list. */
+export interface ReportScope {
+  metric: string;
+  filters: ChartFormFilter[];
+}
+
 export interface ReportTableResult {
+  /** True when the rows follow a report's scope (metric + filters), false for the free list of the entity. */
+  scoped?: boolean;
   data: ReportTableRow[];
   columns: ReportTableColumn[];
   meta: {
@@ -94,6 +102,8 @@ export interface TableExportPayload {
   entity: ReportEntity;
   columns: string[];
   filters?: Record<string, unknown>;
+  /** The report the table belongs to — the file then lists what the chart adds up. */
+  scope?: ReportScope;
   name?: string;
 }
 
@@ -121,7 +131,7 @@ export const REPORT_COLUMNS_BY_ENTITY: Record<ReportEntity, { key: string; label
     { key: 'projet', label: 'Projet' },
     { key: 'motif', label: 'Motif' },
     { key: 'type_carburant', label: 'Type de carburant' },
-    { key: 'km_avant', label: 'Kilométrage avant' },
+    { key: 'km_avant', label: 'Km au compteur' },
     { key: 'montant', label: 'Montant (FCFA)' },
     { key: 'litres', label: 'Litres' },
     { key: 'statut', label: 'Statut' },

@@ -47,7 +47,8 @@ const GROUP_LABELS: Record<string, string> = {
   'types-vehicule': 'Types de véhicule',
   marques: 'Marques',
   modeles: 'Modèles',
-  'import-export': 'Import / Export',
+  'import-export': 'Import / Export Véhicule',
+  'export-ravitaillement': 'Export ravitaillement',
   reporting: 'Statistiques et Analyse',
   settings: 'Paramètres',
 };

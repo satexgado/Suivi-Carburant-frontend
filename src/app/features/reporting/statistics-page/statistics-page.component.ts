@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval, switchMap, takeWhile } from 'rxjs';
-import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, PreviewDrawerComponent } from '../../../shared';
+import { ChartBuilderComponent, ChartRendererComponent, EmptyStateComponent, ModalShellComponent, PreviewDrawerComponent } from '../../../shared';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { vibrateTap } from '../../../core/utils/haptics.util';
 import {
@@ -13,7 +13,8 @@ import {
 } from '../../../core/models/common/chart.model';
 import { StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { TYPE_CARBURANT_LABELS } from '../../../core/models/vehicle/vehicle.model';
-import { STATUT_DEMANDE_LABELS, resolveSeriesLabels } from '../report-labels.util';
+import { MONTH_LABELS, STATUT_DEMANDE_LABELS, resolveSeriesLabels } from '../report-labels.util';
+import { modernizeFilters } from '../report-filters.util';
 import { ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
@@ -29,6 +30,7 @@ import { ReportExportService } from '../data/report-export.service';
 import {
   ExportFormat,
   ReportEntity,
+  ReportScope,
   SavedReport,
 } from '../../../core/models/reporting/reporting.model';
 import { DefaultReportsSectionComponent } from '../report-cards/default-reports-section.component';
@@ -36,85 +38,99 @@ import { MyReportsSectionComponent } from '../report-cards/my-reports-section.co
 import { ReportTableComponent, ReportTableConfig } from '../report-table/report-table.component';
 import { ExportMenuComponent } from '../export-menu/export-menu.component';
 
-const MONTHS: ChartOption[] = [
-  { value: '1', label: 'Janvier' },
-  { value: '2', label: 'Février' },
-  { value: '3', label: 'Mars' },
-  { value: '4', label: 'Avril' },
-  { value: '5', label: 'Mai' },
-  { value: '6', label: 'Juin' },
-  { value: '7', label: 'Juillet' },
-  { value: '8', label: 'Août' },
-  { value: '9', label: 'Septembre' },
-  { value: '10', label: 'Octobre' },
-  { value: '11', label: 'Novembre' },
-  { value: '12', label: 'Décembre' },
-];
+const MONTHS: ChartOption[] = MONTH_LABELS.map((label, i) => ({ value: String(i + 1), label }));
 
-/** Mirrors MetricDefinition::requiredPermissions in MetricCatalog.php. */
+/**
+ * Mirrors MetricDefinition::requiredPermissions in MetricCatalog.php (the backend is the enforcement point — this only keeps the
+ * builder from offering what the account cannot run). Metric keys never change: saved reports and dashboard widgets refer to them.
+ */
 const METRIC_PERMISSION: Record<string, Permission> = {
   demandes_count: Permission.RavitaillementRead,
   demandes_montant_total: Permission.RavitaillementRead,
+  demandes_montant_attente: Permission.RavitaillementRead,
   demandes_litres_total: Permission.RavitaillementRead,
   demandes_delai_validation_moyen: Permission.RavitaillementValidate,
   anomalies_count: Permission.AnomaliesRead,
   vehicles_count: Permission.VehiclesRead,
 };
 
+/** Each label says what the figure covers (MetricDefinition::scope): the spend is the validated demandes, as on the Finances page. */
 const METRICS: ChartOption[] = [
-  { value: 'demandes_count', label: 'Nombre de demandes' },
-  { value: 'demandes_montant_total', label: 'Montant total (hors rejetées)' },
-  { value: 'demandes_litres_total', label: 'Litres totaux (hors rejetées)' },
-  { value: 'demandes_delai_validation_moyen', label: 'Délai moyen de validation' },
-  { value: 'anomalies_count', label: "Nombre d'anomalies" },
-  { value: 'vehicles_count', label: 'Nombre de véhicules' },
+  { value: 'demandes_count', label: 'Nombre de demandes (tous statuts)' },
+  { value: 'demandes_montant_total', label: 'Dépense validée' },
+  { value: 'demandes_montant_attente', label: 'Montant en attente' },
+  { value: 'demandes_litres_total', label: 'Litres validés' },
+  { value: 'demandes_delai_validation_moyen', label: 'Délai moyen de traitement (validation ou rejet)' },
+  { value: 'anomalies_count', label: "Nombre d'anomalies (toutes demandes)" },
+  { value: 'vehicles_count', label: 'Nombre de véhicules (actifs et inactifs)' },
 ];
 
-/** Only metrics with a Bloc-2 table facet — anomalies_count has no ReportColumnCatalog entity (no dedicated table view). */
+/** Mirrors MetricCatalog::STATUS_FIXED — the metrics whose own scope fixes the status, for which a Statut dimension or filter tells nothing. */
+const STATUS_FIXED_METRICS = ['demandes_montant_total', 'demandes_litres_total', 'demandes_montant_attente'];
+
+/** Only metrics with a table facet — anomalies_count has no ReportColumnCatalog entity (no table of anomalies). */
 const ENTITY_BY_METRIC: Record<string, ReportEntity> = {
   demandes_count: 'demandes-carburant',
   demandes_montant_total: 'demandes-carburant',
+  demandes_montant_attente: 'demandes-carburant',
   demandes_litres_total: 'demandes-carburant',
   demandes_delai_validation_moyen: 'demandes-carburant',
   vehicles_count: 'vehicles',
 };
 
-/** Mirrors MetricCatalog.php's allowedDimensions per metric — kept in sync manually since the backend doesn't expose this catalog over the API (audit finding: the chart-builder used to offer every dimension for every metric, letting a user pick a combo the backend would then reject with a 422). */
+/** Mirrors MetricCatalog.php's allowedDimensions per metric — kept in sync by hand since the backend doesn't expose its catalog over the API (the builder used to offer every dimension for every metric, letting a user pick a combination the backend rejected with a 422). */
 const DEMANDE_DIMENSIONS = ['annee', 'mois', 'statut', 'region_id', 'site_id', 'projet_id', 'motif', 'vehicle_id', 'chauffeur_id', 'type_carburant'];
 const ANOMALIE_DIMENSIONS = ['type'];
 const VEHICLE_DIMENSIONS = ['marque', 'type', 'type_carburant'];
 
+const withoutStatus = (keys: string[]) => keys.filter((key) => key !== 'statut');
+
 const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
   demandes_count: DEMANDE_DIMENSIONS,
-  demandes_montant_total: DEMANDE_DIMENSIONS,
-  demandes_litres_total: DEMANDE_DIMENSIONS,
+  demandes_montant_total: withoutStatus(DEMANDE_DIMENSIONS),
+  demandes_montant_attente: withoutStatus(DEMANDE_DIMENSIONS),
+  demandes_litres_total: withoutStatus(DEMANDE_DIMENSIONS),
   demandes_delai_validation_moyen: DEMANDE_DIMENSIONS,
   anomalies_count: ANOMALIE_DIMENSIONS,
   vehicles_count: VEHICLE_DIMENSIONS,
 };
 
 /**
- * Filter types that actually change the result of each metric — mirrors FilterApplier.php (the entity of the metric decides),
- * kept in sync manually like DIMENSIONS_BY_METRIC. The server silently ignores any other filter, so the builder never offers one.
- * Only filters this page proposes are listed (the server also knows site, véhicule, chauffeur, marque… — not offered here).
+ * Filter types that actually change the result of each metric — mirrors FilterApplier.php (the entity of the metric decides), kept in
+ * sync by hand like DIMENSIONS_BY_METRIC. `annee` is no longer offered for a new filter (the period replaces it) but stays listed:
+ * a report saved with it still applies it, and the builder must not drop it. The server also knows site, véhicule, chauffeur,
+ * marque… — not offered here.
  */
-const DEMANDE_FILTERS = ['annee', 'mois', 'statut', 'region_id', 'projet_id', 'motif', 'type_carburant'];
-const ANOMALIE_FILTERS = ['annee', 'mois'];
-const VEHICLE_FILTERS = ['annee', 'mois', 'type_carburant'];
+const DEMANDE_FILTERS = ['periode', 'annee', 'mois', 'statut', 'region_id', 'projet_id', 'motif', 'type_carburant'];
+const ANOMALIE_FILTERS = ['periode', 'annee', 'mois'];
+const VEHICLE_FILTERS = ['periode', 'annee', 'mois', 'type_carburant'];
 
 const FILTERS_BY_METRIC: Record<string, string[]> = {
   demandes_count: DEMANDE_FILTERS,
-  demandes_montant_total: DEMANDE_FILTERS,
-  demandes_litres_total: DEMANDE_FILTERS,
+  demandes_montant_total: withoutStatus(DEMANDE_FILTERS),
+  demandes_montant_attente: withoutStatus(DEMANDE_FILTERS),
+  demandes_litres_total: withoutStatus(DEMANDE_FILTERS),
   demandes_delai_validation_moyen: DEMANDE_FILTERS,
   anomalies_count: ANOMALIE_FILTERS,
   vehicles_count: VEHICLE_FILTERS,
 };
 
+/** « Type » alone means two things here: the kind of anomaly, or the body category of a vehicle. */
+const DIMENSION_LABELS_BY_METRIC: Record<string, Record<string, string>> = {
+  anomalies_count: { type: "Type d'anomalie" },
+  vehicles_count: { type: 'Type de véhicule' },
+};
+
+/** The date of an anomaly is its demande's, the date of a vehicle is when it was added: the filter says which one it reads. */
+const FILTER_LABELS_BY_METRIC: Record<string, Record<string, string>> = {
+  anomalies_count: { periode: 'Période (date de la demande)', annee: 'Année (de la demande)', mois: 'Mois (de la demande)' },
+  vehicles_count: { periode: "Période d'ajout", annee: "Année d'ajout", mois: "Mois d'ajout" },
+};
+
 /**
- * Statistiques et Analyse — same two-column persistent layout (chart-builder panel
- * fixed left, result cycling states right), plus "Rapports par défaut"/"Mes rapports"
- * card sections above it and an optional Bloc-2 table facet beneath the chart.
+ * Statistiques et Analyse — "Choisir un rapport" and "Paramètres du graphique" drawers beside the result, the result (chart, then
+ * the optional table of the rows behind it) in the page. The chart and its table are two views of the same rows: the table is
+ * scoped to the metric and filters of the report, so both add up.
  */
 @Component({
   selector: 'app-statistics-page',
@@ -128,6 +144,7 @@ const FILTERS_BY_METRIC: Record<string, string[]> = {
     ReportTableComponent,
     ExportMenuComponent,
     PreviewDrawerComponent,
+    ModalShellComponent,
   ],
   templateUrl: './statistics-page.component.html',
   styleUrl: './statistics-page.component.scss',
@@ -147,11 +164,15 @@ export class StatisticsPageComponent implements OnInit {
   private readonly chartRenderer = viewChild(ChartRendererComponent);
 
   protected readonly ready = signal(false);
+  /** The reference data (regions, projets, motifs…) the filters offer could not be loaded: the screen says so and offers to retry instead of staying a skeleton. */
+  protected readonly loadFailed = signal(false);
   /** Only the metrics the account may run (each needs its own permission server-side — MetricCatalog.php): offering the others 403'd on pick. */
   protected readonly metrics = METRICS.filter((m) => this.authService.hasPermission(METRIC_PERMISSION[m.value]));
   protected readonly dimensions = signal<ChartOption[]>([]);
   protected readonly dimensionsByMetric = DIMENSIONS_BY_METRIC;
+  protected readonly dimensionLabelsByMetric = DIMENSION_LABELS_BY_METRIC;
   protected readonly filterTypesByMetric = FILTERS_BY_METRIC;
+  protected readonly filterLabelsByMetric = FILTER_LABELS_BY_METRIC;
   protected readonly filterTypes = signal<ChartFilterTypeConfig[]>([]);
 
   /** Re-mounts <app-chart-builder> with a new initialValue — its own initialValue input is only read once in its ngOnInit, so "Personnaliser ce rapport" must force a fresh instance. */
@@ -173,17 +194,48 @@ export class StatisticsPageComponent implements OnInit {
     return series.length ? `${series.length} série${series.length > 1 ? 's' : ''} · ${series.map((s) => s.label).join(', ')}` : '';
   });
 
-  private activeMetric: string | null = null;
-  private activeDimension: string | null = null;
-  private activeDatasets: ChartFormData['datasets'] = [];
+  /** Filters of a report that the server could no longer apply (a retired type): its figures are NOT filtered by them, and the screen says so. */
+  protected readonly ignoredFilterNotice = computed(() => {
+    const ignored = [...new Set(this.series().flatMap((s) => s.ignoredFilters ?? []))];
+    return ignored.length
+      ? `${ignored.length > 1 ? 'Des filtres de ce rapport ne sont plus pris en charge' : 'Un filtre de ce rapport n\'est plus pris en charge'} (${ignored.join(', ')}) : les chiffres ne sont pas filtrés par ${ignored.length > 1 ? 'eux' : 'lui'}.`
+      : null;
+  });
+
+  /** Why a result is empty — for the spend, the usual reason is that only validated demandes count in it. */
+  protected readonly emptyResultMessage = computed(() =>
+    STATUS_FIXED_METRICS.includes(this.activeMetric() ?? '')
+      ? 'Aucune demande validée ne correspond à ces critères (seules les demandes validées comptent dans cette valeur). Essayez d\'élargir la période ou les filtres.'
+      : "Aucune donnée ne correspond à ces critères. Essayez d'élargir la période ou les filtres."
+  );
+
+  private readonly activeMetric = signal<string | null>(null);
+  private readonly activeDimension = signal<string | null>(null);
+  private readonly activeDatasets = signal<ChartFormData['datasets']>([]);
+  /** Only the latest analysis is shown: a slow earlier answer must not replace a newer one. */
+  private analysisToken = 0;
 
   protected readonly showTableFacet = signal(false);
   protected readonly tableEntity = signal<ReportEntity | null>(null);
+  protected readonly tableInitialColumns = signal<string[] | null>(null);
   protected readonly currentTableConfig = signal<ReportTableConfig | null>(null);
+
+  /** The rows the chart adds up: its metric and the filters of its first series (a table lists one set of rows, not one per series). */
+  protected readonly tableScope = computed<ReportScope | null>(() => {
+    const metric = this.activeMetric();
+    return metric && this.tableEntity() ? { metric, filters: this.activeDatasets()[0]?.filters ?? [] } : null;
+  });
+
+  protected readonly tableCaption = computed(() => {
+    const datasets = this.activeDatasets();
+    return datasets.length > 1 ? `Le tableau suit la première série : « ${datasets[0].libelle || 'Série sans nom'} ».` : null;
+  });
 
   protected readonly defaultReports = signal<SavedReport[]>([]);
   protected readonly myReports = signal<SavedReport[]>([]);
-  protected readonly reportsLoading = signal(false);
+  protected readonly defaultReportsLoading = signal(false);
+  protected readonly myReportsLoading = signal(false);
+  protected readonly reportsLoadFailed = signal(false);
   /** Which of the two report grids is shown — merged into one toggled section so both don't compete for vertical space at once. */
   protected readonly reportsView = signal<'default' | 'mine'>('default');
 
@@ -197,23 +249,34 @@ export class StatisticsPageComponent implements OnInit {
     return new Set(ids);
   });
 
-  // Progressive disclosure: both panels used to render permanently inline above/beside
-  // the chart. Now tucked behind app-preview-drawer (already used elsewhere for
-  // quick previews of a vehicle, a chauffeur or a demande) — the report picker starts OPEN (it's the
-  // fastest path to a first chart — pick a default report — before any custom config
-  // exists to look at), the builder starts closed, and both close once a chart is
-  // actually showing.
-  protected readonly reportsDrawerOpen = signal(true);
+  // Progressive disclosure: both panels sit behind app-preview-drawer (already used for quick previews of a vehicle, a chauffeur or a
+  // demande). The report picker starts OPEN on a wide screen — it is the fastest path to a first chart — but closed on a phone, where
+  // it would cover the whole page before the user has seen anything; the builder starts closed, and both close once a chart shows.
+  protected readonly reportsDrawerOpen = signal(!(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches));
   protected readonly builderDrawerOpen = signal(false);
 
   protected readonly exportProgress = signal<{ processedRows: number; totalRows: number } | null>(null);
 
+  /** « Enregistrer ce rapport »: the name is asked in the app's own modal (the browser's prompt() looks foreign, can be blocked, and cannot be styled or tested). */
+  protected readonly saveDialogOpen = signal(false);
+  protected readonly saveName = signal('');
+  protected readonly saveNameInvalid = signal(false);
+  protected readonly saving = signal(false);
+
   ngOnInit(): void {
     this.loadReportLists();
+    this.loadReferenceData();
+  }
 
-    this.referenceDataService.get().subscribe((referenceData) => {
-      this.buildVocabulary(referenceData);
-      this.ready.set(true);
+  protected loadReferenceData(): void {
+    this.loadFailed.set(false);
+    // The failure is toasted once by the global error interceptor; the screen keeps an inline way to try again.
+    this.referenceDataService.get().subscribe({
+      next: (referenceData) => {
+        this.buildVocabulary(referenceData);
+        this.ready.set(true);
+      },
+      error: () => this.loadFailed.set(true),
     });
   }
 
@@ -234,7 +297,8 @@ export class StatisticsPageComponent implements OnInit {
     ]);
 
     this.filterTypes.set([
-      { value: 'annee', label: 'Année', kind: 'yearRange' },
+      { value: 'periode', label: 'Période', kind: 'period' },
+      { value: 'annee', label: 'Année (ancien format)', kind: 'yearRange', legacy: true },
       { value: 'mois', label: 'Mois', kind: 'multiselect', options: MONTHS },
       { value: 'statut', label: 'Statut', kind: 'multiselect', options: this.statusOptions() },
       {
@@ -272,40 +336,60 @@ export class StatisticsPageComponent implements OnInit {
     ];
   }
 
-  private loadReportLists(): void {
-    this.reportsLoading.set(true);
+  protected loadReportLists(): void {
+    this.reportsLoadFailed.set(false);
+    this.defaultReportsLoading.set(true);
+    this.myReportsLoading.set(true);
+    // A failure is toasted once by the global error interceptor; the drawer keeps an inline way to try again.
     this.savedReportsService.listDefault().subscribe({
-      next: (reports) => this.defaultReports.set(reports),
-      error: () => this.notifications.error('Impossible de charger les rapports par défaut.'),
+      next: (reports) => {
+        this.defaultReports.set(reports);
+        this.defaultReportsLoading.set(false);
+      },
+      error: () => {
+        this.defaultReportsLoading.set(false);
+        this.reportsLoadFailed.set(true);
+      },
     });
     this.savedReportsService.listMine().subscribe({
       next: (reports) => {
         this.myReports.set(reports);
-        this.reportsLoading.set(false);
+        this.myReportsLoading.set(false);
       },
-      error: () => this.reportsLoading.set(false),
+      error: () => {
+        this.myReportsLoading.set(false);
+        this.reportsLoadFailed.set(true);
+      },
     });
   }
 
   protected onSubmitted(formData: ChartFormData): void {
     this.showTableFacet.set(false);
+    this.tableInitialColumns.set(null);
     this.hasSubmitted.set(true);
     this.builderDrawerOpen.set(false);
-    this.activeMetric = formData.metric;
-    this.activeDimension = formData.qualite;
-    this.activeDatasets = formData.datasets;
+    this.activeMetric.set(formData.metric);
+    this.activeDimension.set(formData.qualite);
+    this.activeDatasets.set(formData.datasets);
     this.tableEntity.set(ENTITY_BY_METRIC[formData.metric] ?? null);
     this.chartTitle.set(this.buildTitle(formData.metric, formData.qualite));
     this.chartType.set(formData.chartType);
     this.loading.set(true);
 
+    const token = ++this.analysisToken;
+    // A failure is toasted once by the global error interceptor (with the server's own explanation).
     this.statisticsService.analyze({ metric: formData.metric, dimension: formData.qualite, datasets: formData.datasets }).subscribe({
       next: (series) => {
+        if (token !== this.analysisToken) {
+          return;
+        }
         this.series.set(resolveSeriesLabels(series, formData.qualite, formData.metric));
         this.loading.set(false);
       },
       error: () => {
-        this.notifications.error("Impossible de générer le graphique — vérifiez que la métrique et la dimension sont compatibles, et que vous avez les autorisations nécessaires.");
+        if (token !== this.analysisToken) {
+          return;
+        }
         this.loading.set(false);
         this.hasSubmitted.set(false);
       },
@@ -316,13 +400,14 @@ export class StatisticsPageComponent implements OnInit {
     this.hasSubmitted.set(true);
     this.reportsDrawerOpen.set(false);
     this.builderDrawerOpen.set(false);
-    this.activeMetric = report.metric;
-    this.activeDimension = report.dimension;
-    this.activeDatasets = report.datasets;
+    this.activeMetric.set(report.metric);
+    this.activeDimension.set(report.dimension);
+    this.activeDatasets.set(report.datasets);
     this.chartTitle.set(report.name);
     this.chartType.set(report.chartType);
     this.tableEntity.set(ENTITY_BY_METRIC[report.metric] ?? null);
-    this.showTableFacet.set(!!report.columns?.length);
+    this.tableInitialColumns.set(report.columns?.length ? report.columns : null);
+    this.showTableFacet.set(!!report.columns?.length && !!ENTITY_BY_METRIC[report.metric]);
     this.loading.set(true);
 
     // Pre-fill the settings panel to match what's about to render — otherwise
@@ -334,19 +419,26 @@ export class StatisticsPageComponent implements OnInit {
         metric: report.metric,
         qualite: report.dimension,
         chartType: report.chartType,
-        datasets: report.datasets,
+        datasets: modernizeFilters(report.datasets),
       });
       this.builderVisible.set(true);
     });
 
+    const token = ++this.analysisToken;
     this.savedReportsService.run(report.id).subscribe({
       next: (series) => {
+        if (token !== this.analysisToken) {
+          return;
+        }
         this.series.set(resolveSeriesLabels(series, report.dimension, report.metric));
         this.loading.set(false);
       },
       error: () => {
-        this.notifications.error('Impossible de charger ce rapport.');
+        if (token !== this.analysisToken) {
+          return;
+        }
         this.loading.set(false);
+        this.hasSubmitted.set(false);
       },
     });
   }
@@ -357,7 +449,7 @@ export class StatisticsPageComponent implements OnInit {
       metric: report.metric,
       qualite: report.dimension,
       chartType: report.chartType,
-      datasets: report.datasets,
+      datasets: modernizeFilters(report.datasets),
     };
     this.builderVisible.set(false);
     setTimeout(() => {
@@ -374,9 +466,8 @@ export class StatisticsPageComponent implements OnInit {
     const current = this.workspaceProfile.effectiveWidgets();
     const widgets = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
 
-    this.workspaceProfile.updateWidgets(widgets).subscribe({
-      error: () => this.notifications.error('Impossible de mettre à jour le tableau de bord.'),
-    });
+    // A failure is toasted once by the global error interceptor.
+    this.workspaceProfile.updateWidgets(widgets).subscribe({ error: () => {} });
   }
 
   protected onDeleteReport(report: SavedReport): void {
@@ -395,29 +486,51 @@ export class StatisticsPageComponent implements OnInit {
       });
   }
 
+  /** Opens the naming modal, pre-filled with the title of the chart on screen. */
   protected onSaveReport(): void {
-    if (!this.activeMetric || !this.activeDimension) {
+    if (!this.activeMetric() || !this.activeDimension()) {
       return;
     }
-    const name = window.prompt('Nom du rapport :', this.chartTitle() ?? '');
-    if (!name) {
+    this.saveName.set(this.chartTitle() ?? '');
+    this.saveNameInvalid.set(false);
+    this.saveDialogOpen.set(true);
+  }
+
+  protected closeSaveDialog(): void {
+    this.saveDialogOpen.set(false);
+  }
+
+  protected confirmSaveReport(): void {
+    const name = this.saveName().trim();
+    const metric = this.activeMetric();
+    const dimension = this.activeDimension();
+    if (!name || name.length > 150) {
+      this.saveNameInvalid.set(true);
       return;
     }
+    if (!metric || !dimension || this.saving()) {
+      return;
+    }
+
+    this.saving.set(true);
     this.savedReportsService
       .save({
         name,
-        metric: this.activeMetric,
-        dimension: this.activeDimension,
+        metric,
+        dimension,
         chartType: this.chartType(),
-        datasets: this.activeDatasets,
+        datasets: this.activeDatasets(),
         columns: this.showTableFacet() ? this.currentTableConfig()?.columns ?? null : null,
       })
       .subscribe({
         next: (report) => {
           this.myReports.set([report, ...this.myReports()]);
+          this.saving.set(false);
+          this.saveDialogOpen.set(false);
           this.notifications.success('Rapport enregistré dans « Mes rapports ».');
         },
-        error: () => this.notifications.error("Impossible d'enregistrer ce rapport."),
+        // The failure itself is toasted by the global error interceptor; the modal stays open so the name is not lost.
+        error: () => this.saving.set(false),
       });
   }
 
@@ -437,19 +550,28 @@ export class StatisticsPageComponent implements OnInit {
     const tableConfig = this.showTableFacet() ? this.currentTableConfig() : null;
 
     if (tableConfig) {
-      this.runExport({ kind: 'table', entity: tableConfig.entity, columns: tableConfig.columns, filters: tableConfig.filters, name: this.exportName() }, format);
+      this.runExport(
+        {
+          kind: 'table',
+          entity: tableConfig.entity,
+          columns: tableConfig.columns,
+          filters: tableConfig.filters,
+          scope: tableConfig.scope ?? undefined,
+          name: this.exportName(),
+        },
+        format
+      );
       return;
     }
 
-    if (!this.activeMetric || !this.activeDimension) {
+    const metric = this.activeMetric();
+    const dimension = this.activeDimension();
+    if (!metric || !dimension) {
       return;
     }
 
     const send = (chartImage?: string) => {
-      this.runExport(
-        { kind: 'chart', metric: this.activeMetric!, dimension: this.activeDimension!, datasets: this.activeDatasets, name: this.exportName(), chartImage },
-        format
-      );
+      this.runExport({ kind: 'chart', metric, dimension, datasets: this.activeDatasets(), name: this.exportName(), chartImage }, format);
     };
 
     if (format === 'pdf') {
@@ -475,7 +597,8 @@ export class StatisticsPageComponent implements OnInit {
           this.pollExport(result.exportLogId, `${payload.name}.${format}`);
         }
       },
-      error: () => this.notifications.error("Impossible de générer l'export."),
+      // The failure is toasted once by the global error interceptor, which reads the server's explanation out of the blob.
+      error: () => {},
     });
   }
 
@@ -514,7 +637,7 @@ export class StatisticsPageComponent implements OnInit {
 
   private buildTitle(metric: string, dimension: string): string {
     const metricLabel = METRICS.find((m) => m.value === metric)?.label ?? metric;
-    const dimensionLabel = this.dimensions().find((d) => d.value === dimension)?.label ?? dimension;
-    return `${metricLabel} par ${dimensionLabel}`;
+    const dimensionLabel = DIMENSION_LABELS_BY_METRIC[metric]?.[dimension] ?? this.dimensions().find((d) => d.value === dimension)?.label ?? dimension;
+    return `${metricLabel} par ${dimensionLabel}`.replace(/ \((tous statuts|toutes demandes|actifs et inactifs|validation ou rejet)\)(?= par)/, '');
   }
 }

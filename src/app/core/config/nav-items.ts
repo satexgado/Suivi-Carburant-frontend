@@ -182,7 +182,13 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         requiresFullAccess: true,
       },
       {
-        label: 'Import / Export',
+        label: 'Export ravitaillement',
+        route: '/admin/export-ravitaillement',
+        icon: 'fas fa-file-export',
+        requiresFullAccess: true,
+      },
+      {
+        label: 'Import / Export Véhicule',
         route: '/admin/import-export',
         icon: 'fas fa-file-excel',
         requiresFullAccess: true,

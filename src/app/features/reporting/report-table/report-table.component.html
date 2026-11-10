@@ -1,15 +1,27 @@
 <ds-card class="report-table-card">
   <div class="report-table-card__header">
-    <h3 class="text-lg">Tableau du rapport</h3>
+    <div class="report-table-card__heading">
+      <h3 class="text-lg">Tableau du rapport</h3>
+      @if (caption()) {
+        <p class="text-sm report-table-card__caption">{{ caption() }}</p>
+      }
+    </div>
 
     <div class="column-picker">
-      <button type="button" class="btn btn--secondary" (click)="togglePicker()">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        aria-haspopup="true"
+        aria-controls="report-table-columns"
+        [attr.aria-expanded]="pickerOpen()"
+        (click)="togglePicker()"
+      >
         <i class="fas fa-columns"></i> Colonnes
         <ds-badge variant="neutral">{{ selectedColumns().length }}</ds-badge>
       </button>
 
       @if (pickerOpen()) {
-        <div class="column-picker__panel">
+        <div id="report-table-columns" class="column-picker__panel" role="group" aria-label="Colonnes affichées">
           @for (column of availableColumns(); track column.key) {
             <label class="column-picker__option">
               <input type="checkbox" [checked]="isSelected(column.key)" (change)="toggleColumn(column.key)" />
@@ -20,6 +32,13 @@
       }
     </div>
   </div>
+
+  @if (failed()) {
+    <p class="report-table-card__error text-sm" role="alert">
+      <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Le tableau n'a pas pu être chargé.
+      <button type="button" class="btn btn--secondary" (click)="retry()"><i class="fas fa-redo"></i> Réessayer</button>
+    </p>
+  }
 
   <app-data-table [columns]="columns()" [rows]="rows()" [meta]="meta()" [loading]="loading()" (pageChange)="onPageChange($event)" />
 </ds-card>

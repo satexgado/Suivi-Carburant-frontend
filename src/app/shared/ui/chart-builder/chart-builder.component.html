@@ -1,8 +1,4 @@
 <form [formGroup]="form" (ngSubmit)="submit()" class="chart-builder">
-  <div class="section-card__header chart-builder__header">
-    <h3 class="text-base section-card__title"><i class="fas fa-sliders-h"></i> Paramètres</h3>
-  </div>
-
   <div class="field">
     <label for="chart-builder-metric">Métrique <span class="required">*</span></label>
     <select id="chart-builder-metric" class="select" formControlName="metric">
@@ -134,7 +130,7 @@
             <div class="dataset-card__filters-header">
               <span class="text-sm">
                 Filtres
-                <app-help-tooltip text="Restreignez cette série à une période, un statut ou une autre valeur précise — sans filtre, elle prend en compte toutes les données." />
+                <app-help-tooltip text="Restreignez cette série à une période, un statut ou une autre valeur précise — sans filtre, elle prend en compte toutes les données. Une période est enregistrée avec ses dates : un rapport sauvegardé ne suit pas « les 30 derniers jours »." />
               </span>
               <button type="button" class="btn btn--ghost" (click)="addFilter(dataset)">
                 <i class="fas fa-plus"></i> Ajouter
@@ -145,12 +141,22 @@
               @for (filter of filtersOf(dataset).controls; track filter; let fi = $index) {
                 <div class="filter-row" [formGroup]="filter">
                   <select class="select" formControlName="type" aria-label="Type de filtre">
-                    @for (ft of availableFilterTypes(); track ft.value) {
+                    @for (ft of offeredFilterTypes(filter); track ft.value) {
                       <option [value]="ft.value">{{ ft.label }}</option>
                     }
                   </select>
 
                   @switch (filterKindOf(filter.controls.type.value)) {
+                    @case ('period') {
+                      <div class="filter-period">
+                        <app-period-pill
+                          [selection]="periodSelectionOf(filter)"
+                          (selectionChange)="onPeriodChange(filter, $event)"
+                          [idPrefix]="'stats-period-' + i + '-' + fi"
+                        />
+                        <span class="filter-period__range text-sm">{{ periodText(filter) }}</span>
+                      </div>
+                    }
                     @case ('yearRange') {
                       <input
                         type="text"
@@ -212,7 +218,7 @@
                   }
 
                   @if (filter.controls.value.invalid && filter.controls.value.touched) {
-                    <span class="field-error" role="alert">Valeur de filtre invalide.</span>
+                    <span class="field-error" role="alert">{{ filterErrorText(filter) }}</span>
                   }
 
                   <button type="button" class="icon-btn icon-btn--danger" title="Supprimer ce filtre" aria-label="Supprimer ce filtre" (click)="removeFilter(dataset, fi)">

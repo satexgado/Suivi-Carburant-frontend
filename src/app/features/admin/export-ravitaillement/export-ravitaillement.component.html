@@ -1,0 +1,339 @@
+<div class="export-page" data-tour="export-ravitaillement-page">
+  <div class="page-header">
+    <div>
+      <h1 class="text-3xl">Export ravitaillement</h1>
+      <p class="text-sm page-header__subtitle">Choisissez un modèle, filtrez, ajustez les colonnes, vérifiez l'aperçu, puis téléchargez.</p>
+    </div>
+    @if (catalogue()) {
+      <ds-dropdown-menu variant="labeled" label="Mes modèles" ariaLabel="Mes modèles enregistrés" align="end">
+        @for (model of savedTemplates(); track model.id) {
+          <div class="model-item">
+            <button type="button" class="ds-dropdown-menu__item model-item__name" (click)="applyModel(model)">{{ model.label }}</button>
+            <button type="button" class="icon-btn" title="Supprimer ce modèle" [attr.aria-label]="'Supprimer le modèle ' + model.label" (click)="$event.stopPropagation(); deleteModel(model)"><i class="fas fa-trash"></i></button>
+          </div>
+        } @empty {
+          <p class="text-xs model-empty">Aucun modèle enregistré.</p>
+        }
+        <div class="ds-dropdown-menu__divider"></div>
+        <button type="button" class="ds-dropdown-menu__item" (click)="startSaveModel()"><i class="fas fa-save"></i> Enregistrer la configuration actuelle…</button>
+      </ds-dropdown-menu>
+    }
+  </div>
+
+  @if (catalogueFailed()) {
+    <ds-card>
+      <p class="export-empty" role="alert">Les modèles d'export n'ont pas pu être chargés. Rechargez la page.</p>
+    </ds-card>
+  } @else if (catalogue(); as cat) {
+    @if (savingModel()) {
+      <form class="model-form" (submit)="$event.preventDefault(); saveModel()">
+        <label for="export-model-name" class="text-sm">Nom du modèle</label>
+        <input id="export-model-name" class="input" maxlength="60" placeholder="Ex. Canevas mensuel Wave" [value]="modelName()" (input)="modelName.set($any($event.target).value)" />
+        <button type="submit" class="btn btn--primary" [disabled]="modelName().trim() === ''">Enregistrer</button>
+        <button type="button" class="btn btn--secondary" (click)="cancelSaveModel()">Annuler</button>
+      </form>
+    }
+
+    <div class="templates" role="radiogroup" aria-label="Modèle d'export">
+      @for (item of cat.templates; track item.id) {
+        <button type="button" class="template" role="radio" [class.template--on]="templateId() === item.id" [attr.aria-checked]="templateId() === item.id" (click)="selectTemplate(item.id)">
+          <span class="template__icon"><i [class]="item.icon" aria-hidden="true"></i></span>
+          <span class="template__text">
+            <span class="template__name">
+              {{ item.label }}
+              @if (templateId() === item.id && modified()) {
+                <span class="template__badge">modifié</span>
+              }
+            </span>
+            <span class="template__sub">{{ item.description }}</span>
+          </span>
+          @if (templateId() === item.id) {
+            <i class="fas fa-check-circle template__check" aria-hidden="true"></i>
+          }
+        </button>
+      }
+    </div>
+
+    <ds-card class="preview-card">
+      <div class="preview-head">
+        <div class="preview-head__text">
+          <h2 class="text-lg">Aperçu</h2>
+          <p class="text-sm preview-head__summary">{{ summary() }}</p>
+        </div>
+        <div class="preview-head__actions">
+          @if (isGrid()) {
+            <input type="month" class="input" aria-label="Mois de la grille" [value]="teamMonth()" [max]="maxMonth" (change)="teamMonth.set($any($event.target).value || maxMonth)" />
+          } @else {
+            <app-period-pill [(selection)]="period" idPrefix="export" />
+          }
+          <button type="button" class="btn btn--secondary" (click)="openDrawer('data')">
+            <i class="fas fa-filter" aria-hidden="true"></i> Données
+            @if (activeFilterCount() > 0) {
+              <span class="count">{{ activeFilterCount() }}</span>
+            }
+          </button>
+          <button type="button" class="btn btn--secondary" [disabled]="isGrid()" [title]="isGrid() ? 'La grille Team a des colonnes fixes : choisissez le modèle Personnalisé pour vos propres colonnes.' : ''" (click)="openDrawer('cols')">
+            <i class="fas fa-columns" aria-hidden="true"></i> Colonnes
+            @if (!isGrid()) {
+              <span class="count count--muted">{{ visibleCount() }}/{{ columns().length }}</span>
+            }
+          </button>
+          <button type="button" class="btn btn--primary" [disabled]="!canDownload() || downloading()" (click)="download()">
+            <i class="fas" [class.fa-file-download]="!downloading()" [class.fa-circle-notch]="downloading()" [class.fa-spin]="downloading()" aria-hidden="true"></i>
+            {{ downloading() ? 'Export…' : 'Télécharger · ' + (preview()?.count ?? 0) + ' lignes' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="export-progress" [class.export-progress--on]="previewLoading()" role="status">
+        @if (previewLoading()) {
+          <span class="sr-only">Calcul de l'aperçu…</span>
+        }
+      </div>
+
+      @if (previewError(); as message) {
+        <p class="export-alert" role="alert">
+          {{ message }}
+          <button type="button" class="export-link" (click)="retry()">Réessayer</button>
+        </p>
+      }
+      @for (item of errorList(); track item.label) {
+        <p class="export-alert" role="alert"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Colonne « {{ item.label }} » : {{ item.message }}</p>
+      }
+
+      @if (preview(); as p) {
+        @if (p.columns.length === 0) {
+          <p class="export-empty">Cochez au moins une colonne.</p>
+        } @else {
+          <div class="table-scroll" [class.table-scroll--busy]="previewLoading()">
+            <table class="export-table">
+              <thead>
+                <tr>
+                  @for (column of p.columns; track column.key) {
+                    <th scope="col" [class.num]="column.kind === 'number'" [class.calc]="column.computed" [attr.title]="p.errors[column.key] || (isLive(column, p) ? 'Formule vivante dans le fichier Excel' : column.computed ? 'Valeur calculée (une colonne citée n\'est pas dans le fichier)' : null)">
+                      {{ column.label }}
+                      @if (isLive(column, p)) {
+                        <span class="fx" aria-label="formule">fx</span>
+                      }
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of p.rows; track $index) {
+                  <tr>
+                    @for (cell of row; track $index; let i = $index) {
+                      <td [class.num]="p.columns[i].kind === 'number'" [class.calc]="p.columns[i].computed" [class.err]="!!p.errors[p.columns[i].key]">
+                        {{ p.errors[p.columns[i].key] ? '#ERREUR' : cellText(cell, p.columns[i], p.kind === 'grid') }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  @if (p.kind === 'grid' && p.footer) {
+                    @for (cell of p.footer; track $index; let i = $index) {
+                      <td [class.num]="i > 3">{{ cellText(cell, p.columns[i], true) }}</td>
+                    }
+                  } @else {
+                    @for (column of p.columns; track column.key; let i = $index) {
+                      <td [class.num]="column.kind === 'number'">{{ i === 0 ? 'Total' : totalText(column, p) }}</td>
+                    }
+                  }
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          @if (p.count === 0) {
+            <p class="export-empty">Aucune demande pour ces filtres.</p>
+          }
+        }
+        <p class="export-note">
+          @if (p.kind === 'grid') {
+            Aperçu des chauffeurs qui ont des dépenses ce mois-ci ({{ p.activeCount ?? 0 }} au total, 8 affichés au plus). Le fichier compte {{ p.count }} lignes : tout l'effectif, plus la ligne « NON ATTRIBUÉ » s'il y a lieu. Les totaux sont de vraies formules SOMME.
+          } @else {
+            @if (p.rows.length < p.count) {
+              {{ p.rows.length }} premières lignes sur {{ p.count }}. Le total porte sur toutes les lignes.
+            } @else {
+              {{ p.count }} ligne{{ p.count > 1 ? 's' : '' }}.
+            }
+            @if ((p.liveFormulas ?? []).length > 0) {
+              Dans le fichier Excel, {{ (p.liveFormulas ?? []).length }} colonne{{ (p.liveFormulas ?? []).length > 1 ? 's calculées sont de vraies formules' : ' calculée est une vraie formule' }} (<span class="fx">fx</span>) ; le CSV contient les valeurs.
+            }
+          }
+        </p>
+      } @else if (previewLoading()) {
+        <p class="export-empty" role="status">Calcul de l'aperçu…</p>
+      }
+    </ds-card>
+
+    <!-- Filters and number of rows. -->
+    <app-preview-drawer [open]="drawer() === 'data'" title="Données" [fill]="true" (closed)="closeDrawer()">
+      <div class="drawer-main drawer-main--scroll">
+      <div class="drawer-form">
+        <div class="filters__field">
+          <label for="export-statut">Statut</label>
+          <select id="export-statut" (change)="statut.set($any($event.target).value)">
+            <option value="" [selected]="statut() === ''">Toutes (sauf rejetées)</option>
+            @for (item of cat.statuts; track item.value) {
+              <option [value]="item.value" [selected]="statut() === item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="export-site">Site</label>
+          <select id="export-site" (change)="siteId.set($any($event.target).value)">
+            <option value="" [selected]="siteId() === ''">Tous les sites</option>
+            @for (site of sites(); track site.id) {
+              <option [value]="site.id" [selected]="siteId() === '' + site.id">{{ site.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="export-projet">Projet</label>
+          <select id="export-projet" (change)="projetId.set($any($event.target).value)">
+            <option value="" [selected]="projetId() === ''">Tous les projets</option>
+            @for (projet of projets(); track projet.id) {
+              <option [value]="projet.id" [selected]="projetId() === '' + projet.id">{{ projet.nom }}</option>
+            }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="export-carburant">Carburant</label>
+          <select id="export-carburant" (change)="carburant.set($any($event.target).value)">
+            <option value="" [selected]="carburant() === ''">Tous carburants</option>
+            @for (item of cat.carburants; track item.value) {
+              <option [value]="item.value" [selected]="carburant() === item.value">{{ item.label }}</option>
+            }
+          </select>
+        </div>
+
+        @if (!isGrid()) {
+          <div class="filters__field drawer-limit">
+            <span class="drawer-limit__label" id="export-limit-label">Nombre de lignes</span>
+            <div class="segmented-control" role="group" aria-labelledby="export-limit-label">
+              <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="!limitOn()" (click)="limitOn.set(false)">Toutes</button>
+              <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="limitOn()" (click)="limitOn.set(true)">Limiter</button>
+            </div>
+            @if (limitOn()) {
+              <div class="drawer-limit__row">
+                <input type="number" min="1" [max]="cat.limits.csv" class="input drawer-limit__input" aria-label="Nombre de lignes" [value]="limit()" (change)="setLimit($any($event.target).value)" />
+                <span class="text-sm">premières lignes</span>
+              </div>
+              <div class="drawer-limit__quick">
+                @for (n of quickLimits; track n) {
+                  <button type="button" class="chip" [class.chip--on]="effectiveLimit() === n" (click)="setLimit(n)">{{ n }}</button>
+                }
+              </div>
+              <label for="export-order" class="text-xs">Lesquelles ?</label>
+              <select id="export-order" (change)="order.set($any($event.target).value)">
+                @for (item of cat.orders; track item.value) {
+                  <option [value]="item.value" [selected]="order() === item.value">{{ item.label }}</option>
+                }
+              </select>
+            }
+          </div>
+        }
+      </div>
+      </div>
+      <div class="drawer-foot">
+        <button type="button" class="filters__clear" [disabled]="activeFilterCount() === 0" (click)="clearFilters()">Effacer les filtres</button>
+        <button type="button" class="btn btn--primary" (click)="closeDrawer()">Terminer</button>
+      </div>
+    </app-preview-drawer>
+
+    <!-- Columns: order, selection, calculated columns. -->
+    <app-preview-drawer [open]="drawer() === 'cols'" title="Colonnes" [fill]="true" (closed)="closeDrawer()">
+      <div class="drawer-main">
+        <ul class="col-list">
+          @for (item of pickerItems(); track item.choice.key) {
+            <li class="col-row" [class.col-row--off]="!item.choice.on" [class.col-row--editing]="editKey() === item.choice.key">
+              <label class="col-row__main">
+                <input type="checkbox" [checked]="item.choice.on" (change)="toggleColumn(item.index)" />
+                <span class="col-row__text">
+                  <span class="col-row__label">
+                    {{ item.label }}
+                    @if (item.formula) {
+                      <span class="fx">fx</span>
+                    }
+                  </span>
+                  @if (item.formula) {
+                    <code class="col-row__sub">= {{ item.formula }}</code>
+                  } @else if (item.description) {
+                    <span class="col-row__sub">{{ item.description }}</span>
+                  }
+                </span>
+              </label>
+              @if (item.formula) {
+                <button type="button" class="icon-btn" title="Modifier" [attr.aria-label]="'Modifier ' + item.label" (click)="startEdit(item.choice.key)"><i class="fas fa-pen"></i></button>
+                <button type="button" class="icon-btn" title="Supprimer" [attr.aria-label]="'Supprimer ' + item.label" (click)="removeFormula(item.choice.key)"><i class="fas fa-trash"></i></button>
+              }
+              <button type="button" class="icon-btn" title="Monter" [attr.aria-label]="'Monter ' + item.label" [disabled]="item.index === 0" (click)="moveColumn(item.index, -1)"><i class="fas fa-chevron-up"></i></button>
+              <button type="button" class="icon-btn" title="Descendre" [attr.aria-label]="'Descendre ' + item.label" [disabled]="item.index === pickerItems().length - 1" (click)="moveColumn(item.index, 1)"><i class="fas fa-chevron-down"></i></button>
+            </li>
+          }
+        </ul>
+
+        <!-- Below the list, which shrinks to make room: the form is always in view, whatever the list's scroll. -->
+        <div class="drawer-under drawer-form">
+        @if (!adding()) {
+          <button type="button" class="col-add" [disabled]="formulas().length >= cat.limits.maxComputed || columns().length >= cat.limits.maxColumns" (click)="startAdd()">
+            <i class="fas fa-plus" aria-hidden="true"></i> Ajouter une colonne calculée
+          </button>
+        } @else {
+          <div class="col-form">
+            <h3 class="text-sm">{{ editKey() ? 'Modifier la colonne' : 'Nouvelle colonne calculée' }}</h3>
+            <div class="filters__field">
+              <label for="export-col-name">Nom de la colonne</label>
+              <input #nameField id="export-col-name" class="input" placeholder="Ex. Coût au km" maxlength="60" [value]="formName()" (input)="formName.set($any($event.target).value)" />
+            </div>
+            <div class="filters__field">
+              <label for="export-col-formula">Formule</label>
+              <textarea #formulaField id="export-col-formula" class="input mono" rows="3" placeholder="[Montant] / ([KM Après] - [KM Avant])" maxlength="500" [value]="formFormula()" (input)="formFormula.set($any($event.target).value)"></textarea>
+              <div class="chips" aria-label="Colonnes citables">
+                @for (label of referenceChips(); track label) {
+                  <button type="button" class="chip mono" (click)="insert(chipText(label))">{{ chipText(label) }}</button>
+                }
+              </div>
+              <div class="chips" aria-label="Fonctions">
+                @for (fn of cat.functions; track fn.name) {
+                  <button type="button" class="chip mono" [title]="fn.help" (click)="insert(fn.insert)">{{ fn.name }}…</button>
+                }
+              </div>
+              <span class="text-xs export-note">Opérations + − × ÷ et parenthèses ; séparez les arguments par « ; ». Si une colonne citée est vide, le résultat est vide.</span>
+            </div>
+            <div class="test" [class.test--ok]="formulaTest()?.ok && !nameTaken()" [class.test--bad]="(formulaTest() && !formulaTest()!.ok) || nameTaken()" role="status">
+              @if (nameTaken()) {
+                <i class="fas fa-exclamation-circle" aria-hidden="true"></i><span>Une colonne porte déjà ce nom.</span>
+              } @else if (testing()) {
+                <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><span>Test en cours…</span>
+              } @else if (formulaTest(); as test) {
+                @if (test.ok && test.value !== null && test.value !== undefined) {
+                  <i class="fas fa-check-circle" aria-hidden="true"></i><span>Sur la 1re ligne ({{ test.sample?.matricule }}, {{ dateText(test.sample?.date) }}) : {{ valueText(test.value) }}</span>
+                } @else {
+                  <i class="fas" [class.fa-check-circle]="test.ok" [class.fa-exclamation-circle]="!test.ok" aria-hidden="true"></i><span>{{ test.message }}</span>
+                }
+              } @else {
+                <i class="fas fa-flask" aria-hidden="true"></i><span>Écrivez une formule pour la tester.</span>
+              }
+            </div>
+            <div class="drawer-actions">
+              <button type="button" class="btn btn--secondary" (click)="cancelColumn()">Annuler</button>
+              <button type="button" class="btn btn--primary" [disabled]="!canSaveColumn()" (click)="saveColumn()">{{ editKey() ? 'Enregistrer' : 'Ajouter la colonne' }}</button>
+            </div>
+          </div>
+        }
+        </div>
+      </div>
+      <div class="drawer-foot">
+        <span class="text-sm drawer-foot__note">Les changements s'appliquent à l'aperçu.</span>
+        <button type="button" class="btn btn--primary" (click)="closeDrawer()">Terminer</button>
+      </div>
+    </app-preview-drawer>
+  } @else {
+    <ds-card>
+      <p class="export-empty" role="status">Chargement…</p>
+    </ds-card>
+  }
+</div>

@@ -95,6 +95,13 @@ export const routes: Routes = [
           import('./features/admin/activity-log/activity-log.routes').then((m) => m.ADMIN_ACTIVITY_LOG_ROUTES),
       },
       {
+        path: 'admin/export-ravitaillement',
+        loadChildren: () =>
+          import('./features/admin/export-ravitaillement/export-ravitaillement.routes').then(
+            (m) => m.ADMIN_EXPORT_RAVITAILLEMENT_ROUTES
+          ),
+      },
+      {
         path: 'admin/import-export',
         loadChildren: () =>
           import('./features/admin/import-export/import-export.routes').then(

@@ -14,7 +14,7 @@ Cet écran regroupe les réglages globaux qui pilotent la détection automatique
 
 - **Consommation max. de repli (L/100km)** — seuil de secours utilisé **seulement** quand le véhicule n'a pas encore assez d'historique pour qu'une moyenne soit fiable (voir la section suivante pour le détail exact du basculement). C'est le filet de sécurité minimal pour un véhicule neuf ou peu utilisé. Valeur par défaut : 14 L/100km.
 
-- **Norme de consommation (km/L)** — **n'intervient dans aucune détection d'anomalie.** Utilisée uniquement par l'export « canevas FUEL » (écran Import / Export) pour calculer les colonnes « Normal KM » (= litres saisis × cette norme) et « Restant » (= Normal KM − kilomètres réellement parcourus). Valeur par défaut : 8 km/L. Attention à l'unité : c'est l'inverse de la consommation de repli ci-dessus (km par litre, et non litres par 100 km) — une norme plus haute signifie un véhicule plus économe, alors qu'un seuil de repli plus haut signifie qu'on tolère plus de consommation.
+- **Norme de consommation (km/L)** — **n'intervient dans aucune détection d'anomalie.** Utilisée uniquement par l'export « canevas FUEL » (et citable dans une formule sous le nom [Norme km/L]) (écran Export ravitaillement) pour calculer les colonnes « Normal KM » (= litres saisis × cette norme) et « Restant » (= Normal KM − kilomètres réellement parcourus). Valeur par défaut : 8 km/L. Attention à l'unité : c'est l'inverse de la consommation de repli ci-dessus (km par litre, et non litres par 100 km) — une norme plus haute signifie un véhicule plus économe, alors qu'un seuil de repli plus haut signifie qu'on tolère plus de consommation.
 
 ## Comment ces paramètres s'articulent pour « Consommation anormale »
 

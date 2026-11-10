@@ -7,6 +7,7 @@ La page Finances montre les dépenses carburant : combien a été dépensé, en 
 - La **dépense** est le montant des demandes **validées**.
 - Les demandes **en attente** sont montrées à part (tuile « En attente » et barres claires du graphique) : c'est de l'argent à venir, pas encore une dépense.
 - Les demandes **rejetées** n'apparaissent nulle part dans cette page : une demande rejetée n'est pas une dépense.
+- La page **Statistiques et Analyse** utilise la même définition : sa « Dépense validée » et ses « Litres validés » donnent, sur une même période, les mêmes chiffres que cette page.
 
 ## Actions principales
 

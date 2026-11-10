@@ -4,12 +4,12 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ChartSeries } from '../../../core/models/common/chart.model';
 import { SavedReport, SavedReportPayload } from '../../../core/models/reporting/reporting.model';
+import { SKIP_ERROR_HANDLING } from '../../../core/services/http/api-error.util';
+import { AnalyticsResponseEntry, toChartSeries } from './analytics-response.util';
 
-interface AnalyticsResponseEntry {
-  libelle: string;
-  couleur: string;
-  type: ChartSeries['type'];
-  data: { libelle: string; data: number }[];
+/** `silent`: the caller shows the failure itself (an inline state), so the global toast stays quiet. */
+export interface SavedReportCallOptions {
+  silent?: boolean;
 }
 
 /** "Mes rapports" (default=false, owned) and "Rapports par défaut" (default=true, seeded) — same table/resource, see SavedReportController. */
@@ -26,8 +26,8 @@ export class SavedReportsService {
     return this.http.get<SavedReport[]>(this.apiUrl, { params: { default: '1' } });
   }
 
-  get(id: number): Observable<SavedReport> {
-    return this.http.get<SavedReport>(`${this.apiUrl}/${id}`);
+  get(id: number, options?: SavedReportCallOptions): Observable<SavedReport> {
+    return this.http.get<SavedReport>(`${this.apiUrl}/${id}`, this.callOptions(options));
   }
 
   save(payload: SavedReportPayload): Observable<SavedReport> {
@@ -44,16 +44,11 @@ export class SavedReportsService {
   }
 
   /** One-click re-run from a "Mes rapports"/"Rapports par défaut" card — same raw shape as StatisticsService.analyze(), mapped the same way. */
-  run(id: number): Observable<ChartSeries[]> {
-    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/${id}/run`, {}).pipe(
-      map((entries) =>
-        entries.map((entry) => ({
-          label: entry.libelle,
-          color: entry.couleur,
-          type: entry.type,
-          points: entry.data.map((d) => ({ label: d.libelle, value: d.data })),
-        }))
-      )
-    );
+  run(id: number, options?: SavedReportCallOptions): Observable<ChartSeries[]> {
+    return this.http.post<AnalyticsResponseEntry[]>(`${this.apiUrl}/${id}/run`, {}, this.callOptions(options)).pipe(map(toChartSeries));
+  }
+
+  private callOptions(options?: SavedReportCallOptions): { headers?: Record<string, string> } {
+    return options?.silent ? { headers: { [SKIP_ERROR_HANDLING]: '1' } } : {};
   }
 }

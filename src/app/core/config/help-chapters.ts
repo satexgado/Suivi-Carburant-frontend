@@ -77,8 +77,16 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     requiresFullAccess: true,
   },
   {
+    id: 'export-ravitaillement',
+    title: 'Export ravitaillement',
+    icon: 'fas fa-file-export',
+    mdFile: 'export-ravitaillement.md',
+    route: '/admin/export-ravitaillement',
+    requiresFullAccess: true,
+  },
+  {
     id: 'import-export',
-    title: 'Import / Export Excel',
+    title: 'Import / Export Véhicule',
     icon: 'fas fa-file-excel',
     mdFile: 'import-export.md',
     route: '/admin/import-export',

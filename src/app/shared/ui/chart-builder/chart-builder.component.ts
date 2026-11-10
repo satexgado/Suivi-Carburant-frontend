@@ -13,6 +13,9 @@ import {
   ChartType,
 } from '../../../core/models/common/chart.model';
 import { parseYearRange, yearRangeValidator } from './year-range.util';
+import { periodRangeValidator } from './period-range.validator';
+import { PeriodPillComponent } from '../period-pill/period-pill.component';
+import { PeriodSelection, parseIso, periodSelectionToRange, rangeToPeriodSelection } from '../../../core/utils/period.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { HelpTooltipComponent } from '../help-tooltip/help-tooltip.component';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
@@ -41,7 +44,7 @@ type DatasetGroup = FormGroup<{
  */
 @Component({
   selector: 'app-chart-builder',
-  imports: [ReactiveFormsModule, DsBadgeComponent, HelpTooltipComponent],
+  imports: [ReactiveFormsModule, DsBadgeComponent, HelpTooltipComponent, PeriodPillComponent],
   templateUrl: './chart-builder.component.html',
   styleUrl: './chart-builder.component.scss',
 })
@@ -56,6 +59,9 @@ export class ChartBuilderComponent implements OnInit {
   filterTypes = input<ChartFilterTypeConfig[]>([]);
   /** Metric key -> filter types that actually apply to it (mirrors FilterApplier.php). Optional — when empty/unset, every filter type is offered for every metric. */
   filterTypesByMetric = input<Record<string, string[]>>({});
+  /** Metric key -> (dimension or filter value -> label), for the words that change with what the metric measures (« Type » is a type d'anomalie or a type de véhicule). */
+  dimensionLabelsByMetric = input<Record<string, Record<string, string>>>({});
+  filterLabelsByMetric = input<Record<string, Record<string, string>>>({});
   chartTypes = input<ChartType[]>(['bar', 'line', 'scatter']);
   initialValue = input<ChartFormData | null>(null);
 
@@ -79,19 +85,19 @@ export class ChartBuilderComponent implements OnInit {
   /** Dimensions valid for the currently selected metric — every dimension when the metric has no entry in dimensionsByMetric (unconstrained). */
   protected readonly availableDimensions = computed(() => {
     const allowed = this.dimensionsByMetric()[this.metricValue()];
-    if (!allowed) {
-      return this.dimensions();
-    }
-    return this.dimensions().filter((d) => allowed.includes(d.value));
+    const labels = this.dimensionLabelsByMetric()[this.metricValue()] ?? {};
+    return this.dimensions()
+      .filter((d) => !allowed || allowed.includes(d.value))
+      .map((d) => (labels[d.value] ? { ...d, label: labels[d.value] } : d));
   });
 
   /** Filter types that have an effect for the currently selected metric — the filter selects only offer these (a filter the server would ignore is never proposed). */
   protected readonly availableFilterTypes = computed(() => {
     const allowed = this.filterTypesByMetric()[this.metricValue()];
-    if (!allowed) {
-      return this.filterTypes();
-    }
-    return this.filterTypes().filter((f) => allowed.includes(f.value));
+    const labels = this.filterLabelsByMetric()[this.metricValue()] ?? {};
+    return this.filterTypes()
+      .filter((f) => !allowed || allowed.includes(f.value))
+      .map((f) => (labels[f.value] ? { ...f, label: labels[f.value] } : f));
   });
 
   /** Set when picking a metric dropped filters that do not apply to it, so the removal is never silent. */
@@ -216,8 +222,48 @@ export class ChartBuilderComponent implements OnInit {
       });
   }
 
-  protected filterKindOf(filterType: string): 'yearRange' | 'multiselect' | undefined {
+  protected filterKindOf(filterType: string): 'yearRange' | 'multiselect' | 'period' | undefined {
     return this.filterTypes().find((f) => f.value === filterType)?.kind;
+  }
+
+  /** The types the select of a filter row offers: a legacy type (kept so an old report still opens) only on the row that already has it. */
+  protected offeredFilterTypes(filter: FilterGroup): ChartFilterTypeConfig[] {
+    return this.availableFilterTypes().filter((f) => !f.legacy || f.value === filter.controls.type.value);
+  }
+
+  /** What the period pill shows for a filter's [from, to] (a whole year or month reads as such). */
+  protected periodSelectionOf(filter: FilterGroup): PeriodSelection {
+    const [from, to] = this.periodValue(filter);
+    return rangeToPeriodSelection(from, to);
+  }
+
+  protected onPeriodChange(filter: FilterGroup, selection: PeriodSelection): void {
+    filter.controls.value.setValue(periodSelectionToRange(selection));
+    filter.controls.value.markAsTouched();
+  }
+
+  /** « du 1 janv. 2026 au 31 déc. 2026 », « depuis le … », « jusqu'au … », or a prompt when nothing is chosen. */
+  protected periodText(filter: FilterGroup): string {
+    const [from, to] = this.periodValue(filter);
+    const day = (iso: string) => parseIso(iso)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) ?? iso;
+    if (from && to) {
+      return `du ${day(from)} au ${day(to)}`;
+    }
+    return from ? `depuis le ${day(from)}` : to ? `jusqu'au ${day(to)}` : 'Aucune période choisie';
+  }
+
+  private periodValue(filter: FilterGroup): [string, string] {
+    const value = filter.controls.value.value;
+    return Array.isArray(value) ? [value[0] ?? '', value[1] ?? ''] : ['', ''];
+  }
+
+  /** The message under an invalid filter value, specific to what that kind of value needs. */
+  protected filterErrorText(filter: FilterGroup): string {
+    const errors = filter.controls.value.errors ?? {};
+    if (this.filterKindOf(filter.controls.type.value) === 'period') {
+      return errors['periodOrder'] ? 'La première date doit précéder la dernière.' : 'Choisissez une période (au moins une date).';
+    }
+    return 'Valeur de filtre invalide.';
   }
 
   protected optionsFor(filterType: string): ChartOption[] {
@@ -268,6 +314,9 @@ export class ChartBuilderComponent implements OnInit {
       const value = filter.controls.value.value;
       return `${label} : ${typeof value === 'string' && value ? value : '—'}`;
     }
+    if (this.filterKindOf(type) === 'period') {
+      return `${label} : ${this.periodText(filter)}`;
+    }
     const labels = this.selectedOptionLabels(filter);
     return `${label} : ${labels.length ? labels.join(', ') : '—'}`;
   }
@@ -275,7 +324,7 @@ export class ChartBuilderComponent implements OnInit {
   /** Filter-value control shape depends on the sibling `type` control's kind — reset + revalidate on change. */
   protected onFilterTypeChange(filterGroup: FilterGroup, filterType: string): void {
     const kind = this.filterKindOf(filterType);
-    filterGroup.controls.value.setValue(kind === 'multiselect' ? [] : '');
+    filterGroup.controls.value.setValue(this.emptyValueOf(kind));
     this.setFilterValidators(filterGroup, kind);
   }
 
@@ -329,8 +378,13 @@ export class ChartBuilderComponent implements OnInit {
   }
 
   private createFilter(): FilterGroup {
-    const firstType = this.availableFilterTypes()[0]?.value ?? '';
-    return this.buildFilterGroup(firstType, this.filterKindOf(firstType) === 'multiselect' ? [] : '');
+    const firstType = this.availableFilterTypes().find((f) => !f.legacy)?.value ?? '';
+    return this.buildFilterGroup(firstType, this.emptyValueOf(this.filterKindOf(firstType)));
+  }
+
+  /** What a filter holds before anything is chosen, by the kind of value it takes. */
+  private emptyValueOf(kind: 'yearRange' | 'multiselect' | 'period' | undefined): string | string[] {
+    return kind === 'multiselect' ? [] : kind === 'period' ? ['', ''] : '';
   }
 
   private buildFilterGroup(type: string, value: string | string[]): FilterGroup {
@@ -349,10 +403,10 @@ export class ChartBuilderComponent implements OnInit {
     group.controls.type.valueChanges.subscribe((type) => this.onFilterTypeChange(group, type));
   }
 
-  private setFilterValidators(filterGroup: FilterGroup, kind: 'yearRange' | 'multiselect' | undefined): void {
+  private setFilterValidators(filterGroup: FilterGroup, kind: 'yearRange' | 'multiselect' | 'period' | undefined): void {
     const valueControl = filterGroup.controls.value;
     valueControl.clearValidators();
-    valueControl.addValidators(kind === 'yearRange' ? yearRangeValidator : Validators.required);
+    valueControl.addValidators(kind === 'yearRange' ? yearRangeValidator : kind === 'period' ? periodRangeValidator : Validators.required);
     valueControl.updateValueAndValidity();
   }
 
@@ -364,7 +418,7 @@ export class ChartBuilderComponent implements OnInit {
       // comma-joined free text — re-join before handing to the shared builder.
       const filters = dataset.filters.map((f) => ({
         type: f.type,
-        value: this.filterKindOf(f.type) === 'yearRange' ? f.value.join(', ') : f.value,
+        value: this.filterKindOf(f.type) === 'yearRange' ? f.value.join(', ') : this.filterKindOf(f.type) === 'period' ? [f.value[0] ?? '', f.value[1] ?? ''] : f.value,
       }));
       // Restored from a prior submission — collapsed by default, unlike a freshly-added series.
       this.datasets.push(
