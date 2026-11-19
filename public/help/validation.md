@@ -22,6 +22,7 @@ Le sélecteur « Simple · Dossier · Tableau · Analyse » à côté du titre c
 - Décider avec la barre fixe en bas du dossier : « Valider et suivante » ou « Rejeter » (ou taper V / R). Après la décision, la demande suivante s'ouvre, et l'en-tête compte vos décisions de la visite (« 12 traitées · 208 restantes »). Pour une demande à anomalie de gravité haute, « Valider » ouvre une fenêtre : choisissez un motif (erreur de saisie corrigée, plafond exceptionnel autorisé…) et ajoutez au besoin une précision facultative.
 - Cliquer sur la matricule ou sur le nom du chauffeur (soulignés en pointillé) pour ouvrir son aperçu.
 - Naviguer au clavier avec J (suivante) et K (précédente).
+- Une demande en attente peut être **modifiée par son auteur** pendant que vous l'examinez : vous en êtes prévenu par une notification (« … a été modifiée par … (montant, kilométrage…) ») et la page de détail porte un badge « Modifiée » avec l'historique avant → après. Relisez le dossier avant de décider ; si l'auteur enregistre pendant que vous décidez, c'est la décision qui prime et sa modification est refusée.
 
 ## Pièges courants
 

@@ -20,6 +20,7 @@ import { DossierFiguresComponent } from '../dossier/dossier-figures/dossier-figu
 import { DossierAnomaliesComponent } from '../dossier/dossier-anomalies/dossier-anomalies.component';
 import { DossierUnlinkedComponent } from '../dossier/dossier-unlinked/dossier-unlinked.component';
 import { DossierIdentityComponent } from '../dossier/dossier-identity/dossier-identity.component';
+import { DossierModificationsComponent } from '../dossier/dossier-modifications/dossier-modifications.component';
 import { DossierDocumentsComponent } from '../dossier/dossier-documents/dossier-documents.component';
 import { DossierActionBarComponent } from '../dossier/dossier-action-bar/dossier-action-bar.component';
 
@@ -42,6 +43,7 @@ import { DossierActionBarComponent } from '../dossier/dossier-action-bar/dossier
     DossierAnomaliesComponent,
     DossierUnlinkedComponent,
     DossierIdentityComponent,
+    DossierModificationsComponent,
     DossierDocumentsComponent,
     DossierActionBarComponent,
   ],
@@ -231,6 +233,10 @@ export class DetailComponent implements OnInit {
 
   protected redo(demande: DemandeCarburant): void {
     this.demandeActions.redo(demande);
+  }
+
+  protected edit(demande: DemandeCarburant): void {
+    this.demandeActions.edit(demande);
   }
 
   /** "Valider et suivante": validates (through the reason modal for a haute anomaly), then opens the next demande of the origin list. */

@@ -90,6 +90,30 @@ export interface DemandeCarburant {
   suggestions?: DemandeSuggestions;
   /** Only on pending rows requested with `metrics=1` (Validation table). */
   metrics?: DemandeRowMetrics | null;
+  /** Whether the current user may modify it (DemandeCarburantPolicy::update): an administrator always, the author while it is pending. The screens show « Modifier » only when true. */
+  canEdit?: boolean;
+  /** Only on the show() response — who changed what, newest first (see DemandeRevisionRecorder). */
+  modifications?: DemandeModification[];
+  /** Only on the show() response — the moment and the author of the last modification, for the badge near the statut. */
+  lastModifiedAt?: string | null;
+  lastModifiedBy?: string | null;
+}
+
+/** One field of a modification, written in plain words (a site's name, not its id). */
+export interface DemandeFieldChange {
+  field: string;
+  label: string;
+  from: string | number | null;
+  to: string | number | null;
+}
+
+/** One save of a modification: who, when, and each field before/after. */
+export interface DemandeModification {
+  id: number;
+  at: string;
+  userId: number | null;
+  userName: string;
+  changes: DemandeFieldChange[];
 }
 
 export interface DemandeCarburantPayload {

@@ -38,6 +38,7 @@ export class DemandePreviewDrawerComponent {
   readonly closed = output<void>();
   readonly approve = output<DemandeCarburant>();
   readonly reject = output<DemandeCarburant>();
+  readonly edit = output<DemandeCarburant>();
   readonly redo = output<DemandeCarburant>();
   readonly remove = output<DemandeCarburant>();
 

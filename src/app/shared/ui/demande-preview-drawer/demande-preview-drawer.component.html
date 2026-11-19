@@ -87,6 +87,12 @@
         </button>
       }
 
+      @if (d.canEdit) {
+        <button type="button" class="btn btn--secondary" (click)="edit.emit(d)">
+          <i class="fas fa-pen"></i> Modifier
+        </button>
+      }
+
       @if (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
         <button type="button" class="btn btn--primary" (click)="redo.emit(d)">
           <i class="fas fa-undo"></i> Refaire cette demande

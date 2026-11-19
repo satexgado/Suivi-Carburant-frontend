@@ -1,0 +1,28 @@
+@let modifications = demande().modifications ?? [];
+
+@if (modifications.length > 0) {
+  <section class="modifications" aria-label="Historique des modifications">
+    <h2 class="modifications__title">Historique des modifications</h2>
+    <ol class="modifications__list">
+      @for (modification of modifications; track modification.id) {
+        <li class="modification">
+          <div class="modification__head">
+            <i class="fas fa-pen modification__icon" aria-hidden="true"></i>
+            <span class="modification__who">{{ modification.userName }}</span>
+            <span class="modification__when">{{ modification.at | date: "d MMM y 'à' HH:mm" }}</span>
+          </div>
+          <ul class="modification__changes">
+            @for (change of modification.changes; track change.field) {
+              <li>
+                <span class="modification__label">{{ change.label }}</span>
+                <span class="modification__from">{{ show(change.from) }}</span>
+                <i class="fas fa-long-arrow-alt-right modification__arrow" aria-label="devient"></i>
+                <span class="modification__to">{{ show(change.to) }}</span>
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ol>
+  </section>
+}

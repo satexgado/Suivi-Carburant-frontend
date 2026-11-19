@@ -426,6 +426,12 @@
           <i class="fas fa-times"></i> Rejeter
         </button>
       }
+      @if (demande.canEdit) {
+        <div class="ds-dropdown-menu__divider"></div>
+        <button type="button" class="ds-dropdown-menu__item" (click)="editDemande(demande)">
+          <i class="fas fa-pen"></i> Modifier
+        </button>
+      }
       @if (demande.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
         <div class="ds-dropdown-menu__divider"></div>
         <button type="button" class="ds-dropdown-menu__item" (click)="redoDemande(demande)">
@@ -450,6 +456,7 @@
   (closed)="closePreview()"
   (approve)="approveDemande($event)"
   (reject)="startReject($event)"
+  (edit)="editDemande($event)"
   (redo)="redoDemande($event)"
   (remove)="deleteDemande($event)"
 />

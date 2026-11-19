@@ -1,7 +1,7 @@
 import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -17,6 +17,8 @@ import { RavitaillementBadgeService } from '../../../core/services/ravitaillemen
 import { AuthService } from '../../../core/services/auth.service';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { Anomalie, AnomalyType } from '../../../core/models/ravitaillement/anomalie.model';
+import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
+import { ApiError } from '../../../core/models/common/api-response.model';
 import { SaisieContext } from '../../../core/models/ravitaillement/saisie-context.model';
 import { DocumentTypeDynamique, ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -102,6 +104,7 @@ export class SaisieComponent implements OnInit {
   private readonly badges = inject(RavitaillementBadgeService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formDraftService = inject(FormDraftService);
   private readonly injector = inject(Injector);
@@ -109,6 +112,32 @@ export class SaisieComponent implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly referenceData = signal<ReferenceData | null>(null);
+
+  // ---- Modification of an existing demande (route demandes/:id/modifier) ----
+  // The same form, pre-filled with the demande: an administrator may modify any demande, its author while it is pending (the
+  // server decides — DemandeCarburantPolicy::update — and says so through `canEdit`). Nothing is a draft here, nothing is autofilled,
+  // and a photo already attached is kept unless a new file is chosen.
+  /** Id of the demande being modified; null on the creation form. */
+  protected readonly editingId: number | null = (() => {
+    const id = this.route.snapshot.paramMap.get('id');
+    return id ? Number(id) : null;
+  })();
+  protected readonly isEditing = this.editingId !== null;
+  protected readonly editingDemande = signal<DemandeCarburant | null>(null);
+  protected readonly editingLoading = signal(this.isEditing);
+  protected readonly editLoadFailed = signal(false);
+  /** The server refused the save because the demande changed or was decided meanwhile: the screen says so and offers to reload it. */
+  protected readonly editConflict = signal<string | null>(null);
+  /** What the demande already has: those justificatifs count as given (the required-photo checks) and are kept on save. */
+  protected readonly existingAttachments = signal<{ compteur: boolean; facture: boolean; documents: number[] }>({ compteur: false, facture: false, documents: [] });
+
+  protected readonly editNotice = computed(() => {
+    const demande = this.editingDemande();
+    if (!demande) return '';
+    return demande.statut === StatutDemande.EnAttente
+      ? 'Cette demande est en attente de validation. Vos modifications sont enregistrées à votre nom, et les responsables en sont prévenus.'
+      : `Cette demande est déjà ${demande.statut === StatutDemande.Valide ? 'validée' : 'rejetée'} : seul un administrateur peut la modifier. Son statut ne change pas ; la modification est enregistrée à votre nom et l'auteur en est prévenu.`;
+  });
 
   protected readonly photoCompteurControl = this.fb.control<FileUploadValue | null>(null);
   protected readonly photoFactureControl = this.fb.control<FileUploadValue | null>(null);
@@ -135,13 +164,15 @@ export class SaisieComponent implements OnInit {
   protected readonly photoFactureRequired = computed(
     () => this.photoFactureAsked() && (this.referenceData()?.photosFixes?.photo_facture.obligatoire ?? true),
   );
-  protected readonly photoCompteurMissing = computed(() => this.photoCompteurRequired() && !this.photoCompteurValue());
-  protected readonly photoFactureMissing = computed(() => this.photoFactureRequired() && !this.photoFactureValue());
+  protected readonly photoCompteurMissing = computed(() => this.photoCompteurRequired() && !this.photoCompteurValue() && !this.existingAttachments().compteur);
+  protected readonly photoFactureMissing = computed(() => this.photoFactureRequired() && !this.photoFactureValue() && !this.existingAttachments().facture);
   protected readonly photosMissing = computed(() => this.photoCompteurMissing() || this.photoFactureMissing());
 
   /** Added document types set to "Obligatoire" that still have no file: they block the sending like the fixed photos do. */
   protected readonly dynamicRequiredMissing = computed(() =>
-    (this.referenceData()?.documentTypesDynamiques ?? []).filter((d) => d.obligatoire && !this.dynamicDocumentValues.get(d.id)?.()),
+    (this.referenceData()?.documentTypesDynamiques ?? []).filter(
+      (d) => d.obligatoire && !this.dynamicDocumentValues.get(d.id)?.() && !this.existingAttachments().documents.includes(d.id),
+    ),
   );
   /** Reads the signal-backed list (not the control's plain `.value`) so the template updates as soon as a file is chosen. */
   protected isDynamicDocumentMissing(docTypeId: number): boolean {
@@ -556,11 +587,11 @@ export class SaisieComponent implements OnInit {
     if (raw.montant !== null) completed++;
 
     // Only the required justificatifs count: an optional photo, filled or not, is outside the total.
-    if (this.photoCompteurRequired() && this.photoCompteurValue()) completed++;
-    if (this.photoFactureRequired() && this.photoFactureValue()) completed++;
+    if (this.photoCompteurRequired() && (this.photoCompteurValue() || this.existingAttachments().compteur)) completed++;
+    if (this.photoFactureRequired() && (this.photoFactureValue() || this.existingAttachments().facture)) completed++;
 
     for (const docType of this.referenceData()?.documentTypesDynamiques ?? []) {
-      if (docType.obligatoire && this.dynamicDocumentValues.get(docType.id)?.()) {
+      if (docType.obligatoire && (this.dynamicDocumentValues.get(docType.id)?.() || this.existingAttachments().documents.includes(docType.id))) {
         completed++;
       }
     }
@@ -595,8 +626,12 @@ export class SaisieComponent implements OnInit {
         this.form.controls.regionId.setValue(regionId);
       }
     });
-    this.draft = this.formDraftService.attach('saisie-form', this.form, this.destroyRef);
-    this.applyRedoFromNavigation();
+    if (this.isEditing) {
+      this.loadDemandeToEdit();
+    } else {
+      this.draft = this.formDraftService.attach('saisie-form', this.form, this.destroyRef);
+      this.applyRedoFromNavigation();
+    }
 
     const mobileQuery = window.matchMedia('(max-width: 768px)');
     this.isMobile.set(mobileQuery.matches);
@@ -670,8 +705,10 @@ export class SaisieComponent implements OnInit {
       });
     }
 
-    // The user's own last demande: defaults for a form opened with nothing else to go on.
-    this.loadMine();
+    // The user's own last demande: defaults for a form opened with nothing else to go on (not when modifying one).
+    if (!this.isEditing) {
+      this.loadMine();
+    }
 
     merge(this.form.valueChanges, this.photoCompteurControl.valueChanges, this.photoFactureControl.valueChanges)
       .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef), switchMap(() => this.buildPreviewRequest()))
@@ -685,6 +722,80 @@ export class SaisieComponent implements OnInit {
         }
         this.previewLoading.set(false);
       });
+  }
+
+  /** Reads the demande to modify and fills the form with it; a demande the user may no longer modify sends them back to its page. */
+  private loadDemandeToEdit(): void {
+    this.editingLoading.set(true);
+    this.editLoadFailed.set(false);
+    // A failure is toasted once by the global HTTP interceptor; the screen keeps a way back.
+    this.demandeService.get(this.editingId!).subscribe({
+      next: (demande) => {
+        this.editingLoading.set(false);
+        if (!demande.canEdit) {
+          this.notifications.error('Cette demande ne peut plus être modifiée.');
+          this.leaveEdit(demande.id);
+          return;
+        }
+        this.applyDemandeToForm(demande);
+      },
+      error: () => {
+        this.editingLoading.set(false);
+        this.editLoadFailed.set(true);
+      },
+    });
+  }
+
+  private applyDemandeToForm(demande: DemandeCarburant): void {
+    this.editingDemande.set(demande);
+    this.existingAttachments.set({
+      compteur: !!demande.photoCompteurFichierId,
+      facture: !!demande.photoFactureFichierId,
+      documents: (demande.documents ?? []).map((document) => document.documentTypeId),
+    });
+    // The site picker shows a label it already knows: this one, with its région, is known from the demande itself.
+    if (demande.siteId && demande.site) {
+      this.rememberSites([{ id: demande.siteId, label: `${demande.site} · ${demande.region ?? ''}`, regionId: demande.regionId }]);
+    }
+    this.form.patchValue({
+      date: demande.date,
+      matricule: demande.matricule,
+      chauffeur: demande.chauffeur,
+      regionId: demande.regionId,
+      projetId: demande.projetId,
+      motif: demande.motif,
+      kmAvant: demande.kmAvant,
+      montant: demande.montant,
+    });
+    this.form.controls.siteId.setValue(demande.siteId);
+    // A recognized matricule re-locks the fuel type from its vehicle (matricule pipeline); an unknown one keeps the stored value.
+    if (demande.typeCarburant) {
+      this.form.controls.typeCarburant.setValue(demande.typeCarburant);
+    }
+    this.form.markAsPristine();
+  }
+
+  /** Back to the demande's page — or, when the account cannot open it, to the form of a new demande. */
+  private leaveEdit(id: number): void {
+    this.router.navigate(['/demandes', id]);
+  }
+
+  protected cancelEdit(): void {
+    this.leaveEdit(this.editingId!);
+  }
+
+  /** « Recharger »: the form is filled again from the server's version (what the user typed is dropped, which the button says). */
+  protected reloadEditing(): void {
+    this.editConflict.set(null);
+    this.loadDemandeToEdit();
+  }
+
+  /** A save refused because the demande changed (409) or was decided meanwhile (422/403) is a conflict to show, not a field error. */
+  private onEditError(error: ApiError): void {
+    this.saving.set(false);
+    if (error?.status === 409 || error?.status === 403 || (error?.status === 422 && /déjà été traitée/.test(error.message ?? ''))) {
+      this.editConflict.set(error.message);
+    }
   }
 
   /**
@@ -739,8 +850,9 @@ export class SaisieComponent implements OnInit {
         kmAvant: raw.kmAvant!,
         montant: raw.montant!,
         typeCarburant: (raw.typeCarburant as 'essence' | 'gasoil') || undefined,
-        hasPhotoCompteur: !!this.photoCompteurControl.value,
-        hasPhotoFacture: !!this.photoFactureControl.value,
+        hasPhotoCompteur: !!this.photoCompteurControl.value || this.existingAttachments().compteur,
+        hasPhotoFacture: !!this.photoFactureControl.value || this.existingAttachments().facture,
+        excludeDemandeId: this.editingId ?? undefined,
       })
       .pipe(
         // Belt-and-braces: any other unexpected error (network hiccup, etc.) must
@@ -896,6 +1008,8 @@ export class SaisieComponent implements OnInit {
   }
 
   private applyField(field: AutofillField, value: string | number, source: AutofillSource): boolean {
+    // A demande being modified keeps its own values: the history never pre-selects over them.
+    if (this.isEditing) return false;
     const control = this.form.controls[field] as FormControl<string | number | null>;
     if (control.dirty) return false;
     const current = this.autofillSources()[field];
@@ -1021,25 +1135,46 @@ export class SaisieComponent implements OnInit {
 
     const raw = this.form.getRawValue();
     this.saving.set(true);
+    this.editConflict.set(null);
+
+    const payload = {
+      date: raw.date,
+      matricule: raw.matricule,
+      chauffeur: raw.chauffeur,
+      regionId: raw.regionId!,
+      ...this.sitePayload(raw.siteId),
+      projetId: raw.projetId!,
+      motif: raw.motif,
+      kmAvant: raw.kmAvant!,
+      montant: raw.montant!,
+      typeCarburant: (raw.typeCarburant as TypeCarburant) || undefined,
+      photoCompteur: this.photoCompteurControl.value?.file,
+      photoFacture: this.photoFactureControl.value?.file,
+      documents: (this.referenceData()?.documentTypesDynamiques ?? [])
+        .map((docType) => ({ documentTypeId: docType.id, file: this.documentControlFor(docType.id).value?.file }))
+        .filter((d): d is { documentTypeId: number; file: File } => !!d.file),
+    };
+
+    if (this.isEditing) {
+      this.demandeService.updateOne(this.editingId!, payload, this.editingDemande()?.updatedAt).subscribe({
+        next: (demande) => {
+          this.saving.set(false);
+          this.notifications.success('Demande modifiée.');
+          if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
+            this.badges.refreshPending();
+          }
+          if (this.authService.hasPermission(Permission.AnomaliesRead)) {
+            this.badges.refreshAnomalies();
+          }
+          this.leaveEdit(demande.id);
+        },
+        error: (error: ApiError) => this.onEditError(error),
+      });
+      return;
+    }
 
     this.demandeService
-      .createOne({
-        date: raw.date,
-        matricule: raw.matricule,
-        chauffeur: raw.chauffeur,
-        regionId: raw.regionId!,
-        ...this.sitePayload(raw.siteId),
-        projetId: raw.projetId!,
-        motif: raw.motif,
-        kmAvant: raw.kmAvant!,
-        montant: raw.montant!,
-        typeCarburant: (raw.typeCarburant as TypeCarburant) || undefined,
-        photoCompteur: this.photoCompteurControl.value?.file,
-        photoFacture: this.photoFactureControl.value?.file,
-        documents: (this.referenceData()?.documentTypesDynamiques ?? [])
-          .map((docType) => ({ documentTypeId: docType.id, file: this.documentControlFor(docType.id).value?.file }))
-          .filter((d): d is { documentTypeId: number; file: File } => !!d.file),
-      })
+      .createOne(payload)
       .subscribe({
         next: (demande) => {
           this.notifications.success(`Demande envoyée pour validation.`);

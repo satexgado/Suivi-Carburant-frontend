@@ -901,6 +901,10 @@ export class HistoriqueComponent implements OnInit {
     this.demandeActions.redo(demande);
   }
 
+  protected editDemande(demande: DemandeCarburant): void {
+    this.demandeActions.edit(demande);
+  }
+
   protected deleteDemande(demande: DemandeCarburant): void {
     const index = this.rows().findIndex((r) => r.id === demande.id);
     this.demandeActions.remove(demande, {

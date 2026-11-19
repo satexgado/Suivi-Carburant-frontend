@@ -63,6 +63,8 @@ export interface AnomalyPreviewPayload {
   typeCarburant?: 'essence' | 'gasoil';
   hasPhotoCompteur?: boolean;
   hasPhotoFacture?: boolean;
+  /** The demande being modified: it is already stored, so it must not count as its own previous reading. */
+  excludeDemandeId?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -148,6 +150,22 @@ export class DemandeCarburantService extends BaseApiService {
   }
 
   createOne(payload: DemandeCarburantPayload): Observable<DemandeCarburant> {
+    return this.create<DemandeCarburant, FormData>(this.toFormData(payload));
+  }
+
+  /**
+   * Modifies a demande (DemandeCarburantController::update): the same multipart body as the creation, sent as a POST with
+   * `_method=PUT` (PHP only reads files from a POST). `updatedAt` is the moment the form was opened on: the server answers 409
+   * when somebody changed the demande since. A photo is only replaced when a new file is sent. Failures are toasted once by the
+   * global HTTP interceptor with the server's own sentence.
+   */
+  updateOne(id: number, payload: DemandeCarburantPayload, updatedAt?: string): Observable<DemandeCarburant> {
+    const formData = this.toFormData(payload);
+    formData.append('_method', 'PUT');
+    return this.http.post<DemandeCarburant>(this.url(id), formData, { headers: updatedAt ? { 'If-Unmodified-Since': updatedAt } : {} });
+  }
+
+  private toFormData(payload: DemandeCarburantPayload): FormData {
     const formData = new FormData();
     formData.append('date', payload.date);
     formData.append('matricule', payload.matricule);
@@ -175,7 +193,7 @@ export class DemandeCarburantService extends BaseApiService {
     for (const document of payload.documents ?? []) {
       formData.append(`documents[${document.documentTypeId}]`, document.file);
     }
-    return this.create<DemandeCarburant, FormData>(formData);
+    return formData;
   }
 
   previewAnomalies(payload: AnomalyPreviewPayload): Observable<AnomalyPreview> {

@@ -95,14 +95,24 @@
             }
           </h1>
           <ds-badge [variant]="statutVariant(d.statut)">{{ statutLabel(d.statut) }}</ds-badge>
+          @if (d.lastModifiedAt) {
+            <ds-badge variant="info" [title]="'Dernière modification par ' + d.lastModifiedBy">
+              <i class="fas fa-pen" aria-hidden="true"></i> Modifiée
+            </ds-badge>
+          }
         </div>
         <p class="dossier__sub">
           Saisie le {{ d.createdAt | date: "EEEE d MMMM y 'à' HH:mm" }}@if (d.createdByName) { par {{ d.createdByName }} }
         </p>
       </div>
 
-      @if ((d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) || (d.vehicleId && authService.hasPermission(Permission.VehiclesRead)) || (d.chauffeurId && authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) || authService.isFullAccess) {
+      @if (d.canEdit || (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) || (d.vehicleId && authService.hasPermission(Permission.VehiclesRead)) || (d.chauffeurId && authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) || authService.isFullAccess) {
         <ds-dropdown-menu ariaLabel="Actions sur cette demande">
+          @if (d.canEdit) {
+            <button type="button" class="ds-dropdown-menu__item" (click)="edit(d)">
+              <i class="fas fa-pen"></i> Modifier la demande
+            </button>
+          }
           @if (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) {
             <button type="button" class="ds-dropdown-menu__item" (click)="redo(d)">
               <i class="fas fa-undo"></i> Refaire cette demande
@@ -143,6 +153,8 @@
         <app-dossier-unlinked kind="vehicle" [demande]="d" (linked)="refreshDemande()" />
 
         <app-dossier-identity [demande]="d" />
+
+        <app-dossier-modifications [demande]="d" />
       </div>
 
       <div class="dossier__side">

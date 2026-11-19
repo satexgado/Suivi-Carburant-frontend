@@ -1,9 +1,11 @@
 <div class="saisie-layout">
   <ds-card class="form-section">
     <div class="form-section__header">
-      <h1 class="text-3xl">Nouvelle demande de ravitaillement</h1>
+      <h1 class="text-3xl">{{ isEditing ? 'Modifier la demande' : 'Nouvelle demande de ravitaillement' }}</h1>
       <p class="text-sm form-section__subtitle">
-        @if (hasOptionalDocuments()) {
+        @if (isEditing) {
+          Tous les champs sont obligatoires{{ hasOptionalDocuments() ? ', sauf les justificatifs marqués « facultatif »' : '' }}. Une photo déjà jointe est conservée tant que vous n'en choisissez pas une nouvelle.
+        } @else if (hasOptionalDocuments()) {
           Tous les champs sont obligatoires avant envoi pour validation, sauf les justificatifs marqués « facultatif ».
         } @else {
           Tous les champs sont obligatoires avant envoi pour validation.
@@ -26,12 +28,38 @@
       </button>
     </div>
 
-    <app-draft-recovery-banner
-      [visible]="draft.draftAvailable()"
-      [savedAt]="draft.draftSavedAt()"
-      (restore)="restoreDraft()"
-      (discard)="draft.discard()"
-    />
+    @if (isEditing) {
+      @if (editingLoading()) {
+        <div class="edit-banner" role="status"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><div class="edit-banner__text text-sm">Chargement de la demande…</div></div>
+      }
+      @if (editLoadFailed()) {
+        <div class="redo-banner" role="alert">
+          <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+          <div class="redo-banner__text text-sm">La demande n'a pas pu être chargée.</div>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="reloadEditing()">Réessayer</button>
+        </div>
+      }
+      @if (editNotice()) {
+        <div class="edit-banner" role="status">
+          <i class="fas fa-pen" aria-hidden="true"></i>
+          <div class="edit-banner__text text-sm">{{ editNotice() }}</div>
+        </div>
+      }
+      @if (editConflict(); as conflict) {
+        <div class="redo-banner" role="alert">
+          <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+          <div class="redo-banner__text text-sm">{{ conflict }}</div>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="reloadEditing()">Recharger la demande</button>
+        </div>
+      }
+    } @else {
+      <app-draft-recovery-banner
+        [visible]="draft.draftAvailable()"
+        [savedAt]="draft.draftSavedAt()"
+        (restore)="restoreDraft()"
+        (discard)="draft.discard()"
+      />
+    }
 
     @if (redoSource(); as redo) {
       <div class="redo-banner" role="status">
@@ -342,6 +370,9 @@
                 [maxSizeMo]="10"
                 [allowScanner]="false"
               />
+              @if (existingAttachments().compteur) {
+                <span class="text-xs attachment-note"><i class="fas fa-paperclip" aria-hidden="true"></i> Une photo est déjà jointe : elle est conservée sauf si vous en choisissez une nouvelle.</span>
+              }
               @if (submitAttempted() && photoCompteurMissing()) {
                 <span class="field-error" role="alert">Photo du compteur requise.</span>
               }
@@ -356,6 +387,9 @@
                 [maxSizeMo]="10"
                 [allowScanner]="false"
               />
+              @if (existingAttachments().facture) {
+                <span class="text-xs attachment-note"><i class="fas fa-paperclip" aria-hidden="true"></i> Une photo est déjà jointe : elle est conservée sauf si vous en choisissez une nouvelle.</span>
+              }
               @if (submitAttempted() && photoFactureMissing()) {
                 <span class="field-error" role="alert">Photo de la facture requise.</span>
               }
@@ -371,6 +405,9 @@
                 [maxSizeMo]="docType.tailleMaxMo"
                 [allowScanner]="false"
               />
+              @if (existingAttachments().documents.includes(docType.id)) {
+                <span class="text-xs attachment-note"><i class="fas fa-paperclip" aria-hidden="true"></i> Un document est déjà joint : il est conservé sauf si vous en choisissez un nouveau.</span>
+              }
               @if (submitAttempted() && isDynamicDocumentMissing(docType.id)) {
                 <span class="field-error" role="alert">Document requis : {{ docType.label }}.</span>
               }
@@ -415,9 +452,16 @@
             Suivant <i class="fas fa-arrow-right"></i>
           </button>
         } @else {
-          <button type="submit" class="btn btn--primary" [disabled]="saving()">
-            <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
-          </button>
+          @if (isEditing) {
+            <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="cancelEdit()">Annuler</button>
+            <button type="submit" class="btn btn--primary" [disabled]="saving() || editingLoading() || !editingDemande()">
+              <i class="fas fa-save"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+            </button>
+          } @else {
+            <button type="submit" class="btn btn--primary" [disabled]="saving()">
+              <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
+            </button>
+          }
         }
       </div>
     </form>

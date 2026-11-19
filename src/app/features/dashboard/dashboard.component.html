@@ -112,6 +112,9 @@
                         @if (demande.anomalies && demande.anomalies.length > 0) {
                           <ds-badge variant="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> {{ demande.anomalies.length }} anomalie{{ demande.anomalies.length > 1 ? 's' : '' }}</ds-badge>
                         }
+                        @if (demande.canEdit) {
+                          <a class="icon-btn" [routerLink]="['/demandes', demande.id, 'modifier']" title="Modifier la demande" aria-label="Modifier la demande"><i class="fas fa-pen"></i></a>
+                        }
                         <a class="icon-btn" [routerLink]="['/demandes', demande.id]" title="Voir la demande" aria-label="Voir la demande"><i class="fas fa-arrow-right"></i></a>
                       </span>
                     </li>

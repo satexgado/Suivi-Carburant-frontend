@@ -106,6 +106,11 @@ export class DemandeActionsService {
       });
   }
 
+  /** « Modifier »: opens the Saisie form on this demande (DemandeCarburantPolicy::update decides who gets the button, `canEdit`). */
+  edit(demande: Pick<DemandeCarburant, 'id'>): void {
+    this.router.navigate(['/demandes', demande.id, 'modifier']);
+  }
+
   /**
    * "Refaire cette demande" — a rejected demande stays as history; the technicien starts a NEW one
    * with the same identity fields already filled (matricule, chauffeur, lieu, projet, motif) and

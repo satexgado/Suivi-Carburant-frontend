@@ -14,9 +14,13 @@ Cet écran sert à créer une nouvelle demande de ravitaillement carburant. Tous
 - Consulter le panneau « Contrôle automatique » : il affiche en direct les anomalies que la demande déclencherait avec les valeurs actuellement saisies.
 - Consulter le panneau « Référence véhicule » : dernier relevé kilométrique connu pour ce matricule, plafond autorisé et seuil de consommation, à titre de repère.
 - Envoyer la demande pour validation une fois tous les champs remplis.
+- **Modifier une demande déjà envoyée** : tant qu'elle est « En attente », la personne qui l'a saisie peut la corriger (bouton « Modifier » dans le menu ⋮ du détail, dans l'Historique, dans l'aperçu rapide et dans « Mes demandes » du tableau de bord). Le même formulaire s'ouvre, rempli avec les valeurs actuelles : tous les champs sont modifiables (date, matricule, chauffeur, lieu, projet, motif, kilométrage, montant, justificatifs). Une photo déjà jointe est conservée tant que vous n'en choisissez pas une nouvelle. À l'enregistrement, les litres sont recalculés (au prix figé de la demande ; si le véhicule change et que son carburant n'est pas le même, c'est le prix en vigueur de ce carburant), les anomalies sont recontrôlées, et les responsables sont prévenus.
+- **Un administrateur** peut modifier n'importe quelle demande, **quel que soit son statut** (validée ou rejetée comprises). Le statut, la décision et le responsable ne changent pas ; l'auteur de la demande est prévenu. Attention : modifier une demande validée change les chiffres de Finances et de Statistiques.
+- **Chaque modification est tracée** : la page de détail affiche « Historique des modifications » (qui, quand, et chaque champ avant → après) et un badge « Modifiée » à côté du statut ; elle figure aussi dans le Journal d'activité.
 
 ## Pièges courants
 
 - Le contrôle automatique est informatif : il n'empêche pas l'envoi de la demande même s'il signale une anomalie — la détection définitive et le blocage éventuel se jouent à l'écran Validation.
 - Un matricule ou un chauffeur saisi qui ne correspond à aucune fiche existante est accepté quand même ; la demande apparaîtra ensuite comme « sans véhicule/chauffeur lié » dans Historique. Une fois rattachée à la bonne fiche (ou si la saisie correspond déjà à une fiche), la demande affiche le matricule et le nom de la fiche, et non la saisie d'origine.
-- Si vous quittez l'écran sans envoyer, un brouillon est sauvegardé automatiquement et vous sera proposé à la restauration à votre retour.
+- Si vous quittez l'écran sans envoyer, un brouillon est sauvegardé automatiquement et vous sera proposé à la restauration à votre retour. (Pas de brouillon lorsque vous modifiez une demande existante.)
+- Une demande **validée ou rejetée** n'est plus modifiable par son auteur : il faut un administrateur, ou refaire une demande. Si un responsable décide pendant que vous modifiez, l'enregistrement est refusé avec un message et un bouton « Recharger la demande ».
