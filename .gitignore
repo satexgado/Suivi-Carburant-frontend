@@ -52,7 +52,7 @@ Thumbs.db
 /public/vendor/fontawesome/
 
 # Local tooling and agent configuration
-/.claude/
+.claude/
 
 # Working notes unrelated to the shipped application
 /guide-video.md
