@@ -78,13 +78,35 @@ Les anomalies sont **recalculées** à chaque écriture (création, modification
 
 ## Captures
 
-> Ajoutez vos captures dans `docs/screenshots/` puis décommentez les lignes ci-dessous.
+> Toutes les captures utilisent des données de démonstration fictives.
 
-<!--
-| Saisie (mobile) | Validation | Finances |
-|---|---|---|
-| ![Saisie](docs/screenshots/saisie.png) | ![Validation](docs/screenshots/validation.png) | ![Finances](docs/screenshots/finances.png) |
--->
+<table>
+  <tr>
+    <td width="50%"><img src="docs/captures/tableau-de-bord.jpg" alt="Tableau de bord : tâches à faire, dépenses du mois, graphique de la dépense validée"><br><sub><b>Tableau de bord</b> — ce qui attend une action, dépense du mois, tendances.</sub></td>
+    <td width="50%"><img src="docs/captures/saisie.jpg" alt="Formulaire de saisie pré-rempli avec le contrôle automatique des anomalies à droite"><br><sub><b>Saisie</b> — pré-remplissage d'après l'historique du véhicule et contrôle automatique en direct.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/captures/validation.jpg" alt="File de validation : demandes à vérifier avec la raison de chaque alerte"><br><sub><b>Validation</b> — les demandes à vérifier d'abord, avec le chiffre qui pose problème.</sub></td>
+    <td><img src="docs/captures/validation-dossier.jpg" alt="Validation en disposition dossier : file à gauche, dossier complet à droite"><br><sub><b>Validation, disposition « Dossier »</b> — file à gauche, dossier complet à droite, raccourcis V / R.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/captures/finances.jpg" alt="Page Finances : dépense validée, litres, coût au kilomètre, dépenses par mois et répartition par projet"><br><sub><b>Finances</b> — dépense validée, montant en attente, répartition par projet, site, véhicule…</sub></td>
+    <td><img src="docs/captures/statistiques.jpg" alt="Statistiques : histogramme de la dépense validée par site"><br><sub><b>Statistiques et Analyse</b> — rapports configurables, exportables en CSV, Excel et PDF.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/captures/historique.jpg" alt="Historique des demandes regroupées par jour avec statuts et anomalies"><br><sub><b>Historique</b> — vues enregistrées, filtres, totaux par jour, export.</sub></td>
+    <td><img src="docs/captures/export-ravitaillement.jpg" alt="Export ravitaillement : aperçu du canevas FUEL avec colonnes calculées"><br><sub><b>Export ravitaillement</b> — canevas FUEL / Team ou export personnalisé avec colonnes calculées.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/captures/detail-demande.jpg" alt="Détail d'une demande avec badge Modifiée et historique des modifications"><br><sub><b>Détail d'une demande</b> — chiffres, justificatifs, et historique des modifications (avant → après).</sub></td>
+    <td><img src="docs/captures/connexion.jpg" alt="Écran de connexion"><br><sub><b>Connexion</b> — par identifiant, e-mail ou téléphone.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/captures/saisie-mobile.jpg" alt="Saisie sur téléphone : formulaire en trois étapes" width="300"><br>
+  <sub><b>Sur téléphone</b> — la saisie se fait en trois étapes, utilisable sur le terrain.</sub>
+</p>
 
 ## Architecture
 

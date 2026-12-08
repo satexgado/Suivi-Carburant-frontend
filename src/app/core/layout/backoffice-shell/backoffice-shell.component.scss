@@ -581,3 +581,19 @@
     padding: var(--space-4);
   }
 }
+
+// On a phone the top bar has room for the presence pill, the bell and the user menu only: the help and the theme switch
+// move into the user menu (the « --narrow-only » items), so the menu — and « Se déconnecter » — never leaves the screen.
+.topbar__user-menu-item--narrow-only {
+  display: none;
+}
+
+@include bp.until(sm) {
+  .topbar__icon-btn--wide-only {
+    display: none;
+  }
+
+  .topbar__user-menu-item--narrow-only {
+    display: flex;
+  }
+}
