@@ -42,3 +42,22 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# ---------------------------------------------------------------------------
+# Not for the public repository
+# ---------------------------------------------------------------------------
+
+# Font Awesome Pro (paid licence — redistribution forbidden). Copy your own licensed
+# copy of Font Awesome Pro 5.12.1 into public/vendor/fontawesome/ to build locally.
+/public/vendor/fontawesome/
+
+# Local tooling and agent configuration
+/.claude/
+
+# Working notes unrelated to the shipped application
+/guide-video.md
+
+# Local secrets, should one ever be added
+.env
+.env.*
+*.local

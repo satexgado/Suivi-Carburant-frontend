@@ -1,59 +1,177 @@
-# GestionActivitesFrontend
+<div align="center">
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.3.
+# ⛽ Suivi Carburant
 
-## Development server
+**Demandes de carburant, contrôle automatique des anomalies et pilotage des dépenses d'une flotte de véhicules.**
 
-To start a local development server, run:
+*Ce dépôt contient l'application web (Angular). L'API (Laravel) est maintenue dans un dépôt privé.*
 
-```bash
-ng serve
+Un technicien saisit sa demande depuis le terrain, l'application la contrôle seule (kilométrage, consommation, plafond, justificatifs),
+un responsable la valide ou la rejette, et la direction suit la dépense validée en temps réel.
+
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-Vitest-2EA44F)
+![PWA](https://img.shields.io/badge/PWA-hors%20ligne-5A0FC8)
+
+</div>
+
+---
+
+## Sommaire
+
+- [Pourquoi](#pourquoi)
+- [Fonctionnalités](#fonctionnalités)
+- [Captures](#captures)
+- [Architecture](#architecture)
+- [Démarrage rapide](#démarrage-rapide)
+- [Tests](#tests)
+- [Règles métier](#règles-métier)
+- [Structure du dépôt](#structure-du-dépôt)
+
+---
+
+## Pourquoi
+
+Dans une flotte, le carburant se gère souvent avec un tableur partagé, des photos envoyées par messagerie et des validations au téléphone.
+Résultat : des relevés de compteur qui reculent sans que personne ne le voie, des montants hors plafond, des factures manquantes et une dépense
+qu'on ne connaît qu'en fin de mois.
+
+**Suivi Carburant** remplace ce circuit par un parcours unique, tracé de bout en bout, utilisable sur téléphone, même avec une connexion faible.
+
+## Fonctionnalités
+
+### Saisie terrain
+- Formulaire mobile en 3 étapes (véhicule et mission → relevés et montant → justificatifs), brouillon sauvegardé automatiquement.
+- **Pré-remplissage intelligent** : à partir du matricule, l'historique propose le chauffeur, le site, le projet et le motif habituels.
+- Photos du compteur et de la facture compressées sur l'appareil ; litres **calculés par le serveur** (montant ÷ prix du litre du carburant), prix figé à la création.
+- **Contrôle automatique en direct** : l'agent voit les anomalies avant d'envoyer.
+- **Modification** par l'auteur tant que la demande est en attente, par un administrateur à tout moment — chaque changement est tracé (qui, quand, avant → après).
+
+### Détection d'anomalies
+| Anomalie | Ce qui est vérifié |
+|---|---|
+| Kilométrage en régression | Le compteur est inférieur au dernier relevé du véhicule |
+| Consommation anormale | Litres / km au-dessus de la moyenne glissante du véhicule (ou d'un seuil absolu) |
+| Montant supérieur au plafond | Plafond global réglable |
+| Deux fois le même jour au même endroit | Même véhicule, même jour, même site |
+| Facture / photo du compteur manquante | Justificatifs obligatoires ou facultatifs selon le paramétrage |
+
+Les anomalies sont **recalculées** à chaque écriture (création, modification, rejet, suppression), y compris pour les relevés suivants du même véhicule.
+
+### Validation
+- File d'attente avec trois dispositions (liste, tableau, analyse), raccourcis clavier, validation groupée des demandes conformes.
+- Motif obligatoire pour valider malgré une anomalie grave, motif de rejet choisi dans une liste.
+- Fenêtre « Annuler » de quelques secondes après chaque décision.
+
+### Pilotage
+- **Finances** : dépense validée, litres, coût au kilomètre, montant en attente, répartition par projet, site, véhicule, chauffeur.
+- **Statistiques et Analyse** : graphiques configurables (séries, filtres, période), rapports par défaut, rapports enregistrés, épinglage au tableau de bord, export CSV / Excel / PDF.
+- **Export ravitaillement** : canevas FUEL et Team, ou export personnalisé avec **colonnes calculées par formule** (traduites en vraies formules Excel).
+- Tableau de bord personnalisable par utilisateur.
+
+### Administration
+- Véhicules et chauffeurs (actifs / inactifs), import Excel par lots avec aperçu et reprise.
+- Données de référence (régions, sites, projets, motifs, marques, modèles, types de documents).
+- Rôles et permissions configurables, journal d'activité, utilisateurs connectés en temps réel.
+- Centre d'aide intégré, visite guidée, thème clair / sombre.
+
+## Captures
+
+> Ajoutez vos captures dans `docs/screenshots/` puis décommentez les lignes ci-dessous.
+
+<!--
+| Saisie (mobile) | Validation | Finances |
+|---|---|---|
+| ![Saisie](docs/screenshots/saisie.png) | ![Validation](docs/screenshots/validation.png) | ![Finances](docs/screenshots/finances.png) |
+-->
+
+## Architecture
+
+```
+┌──────────────────────────┐        HTTPS, cookie de session        ┌───────────────────────────┐
+│  Ce dépôt — Angular 21   │  ───────────────────────────────────▶  │  API Laravel (privée)     │
+│  SPA + PWA (hors ligne)  │      Sanctum (SPA) + jeton XSRF        │  API REST  /api/*         │
+│  signals, vitest         │  ◀───────────────────────────────────  │  MySQL 8, fichiers privés │
+└──────────────────────────┘                                        └───────────────────────────┘
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Couche | Technologies |
+|---|---|
+| Frontend | Angular 21 (composants autonomes, signals, sans zone.js), design system maison, Chart.js, html2canvas, Service Worker |
+| API (dépôt privé) | Laravel 12, Sanctum, MySQL 8 |
+| Hébergement | Mutualisé (LWS) : **aucun worker de file ni cron requis** — imports et gros exports sont traités par lots pilotés par l'écran |
 
-## Code scaffolding
+## Démarrage rapide
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Prérequis
+- Node.js **20+** et npm
+- **Font Awesome Pro 5.12.1** : la licence de Font Awesome Pro interdit sa redistribution, elle n'est donc pas dans ce dépôt.
+  Copiez votre propre exemplaire sous licence dans `public/vendor/fontawesome/` (dossiers `css`, `webfonts`, `js`…).
+- L'API Suivi Carburant (dépôt privé) qui tourne sur `http://localhost:8000`.
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+### Installation
 
 ```bash
-ng build
+npm install
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+L'application est disponible sur **http://localhost:4200** et appelle l'API définie dans `src/environments/` :
 
-## Running unit tests
+| Fichier | Utilisé par | URL de l'API |
+|---|---|---|
+| `environment.ts` | `npm start`, builds de développement | `http://localhost:8000/api` |
+| `environment.prod.ts` | `npx ng build` (production) | URL de l'API de production |
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+L'authentification passe par un cookie de session (Laravel Sanctum) : le domaine du frontend doit figurer dans les domaines « stateful » de l'API.
+
+### Build de production
 
 ```bash
-ng test
+npx ng build
 ```
 
-## Running end-to-end tests
+Le résultat est dans `dist/gestion-activites-frontend/browser/` : un site statique (PWA avec service worker) à servir derrière un serveur web
+qui renvoie toutes les routes vers `index.html`.
 
-For end-to-end (e2e) testing, run:
+## Tests
 
 ```bash
-ng e2e
+npx tsc -b tsconfig.app.json --noEmit   # vérification des types
+npx ng test --watch=false               # tests unitaires (Vitest)
+npx ng build --configuration development
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Règles métier
 
-## Additional Resources
+Quelques décisions structurantes, appliquées partout dans le code :
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- **Une demande rejetée n'est ni une dépense ni un relevé de référence** : elle est exclue des montants, des litres et du calcul des anomalies des demandes suivantes.
+- **Dépense = demandes validées.** Les demandes en attente sont un montant « à venir », affiché à part. La page Finances et les Statistiques donnent le même chiffre pour la même période.
+- **Les litres ne sont jamais saisis** : ils sont calculés par le serveur, au prix du litre figé à la création de la demande.
+- **Le carburant d'un véhicule reconnu fait foi** : le serveur ignore toute valeur envoyée par le client pour un véhicule connu.
+- **Tout changement est tracé** : décisions, modifications de demandes (avant → après), actions d'administration — dans le journal d'activité.
+
+## Structure du dépôt
+
+```
+.
+├── public/
+│   ├── help/             Centre d'aide (Markdown, un chapitre par écran)
+│   └── vendor/           Font Awesome Pro — à fournir, non versionné
+└── src/
+    ├── app/
+    │   ├── core/          Services, intercepteurs HTTP, modèles, gardes de routes
+    │   ├── design-system/ Composants d'interface réutilisables
+    │   ├── features/      Écrans (saisie, validation, finances, statistiques, administration…)
+    │   └── shared/        Composants partagés
+    ├── environments/      URL de l'API par environnement
+    └── styles/            Jetons de design, thèmes clair et sombre
+```
+
+---
+
+<div align="center">
+Développé pour <strong>ALKAN SÉNÉGAL</strong> · Dakar
+</div>
