@@ -2,6 +2,11 @@
   display: block;
 }
 
+// No anomaly: the empty host must not leave a gap in the dossier's column (audit R15).
+:host:empty {
+  display: none;
+}
+
 .anomalies {
   background: var(--color-surface);
   border: 1px solid var(--color-border);

@@ -1403,20 +1403,42 @@ input.input[type='file'] {
 // ---- Touch targets (audit R5): on a touch screen, the small text links and icon buttons get a 44px tap area. ----
 // Inline links keep their look: an invisible ::after grows the zone around them. Full-width or icon buttons simply get a taller box.
 @media (pointer: coarse) {
-  :where(.dashboard__section-link, .entity-link, .inv__code, .inv__name, .crumbs__link, .empty-state__help-link, .toggle-switch) {
+  :where(.dashboard__section-link, .entity-link, .inv__code, .inv__name, .crumbs__link, .empty-state__help-link, .toggle-switch, .acc__mine-link) {
     position: relative;
 
     &::after {
       content: '';
       position: absolute;
-      inset: -13px -6px;
+      inset: -14px -6px;
     }
+  }
+
+  // `.entity-link` has its own 24px hit area (WCAG 2.5.8, above) that is MORE specific than the `:where()` rule: without this line the 44px area
+  // never applied to the matricule / driver links (audit R13).
+  .entity-link::after {
+    inset: -14px -6px;
   }
 
   :where(.historique-save-view, .qhead__refresh, .view-switch__btn, .icon-btn) {
     min-height: 44px;
     min-width: 44px;
   }
+}
+
+// ---- Rows of tabs / chips that scroll sideways on a phone (audit R14): the side where more is hidden fades out (see ScrollHintDirective). ----
+.scroll-hint-end:not(.scroll-hint-start) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.scroll-hint-start:not(.scroll-hint-end) {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+
+.scroll-hint-start.scroll-hint-end {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
 // ---- Underlined tabs, each with its size (Historique, Demandes, Mon matériel) ----

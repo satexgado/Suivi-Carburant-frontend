@@ -20,6 +20,7 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-sta
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DeferredDeleteService } from '../../../../core/services/deferred-delete.service';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
+import { ScrollHintDirective } from '../../../../shared/directives/scroll-hint.directive';
 import { PERIOD_PRESET_OPTIONS, PeriodPreset, localIso, periodPresetRange } from '../../../../core/utils/period.util';
 import { statutBadge } from '../statut.util';
 
@@ -76,7 +77,7 @@ function normalize(filters: Filters): string {
  */
 @Component({
   selector: 'app-achats-demandes-liste',
-  imports: [ApercuLinkDirective, RouterLink, DatePipe, NgTemplateOutlet, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPillComponent, DsDropdownMenuComponent, EmptyStateComponent, InfiniteScrollDirective],
+  imports: [ApercuLinkDirective, RouterLink, DatePipe, NgTemplateOutlet, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPillComponent, DsDropdownMenuComponent, EmptyStateComponent, InfiniteScrollDirective, ScrollHintDirective],
   templateUrl: './demandes-liste.component.html',
   styleUrl: './demandes-liste.component.scss',
 })

@@ -55,7 +55,7 @@ export class ScannerExportStepComponent {
     this.exporting.set(true);
     try {
       const canvases = this.thumbnails().map((t) => t.canvas);
-      const pdfBlob = buildMultiPagePdf(canvases);
+      const pdfBlob = await buildMultiPagePdf(canvases);
       const pages = await Promise.all(
         this.thumbnails().map(async (t) => ({ id: t.id, blob: await canvasToBlob(t.canvas) }))
       );

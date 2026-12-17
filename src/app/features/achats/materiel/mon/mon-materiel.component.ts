@@ -1,4 +1,5 @@
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
+import { ScrollHintDirective } from '../../../../shared/directives/scroll-hint.directive';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -32,7 +33,7 @@ interface OpenForm {
 /** « Mon matériel » — what I hold, what is offered to me (to accept or refuse), what I offered and nobody answered yet. */
 @Component({
   selector: 'app-mon-materiel',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, EntrantsListComponent, ImageLightboxComponent],
+  imports: [LoadErrorComponent, ScrollHintDirective, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, EntrantsListComponent, ImageLightboxComponent],
   templateUrl: './mon-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './in-card.scss', './mon-materiel.component.scss'],
 })

@@ -1,10 +1,11 @@
-import jsPDF from 'jspdf';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 
 /** One PDF page per canvas, each page sized to that canvas's own pixel dimensions (no A4
  * letterboxing/distortion decisions needed for this prototype). */
-export function buildMultiPagePdf(canvases: HTMLCanvasElement[]): Blob {
+export async function buildMultiPagePdf(canvases: HTMLCanvasElement[]): Promise<Blob> {
   if (canvases.length === 0) throw new Error('Aucune page à exporter.');
+  // jsPDF (≈ 125 kB compressed) is loaded when a PDF is actually built, not with every screen.
+  const { default: jsPDF } = await import('jspdf');
   const first = canvases[0];
   const pdf = new jsPDF({ unit: 'px', format: [first.width, first.height] });
 
@@ -17,8 +18,8 @@ export function buildMultiPagePdf(canvases: HTMLCanvasElement[]): Blob {
   return pdf.output('blob');
 }
 
-export function downloadSessionPdf(canvases: HTMLCanvasElement[], filename = 'scan.pdf'): void {
-  downloadBlob(buildMultiPagePdf(canvases), filename);
+export async function downloadSessionPdf(canvases: HTMLCanvasElement[], filename = 'scan.pdf'): Promise<void> {
+  downloadBlob(await buildMultiPagePdf(canvases), filename);
 }
 
 export function downloadPageAsImage(canvas: HTMLCanvasElement, filename: string): void {

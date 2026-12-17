@@ -1,6 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
-import Chart from 'chart.js/auto';
-import html2canvas from 'html2canvas';
+import type { Chart } from 'chart.js';
 import { CHART_TYPE_ICONS, CHART_TYPE_LABELS, ChartSeries, ChartType } from '../../../core/models/common/chart.model';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -68,6 +67,8 @@ export class ChartRendererComponent {
   private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
   private chart: Chart | null = null;
+  /** Bumped at every redraw: a library that arrives late must not draw over a newer request. */
+  private drawToken = 0;
 
   constructor() {
     /**
@@ -84,6 +85,8 @@ export class ChartRendererComponent {
     inject(DestroyRef).onDestroy(() => {
       window.removeEventListener('beforeprint', resizeChart);
       window.removeEventListener('afterprint', resizeChart);
+      this.drawToken++; // a library still loading must not draw on a removed canvas
+      this.chart?.destroy();
     });
 
     effect(() => {
@@ -115,7 +118,10 @@ export class ChartRendererComponent {
       // nothing), so a widget mounting in compact mode could get permanently stuck at the
       // non-compact 360px height. Waiting a frame guarantees the class — and the correct
       // 160px compact height — has landed first.
-      requestAnimationFrame(() => {
+      const token = ++this.drawToken;
+      // chart.js (≈ 80 kB compressed) is loaded the first time a chart is drawn, not with every screen that imports this component.
+      Promise.all([import('chart.js/auto'), new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))]).then(([{ default: Chart }]) => {
+        if (token !== this.drawToken) return;
         this.chart?.destroy();
         // destroy() leaves the canvas' own inline width/height (from the previous instance's
         // measurement) in place — Chart.js's next construction treats an already-sized canvas
@@ -190,7 +196,7 @@ export class ChartRendererComponent {
     if (!canvas) {
       return;
     }
-    html2canvas(canvas).then((rendered) => {
+    import('html2canvas').then(({ default: html2canvas }) => html2canvas(canvas)).then((rendered) => {
       rendered.toBlob((blob) => {
         if (!blob) {
           return;
@@ -212,7 +218,7 @@ export class ChartRendererComponent {
     if (!canvas) {
       return Promise.resolve(null);
     }
-    return html2canvas(canvas).then((rendered) => rendered.toDataURL('image/png'));
+    return import('html2canvas').then(({ default: html2canvas }) => html2canvas(canvas)).then((rendered) => rendered.toDataURL('image/png'));
   }
 
   /** Chart.js has no notion of our CSS custom properties, so axis ticks/gridlines default to a mid-gray tuned for a white canvas — reading the live computed token values keeps them legible once the surface flips dark. */

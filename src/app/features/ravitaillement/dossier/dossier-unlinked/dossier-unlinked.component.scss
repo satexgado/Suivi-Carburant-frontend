@@ -2,6 +2,11 @@
   display: block;
 }
 
+// Nothing to link: the empty host must not leave a gap in the dossier's column (audit R15).
+:host:empty {
+  display: none;
+}
+
 .unlinked {
   display: flex;
   align-items: flex-start;

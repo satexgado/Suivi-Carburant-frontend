@@ -10,7 +10,7 @@
 
 <!-- Views: one tab each, with its size; the user's own saved views come after the built-in ones. -->
 <nav class="historique-tabs" aria-label="Vues">
-  <div class="historique-tabs__list" role="tablist">
+  <div class="historique-tabs__list" role="tablist" appScrollHint>
     @for (tab of visibleTabs(); track tab.id) {
       <button type="button" role="tab" class="historique-tab" [class.historique-tab--active]="activeViewId() === tab.id" [attr.aria-selected]="activeViewId() === tab.id" (click)="selectView(tab.id)">
         {{ tab.label }}

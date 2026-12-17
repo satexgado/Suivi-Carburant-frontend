@@ -5,7 +5,11 @@
     @if (!page()) {
       <span class="dossier-num">{{ d.numero }}</span>
     }
-    <h2 class="dossier-title" [class.dossier-title--page]="page()">{{ d.objet }}</h2>
+    @if (page()) {
+      <h1 class="dossier-title dossier-title--page">{{ d.objet }}</h1>
+    } @else {
+      <h2 class="dossier-title">{{ d.objet }}</h2>
+    }
   </div>
   <div class="dossier-head__badges">
     <ds-badge [variant]="badge().variant">{{ badge().label }}</ds-badge>

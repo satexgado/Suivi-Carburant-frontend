@@ -69,7 +69,7 @@
   </div>
 
   @if (onglet() === 'unite') {
-    <div class="chips">
+    <div class="chips" appScrollHint>
       @if (tableau(); as t) {
         <button type="button" class="chip chip--warn" [class.chip--on]="sansReponse()" [attr.aria-pressed]="sansReponse()" (click)="toggleSansReponse()">Sans réponse 48 h · {{ t.mouvements.enRetard }}</button>
         <button type="button" class="chip" [class.chip--on]="enReparation()" [attr.aria-pressed]="enReparation()" (click)="toggleReparation()">En réparation · {{ t.parc.enReparation ?? 0 }}</button>

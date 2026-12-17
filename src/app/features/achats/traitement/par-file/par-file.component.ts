@@ -6,6 +6,7 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-sta
 import { narrowScreen } from '../narrow-screen';
 import { daysLabel, waitDays } from '../traitement.util';
 import { TraiterPanelComponent } from './traiter-panel.component';
+import { ScrollHintDirective } from '../../../../shared/directives/scroll-hint.directive';
 import type { Queue } from '../traitement.component';
 
 /**
@@ -15,7 +16,7 @@ import type { Queue } from '../traitement.component';
  */
 @Component({
   selector: 'app-par-file',
-  imports: [LoadErrorComponent, EmptyStateComponent, TraiterPanelComponent],
+  imports: [LoadErrorComponent, EmptyStateComponent, TraiterPanelComponent, ScrollHintDirective],
   templateUrl: './par-file.component.html',
   styleUrl: './par-file.component.scss',
 })

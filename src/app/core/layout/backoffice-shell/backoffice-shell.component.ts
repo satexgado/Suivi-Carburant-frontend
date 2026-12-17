@@ -163,14 +163,27 @@ export class BackofficeShellComponent {
     // (an action taken on another screen, or by a colleague, changes it — no polling needed for a count this cheap).
     const actsOnQueue = () =>
       this.authService.hasAnyPermission([Permission.MaterielEstimer, Permission.MaterielValider, Permission.MaterielApprovisionner]);
+    // The first read at start-up and the one at the end of the first navigation are the same read: `readOnce` drops the second
+    // when it follows the first by less than 2 s (it was sent twice on every page load).
+    const readOnce = (read: () => void) => {
+      let last = 0;
+      return () => {
+        const now = Date.now();
+        if (now - last < 2000) return;
+        last = now;
+        read();
+      };
+    };
     if (actsOnQueue()) {
-      this.achats.refreshCounts();
-      this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.achats.refreshCounts());
+      const readQueue = readOnce(() => this.achats.refreshCounts());
+      readQueue();
+      this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => readQueue());
     }
     // « Mon matériel » badge: what is offered to me and waits for my answer.
     if (this.authService.hasAnyPermission([Permission.MaterielDemander, Permission.MaterielEtat])) {
-      this.materiel.mon().subscribe({ error: () => undefined });
-      this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.materiel.mon().subscribe({ error: () => undefined }));
+      const readMine = readOnce(() => this.materiel.mon().subscribe({ error: () => undefined }));
+      readMine();
+      this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => readMine());
     }
     if (this.authService.hasPermission(Permission.AnomaliesRead)) {
       this.badges.refreshAnomalies();

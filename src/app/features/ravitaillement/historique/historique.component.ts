@@ -44,6 +44,7 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { PERIOD_PRESET_OPTIONS as PERIOD_OPTIONS, PeriodPreset, localIso, periodPresetRange as periodRange } from '../../../core/utils/period.util';
 import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scroll.directive';
+import { ScrollHintDirective } from '../../../shared/directives/scroll-hint.directive';
 
 interface HistoriqueListSnapshot {
   rows: DemandeCarburant[];
@@ -111,6 +112,7 @@ function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
 @Component({
   selector: 'app-historique',
   imports: [
+    ScrollHintDirective,
     DatePipe,
     NgTemplateOutlet,
     RouterLink,

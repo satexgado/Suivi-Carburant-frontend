@@ -80,7 +80,12 @@
                   <h2 class="text-xl dashboard__section-title"><i [class]="widget.icon"></i> Dépenses carburant</h2>
                   <a routerLink="/statistiques" class="text-sm dashboard__section-link">Voir les statistiques →</a>
                 </div>
-                <app-dashboard-report-widget [reportId]="spendTrendReportId()!" [pinned]="false" />
+                <!-- Loaded when it scrolls into view: its two calls (the report and its figures) and the chart code are not needed to show the tiles above. -->
+                @defer (on viewport) {
+                  <app-dashboard-report-widget [reportId]="spendTrendReportId()!" [pinned]="false" />
+                } @placeholder {
+                  <div style="min-height: 12rem" aria-hidden="true"></div>
+                }
               </ds-card>
             }
           }
@@ -380,7 +385,11 @@
   @if (reportWidgetIds().length > 0) {
     <div class="dashboard__reports">
       @for (id of reportWidgetIds(); track id) {
-        <app-dashboard-report-widget [reportId]="id" (unpin)="onUnpinReport(id)" />
+        @defer (on viewport) {
+          <app-dashboard-report-widget [reportId]="id" (unpin)="onUnpinReport(id)" />
+        } @placeholder {
+          <div style="min-height: 12rem" aria-hidden="true"></div>
+        }
       }
     </div>
   }

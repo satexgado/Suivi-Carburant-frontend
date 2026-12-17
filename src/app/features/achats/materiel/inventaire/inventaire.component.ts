@@ -1,5 +1,6 @@
 import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
+import { ScrollHintDirective } from '../../../../shared/directives/scroll-hint.directive';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -26,7 +27,7 @@ type Onglet = 'unite' | 'consommables';
  */
 @Component({
   selector: 'app-inventaire-materiel',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, RouterLink, DsBadgeComponent, DsCardComponent, EmptyStateComponent, MouvementFormComponent],
+  imports: [LoadErrorComponent, ScrollHintDirective, ApercuLinkDirective, FormsModule, RouterLink, DsBadgeComponent, DsCardComponent, EmptyStateComponent, MouvementFormComponent],
   templateUrl: './inventaire.component.html',
   styleUrls: ['../materiel.shared.scss', './inventaire.component.scss'],
 })

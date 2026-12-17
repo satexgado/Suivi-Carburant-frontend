@@ -89,6 +89,17 @@
     outline: none;
     box-shadow: var(--shadow-focus-thin);
   }
+
+  // 44px touch area around the 20px pencil, without moving the figure.
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+  }
 }
 
 .figure__edit-row {

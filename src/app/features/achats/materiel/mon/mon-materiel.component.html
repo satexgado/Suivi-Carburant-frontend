@@ -11,7 +11,7 @@
   <p class="text-sm">Chargement…</p>
 } @else if (data(); as d) {
   <nav class="historique-tabs" aria-label="Sections">
-    <div class="historique-tabs__list" role="tablist">
+    <div class="historique-tabs__list" role="tablist" appScrollHint>
       @for (tab of tabs(); track tab.id) {
         <button type="button" role="tab" class="historique-tab" [class.historique-tab--active]="activeTab() === tab.id" [attr.aria-selected]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">
           {{ tab.label }}

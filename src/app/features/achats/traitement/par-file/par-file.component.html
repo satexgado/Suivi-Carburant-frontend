@@ -1,5 +1,5 @@
 <div class="file" [class.file--detail]="mobileDetail()" (keydown)="onKeydown($event)">
-  <nav class="rail" aria-label="Files de traitement">
+  <nav class="rail" aria-label="Files de traitement" appScrollHint>
     <p class="rail__title">Files</p>
     @for (q of queues(); track q.key) {
       <button type="button" class="queue" [class.queue--on]="current()?.key === q.key" [class]="'queue--' + q.key" [attr.aria-current]="current()?.key === q.key ? 'true' : null" (click)="selectQueue(q)">
