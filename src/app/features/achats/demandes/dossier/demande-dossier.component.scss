@@ -1,0 +1,581 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  // The two-column layout depends on the room the host gives the file (full page vs queue), not on the viewport.
+  container-type: inline-size;
+}
+
+// ---- header ----
+.dossier-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dossier-head__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.dossier-title {
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+
+  &--page {
+    font-size: var(--text-2xl);
+  }
+}
+
+.dossier-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+
+.dossier-head__badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.dossier-substep,
+.muted {
+  color: var(--color-text-tertiary);
+}
+
+.dossier-meta {
+  color: var(--color-text-secondary);
+}
+
+.dossier-justif {
+  margin: var(--space-3) 0 0;
+  white-space: pre-line;
+  color: var(--color-text-secondary);
+}
+
+// ---- steps: one bar per step, finished = brand, running = orange, to come = grey ----
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.steps__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.steps__bar {
+  height: 4px;
+  border-radius: 2px;
+  margin-bottom: var(--space-2);
+  background: var(--color-border);
+}
+
+.steps__label {
+  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+}
+
+.steps__sub {
+  min-height: 1.2em;
+  color: var(--color-text-secondary);
+}
+
+.steps__item--done {
+  .steps__bar {
+    background: var(--color-brand);
+  }
+
+  .steps__label {
+    color: var(--color-text-primary);
+  }
+}
+
+.steps__item--current {
+  .steps__bar {
+    background: var(--color-warning);
+  }
+
+  .steps__label {
+    color: var(--color-text-primary);
+  }
+}
+
+.steps__item--stopped {
+  .steps__bar {
+    background: var(--color-danger);
+  }
+
+  .steps__label {
+    color: var(--color-danger);
+  }
+}
+
+// « Approvisionnement » must stay on one line when the seven bars are squeezed.
+@container (max-width: 900px) {
+  .steps__label {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@container (max-width: 800px) {
+  .steps__label {
+    font-size: var(--text-2xs);
+  }
+}
+
+@container (min-width: 1000px) {
+  .lines .supplier {
+    display: block;
+  }
+}
+
+@container (max-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: var(--space-3);
+  }
+}
+
+@container (max-width: 420px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ---- notices ----
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+
+  &--danger {
+    border-color: var(--color-danger, #b42318);
+    background: color-mix(in srgb, var(--color-danger, #b42318) 8%, transparent);
+  }
+
+  &--info {
+    border-color: var(--color-primary, #1d4ed8);
+    background: color-mix(in srgb, var(--color-primary, #1d4ed8) 8%, transparent);
+  }
+}
+
+// ---- layout: file on the left, the action and the story on the right ----
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.grid__main,
+.grid__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@container (min-width: 820px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+}
+
+// ---- blocks ----
+.block__title {
+  margin: 0 0 var(--space-3);
+}
+
+.block__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+
+  .block__title {
+    margin-bottom: var(--space-3);
+  }
+}
+
+.block__note {
+  margin: 0;
+}
+
+.block__foot {
+  margin: var(--space-3) 0 0;
+}
+
+.frozen {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+
+  th {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+  }
+
+  td,
+  tfoot th {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  tfoot th {
+    padding-left: 0;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-primary);
+    border-bottom: none;
+    border-top: 1px solid var(--color-border-strong, var(--color-border));
+  }
+
+  tfoot td {
+    border-top: 1px solid var(--color-border-strong, var(--color-border));
+    border-bottom: none;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  td:first-child {
+    min-width: 150px;
+  }
+
+  td,
+  th {
+    padding-inline: var(--space-1-5);
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  // The supplier is not in the mockup: shown under the article only when the file has room (always in the tooltip).
+  .supplier {
+    display: none;
+  }
+
+  .deliv {
+    margin-top: 2px;
+    max-width: 12ch;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.neg {
+  color: var(--color-success);
+}
+
+.pos {
+  color: var(--color-danger);
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  color: var(--color-primary, #1d4ed8);
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+
+  dd {
+    margin: 2px 0 0;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-weight: var(--font-weight-normal);
+
+    .link-btn {
+      text-decoration: underline;
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+// ---- actions ----
+.action {
+  border-left: 3px solid var(--color-primary, #1d4ed8);
+}
+
+
+
+.action__buttons {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+
+  &--stack {
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn {
+      justify-content: center;
+    }
+  }
+}
+
+
+.side-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+
+
+
+
+// ---- history ----
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.history__item {
+  display: flex;
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
+.history__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--color-brand);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---- Narrow (< 520px of width): the lines of the request are cards, not a 440px table that scrolls sideways ----
+@container (max-width: 520px) {
+  .table-wrap:has(> .lines:not(.lines--form)) {
+    overflow: visible;
+  }
+
+  .lines:not(.lines--form) {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tfoot {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas:
+        'art art art'
+        'qte est reel'
+        'ecart liv liv';
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg, 12px);
+      background: var(--color-surface);
+    }
+
+    tbody td,
+    tbody tr:last-child td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+
+    tbody td.c-art { grid-area: art; min-width: 0; }
+    tbody td.c-qte { grid-area: qte; }
+    tbody td.c-est { grid-area: est; }
+    tbody td.c-reel { grid-area: reel; }
+    tbody td.c-ecart { grid-area: ecart; }
+    tbody td.c-liv { grid-area: liv; }
+
+    // The label of each figure sits above it (« Estimé », « Réel »…).
+    tbody td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      color: var(--color-text-tertiary);
+      font-family: var(--font-sans, inherit);
+      font-size: var(--text-2xs);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tfoot {
+      margin-top: var(--space-3);
+    }
+
+    tfoot tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-4);
+      padding: var(--space-3);
+      border: 1px solid var(--color-border-strong, var(--color-border));
+      border-radius: var(--radius-lg, 12px);
+      background: var(--color-sunken);
+    }
+
+    tfoot th.f-label {
+      flex: 1 1 100%;
+      padding: 0;
+      border: none;
+    }
+
+    tfoot td {
+      display: block;
+      padding: 0;
+      border: none;
+      text-align: left;
+    }
+
+    tfoot td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--color-text-tertiary);
+      font-family: var(--font-sans, inherit);
+      font-size: var(--text-2xs);
+      font-weight: var(--font-weight-normal);
+      text-transform: uppercase;
+    }
+
+    tfoot td.f-empty {
+      display: none;
+    }
+  }
+}
+
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs__type {
+  display: inline-block;
+  min-width: 9rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.docs--archive {
+  opacity: 0.65;
+}
+
+.docs__warn {
+  color: var(--color-warning-text);
+}

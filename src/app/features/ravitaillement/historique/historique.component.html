@@ -404,8 +404,17 @@
   }
 </ds-card>
 
-@if (meta(); as m) {
-  <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
+@if (meta()) {
+  <!-- The sentinel of the infinite scroll: asks for the next page as it nears the viewport. -->
+  <div class="historique-sentinel" appInfiniteScroll scrollMargin="320px" [scrollDisabled]="loading() || loadingMore() || loadMoreFailed() || !hasMore()" (appInfiniteScroll)="loadMore()"></div>
+  @if (loadingMore()) {
+    <p class="historique-more" role="status">Chargement des demandes suivantes…</p>
+  } @else if (loadMoreFailed()) {
+    <p class="historique-more" role="alert">
+      Impossible de charger la suite.
+      <button type="button" class="historique-more__retry" (click)="loadMore()">Réessayer</button>
+    </p>
+  }
 }
 
 <ng-template #rowActionsTpl let-demande>

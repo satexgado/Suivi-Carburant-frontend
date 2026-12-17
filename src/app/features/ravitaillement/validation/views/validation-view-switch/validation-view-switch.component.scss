@@ -24,9 +24,11 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+      color: var(--color-text-primary);
+    }
   }
 
   &:focus-visible {
@@ -40,9 +42,11 @@
   color: var(--color-on-navy);
   font-weight: var(--font-weight-semibold);
 
-  &:hover {
-    background: var(--color-navy);
-    color: var(--color-on-navy);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-navy);
+      color: var(--color-on-navy);
+    }
   }
 }
 

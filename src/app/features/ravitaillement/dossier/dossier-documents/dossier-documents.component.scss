@@ -25,8 +25,10 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {
@@ -40,8 +42,10 @@
   border-color: var(--color-navy);
   color: var(--color-on-navy);
 
-  &:hover {
-    background: var(--color-navy);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-navy);
+    }
   }
 }
 
@@ -103,8 +107,10 @@
   color: #fff;
   cursor: pointer;
 
-  &:hover {
-    background: rgba(15, 27, 42, 0.9);
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(15, 27, 42, 0.9);
+    }
   }
 
   &:focus-visible {

@@ -1,0 +1,3 @@
+// Same screen as the fuel Historique: its styles are reused as they are (views as tabs, filter pills, rows grouped by day, cards on a
+// phone) rather than copied, so the two pages cannot drift apart.
+@use '../../../ravitaillement/historique/historique.component.scss';

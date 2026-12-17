@@ -29,8 +29,10 @@
   color: var(--color-accent);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -266,8 +268,10 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -361,8 +365,10 @@
   text-decoration: none;
   cursor: pointer;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -378,8 +384,10 @@
 .pleins-row {
   cursor: pointer;
 
-  &:hover td {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover td {
+      background: var(--color-surface-2);
+    }
   }
 }
 

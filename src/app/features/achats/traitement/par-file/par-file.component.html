@@ -1,0 +1,67 @@
+<div class="file" [class.file--detail]="mobileDetail()" (keydown)="onKeydown($event)">
+  <nav class="rail" aria-label="Files de traitement">
+    <p class="rail__title">Files</p>
+    @for (q of queues(); track q.key) {
+      <button type="button" class="queue" [class.queue--on]="current()?.key === q.key" [class]="'queue--' + q.key" [attr.aria-current]="current()?.key === q.key ? 'true' : null" (click)="selectQueue(q)">
+        <span class="queue__icon" aria-hidden="true"><i class="fas" [class]="q.icon"></i></span>
+        <span class="queue__text"><span class="queue__label">{{ q.label }}</span><span class="queue__hint">{{ q.hint }}</span></span>
+        <span class="queue__n">{{ counts().files[q.key] ?? 0 }}</span>
+      </button>
+    }
+    <div class="keys">
+      <p class="rail__title">Raccourcis</p>
+      <p class="keys__row"><span class="keys__cap"><kbd>Ctrl</kbd> + <kbd>↵</kbd></span><span>{{ shortcut() }}</span></p>
+      <p class="keys__row"><span class="keys__cap"><kbd><i class="fas fa-arrow-up" aria-hidden="true"></i></kbd></span><span>Précédente</span><span class="keys__cap"><kbd><i class="fas fa-arrow-down" aria-hidden="true"></i></kbd></span><span>Suivante</span></p>
+    </div>
+  </nav>
+
+  <section class="queue-list" [attr.aria-label]="current()?.label ?? 'File'">
+    <header class="qhead">
+      <h2 class="qhead__title">{{ current()?.label }}</h2>
+      <span class="qhead__count mono">{{ processed() }} / {{ sessionTotal() }} traitées</span>
+      <span class="qhead__bar" role="progressbar" aria-label="Progression" [attr.aria-valuenow]="processed()" aria-valuemin="0" [attr.aria-valuemax]="sessionTotal()"><span class="qhead__fill" [style.width.%]="progress()"></span></span>
+      <button type="button" class="qhead__refresh" title="Actualiser la file" aria-label="Actualiser la file" (click)="refresh()"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>
+    </header>
+
+    @if (loading()) {
+      <p class="state text-sm">Chargement…</p>
+    } @else if (failed()) {
+      <p class="state text-sm">Impossible de charger la file. Réessayez dans un instant.</p>
+    } @else if (rows().length === 0) {
+      <app-empty-state icon="fas fa-check-circle" title="Rien à traiter" [message]="current()?.empty ?? ''" />
+    } @else {
+      <ul class="items">
+        @for (row of rows(); track row.id) {
+          <li>
+            <button type="button" class="item" [class.item--on]="selectedId() === row.id" [attr.aria-current]="selectedId() === row.id ? 'true' : null" (click)="select(row.id)">
+              <span class="item__mark" aria-hidden="true">@if (selectedId() === row.id) { <i class="fas fa-play"></i> } @else { <span class="item__circle"></span> }</span>
+              <span class="item__main">
+                <span class="item__top">
+                  <span class="mono item__num">{{ row.numero }}</span>
+                  @if (row.urgence !== 'normale') { <span class="urg" [class.urg--bloquant]="row.urgence === 'bloquant'">{{ row.urgence === 'bloquant' ? 'Bloquant' : 'Urgente' }}</span> }
+                  <span class="item__info">{{ info(row) }}</span>
+                </span>
+                <span class="item__objet">{{ row.objet }}</span>
+                <span class="item__meta">{{ row.demandeur }}@if (row.projet) { · {{ row.projet.nom }} }</span>
+              </span>
+              <span class="item__age mono" [class.item__age--late]="row.enRetard" [attr.title]="row.enRetard ? 'En retard sur la date de réception souhaitée' : 'Jours à cette étape'">{{ daysLabel(waited(row)) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <aside class="chain" aria-live="polite">
+    @if (selected(); as d) {
+      <header class="chain__head">
+        <button type="button" class="chain__back" aria-label="Retour à la liste" (click)="closeDetail()"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+        <span class="chain__title"><i class="fas fa-step-forward" aria-hidden="true"></i> Enchaîner</span>
+        <span class="mono chain__pos">{{ index() + 1 }} sur {{ rows().length }}</span>
+      </header>
+      <app-traiter-panel [demande]="d" (done)="onDone($event)" (changed)="onChanged($event)" (skip)="skip()" />
+    } @else if (!loading()) {
+      <p class="state text-sm">Aucune demande à traiter dans cette file.</p>
+    }
+  </aside>
+</div>

@@ -76,8 +76,10 @@
   font: inherit;
   cursor: pointer;
 
-  &:hover .chart-stack {
-    filter: brightness(0.94);
+  @media (hover: hover) {
+    &:hover .chart-stack {
+      filter: brightness(0.94);
+    }
   }
 
   &:focus-visible {

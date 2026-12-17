@@ -1,0 +1,61 @@
+:host {
+  display: contents;
+}
+
+// Closed, the drawer must not take room in the page.
+app-preview-drawer {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.fiche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+}
+
+.fiche__cats {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.fiche__legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.fiche__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fiche__count {
+  color: var(--color-text-tertiary);
+}
+
+.fiche__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.fiche__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

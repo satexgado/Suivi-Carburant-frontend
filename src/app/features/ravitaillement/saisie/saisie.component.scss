@@ -121,9 +121,11 @@
   font: inherit;
   cursor: pointer;
 
-  &:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
   }
 
   &:focus-visible {

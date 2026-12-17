@@ -5,6 +5,11 @@
   } @else if (loading()) {
     <span class="skeleton skeleton-count" aria-hidden="true"></span>
   }
+  <!-- Cards (narrow card): the column headers are gone, so the two sortable ones stay reachable here. -->
+  <div class="sort-bar" role="group" aria-label="Trier les demandes">
+    <button type="button" class="sort sort-bar__btn" (click)="sortChange.emit('date')">Date <i [class]="icon('date')" aria-hidden="true"></i></button>
+    <button type="button" class="sort sort-bar__btn" (click)="sortChange.emit('montant')">Montant <i [class]="icon('montant')" aria-hidden="true"></i></button>
+  </div>
 </div>
 
 <div class="table-scroll">
@@ -29,20 +34,20 @@
     <tbody>
       @for (row of rows(); track row.line.id) {
         <tr>
-          <td class="mono muted" [attr.title]="row.line.date">{{ row.date }}</td>
-          <td class="mono vehicle">{{ row.line.matricule }}</td>
-          <td class="clip">{{ row.line.chauffeur }}</td>
-          <td class="clip muted">{{ row.place }}</td>
-          <td class="clip muted">{{ row.line.projet ?? '—' }}</td>
-          <td class="num mono">{{ row.litres }}</td>
-          <td class="num mono muted">{{ row.prix }}</td>
-          <td class="num mono amount" [class.amount--over]="row.over" [attr.title]="row.over ? 'Au-dessus du plafond' : null">{{ row.line.montant | fcfa: false }}</td>
-          <td><ds-badge [variant]="row.validated ? 'success' : 'info'">{{ row.validated ? 'Validée' : 'En attente' }}</ds-badge></td>
+          <td class="mono muted c-date" data-label="Date" [attr.title]="row.line.date">{{ row.date }}</td>
+          <td class="mono vehicle c-veh">{{ row.line.matricule }}</td>
+          <td class="clip c-chauf">{{ row.line.chauffeur }}</td>
+          <td class="clip muted c-site" data-label="Site">{{ row.place }}</td>
+          <td class="clip muted c-projet" data-label="Projet">{{ row.line.projet ?? '—' }}</td>
+          <td class="num mono c-litres" data-label="Litres">{{ row.litres }}</td>
+          <td class="num mono muted c-prix" data-label="Prix/L">{{ row.prix }}</td>
+          <td class="num mono amount c-amount" [class.amount--over]="row.over" [attr.title]="row.over ? 'Au-dessus du plafond' : null">{{ row.line.montant | fcfa: false }}</td>
+          <td class="c-status"><ds-badge [variant]="row.validated ? 'success' : 'info'">{{ row.validated ? 'Validée' : 'En attente' }}</ds-badge></td>
         </tr>
       }
       @if (loading() && lines().length === 0) {
         @for (i of skeleton; track i) {
-          <tr aria-hidden="true">
+          <tr aria-hidden="true" class="row-skeleton">
             <td colspan="9"><span class="skeleton skeleton--text skeleton-row"></span></td>
           </tr>
         }
@@ -50,7 +55,7 @@
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="5">
+        <td colspan="5" class="f-total">
           Total ·
           @if (totals()) {
             {{ totals()!.count }} demandes
@@ -60,7 +65,7 @@
             —
           }
         </td>
-        <td class="num mono">
+        <td class="num mono f-litres" data-label="Litres">
           @if (totals()) {
             {{ totalLitres() }}
           } @else if (loading()) {
@@ -69,8 +74,8 @@
             —
           }
         </td>
-        <td></td>
-        <td class="num mono">
+        <td class="f-empty"></td>
+        <td class="num mono f-montant" data-label="Montant">
           @if (totals()) {
             {{ totals()!.montant | fcfa }}
           } @else if (loading()) {
@@ -79,7 +84,7 @@
             —
           }
         </td>
-        <td></td>
+        <td class="f-empty"></td>
       </tr>
     </tfoot>
   </table>

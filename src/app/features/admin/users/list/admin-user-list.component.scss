@@ -47,8 +47,10 @@
     font-size: var(--text-sm);
   }
 
-  tbody tr:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    tbody tr:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   tbody tr:last-child td {

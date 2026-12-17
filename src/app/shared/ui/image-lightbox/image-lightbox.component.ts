@@ -22,8 +22,11 @@ export class ImageLightboxComponent {
   readonly open = input(false);
   readonly src = input<string | null>(null);
   readonly alt = input('');
+  /** Shows a « Remplacer » button in the toolbar (the owner screen opens its file picker on `replace`). */
+  readonly replaceable = input(false);
 
   readonly closed = output<void>();
+  readonly replace = output<void>();
 
   protected readonly scale = signal(1);
   protected readonly translateX = signal(0);

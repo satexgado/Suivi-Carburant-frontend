@@ -1,0 +1,177 @@
+<app-preview-drawer [open]="panneau() !== null" [title]="titre()" [fill]="true" (closed)="fermer()">
+  <div class="volet">
+    @if (fiche(); as f) {
+    @let four = f.fournisseur;
+    @switch (panneau()) {
+      @case ('commandes') {
+        <p class="discret intro">{{ four.nom }} · 12 derniers mois. Cliquez sur une commande pour son détail.</p>
+        <ul class="liste">
+          @for (c of f.commandes; track c.demandeId) {
+            <li>
+              <div>
+                <button type="button" class="lien-ligne" (click)="ouvrirCommande(c, true)">{{ resume(c) }}</button>
+                <span class="discret">
+                  <span class="mono-fin">{{ c.numero }}</span> · {{ jour(c.date) }}
+                  @if (c.total != null) {
+                    · <span class="mono-fin">{{ c.total | number: '1.0-0' : 'fr' }}</span> FCFA
+                  }
+                </span>
+              </div>
+              <ds-badge [variant]="livraisonVariant(c.livraison)">{{ livraisonLabel(c.livraison) }}</ds-badge>
+            </li>
+          } @empty {
+            <li class="discret">Aucune commande à afficher sur la période.</li>
+          }
+        </ul>
+      }
+      @case ('commande') {
+        @let c = commande()!;
+        @if (depuisListe()) {
+          <button type="button" class="lien retour" (click)="panneau.set('commandes')">‹ Toutes les commandes</button>
+        }
+        <dl class="paires">
+          <div><dt>Demande</dt><dd><a class="lien mono" [appApercuDemande]="c.demandeId">{{ c.numero }}</a></dd></div>
+          @if (canSeePrices()) {
+            <div><dt>Bon de commande</dt><dd class="mono">{{ c.bonCommande || '—' }}</dd></div>
+          }
+          <div><dt>Commandée le</dt><dd>{{ jour(c.date, true) }}</dd></div>
+          <div><dt>Livraison</dt><dd><ds-badge [variant]="livraisonVariant(c.livraison)">{{ livraisonLabel(c.livraison) }}</ds-badge></dd></div>
+        </dl>
+        <h3>Articles</h3>
+        <ul class="liste">
+          @for (l of c.lignes; track $index) {
+            <li>
+              <div>
+                <strong>{{ l.libelle }}</strong>
+                <span class="discret">
+                  @if (l.prixReel != null) {
+                    <span class="mono-fin">{{ l.quantite }} × {{ l.prixReel | number: '1.0-0' : 'fr' }}</span>
+                    @if (l.prixEstime != null) {
+                      · estimé <span class="mono-fin">{{ l.prixEstime | number: '1.0-0' : 'fr' }}</span>
+                    }
+                  } @else {
+                    Quantité : {{ l.quantite }}
+                  }
+                </span>
+              </div>
+              @if (l.ecart != null) {
+                <ds-badge [variant]="ecartVariant(l.ecart)">{{ ecartLabel(l.ecart) }}</ds-badge>
+              }
+            </li>
+          }
+        </ul>
+        @if (c.total != null) {
+          <p class="total"><strong>Total</strong> <span class="mono">{{ c.total | number: '1.0-0' : 'fr' }} FCFA</span></p>
+        }
+        @if (c.justificatifs; as docs) {
+          <h3>Justificatifs</h3>
+          @for (j of docs; track j.id) {
+            <button type="button" class="lien doc-lien" (click)="ouvrirFichier(j)">{{ nomDocument(j) }}</button>
+          } @empty {
+            <p class="discret">Aucun document joint.</p>
+          }
+        }
+      }
+      @case ('articles') {
+        <p class="discret intro">Ce que ce fournisseur a livré sur 12 mois.{{ canSeePrices() ? ' L’écart compare le dernier prix payé à l’estimation.' : '' }}</p>
+        <ul class="liste">
+          @for (a of f.articles; track a.libelle) {
+            <li>
+              <div>
+                <strong>{{ a.libelle }}</strong>
+                <span class="discret">
+                  {{ a.quantite }} {{ a.quantite > 1 ? 'commandés' : 'commandé' }} ·
+                  @if (a.prix != null) {
+                    dernier prix <span class="mono-fin">{{ a.prix | number: '1.0-0' : 'fr' }}</span> FCFA ·
+                  }
+                  {{ jour(a.date) }}
+                </span>
+              </div>
+              @if (a.ecart != null) {
+                <ds-badge [variant]="ecartVariant(a.ecart)">{{ ecartLabel(a.ecart) }}</ds-badge>
+              }
+            </li>
+          } @empty {
+            <li class="discret">Aucun article sur la période.</li>
+          }
+        </ul>
+      }
+      @case ('documents') {
+        <div class="segmented-control onglets" role="group" aria-label="Type de document">
+          @for (o of filtres(); track o.valeur) {
+            <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="filtre() === o.valeur" [attr.aria-pressed]="filtre() === o.valeur" (click)="filtre.set(o.valeur)">{{ o.label }}</button>
+          }
+        </div>
+        <ul class="liste">
+          @for (j of documents(); track j.id) {
+            <li class="doc">
+              <span class="doc__type" aria-hidden="true">{{ extension(j) }}</span>
+              <div>
+                <strong>{{ j.typeLabel }}</strong>
+                <span class="discret mono-fin">{{ j.numero || j.nom }} · {{ jour(j.date) }}</span>
+              </div>
+              <button type="button" class="lien" [attr.aria-label]="'Ouvrir ' + nomDocument(j)" (click)="ouvrirFichier(j)">Ouvrir</button>
+            </li>
+          } @empty {
+            <li class="discret">Aucun document.</li>
+          }
+        </ul>
+      }
+      @case ('infos') {
+        <dl class="blocs">
+          <dt>Catégories fournies</dt>
+          <dd class="etiquettes">
+            @for (c of four.categories; track c.id) {
+              <ds-badge variant="neutral">{{ c.nom }}</ds-badge>
+            } @empty {
+              —
+            }
+          </dd>
+          <dt>Dans l’annuaire depuis</dt>
+          <dd>{{ f.infos.depuis ? jour(f.infos.depuis, true) : '—' }}</dd>
+          <dt>Première commande</dt>
+          <dd>
+            @if (f.infos.premiereCommande; as p) {
+              {{ jour(p.date, true) }} · <a class="mono ref" [appApercuDemande]="p.demandeId">{{ p.numero }}</a>
+            } @else {
+              —
+            }
+          </dd>
+          <dt>Choisi à l’estimation</dt>
+          <dd>{{ f.infos.lignesEstimees }} ligne{{ f.infos.lignesEstimees > 1 ? 's' : '' }}, retenu à la commande sur {{ f.infos.lignesRetenues }}</dd>
+        </dl>
+        <h3>Commandes par mois</h3>
+        <svg class="courbe" viewBox="0 0 300 40" role="img" [attr.aria-label]="(canSeePrices() ? 'Montant commandé' : 'Nombre de commandes') + ' sur 12 mois'">
+          <line x1="0" x2="300" y1="4" y2="4" />
+          <line x1="0" x2="300" y1="20" y2="20" />
+          <line x1="0" x2="300" y1="37" y2="37" />
+          <polygon [attr.points]="courbe().aire" />
+          <polyline [attr.points]="courbe().ligne" />
+          @if (courbe().dernier; as d) {
+            <circle [attr.cx]="d.x" [attr.cy]="d.y" r="2.5" />
+          }
+        </svg>
+        <p class="discret">{{ canSeePrices() ? 'Montant commandé, milliers de FCFA' : 'Nombre de commandes' }} · 12 mois</p>
+      }
+    }
+    } @else {
+      <p class="discret" role="status">Chargement…</p>
+    }
+  </div>
+  <div class="volet__pied">
+    @if (panneau() === 'infos' && canWrite() && fiche(); as f) {
+      <button type="button" class="btn btn--secondary btn--sm" [disabled]="saving()" (click)="basculerActif.emit()">{{ f.fournisseur.actif ? 'Désactiver le fournisseur' : 'Réactiver le fournisseur' }}</button>
+      <button type="button" class="btn btn--primary btn--sm" (click)="demanderModification()">Modifier la fiche</button>
+    } @else {
+      <button type="button" class="btn btn--secondary btn--sm" (click)="fermer()">Fermer</button>
+      @if (lienFiche() && fiche(); as f) {
+        @if (panneau() !== 'commande') {
+          <a class="btn btn--primary btn--sm" [routerLink]="['/achats/fournisseurs', f.fournisseur.id]">Ouvrir la fiche</a>
+        }
+      }
+      @if (panneau() === 'commande') {
+        <a class="btn btn--primary btn--sm" [appApercuDemande]="commande()!.demandeId">Ouvrir la demande</a>
+      }
+    }
+  </div>
+</app-preview-drawer>

@@ -213,3 +213,31 @@ export function rangeToPeriodSelection(from: string, to: string): PeriodSelectio
   }
   return { key: 'custom', from, to };
 }
+
+/** The quick choices of the « Période » filter pill of the lists (Historique, Demandes de matériel). */
+export type PeriodPreset = 'aujourdhui' | '7j' | '30j' | 'ce_mois' | 'mois_dernier';
+
+export const PERIOD_PRESET_OPTIONS: { value: PeriodPreset; label: string }[] = [
+  { value: 'aujourdhui', label: "Aujourd'hui" },
+  { value: '7j', label: '7 derniers jours' },
+  { value: '30j', label: '30 derniers jours' },
+  { value: 'ce_mois', label: 'Ce mois' },
+  { value: 'mois_dernier', label: 'Mois dernier' },
+];
+
+/** The dates (Y-m-d) a Période preset stands for, today being `today`. */
+export function periodPresetRange(preset: PeriodPreset, today = new Date()): { from: string; to: string } {
+  const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+  switch (preset) {
+    case 'aujourdhui':
+      return { from: localIso(day(0)), to: localIso(day(0)) };
+    case '7j':
+      return { from: localIso(day(-6)), to: localIso(day(0)) };
+    case '30j':
+      return { from: localIso(day(-29)), to: localIso(day(0)) };
+    case 'ce_mois':
+      return { from: localIso(new Date(today.getFullYear(), today.getMonth(), 1)), to: localIso(new Date(today.getFullYear(), today.getMonth() + 1, 0)) };
+    default:
+      return { from: localIso(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: localIso(new Date(today.getFullYear(), today.getMonth(), 0)) };
+  }
+}

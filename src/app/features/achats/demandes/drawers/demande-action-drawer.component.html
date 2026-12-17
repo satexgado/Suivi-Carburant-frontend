@@ -1,0 +1,254 @@
+<app-preview-drawer [open]="open()" [title]="action() ? titles[action()!] : ''" [wide]="action() === 'estimation' || action() === 'livraison'" [fill]="true" (closed)="close()">
+  @if (demande(); as d) {
+    <form class="act" (ngSubmit)="$event.preventDefault()">
+      <datalist id="act-fournisseurs">
+        @for (nom of fournisseursConnus(); track nom) {
+          <option [value]="nom"></option>
+        }
+      </datalist>
+      <div class="act__body">
+        <p class="act__who"><span class="mono">{{ d.numero }}</span> · {{ d.objet }}</p>
+
+        @switch (action()) {
+          @case ('estimation') {
+            <div class="act__lines">
+              @for (ligne of d.lignes; track ligne.id) {
+                <div class="act__line">
+                  <p class="act__line-name">{{ ligne.libelle }} <span class="text-xs muted">× {{ ligne.quantite | number: '1.0-2' : 'fr' }} {{ ligne.unite }}</span></p>
+                  <div class="act__line-fields">
+                    <label class="field">
+                      <span class="text-xs muted">Prix unitaire (FCFA)</span>
+                      <input class="input input--num" type="number" min="0" step="any" [attr.aria-label]="'Prix unitaire de ' + ligne.libelle" [ngModel]="drafts()[ligne.id]?.prix" (ngModelChange)="setDraft(ligne.id, { prix: $event })" [name]="'prix' + ligne.id" />
+                    </label>
+                    <label class="field">
+                      <span class="text-xs muted">Fournisseur pressenti</span>
+                      <input class="input" type="text" maxlength="150" list="act-fournisseurs" [attr.aria-label]="'Fournisseur de ' + ligne.libelle" [ngModel]="drafts()[ligne.id]?.fournisseur" (ngModelChange)="setDraft(ligne.id, { fournisseur: $event })" [name]="'four' + ligne.id" />
+                    </label>
+                  </div>
+                  @if (ligne.nouvelArticle) {
+                    <label class="field">
+                      <span class="text-xs muted">Rattacher au catalogue @if (ligne.modeSuivi === 'quantite') { <span class="req">· obligatoire pour un consommable</span> }</span>
+                      <select class="input" [attr.aria-label]="'Article du catalogue pour ' + ligne.libelle" [ngModel]="drafts()[ligne.id]?.articleId" (ngModelChange)="setDraft(ligne.id, { articleId: $event })" [name]="'art' + ligne.id">
+                        <option [ngValue]="null">{{ ligne.modeSuivi === 'quantite' ? 'Choisir un article…' : 'Pas de rattachement' }}</option>
+                        @for (article of catalogueArticles(); track article.id) {
+                          <option [ngValue]="article.id">{{ article.code }} — {{ article.nom }}</option>
+                        }
+                      </select>
+                    </label>
+                  } @else {
+                    <p class="text-xs muted">Catalogue : {{ ligne.articleCode }}</p>
+                  }
+                </div>
+              }
+            </div>
+            <p class="act__sum"><span class="muted">Total estimé</span> <strong>{{ totalEstimeDraft() !== null ? (totalEstimeDraft() | fcfa) : '—' }}</strong></p>
+            <div class="act__aside">
+              <label class="field">
+                <span class="text-sm">Besoin d’une précision du demandeur ?</span>
+                <input class="input" type="text" maxlength="1000" [ngModel]="precision()" (ngModelChange)="precision.set($event)" name="precision" placeholder="Votre question au demandeur" />
+              </label>
+              <button type="button" class="btn btn--secondary" [disabled]="precision().trim().length < 3 || busy()" (click)="askPrecision()">Demander une précision</button>
+            </div>
+          }
+
+          @case ('besoin') {
+            <ul class="act__plain">
+              @for (ligne of d.lignes; track ligne.id) {
+                <li><span>{{ ligne.libelle }}</span><span class="muted mono">× {{ ligne.quantite | number: '1.0-2' : 'fr' }} {{ ligne.unite }}</span></li>
+              }
+            </ul>
+            <label class="field">
+              <span class="text-sm">Commentaire <span class="muted">(obligatoire pour rejeter)</span></span>
+              <textarea class="input" rows="4" maxlength="1000" [ngModel]="commentaire()" (ngModelChange)="commentaire.set($event)" name="besoin-commentaire"></textarea>
+            </label>
+          }
+
+          @case ('prix') {
+            @if (d.totalEstime !== undefined) {
+              <p class="act__sum"><span class="muted">Coût estimé</span> <strong>{{ d.totalEstime | fcfa }}</strong></p>
+            }
+            <ul class="act__plain">
+              @for (ligne of d.lignes; track ligne.id) {
+                <li>
+                  <span>{{ ligne.libelle }} <span class="muted">× {{ ligne.quantite | number: '1.0-2' : 'fr' }}</span></span>
+                  @if (ligne.prixEstime != null) { <span class="mono">{{ ligne.prixEstime * ligne.quantite | fcfa }}</span> }
+                </li>
+              }
+            </ul>
+            <label class="field">
+              <span class="text-sm">Commentaire <span class="muted">(obligatoire pour rejeter ou renvoyer)</span></span>
+              <textarea class="input" rows="4" maxlength="1000" [ngModel]="commentaire()" (ngModelChange)="commentaire.set($event)" name="prix-commentaire"></textarea>
+            </label>
+          }
+
+          @case ('prix-reels') {
+            <p class="text-sm muted">Prix unitaire réel de chaque article acheté. Un article laissé vide n’est pas encore commandé.</p>
+            <div class="act__lines">
+              @for (ligne of d.lignes; track ligne.id) {
+                <label class="act__line act__line--inline">
+                  <span class="act__line-name">{{ ligne.libelle }} <span class="text-xs muted">× {{ ligne.quantite | number: '1.0-2' : 'fr' }}@if (ligne.prixEstime != null) { · estimé {{ ligne.prixEstime | fcfa: false }} /u }</span></span>
+                  <input class="input input--num" type="number" min="0" step="any" placeholder="Prix unitaire" [attr.aria-label]="'Prix unitaire réel de ' + ligne.libelle" [ngModel]="reels()[ligne.id]" (ngModelChange)="setReel(ligne.id, $event)" [name]="'reel' + ligne.id" />
+                </label>
+              }
+            </div>
+            <fieldset class="commande">
+              <legend class="text-sm">Commande (le numéro est demandé pour clôturer)</legend>
+              <div class="row2">
+                <label class="field"><span class="text-xs">N° de commande</span><input class="input" type="text" name="cn" maxlength="60" [ngModel]="cmdNumero()" (ngModelChange)="cmdNumero.set($event)" placeholder="Ex. BC-2026-042" /></label>
+                <label class="field"><span class="text-xs">Date de commande</span><input class="input" type="date" name="cd" [max]="today" [ngModel]="cmdDate()" (ngModelChange)="cmdDate.set($event)" /></label>
+              </div>
+              <label class="field"><span class="text-xs">Fournisseur réel</span><input class="input" type="text" name="cf" maxlength="150" list="act-fournisseurs" [ngModel]="cmdFournisseur()" (ngModelChange)="cmdFournisseur.set($event)" /></label>
+              <label class="field">
+                <span class="text-xs">Bon de commande (PDF ou photo, 10 Mo)</span>
+                <input class="input" type="file" name="cb" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" (change)="pickFile($event, 'bon')" />
+              </label>
+            </fieldset>
+          }
+
+          @case ('justificatif') {
+            <p class="text-sm muted">La facture du fournisseur peut être jointe à la livraison ou plus tard, jusqu’à la clôture. Plusieurs factures sont possibles ; un nouveau bon de commande remplace l’ancien, qui reste archivé.</p>
+            <fieldset class="act__choice">
+              <legend class="visually-hidden">Type de document</legend>
+              <label><input type="radio" name="dt" value="facture" [ngModel]="docType()" (ngModelChange)="docType.set($event)" /> Facture du fournisseur</label>
+              <label><input type="radio" name="dt" value="bon_commande" [ngModel]="docType()" (ngModelChange)="docType.set($event)" /> Bon de commande</label>
+            </fieldset>
+            <label class="field">
+              <span class="text-sm">Document (PDF ou photo, 10 Mo)</span>
+              <input class="input" type="file" name="df" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" (change)="pickFile($event, 'doc')" />
+            </label>
+            <div class="row2">
+              <label class="field"><span class="text-sm">{{ docType() === 'facture' ? 'N° de facture' : 'N° de commande' }}</span><input class="input" type="text" name="dn" maxlength="60" [ngModel]="docNumero()" (ngModelChange)="docNumero.set($event)" /></label>
+              <label class="field"><span class="text-sm">Date du document</span><input class="input" type="date" name="dd" [max]="today" [ngModel]="docDate()" (ngModelChange)="docDate.set($event)" /></label>
+            </div>
+          }
+
+          @case ('livraison') {
+            <label class="field">
+              <span class="text-sm">Article</span>
+              <select class="input" name="ligne" [ngModel]="livraisonLigne()" (ngModelChange)="pickLivraisonLigne($event)">
+                @for (ligne of d.lignes; track ligne.id) {
+                  <option [ngValue]="ligne.id">{{ ligne.libelle }}{{ statutLabel(ligne) }}</option>
+                }
+              </select>
+            </label>
+            @if (ligneActive(); as l) {
+              <p class="recap">
+                Commandé <strong>{{ l.quantite | number: '1.0-2' : 'fr' }}</strong> {{ l.unite }} · reçu <strong>{{ l.quantiteRecue | number: '1.0-2' : 'fr' }}</strong> · reste <strong>{{ reste(l) | number: '1.0-2' : 'fr' }}</strong>
+              </p>
+              @if (l.receptions.length > 0) {
+                <ul class="recs" aria-label="Réceptions déjà enregistrées">
+                  @for (r of l.receptions; track r.id) {
+                    <li class="rec" [class.rec--annulee]="r.annulee">
+                      <span class="rec__main">
+                        <strong>{{ r.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</strong> le {{ r.date | date: 'dd/MM/yyyy' }}
+                        <span class="rec__etats">
+                          @if (r.bon > 0) { <span class="etat etat--bon">{{ r.bon | number: '1.0-2' : 'fr' }} bon</span> }
+                          @if (r.moyen > 0) { <span class="etat etat--moyen">{{ r.moyen | number: '1.0-2' : 'fr' }} moyen</span> }
+                          @if (r.mauvais > 0) { <span class="etat etat--mauvais">{{ r.mauvais | number: '1.0-2' : 'fr' }} mauvais</span> }
+                        </span>
+                        @if (r.annulee) { <span class="muted"> · annulée</span> }
+                      </span>
+                      @if (r.note) { <span class="rec__note muted">{{ r.note }}</span> }
+                      @if (!r.annulee && d.statut !== 'cloturee') {
+                        <button type="button" class="btn btn--ghost btn--sm" [disabled]="busy()" (click)="annulerReception(l, r.id)">Annuler cette réception</button>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+              @if (l.resteAbandonne) {
+                <p class="text-sm muted" role="note">Le reste a été abandonné : « {{ l.motifNonLivre }} ». Enregistrer une réception rouvre la ligne.</p>
+              }
+              @if (reste(l) > 0) {
+                <fieldset class="act__choice">
+                  <legend class="visually-hidden">Ce que vous enregistrez</legend>
+                  <label><input type="radio" name="lmode" value="reception" [ngModel]="livraisonMode()" (ngModelChange)="livraisonMode.set($event)" /> Une réception</label>
+                  <label><input type="radio" name="lmode" value="abandon" [ngModel]="livraisonMode()" (ngModelChange)="livraisonMode.set($event)" /> {{ l.quantiteRecue > 0 ? 'Abandonner le reste' : 'Ne sera pas livré' }}</label>
+                </fieldset>
+                @if (livraisonMode() === 'reception') {
+                  <div class="row2">
+                    <label class="field">
+                      <span class="text-sm">Date de réception</span>
+                      <input class="input" type="date" name="ld" [max]="today" [ngModel]="livraisonDate()" (ngModelChange)="livraisonDate.set($event)" required />
+                    </label>
+                    <label class="field">
+                      <span class="text-sm">Quantité reçue ({{ l.unite }})</span>
+                      <input class="input" type="number" name="rq" min="0" [attr.max]="reste(l)" [attr.step]="l.modeSuivi === 'unite' ? 1 : 0.01" inputmode="decimal" [ngModel]="recQuantite()" (ngModelChange)="setQuantite($event)" />
+                    </label>
+                  </div>
+                  <fieldset class="etats">
+                    <legend class="text-sm">État de ce qui est arrivé</legend>
+                    <label class="field"><span class="text-xs">Bon</span><input class="input" type="number" name="rb" min="0" [attr.step]="l.modeSuivi === 'unite' ? 1 : 0.01" [ngModel]="recBon()" (ngModelChange)="recBon.set($event)" /></label>
+                    <label class="field"><span class="text-xs">Moyen</span><input class="input" type="number" name="rm" min="0" [attr.step]="l.modeSuivi === 'unite' ? 1 : 0.01" [ngModel]="recMoyen()" (ngModelChange)="recMoyen.set($event)" /></label>
+                    <label class="field"><span class="text-xs">Mauvais</span><input class="input" type="number" name="rx" min="0" [attr.step]="l.modeSuivi === 'unite' ? 1 : 0.01" [ngModel]="recMauvais()" (ngModelChange)="recMauvais.set($event)" /></label>
+                  </fieldset>
+                  <label class="field">
+                    <span class="text-sm">Remarque{{ num(recMauvais()) > 0 ? ' (obligatoire pour du mauvais état)' : ' (facultative)' }}</span>
+                    <input class="input" type="text" name="rn" maxlength="500" [ngModel]="recNote()" (ngModelChange)="recNote.set($event)" placeholder="Ex. cartons abîmés au transport" />
+                  </label>
+                  @if (l.modeSuivi === 'unite') {
+                    <label class="field">
+                      <span class="text-sm">Garantie (mois, facultatif)</span>
+                      <input class="input" type="number" name="rg" min="1" max="120" step="1" inputmode="numeric" placeholder="Ex. 12" [ngModel]="recGarantie()" (ngModelChange)="recGarantie.set($event)" />
+                    </label>
+                  }
+                  @if (receptionProbleme(); as probleme) {
+                    <p class="text-sm muted" role="status">{{ probleme }}</p>
+                  }
+                  @if (l.modeSuivi === 'quantite') {
+                    <p class="text-sm muted" role="note">Un consommable reçu en mauvais état n’entre pas dans le stock : il reste écrit dans la réception.</p>
+                  }
+                } @else {
+                  <label class="field">
+                    <span class="text-sm">Motif</span>
+                    <input class="input" type="text" name="lm" maxlength="255" [ngModel]="livraisonMotif()" (ngModelChange)="livraisonMotif.set($event)" placeholder="Ex. rupture chez le fournisseur, article abandonné" />
+                  </label>
+                  <p class="text-sm muted" role="note">{{ l.quantiteRecue > 0 ? 'La ligne est close avec ce qui est arrivé ; le prix payé suit la quantité reçue.' : 'La ligne est close sans livraison.' }}</p>
+                }
+              } @else {
+                <p class="text-sm muted" role="note">Cet article est reçu en totalité.</p>
+              }
+            }
+          }
+
+          @case ('precision') {
+            <label class="field">
+              <span class="text-sm">Votre question au demandeur</span>
+              <textarea class="input" rows="4" maxlength="1000" [ngModel]="precision()" (ngModelChange)="precision.set($event)" name="precision-text"></textarea>
+            </label>
+          }
+        }
+      </div>
+
+      <footer class="act__foot">
+        <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+        @switch (action()) {
+          @case ('estimation') {
+            <button type="button" class="btn btn--primary" [disabled]="!canSendEstimate()" (click)="sendEstimate()">Envoyer au DG</button>
+          }
+          @case ('besoin') {
+            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="decideBesoin('rejeter')">Rejeter</button>
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="decideBesoin('valider')">Valider le besoin</button>
+          }
+          @case ('prix') {
+            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="decidePrix('rejeter')">Rejeter</button>
+            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="decidePrix('renvoyer')">Renvoyer à l’achat</button>
+            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="decidePrix('valider')">Valider le prix</button>
+          }
+          @case ('prix-reels') {
+            <button type="button" class="btn btn--primary" [disabled]="!canSendReels()" (click)="saveReels()">Enregistrer</button>
+          }
+          @case ('justificatif') {
+            <button type="button" class="btn btn--primary" [disabled]="!docFichier() || busy()" (click)="saveJustificatif()">Joindre</button>
+          }
+          @case ('livraison') {
+            <button type="button" class="btn btn--primary" [disabled]="!canSaveLivraison()" (click)="saveLivraison()">{{ livraisonMode() === 'abandon' ? 'Abandonner le reste' : 'Enregistrer la réception' }}</button>
+          }
+          @case ('precision') {
+            <button type="button" class="btn btn--primary" [disabled]="precision().trim().length < 3 || busy()" (click)="askPrecision()">Envoyer</button>
+          }
+        }
+      </footer>
+    </form>
+  }
+</app-preview-drawer>

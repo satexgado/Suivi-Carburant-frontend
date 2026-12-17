@@ -1,7 +1,8 @@
 // Shared responsive breakpoints — the one scale every `max-width` query uses:
 //   xs 480px (phone portrait: single column, stacked actions)   sm 640px (header/form stacking)
 //   md 768px (table → card-list collapse, sidebar → drawer)    lg 900px (.detail-layout 2-col → 1-col, split views)
-//   xl 1100px (3-up card grids → 2-up).
+//   xl 1100px (3-up card grids → 2-up).   phone 760px (phone layouts: toolbar, cards, full-screen detail).
+// Tables that turn into cards switch on the width of their own CARD (@container), not on the window: the sidebar eats part of it.
 // Queries that used 520/560 now map to xs/sm, and 700/720 to md.
 //
 // Angular compiles each component stylesheet in isolation (no stylePreprocessorOptions.includePaths configured), so
@@ -9,8 +10,11 @@
 //   @use '../../../../styles/breakpoints' as bp;
 //   @include bp.until(md) { ... }
 
+@use 'sass:map';
+
 $breakpoints: (
   xs: 480px,
+  phone: 760px, // « Traitement » (and the screens built after it): the phone layout — compact bar, cards, full-screen detail
   sm: 640px,
   md: 768px,
   lg: 900px,
@@ -18,7 +22,7 @@ $breakpoints: (
 );
 
 @mixin until($name) {
-  @media (max-width: map-get($breakpoints, $name)) {
+  @media (max-width: map.get($breakpoints, $name)) {
     @content;
   }
 }

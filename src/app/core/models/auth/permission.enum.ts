@@ -12,4 +12,12 @@ export enum Permission {
   ReferenceDataManage = 'reference-data:manage',
   SettingsManage = 'settings:manage',
   FinancesRead = 'finances:read',
+  MaterielDemander = 'materiel:demander',
+  MaterielEstimer = 'materiel:estimer',
+  MaterielValider = 'materiel:valider',
+  MaterielApprovisionner = 'materiel:approvisionner',
+  MaterielConsulter = 'materiel:consulter',
+  MaterielPrix = 'materiel:prix',
+  MaterielEtat = 'materiel:etat',
+  MaterielCatalogue = 'materiel:catalogue',
 }

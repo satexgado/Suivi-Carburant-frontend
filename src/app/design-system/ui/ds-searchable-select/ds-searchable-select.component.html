@@ -100,6 +100,9 @@
               (click)="selectOption(opt)"
             >
               {{ opt.label }}
+              @if (opt.hint) {
+                <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+              }
               @if (isSelected(opt.id)) {
                 <i class="fas fa-check ds-searchable-select__check"></i>
               }
@@ -120,6 +123,9 @@
               (click)="selectOption(opt)"
             >
               {{ opt.label }}
+              @if (opt.hint) {
+                <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+              }
               @if (isSelected(opt.id)) {
                 <i class="fas fa-check ds-searchable-select__check"></i>
               }
@@ -140,6 +146,9 @@
               (click)="selectOption(opt)"
             >
               {{ opt.label }}
+              @if (opt.hint) {
+                <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+              }
               @if (isSelected(opt.id)) {
                 <i class="fas fa-check ds-searchable-select__check"></i>
               }
@@ -161,6 +170,9 @@
                 (click)="selectOption(opt)"
               >
                 {{ opt.label }}
+                @if (opt.hint) {
+                  <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+                }
                 @if (isSelected(opt.id)) {
                   <i class="fas fa-check ds-searchable-select__check"></i>
                 }
@@ -220,6 +232,9 @@
             (click)="selectOption(opt)"
           >
             {{ opt.label }}
+            @if (opt.hint) {
+              <span class="ds-searchable-select__option-hint">{{ opt.hint }}</span>
+            }
             @if (isSelected(opt.id)) {
               <i class="fas fa-check ds-searchable-select__check"></i>
             }

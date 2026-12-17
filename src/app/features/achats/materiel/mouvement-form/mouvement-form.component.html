@@ -1,0 +1,38 @@
+<form class="mvt" [class.mvt--bare]="bare()" (ngSubmit)="submit()">
+  @if (!bare()) {
+    <h3 class="mvt__title">{{ title() }} — {{ libelle() }}</h3>
+  }
+
+  @if (needsRecipient()) {
+    <label class="field">
+      <span class="field__label">À qui</span>
+      <select class="input" name="vers" [ngModel]="versId()" (ngModelChange)="versId.set($event)" required>
+        <option [ngValue]="null">Choisir une personne</option>
+        @for (d of destinataires(); track d.id) {
+          <option [ngValue]="d.id">{{ d.name }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  @if (isStock()) {
+    <label class="field">
+      <span class="field__label">Quantité (disponible : {{ stock()!.quantite }} {{ stock()!.unite }})</span>
+      <input class="input" type="number" min="0" step="any" name="quantite" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" />
+    </label>
+  }
+
+  <label class="field">
+    <span class="field__label">{{ mode() === 'transfert' ? 'Motif du transfert' : 'Commentaire (facultatif)' }}</span>
+    <input class="input" type="text" maxlength="500" name="motif" [ngModel]="motif()" (ngModelChange)="motif.set($event)" [required]="mode() === 'transfert'" />
+  </label>
+
+  @if (mode() !== 'retour') {
+    <p class="text-xs mvt__hint">La personne doit accepter : tant qu’elle n’a pas répondu, le matériel reste à son emplacement actuel.</p>
+  }
+
+  <div class="mvt__actions">
+    <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Annuler</button>
+    <button type="submit" class="btn btn--primary" [disabled]="!valid()">{{ mode() === 'retour' ? 'Remettre au stock' : 'Envoyer' }}</button>
+  </div>
+</form>

@@ -1,0 +1,80 @@
+<app-preview-drawer [open]="!!mode() && !!materiel()" [title]="title()" [fill]="true" (closed)="close()">
+  @if (materiel(); as m) {
+    <form class="rep" (ngSubmit)="send()">
+      <div class="rep__body">
+        <p class="rep__who">{{ m.libelle }} · <span class="mono">{{ m.code }}</span>@if (m.detenteur) { · chez {{ m.detenteur.name }} }</p>
+
+        @switch (mode()) {
+          @case ('envoi') {
+            <p class="text-sm muted">La pièce reste au nom de son détenteur, mais ne peut plus être transférée, remise ni signalée tant qu’elle n’est pas revenue.</p>
+            <label class="field">
+              <span class="text-sm">Motif <span class="req">* obligatoire</span></span>
+              <input class="input" type="text" name="motif" maxlength="255" [ngModel]="motif()" (ngModelChange)="motif.set($event)" placeholder="Ex. le mandrin ne serre plus" />
+            </label>
+            <label class="field">
+              <span class="text-sm">Réparateur / prestataire</span>
+              <input class="input" type="text" name="prest" maxlength="150" [ngModel]="prestataire()" (ngModelChange)="prestataire.set($event)" />
+            </label>
+            <label class="field">
+              <span class="text-sm">Retour prévu le</span>
+              <input class="input" type="date" name="retour" [min]="today" [ngModel]="retourPrevu()" (ngModelChange)="retourPrevu.set($event)" />
+            </label>
+            <label class="check">
+              <input type="checkbox" name="sg" [ngModel]="sousGarantie()" (ngModelChange)="sousGarantie.set($event)" />
+              Réparation prise en charge sous garantie
+            </label>
+            @if (m.garantie?.statut === 'expiree') {
+              <p class="rep__note" role="note">La garantie de cette pièce est expirée.</p>
+            }
+          }
+          @case ('retour') {
+            @if (m.reparation; as r) {
+              <p class="rep__recap">Parti pour « {{ r.motif }} »@if (r.prestataire) { chez {{ r.prestataire }} }@if (r.retourPrevu) { · retour prévu le {{ r.retourPrevu.slice(8, 10) }}/{{ r.retourPrevu.slice(5, 7) }}/{{ r.retourPrevu.slice(0, 4) }} }</p>
+            }
+            <fieldset class="rep__choice">
+              <legend class="text-sm">Résultat</legend>
+              <label><input type="radio" name="issue" value="reparee" [ngModel]="issue()" (ngModelChange)="issue.set($event)" /> Réparé, de retour</label>
+              <label><input type="radio" name="issue" value="irreparable" [ngModel]="issue()" (ngModelChange)="issue.set($event)" /> Irréparable (sort de l’inventaire)</label>
+            </fieldset>
+            <label class="field">
+              <span class="text-sm">Date de retour</span>
+              <input class="input" type="date" name="dateRetour" [max]="today" [ngModel]="dateRetour()" (ngModelChange)="dateRetour.set($event)" />
+            </label>
+            @if (issue() === 'reparee') {
+              <fieldset class="rep__choice">
+                <legend class="text-sm">État au retour</legend>
+                <label><input type="radio" name="etat" value="bon" [ngModel]="etat()" (ngModelChange)="etat.set($event)" /> Bon</label>
+                <label><input type="radio" name="etat" value="moyen" [ngModel]="etat()" (ngModelChange)="etat.set($event)" /> Moyen</label>
+                <label><input type="radio" name="etat" value="mauvais" [ngModel]="etat()" (ngModelChange)="etat.set($event)" /> Mauvais</label>
+              </fieldset>
+              @if (canPrix()) {
+                <label class="field">
+                  <span class="text-sm">Coût de la réparation (FCFA, facultatif)</span>
+                  <input class="input" type="number" name="cout" min="0" step="any" inputmode="decimal" [ngModel]="cout()" (ngModelChange)="cout.set($event)" />
+                </label>
+              }
+            }
+            <label class="field">
+              <span class="text-sm">Remarque @if (issue() === 'irreparable') { <span class="req">* obligatoire : pourquoi irréparable</span> } @else { (facultative) }</span>
+              <textarea class="input" rows="3" maxlength="500" name="note" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+            </label>
+          }
+          @default {
+            <p class="text-sm muted">Reçu le {{ m.recuLe.slice(8, 10) }}/{{ m.recuLe.slice(5, 7) }}/{{ m.recuLe.slice(0, 4) }}. Laissez vide pour retirer la garantie.</p>
+            <label class="field">
+              <span class="text-sm">Garantie jusqu’au</span>
+              <input class="input" type="date" name="garantie" [min]="m.recuLe" [ngModel]="garantieDate()" (ngModelChange)="garantieDate.set($event)" />
+            </label>
+          }
+        }
+      </div>
+
+      <footer class="rep__foot">
+        <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+        <button type="submit" class="btn" [class.btn--danger]="mode() === 'retour' && issue() === 'irreparable'" [class.btn--primary]="!(mode() === 'retour' && issue() === 'irreparable')" [disabled]="!canSend()">
+          {{ mode() === 'envoi' ? 'Envoyer en réparation' : mode() === 'retour' ? (issue() === 'irreparable' ? 'Déclarer irréparable' : 'Enregistrer le retour') : 'Enregistrer' }}
+        </button>
+      </footer>
+    </form>
+  }
+</app-preview-drawer>

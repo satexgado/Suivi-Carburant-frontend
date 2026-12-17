@@ -17,9 +17,11 @@
   text-align: center;
   transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
 
-  &:hover {
-    border-color: var(--color-accent);
-    background: var(--color-accent-tint);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-accent);
+      background: var(--color-accent-tint);
+    }
   }
 }
 

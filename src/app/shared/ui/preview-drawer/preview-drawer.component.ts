@@ -1,4 +1,4 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, input, output } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 /**
@@ -26,13 +26,18 @@ export class PreviewDrawerComponent {
 
   readonly closed = output<void>();
 
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
   protected close(): void {
     this.closed.emit();
   }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.open()) {
+    // Panels can be stacked (a code opened from a panel): only the last one in the page answers.
+    const panels = document.querySelectorAll('.preview-drawer__panel');
+    const mine = this.host.nativeElement.querySelector(':scope > .preview-drawer__panel');
+    if (this.open() && (panels.length < 2 || panels[panels.length - 1] === mine)) {
       this.close();
     }
   }

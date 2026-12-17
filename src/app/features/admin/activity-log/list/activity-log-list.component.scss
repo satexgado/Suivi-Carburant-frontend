@@ -149,9 +149,11 @@
     cursor: default;
   }
 
-  &:not(:disabled):hover .activity-row__actor-name {
-    color: var(--color-accent);
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:not(:disabled):hover .activity-row__actor-name {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
   }
 
   &:focus-visible {

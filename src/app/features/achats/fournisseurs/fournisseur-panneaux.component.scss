@@ -1,0 +1,230 @@
+:host {
+  display: contents;
+  font-size: var(--text-xs);
+}
+
+// Closed, the drawer must not take room in the page.
+app-preview-drawer {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+h3,
+strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.discret {
+  color: var(--color-text-tertiary);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mono-fin {
+  font-family: var(--font-mono);
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lien {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.volet {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-xs);
+
+  h3 {
+    font-size: var(--text-sm);
+    margin: var(--space-4) 0 var(--space-1);
+  }
+}
+
+.volet__pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.paires {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+  }
+
+  dt {
+    color: var(--color-text-tertiary);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.blocs {
+  margin: 0;
+
+  dt {
+    color: var(--color-text-tertiary);
+    margin-top: var(--space-3);
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+  }
+
+  .ref {
+    color: inherit;
+  }
+}
+
+.etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.intro {
+  margin-bottom: var(--space-3);
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  strong,
+  div > span {
+    display: block;
+  }
+}
+
+.liste .doc {
+  align-items: center;
+  justify-content: flex-start;
+
+  div {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.doc__type {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.doc-lien {
+  display: block;
+}
+
+.onglets {
+  display: flex;
+  margin-bottom: var(--space-3);
+
+  .segmented-control__btn {
+    flex: 1 1 auto;
+    font-size: var(--text-xs);
+    padding-inline: var(--space-2);
+  }
+}
+
+.courbe {
+  width: 100%;
+
+  line {
+    stroke: var(--color-border);
+    stroke-width: 0.5;
+  }
+
+  polygon {
+    fill: var(--color-accent);
+    opacity: 0.08;
+  }
+
+  polyline {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.2;
+  }
+
+  circle {
+    fill: var(--color-accent);
+  }
+}
+
+// The mock's tabs: the chosen one is a white pill, not a tinted one.
+.onglets .segmented-control__btn.segmented-control__btn--active {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.lien-ligne {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.retour {
+  margin-bottom: var(--space-2);
+}

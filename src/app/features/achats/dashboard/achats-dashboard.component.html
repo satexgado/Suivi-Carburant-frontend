@@ -1,0 +1,136 @@
+<div class="ad-header">
+  <div>
+    <h1 class="text-3xl">Tableau de bord achats</h1>
+    <p class="text-sm ad-sub">{{ sousTitre() }}</p>
+  </div>
+  <div class="ad-actions">
+    <app-period-pill [(selection)]="period" idPrefix="achats" />
+    @if (data(); as d) {
+      <select class="input" aria-label="Projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event)" name="projet">
+        <option value="">Tous les projets</option>
+        @for (p of d.projets; track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
+      </select>
+    }
+    <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exporter()">Exporter</button>
+  </div>
+</div>
+
+@if (failed() && !data()) {
+  <div class="ad-card"><app-empty-state icon="fas fa-chart-line" title="Tableau de bord indisponible" message="Les chiffres n’ont pas pu être chargés. Réessayez dans un instant." /></div>
+} @else if (data(); as d) {
+  <div class="ad-body" [class.ad-body--loading]="loading()">
+    <div class="ad-kpis">
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Achats réels</span>
+        <strong class="ad-kpi__value">{{ montantCourt(d.kpis.achatsReels.montant) }}</strong>
+        <span class="ad-kpi__sub">{{ d.kpis.achatsReels.demandes }} demande{{ d.kpis.achatsReels.demandes > 1 ? 's' : '' }}@if (d.kpis.achatsReels.ecartPct !== null) { · écart {{ signe(d.kpis.achatsReels.ecartPct, ' %') }} sur l’estimé ({{ signe(d.kpis.achatsReels.ecartMontant) }}) }</span>
+      </div>
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Besoin à valider</span>
+        <strong class="ad-kpi__value ad-kpi__value--wait">{{ d.kpis.besoinAValider.demandes }}</strong>
+        <span class="ad-kpi__sub">décision du DG@if (d.kpis.besoinAValider.plusAncienneJours !== null) { · plus ancienne : {{ d.kpis.besoinAValider.plusAncienneJours }} j }</span>
+      </div>
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Prix à valider</span>
+        <strong class="ad-kpi__value ad-kpi__value--wait">{{ d.kpis.prixAValider.demandes }}</strong>
+        <span class="ad-kpi__sub">{{ montantCourt(d.kpis.prixAValider.estime) }} estimés · décision du DG</span>
+      </div>
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Prix validé, pas encore acheté</span>
+        <strong class="ad-kpi__value">{{ montantCourt(d.kpis.valideNonAchete.montant) }}</strong>
+        <span class="ad-kpi__sub">{{ d.kpis.valideNonAchete.demandes }} demande{{ d.kpis.valideNonAchete.demandes > 1 ? 's' : '' }} en approvisionnement</span>
+      </div>
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Articles non livrés</span>
+        <strong class="ad-kpi__value ad-kpi__value--bad">{{ nb(d.kpis.nonLivres.articles) }}</strong>
+        <span class="ad-kpi__sub">sur {{ nb(d.kpis.nonLivres.commandes) }} commandés@if (d.kpis.nonLivres.pct !== null) { · {{ nb(d.kpis.nonLivres.pct) }} % }</span>
+      </div>
+      <div class="ad-kpi">
+        <span class="ad-kpi__label">Valeur du parc</span>
+        <strong class="ad-kpi__value">{{ montantCourt(d.kpis.valeurParc.montant) }}</strong>
+        <span class="ad-kpi__sub">{{ d.kpis.valeurParc.pieces }} pièce{{ d.kpis.valeurParc.pieces > 1 ? 's' : '' }} en service</span>
+      </div>
+    </div>
+
+    <div class="ad-row ad-row--top">
+      <section class="ad-card">
+        <header class="ad-card__head">
+          <h2>Achats par mois</h2>
+          <span class="ad-legend"><span class="ad-sw ad-sw--reel"></span> réel <span class="ad-sw ad-sw--valide"></span> validé, pas encore acheté</span>
+        </header>
+        @if (d.mois.length === 0) {
+          <p class="ad-empty">Aucun achat sur cette période.</p>
+        } @else {
+          <ol class="ad-chart" aria-label="Achats par mois">
+            @for (m of d.mois; track m.mois) {
+              <li class="ad-col">
+                <span class="ad-col__total">{{ m.reel + m.valide > 0 ? montantCourt(m.reel + m.valide) : '—' }}</span>
+                <span class="ad-col__bar" [attr.title]="m.label + ' : réel ' + montantCourt(m.reel) + ', validé ' + montantCourt(m.valide)">
+                  <span class="ad-seg ad-seg--valide" [style.height.%]="hauteur(m.valide)"></span>
+                  <span class="ad-seg ad-seg--reel" [style.height.%]="hauteur(m.reel)"></span>
+                </span>
+                <span class="ad-col__label">{{ m.label }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="ad-card">
+        <header class="ad-card__head"><h2>Par projet</h2></header>
+        @if (d.parProjet.length === 0) {
+          <p class="ad-empty">Aucun achat sur cette période.</p>
+        } @else {
+          <ul class="ad-projets">
+            @for (p of d.parProjet; track p.projet) {
+              <li>
+                <div class="ad-projet__top"><strong>{{ p.projet }}</strong><span class="ad-projet__amount">{{ montantCourt(p.montant) }} · {{ p.part }} %</span></div>
+                <span class="ad-track" aria-hidden="true"><span class="ad-track__fill" [style.width.%]="p.part"></span></span>
+                <span class="ad-projet__sub">{{ p.demandes }} demande{{ p.demandes > 1 ? 's' : '' }}@if (p.ecartPct !== null) { · écart {{ signe(p.ecartPct, ' %') }} }</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <div class="ad-row ad-row--bottom">
+      <section class="ad-card">
+        <header class="ad-card__head"><h2>Délai moyen par étape</h2></header>
+        <ul class="ad-delais">
+          @for (e of d.delais.etapes; track e.cle) {
+            <li class="ad-delai">
+              <span class="ad-delai__name">{{ e.label }}</span>
+              <span class="ad-track ad-track--thin" aria-hidden="true"><span class="ad-track__fill" [class.ad-track__fill--long]="e.cle === etapeLaPlusLongue()" [style.width.%]="((e.jours ?? 0) / maxDelai()) * 100"></span></span>
+              <span class="ad-delai__n">{{ e.jours === null ? '—' : nb(e.jours) + ' j' }}</span>
+            </li>
+          }
+        </ul>
+        <p class="ad-delai-total"><span>Total, de la demande à la remise</span><strong>{{ nb(d.delais.total) }} jours</strong></p>
+        @if (d.delais.renvoyees.pct !== null) {
+          <p class="ad-renvoyees"><span>Renvoyées à l’achat par le DG</span><strong>{{ d.delais.renvoyees.demandes }} sur {{ d.delais.renvoyees.sur }} ({{ d.delais.renvoyees.pct }} %)</strong></p>
+        }
+      </section>
+
+      <section class="ad-card">
+        <header class="ad-card__head"><h2>En retard sur la date souhaitée · <span class="ad-bad">{{ d.enRetard.total }}</span></h2></header>
+        @if (d.enRetard.demandes.length === 0) {
+          <p class="ad-empty">Aucune demande en retard.</p>
+        } @else {
+          <ul class="ad-late">
+            @for (r of d.enRetard.demandes; track r.id) {
+              <li class="ad-late__row">
+                <a class="ad-late__num" [appApercuDemande]="r.id">{{ r.numero }}</a>
+                <span class="ad-late__what"><strong>{{ r.objet }}</strong>@if (r.projet) { <span class="ad-late__projet"> · {{ r.projet }}</span> }</span>
+                <span class="ad-late__statut">{{ r.statut }}</span>
+                <span class="ad-late__days">+{{ r.retardJours }} j</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  </div>
+} @else {
+  <p class="text-sm">Chargement…</p>
+}

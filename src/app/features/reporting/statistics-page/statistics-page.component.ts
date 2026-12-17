@@ -44,14 +44,32 @@ const MONTHS: ChartOption[] = MONTH_LABELS.map((label, i) => ({ value: String(i 
  * Mirrors MetricDefinition::requiredPermissions in MetricCatalog.php (the backend is the enforcement point — this only keeps the
  * builder from offering what the account cannot run). Metric keys never change: saved reports and dashboard widgets refer to them.
  */
-const METRIC_PERMISSION: Record<string, Permission> = {
-  demandes_count: Permission.RavitaillementRead,
-  demandes_montant_total: Permission.RavitaillementRead,
-  demandes_montant_attente: Permission.RavitaillementRead,
-  demandes_litres_total: Permission.RavitaillementRead,
-  demandes_delai_validation_moyen: Permission.RavitaillementValidate,
-  anomalies_count: Permission.AnomaliesRead,
-  vehicles_count: Permission.VehiclesRead,
+const METRIC_PERMISSION: Record<string, Permission[]> = {
+  demandes_count: [Permission.RavitaillementRead],
+  demandes_montant_total: [Permission.RavitaillementRead],
+  demandes_montant_attente: [Permission.RavitaillementRead],
+  demandes_litres_total: [Permission.RavitaillementRead],
+  demandes_delai_validation_moyen: [Permission.RavitaillementValidate],
+  anomalies_count: [Permission.AnomaliesRead],
+  vehicles_count: [Permission.VehiclesRead],
+  achats_demandes_count: [Permission.MaterielConsulter],
+  achats_delai_besoin: [Permission.MaterielConsulter],
+  achats_delai_prix: [Permission.MaterielConsulter],
+  achats_delai_commande: [Permission.MaterielConsulter],
+  achats_depense_commandee: [Permission.MaterielConsulter, Permission.MaterielPrix],
+  achats_ecart_prix: [Permission.MaterielConsulter, Permission.MaterielPrix],
+  achats_lignes_non_livrees: [Permission.MaterielConsulter],
+  achats_delai_livraison: [Permission.MaterielConsulter],
+  achats_recu_quantite: [Permission.MaterielConsulter],
+  achats_recu_mauvais: [Permission.MaterielConsulter],
+  materiel_pieces_count: [Permission.MaterielConsulter],
+  materiel_mauvais_count: [Permission.MaterielConsulter],
+  materiel_valeur_parc: [Permission.MaterielConsulter, Permission.MaterielPrix],
+  reparations_count: [Permission.MaterielConsulter],
+  reparations_duree_moyenne: [Permission.MaterielConsulter],
+  reparations_cout_total: [Permission.MaterielConsulter, Permission.MaterielPrix],
+  consommables_utilises: [Permission.MaterielConsulter],
+  consommables_perdus: [Permission.MaterielConsulter],
 };
 
 /** Each label says what the figure covers (MetricDefinition::scope): the spend is the validated demandes, as on the Finances page. */
@@ -63,6 +81,24 @@ const METRICS: ChartOption[] = [
   { value: 'demandes_delai_validation_moyen', label: 'Délai moyen de traitement (validation ou rejet)' },
   { value: 'anomalies_count', label: "Nombre d'anomalies (toutes demandes)" },
   { value: 'vehicles_count', label: 'Nombre de véhicules (actifs et inactifs)' },
+  { value: 'achats_demandes_count', label: "Nombre de demandes d'achat (tous statuts)" },
+  { value: 'achats_delai_besoin', label: 'Délai moyen de décision sur le besoin' },
+  { value: 'achats_delai_prix', label: "Délai moyen jusqu'à la décision sur le prix" },
+  { value: 'achats_delai_commande', label: "Délai moyen jusqu'à la commande" },
+  { value: 'achats_depense_commandee', label: "Dépense d'achat commandée" },
+  { value: 'achats_ecart_prix', label: 'Écart entre prix réel et prix estimé' },
+  { value: 'achats_lignes_non_livrees', label: 'Lignes non livrées' },
+  { value: 'achats_delai_livraison', label: 'Délai moyen de livraison' },
+  { value: 'achats_recu_quantite', label: 'Quantité reçue' },
+  { value: 'achats_recu_mauvais', label: 'Quantité reçue en mauvais état' },
+  { value: 'materiel_pieces_count', label: 'Nombre de pièces du parc' },
+  { value: 'materiel_mauvais_count', label: 'Pièces en mauvais état (en service)' },
+  { value: 'materiel_valeur_parc', label: "Valeur du parc (prix d'achat)" },
+  { value: 'reparations_count', label: 'Nombre de réparations' },
+  { value: 'reparations_duree_moyenne', label: "Durée moyenne d'une réparation" },
+  { value: 'reparations_cout_total', label: 'Coût des réparations' },
+  { value: 'consommables_utilises', label: 'Consommables utilisés sur chantier' },
+  { value: 'consommables_perdus', label: 'Consommables perdus ou abîmés' },
 ];
 
 /** Mirrors MetricCatalog::STATUS_FIXED — the metrics whose own scope fixes the status, for which a Statut dimension or filter tells nothing. */
@@ -83,6 +119,13 @@ const DEMANDE_DIMENSIONS = ['annee', 'mois', 'statut', 'region_id', 'site_id', '
 const ANOMALIE_DIMENSIONS = ['type'];
 const VEHICLE_DIMENSIONS = ['marque', 'type', 'type_carburant'];
 
+// Achats et matériel (MetricCatalog.php): the dimensions of each family of metrics.
+const ACHAT_DEMANDE_DIMENSIONS = ['annee', 'mois', 'statut', 'urgence', 'projet_id', 'site_id'];
+const ACHAT_LIGNE_DIMENSIONS = ['annee', 'mois', 'projet_id', 'categorie_id', 'article_id', 'fournisseur'];
+const MATERIEL_DIMENSIONS = ['annee', 'mois', 'statut', 'etat', 'projet_id', 'categorie_id', 'article_id'];
+const REPARATION_DIMENSIONS = ['annee', 'mois', 'prestataire', 'sous_garantie', 'issue', 'projet_id', 'categorie_id', 'article_id'];
+const MOUVEMENT_DIMENSIONS = ['annee', 'mois', 'projet_id', 'categorie_id', 'article_id'];
+
 const withoutStatus = (keys: string[]) => keys.filter((key) => key !== 'statut');
 
 const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
@@ -93,6 +136,24 @@ const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
   demandes_delai_validation_moyen: DEMANDE_DIMENSIONS,
   anomalies_count: ANOMALIE_DIMENSIONS,
   vehicles_count: VEHICLE_DIMENSIONS,
+  achats_demandes_count: ACHAT_DEMANDE_DIMENSIONS,
+  achats_delai_besoin: ACHAT_DEMANDE_DIMENSIONS,
+  achats_delai_prix: ACHAT_DEMANDE_DIMENSIONS,
+  achats_delai_commande: ACHAT_DEMANDE_DIMENSIONS,
+  achats_depense_commandee: [...ACHAT_LIGNE_DIMENSIONS, 'livraison'],
+  achats_ecart_prix: [...ACHAT_LIGNE_DIMENSIONS, 'livraison'],
+  achats_lignes_non_livrees: ACHAT_LIGNE_DIMENSIONS,
+  achats_delai_livraison: ACHAT_LIGNE_DIMENSIONS,
+  achats_recu_quantite: ACHAT_LIGNE_DIMENSIONS,
+  achats_recu_mauvais: ACHAT_LIGNE_DIMENSIONS,
+  materiel_pieces_count: MATERIEL_DIMENSIONS,
+  materiel_mauvais_count: MATERIEL_DIMENSIONS.filter((k) => !['statut', 'etat'].includes(k)),
+  materiel_valeur_parc: MATERIEL_DIMENSIONS.filter((k) => k !== 'statut'),
+  reparations_count: REPARATION_DIMENSIONS,
+  reparations_duree_moyenne: REPARATION_DIMENSIONS,
+  reparations_cout_total: REPARATION_DIMENSIONS,
+  consommables_utilises: MOUVEMENT_DIMENSIONS,
+  consommables_perdus: MOUVEMENT_DIMENSIONS,
 };
 
 /**
@@ -104,6 +165,9 @@ const DIMENSIONS_BY_METRIC: Record<string, string[]> = {
 const DEMANDE_FILTERS = ['periode', 'annee', 'mois', 'statut', 'region_id', 'projet_id', 'motif', 'type_carburant'];
 const ANOMALIE_FILTERS = ['periode', 'annee', 'mois'];
 const VEHICLE_FILTERS = ['periode', 'annee', 'mois', 'type_carburant'];
+// Achats et matériel: the period (which date it reads is in FILTER_LABELS_BY_METRIC) and the project; the purchase requests also filter on urgence.
+const ACHAT_FILTERS = ['periode', 'annee', 'mois', 'projet_id'];
+const ACHAT_DEMANDE_FILTERS = [...ACHAT_FILTERS, 'urgence'];
 
 const FILTERS_BY_METRIC: Record<string, string[]> = {
   demandes_count: DEMANDE_FILTERS,
@@ -113,18 +177,55 @@ const FILTERS_BY_METRIC: Record<string, string[]> = {
   demandes_delai_validation_moyen: DEMANDE_FILTERS,
   anomalies_count: ANOMALIE_FILTERS,
   vehicles_count: VEHICLE_FILTERS,
+  achats_demandes_count: ACHAT_DEMANDE_FILTERS,
+  achats_delai_besoin: ACHAT_DEMANDE_FILTERS,
+  achats_delai_prix: ACHAT_DEMANDE_FILTERS,
+  achats_delai_commande: ACHAT_DEMANDE_FILTERS,
+  achats_depense_commandee: ACHAT_FILTERS,
+  achats_ecart_prix: ACHAT_FILTERS,
+  achats_lignes_non_livrees: ACHAT_FILTERS,
+  achats_delai_livraison: ACHAT_FILTERS,
+  achats_recu_quantite: ACHAT_FILTERS,
+  achats_recu_mauvais: ACHAT_FILTERS,
+  materiel_pieces_count: ACHAT_FILTERS,
+  materiel_mauvais_count: ACHAT_FILTERS,
+  materiel_valeur_parc: ACHAT_FILTERS,
+  reparations_count: ACHAT_FILTERS,
+  reparations_duree_moyenne: ACHAT_FILTERS,
+  reparations_cout_total: ACHAT_FILTERS,
+  consommables_utilises: ACHAT_FILTERS,
+  consommables_perdus: ACHAT_FILTERS,
 };
 
 /** « Type » alone means two things here: the kind of anomaly, or the body category of a vehicle. */
 const DIMENSION_LABELS_BY_METRIC: Record<string, Record<string, string>> = {
   anomalies_count: { type: "Type d'anomalie" },
   vehicles_count: { type: 'Type de véhicule' },
+  materiel_pieces_count: { statut: 'Situation' },
 };
 
 /** The date of an anomaly is its demande's, the date of a vehicle is when it was added: the filter says which one it reads. */
 const FILTER_LABELS_BY_METRIC: Record<string, Record<string, string>> = {
   anomalies_count: { periode: 'Période (date de la demande)', annee: 'Année (de la demande)', mois: 'Mois (de la demande)' },
   vehicles_count: { periode: "Période d'ajout", annee: "Année d'ajout", mois: "Mois d'ajout" },
+  achats_demandes_count: { periode: 'Période (date de la demande)', mois: 'Mois (de la demande)' },
+  achats_delai_besoin: { periode: 'Période (date de la demande)', mois: 'Mois (de la demande)' },
+  achats_delai_prix: { periode: 'Période (date de la demande)', mois: 'Mois (de la demande)' },
+  achats_delai_commande: { periode: 'Période (date de la demande)', mois: 'Mois (de la demande)' },
+  achats_depense_commandee: { periode: 'Période (date de la commande)', mois: 'Mois (de la commande)' },
+  achats_ecart_prix: { periode: 'Période (date de la commande)', mois: 'Mois (de la commande)' },
+  achats_lignes_non_livrees: { periode: 'Période (date de la commande)', mois: 'Mois (de la commande)' },
+  achats_delai_livraison: { periode: 'Période (date de la commande)', mois: 'Mois (de la commande)' },
+  achats_recu_quantite: { periode: 'Période (date de réception)', mois: 'Mois (de réception)' },
+  achats_recu_mauvais: { periode: 'Période (date de réception)', mois: 'Mois (de réception)' },
+  materiel_pieces_count: { periode: 'Période (date de réception de la pièce)', mois: 'Mois (de réception)' },
+  materiel_mauvais_count: { periode: 'Période (date de réception de la pièce)', mois: 'Mois (de réception)' },
+  materiel_valeur_parc: { periode: 'Période (date de réception de la pièce)', mois: 'Mois (de réception)' },
+  reparations_count: { periode: 'Période (début de la réparation)', mois: 'Mois (de début)' },
+  reparations_duree_moyenne: { periode: 'Période (début de la réparation)', mois: 'Mois (de début)' },
+  reparations_cout_total: { periode: 'Période (début de la réparation)', mois: 'Mois (de début)' },
+  consommables_utilises: { periode: 'Période (date de l’événement)', mois: 'Mois (de l’événement)' },
+  consommables_perdus: { periode: 'Période (date de l’événement)', mois: 'Mois (de l’événement)' },
 };
 
 /**
@@ -167,7 +268,7 @@ export class StatisticsPageComponent implements OnInit {
   /** The reference data (regions, projets, motifs…) the filters offer could not be loaded: the screen says so and offers to retry instead of staying a skeleton. */
   protected readonly loadFailed = signal(false);
   /** Only the metrics the account may run (each needs its own permission server-side — MetricCatalog.php): offering the others 403'd on pick. */
-  protected readonly metrics = METRICS.filter((m) => this.authService.hasPermission(METRIC_PERMISSION[m.value]));
+  protected readonly metrics = METRICS.filter((m) => (METRIC_PERMISSION[m.value] ?? []).every((permission) => this.authService.hasPermission(permission)));
   protected readonly dimensions = signal<ChartOption[]>([]);
   protected readonly dimensionsByMetric = DIMENSIONS_BY_METRIC;
   protected readonly dimensionLabelsByMetric = DIMENSION_LABELS_BY_METRIC;
@@ -294,6 +395,15 @@ export class StatisticsPageComponent implements OnInit {
       { value: 'type_carburant', label: 'Type de carburant' },
       { value: 'type', label: 'Type' },
       { value: 'marque', label: 'Marque' },
+      { value: 'urgence', label: 'Urgence' },
+      { value: 'categorie_id', label: 'Catégorie' },
+      { value: 'article_id', label: 'Article' },
+      { value: 'fournisseur', label: 'Fournisseur' },
+      { value: 'livraison', label: 'Livraison' },
+      { value: 'etat', label: 'État' },
+      { value: 'prestataire', label: 'Réparateur' },
+      { value: 'sous_garantie', label: 'Garantie' },
+      { value: 'issue', label: 'Issue' },
     ]);
 
     this.filterTypes.set([
@@ -324,6 +434,16 @@ export class StatisticsPageComponent implements OnInit {
         label: 'Type de carburant',
         kind: 'multiselect',
         options: Object.entries(TYPE_CARBURANT_LABELS).map(([value, label]) => ({ value, label })),
+      },
+      {
+        value: 'urgence',
+        label: 'Urgence',
+        kind: 'multiselect',
+        options: [
+          { value: 'normale', label: 'Normale' },
+          { value: 'urgente', label: 'Urgente' },
+          { value: 'bloquant', label: 'Bloquante' },
+        ],
       },
     ]);
   }

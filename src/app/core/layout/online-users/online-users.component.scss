@@ -18,8 +18,10 @@
   font-size: var(--text-sm);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {
@@ -114,8 +116,10 @@
   padding: var(--space-2);
   border-radius: var(--radius-sm);
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 }
 

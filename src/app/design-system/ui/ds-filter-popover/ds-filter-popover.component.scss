@@ -34,7 +34,7 @@
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
-  width: 240px;
+  width: var(--panel-width, 240px);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -44,6 +44,11 @@
   box-shadow: var(--shadow-lg);
   padding: var(--space-4);
   z-index: var(--z-popover);
+}
+
+.filters__panel--start {
+  left: 0;
+  right: auto;
 }
 
 // Used only when `keepMounted` is true — see the component doc comment. Must come after
@@ -65,8 +70,14 @@
 
   .filters__panel {
     top: calc(100% + var(--space-2));
-    left: var(--space-4);
+    // Never wider than what the panel asked for (or 420px) and always inside the anchor row: it opens on the side of its button.
+    width: min(var(--panel-width, 420px), calc(100% - 2 * var(--space-4)));
+    left: auto;
     right: var(--space-4);
-    width: auto;
+  }
+
+  .filters__panel--start {
+    left: var(--space-4);
+    right: auto;
   }
 }

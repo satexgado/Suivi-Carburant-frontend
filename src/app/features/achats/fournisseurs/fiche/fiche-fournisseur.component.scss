@@ -1,0 +1,283 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 1280px;
+  font-size: var(--text-xs);
+}
+
+.discret {
+  color: var(--color-text-tertiary);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mono-fin {
+  font-family: var(--font-mono);
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lien {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.crumbs {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--color-text-tertiary);
+  margin-bottom: calc(-1 * var(--space-2));
+
+  a {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+
+.tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tete__nom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.carte {
+  display: block;
+  --ds-card-padding: var(--space-4);
+}
+
+.chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+.chiffres__contact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-6);
+  border-right: 1px solid var(--color-border);
+
+  strong,
+  .mono {
+    display: block;
+  }
+}
+
+.chiffre span {
+  display: block;
+}
+
+.chiffre__valeur {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.chiffre__valeur--warning {
+  color: var(--color-warning);
+}
+
+.chiffre__valeur--danger {
+  color: var(--color-danger);
+}
+
+.chiffre__valeur--success {
+  color: var(--color-success);
+}
+
+.carte__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+
+  h2 {
+    font-size: var(--text-sm);
+  }
+}
+
+.cmd {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: var(--space-2);
+    text-align: left;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-tertiary);
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+
+    &.num {
+      text-align: right;
+    }
+  }
+
+  td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  th:first-child {
+    width: 40%;
+  }
+
+  tbody tr {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    tbody tr:hover {
+      background: var(--color-surface-2);
+    }
+  }
+
+  .c-fleche {
+    vertical-align: middle;
+    color: var(--color-text-tertiary);
+    font-size: var(--text-lg);
+  }
+}
+
+.cmd__titre {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmd__ref {
+  display: block;
+  font-family: var(--font-mono);
+  color: var(--color-text-tertiary);
+}
+
+.voir-tout {
+  margin-top: var(--space-3);
+}
+
+.acces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+// The chevron is decoration: drawn, not written.
+.acces__carte {
+  position: relative;
+  display: block;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  line-height: 1.5;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+
+  span {
+    display: block;
+  }
+
+  .discret {
+    font-size: 11px;
+  }
+
+  &::after {
+    content: '›';
+    position: absolute;
+    right: var(--space-2);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: var(--text-lg);
+    color: var(--color-text-tertiary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.acces__titre {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+// A phone: the figures stack, each order is a small card.
+@media (max-width: 767px) {
+  .chiffres__contact {
+    width: 100%;
+    border-right: none;
+  }
+
+  .cmd {
+    &,
+    tbody,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-1) var(--space-3);
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    td {
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .c-art {
+      width: 100%;
+    }
+
+    .c-fleche {
+      display: none;
+    }
+  }
+}

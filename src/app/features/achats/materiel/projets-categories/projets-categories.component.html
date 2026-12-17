@@ -1,0 +1,140 @@
+<div class="pc-header">
+  <div>
+    <h1 class="text-3xl">Projets × catégories</h1>
+    <p class="text-sm pc-sub">Le parc de matériel suivi à l’unité, d’un seul coup d’œil. Cliquez sur une case pour voir les pièces.</p>
+  </div>
+  <div class="pc-actions">
+    @if (data()?.regions?.length) {
+      <select class="input" aria-label="Région" [ngModel]="region()" (ngModelChange)="setRegion($event)" name="region">
+        <option value="">Toutes les régions</option>
+        @for (r of data()!.regions; track r.id) { <option [ngValue]="r.id">{{ r.nom }}</option> }
+      </select>
+    }
+    <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportXlsx()">Exporter en Excel</button>
+  </div>
+</div>
+
+@if (loading() && !data()) {
+  <p class="text-sm">Chargement…</p>
+} @else if (data(); as d) {
+  @if (d.projets.length === 0) {
+    <div class="pc-panel"><app-empty-state icon="fas fa-th" title="Aucune pièce à afficher" message="Dès qu’une pièce suivie à l’unité est livrée, elle apparaît ici, par projet et par catégorie." /></div>
+  } @else {
+    <div class="pc-panel pc-map" [class.pc-map--loading]="loading()">
+      <div class="pc-map__bar">
+        <div class="pc-seg" role="tablist" aria-label="Mesure">
+          <button type="button" role="tab" class="pc-seg__btn" [class.pc-seg__btn--on]="mesure() === 'pieces'" [attr.aria-selected]="mesure() === 'pieces'" (click)="mesure.set('pieces')">Nombre de pièces</button>
+          @if (d.prixVisibles) {
+            <button type="button" role="tab" class="pc-seg__btn" [class.pc-seg__btn--on]="mesure() === 'valeur'" [attr.aria-selected]="mesure() === 'valeur'" (click)="mesure.set('valeur')">Valeur</button>
+          }
+          <button type="button" role="tab" class="pc-seg__btn" [class.pc-seg__btn--on]="mesure() === 'mauvais'" [attr.aria-selected]="mesure() === 'mauvais'" (click)="mesure.set('mauvais')">En mauvais état</button>
+        </div>
+        <div class="pc-scale" aria-hidden="true"><span>0</span><span class="pc-scale__bar"></span><span>{{ maxTexte() }}</span></div>
+      </div>
+
+      <!-- Wide: the heat map -->
+      <div class="pc-grid-wrap">
+        <table class="pc-grid">
+          <thead>
+            <tr>
+              <th scope="col" class="pc-grid__corner">Projet</th>
+              @for (c of d.categories; track c.nom) { <th scope="col">{{ c.nom }}</th> }
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.projets; track p.id) {
+              <tr>
+                <th scope="row" class="pc-grid__proj">
+                  <strong>{{ p.nom }}</strong>
+                  <span>{{ plural(p.sites, 'site', 'sites') }} · {{ plural(p.detenteurs, 'détenteur', 'détenteurs') }}</span>
+                </th>
+                @for (c of d.categories; track c.nom) {
+                  <td>
+                    @if (p.cells[c.nom]; as cell) {
+                      <button type="button" class="pc-cell" [class.pc-cell--dark]="teinte(cell) > 55" [class.pc-cell--on]="estChoisie(p, c.nom)" [style.--h]="teinte(cell)" [attr.aria-pressed]="estChoisie(p, c.nom)" [attr.aria-label]="p.nom + ', ' + c.nom + ' : ' + texte(cell)" (click)="choisir(p, c.nom)">{{ texte(cell) }}</button>
+                    } @else {
+                      <span class="pc-cell pc-cell--empty">—</span>
+                    }
+                  </td>
+                }
+                <td><span class="pc-cell pc-cell--total">{{ texte(p.total) }}</span></td>
+              </tr>
+            }
+            <tr>
+              <th scope="row" class="pc-grid__proj pc-grid__proj--total">Total</th>
+              @for (c of d.categories; track c.nom) { <td><span class="pc-cell pc-cell--total">{{ texte(d.totalCategories[c.nom]) }}</span></td> }
+              <td><span class="pc-cell pc-cell--grand">{{ texte(d.total) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Narrow: one card per project, a bar per category -->
+      <div class="pc-cards">
+        @for (p of d.projets; track p.id) {
+          <section class="pc-card">
+            <header><strong>{{ p.nom }}</strong><span class="pc-card__total">{{ texte(p.total) }}</span></header>
+            <p class="pc-card__sub">{{ plural(p.sites, 'site', 'sites') }} · {{ plural(p.detenteurs, 'détenteur', 'détenteurs') }}</p>
+            @for (c of d.categories; track c.nom) {
+              <button type="button" class="pc-line" [class.pc-line--on]="estChoisie(p, c.nom)" [disabled]="!p.cells[c.nom]" [attr.aria-pressed]="estChoisie(p, c.nom)" (click)="choisir(p, c.nom)">
+                <span class="pc-line__name">{{ c.nom }}</span>
+                <span class="pc-line__track" aria-hidden="true"><span class="pc-line__fill" [style.width.%]="teinte(p.cells[c.nom])"></span></span>
+                <span class="pc-line__n">{{ texte(p.cells[c.nom]) }}</span>
+              </button>
+            }
+          </section>
+        }
+        <p class="pc-cards__total"><strong>Total du parc</strong><strong>{{ texte(d.total) }}</strong></p>
+      </div>
+
+      <p class="pc-note">Pièces suivies à l’unité, comptées dans le projet qui les a achetées, stock du projet compris. Les consommables sont sur la page « Matériel par article ».</p>
+    </div>
+
+    <div class="pc-below">
+      <div class="pc-panel pc-detail">
+        @if (selection(); as s) {
+          <div class="pc-detail__head">
+            <div>
+              <p class="pc-detail__label">Case choisie</p>
+              <h2 class="pc-detail__title">{{ s.projet.nom }} × {{ s.categorie.nom }}</h2>
+              <p class="pc-detail__sub">
+                {{ plural(s.cellule.pieces, 'pièce', 'pièces') }}@if (s.cellule.valeur !== null) { · {{ montantCourt(s.cellule.valeur) }} FCFA } · {{ s.cellule.mauvais }} en mauvais état
+              </p>
+            </div>
+            @if (s.categorie.id) {
+              <a class="btn btn--secondary" routerLink="/achats/inventaire" [queryParams]="{ projet_id: s.projet.id, categorie_id: s.categorie.id, categorie: s.categorie.nom }">Ouvrir dans l’inventaire</a>
+            }
+          </div>
+          <ul class="pc-articles">
+            @for (a of s.cellule.articles; track a.nom) {
+              <li class="pc-article">
+                <strong class="pc-article__name">{{ a.nom }}</strong>
+                <span class="pc-tags">
+                  @if (a.bon) { <span class="pc-tag pc-tag--bon">{{ a.bon }} bon</span> }
+                  @if (a.moyen) { <span class="pc-tag pc-tag--moyen">{{ a.moyen }} moyen</span> }
+                  @if (a.mauvais) { <span class="pc-tag pc-tag--mauvais">{{ a.mauvais }} {{ a.mauvais > 1 ? 'mauvais' : 'mauvais' }}</span> }
+                  @if (a.enStock) { <span class="pc-tag pc-tag--stock">{{ a.enStock }} en stock</span> }
+                </span>
+                <span class="pc-article__n">{{ plural(a.total, 'pièce', 'pièces') }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm pc-sub">Choisissez une case pour voir les articles correspondants.</p>
+        }
+      </div>
+
+      @if (d.remarques.length > 0) {
+        <aside class="pc-panel pc-notes">
+          <h2 class="pc-notes__title">À remarquer</h2>
+          <ul>
+            @for (r of d.remarques; track r.texte) {
+              <li class="pc-note-item"><span class="pc-note-dot pc-note-dot--{{ r.ton }}" aria-hidden="true"></span>{{ r.texte }}</li>
+            }
+          </ul>
+        </aside>
+      }
+    </div>
+  }
+}

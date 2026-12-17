@@ -1,6 +1,6 @@
+import { NOTIFICATION_PERMISSIONS } from '../../core/config/notification-permissions';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
-import { Permission } from '../../core/models/auth/permission.enum';
 
 export const NOTIFICATIONS_ROUTES: Routes = [
   {
@@ -9,7 +9,7 @@ export const NOTIFICATIONS_ROUTES: Routes = [
     canActivate: [permissionGuard],
     data: {
       title: 'Notifications',
-      permissions: [Permission.RavitaillementRead, Permission.RavitaillementWrite, Permission.RavitaillementValidate],
+      permissions: NOTIFICATION_PERMISSIONS,
     },
   },
 ];

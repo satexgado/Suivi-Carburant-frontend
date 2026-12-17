@@ -3,6 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { AppRouteData } from '../config/route-data.types';
 import { Permission } from '../models/auth/permission.enum';
+import { NotificationStackService } from '../../shared/ui/notification-stack/notification-stack.service';
 
 /**
  * Landing page per permission, in priority order — the single source of truth read by
@@ -24,6 +25,18 @@ const LANDING_BY_PERMISSION: readonly { permission: Permission; route: string }[
   { permission: Permission.SettingsManage, route: '/admin/settings' },
   { permission: Permission.ReferenceDataManage, route: '/admin/reference-data' },
   { permission: Permission.DocumentTypesManage, route: '/admin/document-types' },
+  // « Achats et matériel » — the module's own screens arrive lot by lot; until then the catalogue is the only one a purchasing-only
+  // account can open (an account landing nowhere is signed out at login).
+  { permission: Permission.MaterielCatalogue, route: '/admin/achats-catalogue' },
+  // « Achats et matériel »: the queue first for who acts on it, else the list of requests. `etat` and `prix` alone open no screen yet
+  // (the ungated dashboard keeps such an account signed in); the next lots give them theirs.
+  { permission: Permission.MaterielValider, route: '/achats/traitement' },
+  { permission: Permission.MaterielEstimer, route: '/achats/traitement' },
+  { permission: Permission.MaterielApprovisionner, route: '/achats/traitement' },
+  { permission: Permission.MaterielDemander, route: '/achats/demandes' },
+  { permission: Permission.MaterielConsulter, route: '/achats/demandes' },
+  { permission: Permission.MaterielEtat, route: '/achats/mon-materiel' },
+  { permission: Permission.MaterielPrix, route: '/dashboard' },
 ];
 
 /** Permissions that give a landing page on their own. */
@@ -59,6 +72,7 @@ export function resolveFallbackRoute(authService: AuthService): string | null {
 export const permissionGuard: CanActivateFn = (route) => {
   const authService = inject(AuthService);
   const router = inject(Router);
+  const notifications = inject(NotificationStackService);
 
   const data = route.data as AppRouteData;
   const required = data?.permissions;
@@ -72,6 +86,8 @@ export const permissionGuard: CanActivateFn = (route) => {
 
   const fallback = resolveFallbackRoute(authService);
   if (fallback) {
+    // Say why the page changed: a saved or shared link that lands somewhere else, with no word, looks like a bug (audit R10).
+    notifications.push({ variant: 'info', message: 'Vous n’avez pas accès à cette page : voici votre page d’accueil.', durationMs: 5000 });
     router.navigate([fallback]);
   } else {
     // No AutoSuivi permission at all: there is no valid landing page for

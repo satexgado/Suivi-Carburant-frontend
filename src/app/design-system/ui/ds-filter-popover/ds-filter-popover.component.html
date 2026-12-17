@@ -14,7 +14,7 @@
   </button>
 
   @if (keepMounted() || open()) {
-    <div class="filters__panel" [class.filters__panel--hidden]="keepMounted() && !open()">
+    <div class="filters__panel" [class.filters__panel--start]="align() === 'start'" [class.filters__panel--hidden]="keepMounted() && !open()" [style.--panel-width]="panelWidth()">
       <ng-content />
     </div>
   }

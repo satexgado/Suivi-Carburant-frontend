@@ -1,0 +1,48 @@
+<div class="page-header cat-header">
+  <div>
+    <h1 class="text-3xl">Catégories d'articles</h1>
+    <p class="text-sm cat-sub">Les familles qui rangent le catalogue (outillage, câblage, équipement de protection…). Une catégorie qui contient des articles ne peut pas être supprimée.</p>
+  </div>
+</div>
+
+<ds-card class="cat-card">
+  @if (loading()) {
+    <p class="text-sm">Chargement…</p>
+  } @else if (categories().length === 0) {
+    <p class="text-sm cat-empty">Aucune catégorie. Ajoutez la première ci-dessous.</p>
+  } @else {
+    <ul class="ref-data-list">
+      @for (categorie of categories(); track categorie.id) {
+        <li class="ref-data-row">
+          @if (renamingId() === categorie.id) {
+            <input type="text" class="input ref-data-row__edit" [ngModel]="renameValue()" (ngModelChange)="renameValue.set($event)" (keydown.enter)="confirmRename(categorie)" aria-label="Nouveau nom de la catégorie" />
+            <div class="ref-data-row__actions">
+              <button type="button" class="icon-btn" [disabled]="!renameValue().trim()" title="Valider" aria-label="Valider" (click)="confirmRename(categorie)"><i class="fas fa-check"></i></button>
+              <button type="button" class="icon-btn" title="Annuler" aria-label="Annuler" (click)="renamingId.set(null)"><i class="fas fa-times"></i></button>
+            </div>
+          } @else {
+            <span class="text-sm ref-data-row__label">{{ categorie.nom }}</span>
+            <span class="text-xs ref-data-row__meta">{{ categorie.articlesCount }} article{{ categorie.articlesCount > 1 ? 's' : '' }}</span>
+            <div class="ref-data-row__actions">
+              <button type="button" class="icon-btn" title="Renommer" aria-label="Renommer" (click)="startRename(categorie)"><i class="fas fa-pen"></i></button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                [title]="categorie.articlesCount ? 'Impossible : cette catégorie contient des articles' : 'Supprimer'"
+                [attr.aria-label]="'Supprimer ' + categorie.nom"
+                [disabled]="categorie.articlesCount > 0"
+                (click)="deleteCategorie(categorie)"
+              >
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+  <form class="ref-data-add" (ngSubmit)="addCategorie()">
+    <input type="text" class="input" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" [ngModel]="newCategorie()" (ngModelChange)="newCategorie.set($event)" name="newCategorie" />
+    <button type="submit" class="btn btn--secondary" [disabled]="!newCategorie().trim()"><i class="fas fa-plus"></i> Ajouter</button>
+  </form>
+</ds-card>

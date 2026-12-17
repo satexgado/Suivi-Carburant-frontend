@@ -1,0 +1,254 @@
+<header class="pe-head">
+  <div>
+    <nav class="crumbs" aria-label="Fil d’Ariane">
+      <a routerLink="/achats/inventaire">Inventaire du matériel</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">Ajouter du matériel existant</span>
+    </nav>
+    <h1 class="text-3xl">Ajouter du matériel existant</h1>
+    <p class="text-sm liste-sub">Le matériel déjà en service avant le module : il entre dans l’inventaire sans passer par une demande d’achat.</p>
+  </div>
+</header>
+
+<div class="seg" role="tablist" aria-label="Mode d’ajout">
+  <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'import'" [attr.aria-selected]="onglet() === 'import'" (click)="setOnglet('import')">Importer un fichier Excel</button>
+  <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'saisie'" [attr.aria-selected]="onglet() === 'saisie'" (click)="setOnglet('saisie')">Saisir à la main</button>
+</div>
+
+@if (onglet() === 'import') {
+  <div class="pe-grid">
+    <ds-card class="pe-main">
+      <div class="pe-top">
+        <ol class="steps" aria-label="Étapes de l’import">
+          <li class="step" [class.step--done]="phase() !== 'depot'"><span class="step__n num">{{ phase() !== 'depot' ? '✓' : '1' }}</span>Télécharger le modèle</li>
+          <li class="step__sep" aria-hidden="true">—</li>
+          <li class="step" [class.step--done]="phase() !== 'depot'" [class.step--now]="phase() === 'depot'"><span class="step__n num">{{ phase() !== 'depot' ? '✓' : '2' }}</span>Déposer le fichier</li>
+          <li class="step__sep" aria-hidden="true">—</li>
+          <li class="step" [class.step--done]="phase() === 'fini'" [class.step--now]="phase() === 'verif'"><span class="step__n num">{{ phase() === 'fini' ? '✓' : '3' }}</span>Vérifier</li>
+          <li class="step__sep" aria-hidden="true">—</li>
+          <li class="step" [class.step--now]="phase() === 'fini'"><span class="step__n num">4</span>Importer</li>
+        </ol>
+        @if (phase() === 'verif') {
+          <span class="text-sm muted">{{ nomFichier() }} · {{ lignes().length }} ligne{{ lignes().length > 1 ? 's' : '' }}</span>
+        }
+      </div>
+
+      @switch (phase()) {
+        @case ('depot') {
+          <label class="drop" [class.drop--over]="glisse()" (dragover)="$event.preventDefault(); glisse.set(true)" (dragleave)="glisse.set(false)" (drop)="deposer($event)">
+            <input type="file" class="sr-only" accept=".xlsx,.csv" [disabled]="busy()" (change)="choisirFichier($event)" />
+            <i class="fas fa-file-excel" aria-hidden="true"></i>
+            <strong>{{ busy() ? 'Lecture du fichier…' : 'Déposez votre fichier ici, ou cliquez pour le choisir' }}</strong>
+            <span class="text-sm muted">Excel (.xlsx) ou CSV · 5 Mo · 500 lignes au plus. Rien n’est ajouté avant votre confirmation.</span>
+          </label>
+        }
+        @case ('verif') {
+          <div class="pills">
+            <ds-badge variant="success">{{ importables().length }} prête{{ importables().length > 1 ? 's' : '' }}</ds-badge>
+            @if (aCorriger() > 0) { <ds-badge variant="danger">{{ aCorriger() }} à corriger</ds-badge> }
+            @if (nouveaux() > 0) { <ds-badge variant="info">{{ nouveaux() }} article{{ nouveaux() > 1 ? 's' : '' }} nouveau{{ nouveaux() > 1 ? 'x' : '' }}</ds-badge> }
+          </div>
+
+          <div class="table-wrap">
+            <table class="pe-table">
+              <thead>
+                <tr>
+                  <th scope="col">Ligne</th>
+                  <th scope="col">Matériel</th>
+                  <th scope="col" class="r">Qté</th>
+                  <th scope="col">Détenteur</th>
+                  <th scope="col">Projet</th>
+                  <th scope="col">État</th>
+                  <th scope="col">Vérification</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lignes(); track l.ligne) {
+                  <tr [class.pe-row--bad]="l.statut === 'a_corriger'">
+                    <td class="num muted">{{ l.ligne }}</td>
+                    <td>
+                      <strong>{{ l.libelle ?? l.codeSaisi ?? '—' }}</strong>
+                      <div class="text-xs muted">{{ l.articleCode ? 'Catalogue ' + l.articleCode : l.nouvelArticle ? 'Nouvel article' : '' }}</div>
+                    </td>
+                    <td class="r">{{ qteLabel(l) }}</td>
+                    <td>{{ l.detenteurNom ?? l.detenteurSaisi ?? 'Stock du projet' }}</td>
+                    <td>{{ l.projetNom ?? l.projetSaisi ?? '—' }}</td>
+                    <td>{{ etatLabel(l.etat) }}</td>
+                    <td>
+                      <ds-badge [variant]="badge(l).variant">{{ badge(l).label }}</ds-badge>
+                      @if (l.message) { <div class="pe-msg" [class.pe-msg--bad]="l.statut === 'a_corriger'">{{ l.message }}</div> }
+                      @if (l.statut === 'a_rattacher') {
+                        <select class="input pe-cat" [attr.aria-label]="'Catégorie du nouvel article de la ligne ' + l.ligne" [ngModel]="l.categorieId" (ngModelChange)="choisirCategorie(l, $event)" [name]="'cat' + l.ligne">
+                          <option [ngValue]="null">Choisir la catégorie…</option>
+                          @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+                        </select>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pe-foot">
+            @if (aCorriger() > 0) {
+              <p class="note">Les lignes à corriger ne sont pas importées. Corrigez le fichier et déposez-le à nouveau, ou importez seulement les lignes prêtes.</p>
+            } @else if (sansCategorie() > 0) {
+              <p class="note">Choisissez la catégorie des nouveaux articles pour pouvoir les importer.</p>
+            } @else { <span></span> }
+            <div class="pe-foot__btns">
+              <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="recommencer()">Déposer un autre fichier</button>
+              <button type="button" class="btn btn--primary" [disabled]="busy() || importables().length === 0" (click)="importer()">
+                Importer {{ importables().length === lignes().length ? 'les ' + importables().length + ' lignes' : importables().length === 1 ? 'la ligne prête' : 'les ' + importables().length + ' lignes prêtes' }}
+              </button>
+            </div>
+          </div>
+        }
+        @case ('fini') {
+          @if (resultat(); as r) {
+            <div class="done" role="status">
+              <h2 class="section-title">Import terminé</h2>
+              <p>{{ r.pieces }} pièce{{ r.pieces > 1 ? 's' : '' }} avec un code MAT et {{ r.stocks }} stock{{ r.stocks > 1 ? 's' : '' }} de consommables ajouté{{ r.pieces + r.stocks > 1 ? 's' : '' }} à l’inventaire.</p>
+              <ul class="done__list">
+                @for (a of r.ajouts; track $index) {
+                  <li><strong>{{ a.libelle }}</strong> × {{ a.quantite | number: '1.0-2' : 'fr' }} · {{ a.detenteur ?? 'Stock ' + a.projet }}@if (a.codes.length > 0) { <span class="num muted"> · {{ a.codes[0] }}@if (a.codes.length > 1) { → {{ a.codes[a.codes.length - 1] }} }</span> }</li>
+                }
+              </ul>
+              <div class="pe-foot__btns">
+                <button type="button" class="btn btn--secondary" (click)="recommencer()">Importer un autre fichier</button>
+                <a class="btn btn--primary" routerLink="/achats/inventaire">Voir l’inventaire</a>
+              </div>
+            </div>
+          }
+        }
+      }
+    </ds-card>
+
+    <ds-card class="pe-side">
+      <h2 class="side-title">Ce que fait l’import</h2>
+      <ul class="rules">
+        <li>Un outil compté « à l’unité » reçoit un code <span class="num">MAT</span> par pièce.</li>
+        <li>Un consommable s’ajoute au stock du détenteur.</li>
+        <li>L’historique de chaque pièce commence par « Entrée au parc existant », avec la date d’acquisition si elle est connue.</li>
+        <li>Une pièce importée au nom d’une personne <strong>n’attend pas sa confirmation</strong> : l’import vaut inventaire de départ. La personne est prévenue.</li>
+        <li>Le prix d’achat est facultatif ; sans lui, la pièce compte pour 0 dans la valeur du parc et apparaît « prix inconnu ».</li>
+      </ul>
+      <button type="button" class="btn pe-model" (click)="telechargerModele()">Télécharger le modèle Excel</button>
+    </ds-card>
+  </div>
+} @else {
+  <div class="pe-grid">
+    <ds-card class="pe-main">
+      <form (ngSubmit)="ajouter('voir')">
+        <h2 class="side-title">Une pièce ou un lot du même article</h2>
+
+        <div class="pe-row pe-row--2-1">
+          <label class="field">
+            <span class="lbl">Article <span class="req">*</span></span>
+            <input class="input" type="text" name="article" list="pe-articles" autocomplete="off" [ngModel]="article()" (ngModelChange)="article.set($event)" />
+            <datalist id="pe-articles">
+              @for (a of options()?.articles ?? []; track a.id) { <option [value]="a.nom + ' — ' + a.code"></option> }
+            </datalist>
+            <span class="hint">Catalogue ou nom libre (l’achat le rattachera).</span>
+          </label>
+          <label class="field">
+            <span class="lbl">Quantité <span class="req">*</span></span>
+            <input class="input num" type="number" name="qte" min="1" step="1" inputmode="numeric" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" />
+            <span class="hint">{{ aideQuantite() }}</span>
+          </label>
+        </div>
+
+        <div class="pe-row pe-row--3">
+          <label class="field">
+            <span class="lbl">Projet <span class="req">*</span></span>
+            <select class="input" name="projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event)">
+              <option [ngValue]="null">Choisir…</option>
+              @for (p of options()?.projets ?? []; track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
+            </select>
+          </label>
+          <label class="field">
+            <span class="lbl">Détenteur <span class="req">*</span></span>
+            <select class="input" name="detenteur" [ngModel]="detenteurId()" (ngModelChange)="detenteurId.set($event)">
+              <option [ngValue]="null">Stock du projet</option>
+              @for (d of options()?.detenteurs ?? []; track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
+            </select>
+            <span class="hint">Ou « Stock du projet »</span>
+          </label>
+          @if (modeSaisie() === 'unite') {
+            <label class="field">
+              <span class="lbl">État actuel <span class="req">*</span></span>
+              <select class="input" name="etat" [ngModel]="etat()" (ngModelChange)="etat.set($event)">
+                @for (e of etats; track e[0]) { <option [value]="e[0]">{{ e[1] }}</option> }
+              </select>
+            </label>
+          }
+        </div>
+
+        <div class="pe-row pe-row--3">
+          <label class="field">
+            <span class="lbl">Date d’acquisition <span class="opt">(facultatif)</span></span>
+            <input class="input" type="month" name="acq" [max]="today" [ngModel]="acquisition()" (ngModelChange)="acquisition.set($event)" />
+            <span class="hint">Mois et année suffisent</span>
+          </label>
+          @if (canPrix) {
+            <label class="field">
+              <span class="lbl">Prix d’achat unitaire <span class="opt">(facultatif)</span></span>
+              <input class="input num r" type="number" name="prix" min="0" step="any" inputmode="decimal" [ngModel]="prix()" (ngModelChange)="prix.set($event)" />
+              <span class="hint">Visible seulement avec « montants »</span>
+            </label>
+          }
+          @if (modeSaisie() === 'unite') {
+            <label class="field">
+              <span class="lbl">Fin de garantie <span class="opt">(facultatif)</span></span>
+              <input class="input" type="month" name="gar" [ngModel]="garantie()" (ngModelChange)="garantie.set($event)" />
+            </label>
+          }
+        </div>
+
+        @if (champsSerie().length > 0) {
+          <div class="series">
+            <span class="lbl">N° de série <span class="opt">(facultatif)</span></span>
+            <div class="pe-row pe-row--2">
+              @for (i of champsSerie(); track i) {
+                <input class="input num" type="text" maxlength="100" [name]="'serie' + i" [attr.aria-label]="'N° de série pièce ' + (i + 1)" [placeholder]="i === 0 ? '' : 'Pièce ' + (i + 1)" [ngModel]="series()[i] || ''" (ngModelChange)="setSerie(i, $event)" />
+              }
+            </div>
+          </div>
+        }
+
+        <div class="photo">
+          <label class="photo__add">
+            <input type="file" class="sr-only" accept="image/*" multiple (change)="choisirPhoto($event)" />
+            + Photo de la pièce (facultatif)
+          </label>
+          @for (p of photos(); track $index) {
+            <span class="photo__chip">{{ p.name }} <button type="button" class="link-btn" [attr.aria-label]="'Retirer ' + p.name" (click)="retirerPhoto($index)">retirer</button></span>
+          }
+        </div>
+
+        <div class="pe-foot__btns pe-foot__btns--end">
+          <button type="button" class="btn btn--secondary" [disabled]="!peutAjouter()" (click)="ajouter('autre')">Ajouter et saisir une autre</button>
+          <button type="submit" class="btn btn--primary" [disabled]="!peutAjouter()">{{ libelleAjout() }}</button>
+        </div>
+      </form>
+    </ds-card>
+
+    <ds-card class="pe-side">
+      <h2 class="side-title">Ajoutées aujourd’hui</h2>
+      @for (a of ajouts(); track $index) {
+        <div class="added">
+          <span>
+            <strong>{{ a.libelle }}</strong>
+            <br />
+            @if (a.premier) { <span class="num text-xs muted">{{ a.premier }}@if (a.dernier) { → {{ a.dernier.slice(-4) }} }</span> }
+            @else { <span class="num text-xs muted">{{ a.quantite | number: '1.0-2' : 'fr' }} en stock</span> }
+          </span>
+          <span class="text-xs muted r">{{ a.lieu }}</span>
+        </div>
+      } @empty {
+        <p class="text-sm muted">Rien n’a encore été ajouté aujourd’hui.</p>
+      }
+      <p class="text-xs muted aside-note">Une erreur ? Une pièce ajoutée par erreur se retire depuis sa fiche tant qu’elle n’a eu aucun mouvement.</p>
+    </ds-card>
+  </div>
+}

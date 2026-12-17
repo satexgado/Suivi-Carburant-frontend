@@ -15,8 +15,10 @@
   text-align: left;
   color: var(--color-text-primary);
 
-  &:hover .ds-accordion__chevron {
-    color: var(--color-text-secondary);
+  @media (hover: hover) {
+    &:hover .ds-accordion__chevron {
+      color: var(--color-text-secondary);
+    }
   }
 
   &:focus-visible {

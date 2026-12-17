@@ -29,8 +29,10 @@
   text-decoration: none;
   color: inherit;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   &:focus-visible {

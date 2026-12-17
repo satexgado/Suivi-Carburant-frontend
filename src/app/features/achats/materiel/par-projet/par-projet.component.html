@@ -1,0 +1,143 @@
+<div class="page-header pp-header">
+  <div>
+    <h1 class="text-3xl">Matériel par projet</h1>
+    <p class="text-sm pp-sub">Ce que chaque projet a sur le terrain, site par site, et chez qui.</p>
+  </div>
+  <button type="button" class="btn btn--secondary" [disabled]="exporting() || !projet()" (click)="exportXlsx()">Exporter en Excel</button>
+</div>
+
+@if (loading()) {
+  <p class="text-sm">Chargement…</p>
+} @else if (data(); as d) {
+  @if (d.projets.length === 0) {
+    <div class="pp-panel"><app-empty-state icon="fas fa-sitemap" title="Aucun matériel en service" message="Dès qu’une livraison est réceptionnée, le matériel apparaît ici, projet par projet." /></div>
+  } @else {
+    <div class="pp-layout">
+      <!-- Projects: a column on a wide screen, a strip you scroll sideways on a narrow one -->
+      <aside class="pp-rail" aria-label="Projets">
+        <p class="pp-rail__title">Projets · {{ d.projets.length }}</p>
+        <ul class="pp-rail__list">
+          @for (p of d.projets; track p.id) {
+            <li>
+              <button type="button" class="pp-proj" [class.pp-proj--on]="p.id === projet()?.id" [attr.aria-pressed]="p.id === projet()?.id" (click)="choose(p)">
+                <span class="pp-proj__top">
+                  <strong>{{ p.nom }}</strong>
+                  <span class="pp-proj__count">{{ p.pieces }} pièces</span>
+                </span>
+                <span class="pp-bar" aria-hidden="true">
+                  <span class="pp-bar__bon" [style.width.%]="part(p, 'bon')"></span>
+                  <span class="pp-bar__moyen" [style.width.%]="part(p, 'moyen')"></span>
+                  <span class="pp-bar__mauvais" [style.width.%]="part(p, 'mauvais')"></span>
+                </span>
+                <span class="pp-proj__meta">
+                  <span>{{ plural(p.sites, 'site', 'sites') }} · {{ plural(p.detenteurs, 'détenteur', 'détenteurs') }}</span>
+                  @if (p.valeur !== null) { <span class="pp-proj__value">{{ montantCourt(p.valeur) }}</span> }
+                </span>
+                @if (p.mauvais > 0) {
+                  <span class="pp-badge-bad">{{ p.mauvais }} en mauvais état</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="pp-note">Une pièce compte dans le projet qui l’a achetée. Elle reste attribuée à la personne qui la détient.</p>
+      </aside>
+
+      <section class="pp-main" [class.pp-main--loading]="switching()">
+        @if (projet(); as p) {
+          <div class="pp-panel pp-summary">
+            <p class="pp-summary__label">Projet</p>
+            <h2 class="pp-summary__name">{{ p.nom }}</h2>
+            <div class="pp-tiles">
+              <div class="pp-tile"><span class="pp-tile__label">Pièces utilisées</span><strong class="pp-tile__value">{{ p.pieces }}</strong></div>
+              <div class="pp-tile"><span class="pp-tile__label">Détenteurs</span><strong class="pp-tile__value">{{ p.detenteurs }}</strong></div>
+              @if (p.valeur !== null) {
+                <div class="pp-tile"><span class="pp-tile__label">Valeur</span><strong class="pp-tile__value">{{ montantCourt(p.valeur) }} FCFA</strong></div>
+              }
+              <div class="pp-tile"><span class="pp-tile__label">En mauvais état</span><strong class="pp-tile__value pp-tile__value--bad">{{ p.mauvais }}</strong></div>
+              <div class="pp-tile"><span class="pp-tile__label">Transferts en cours</span><strong class="pp-tile__value pp-tile__value--wait">{{ p.transferts }}</strong></div>
+            </div>
+          </div>
+
+          <div class="pp-panel pp-toolbar">
+            <label class="pp-search">
+              <i class="fas fa-search" aria-hidden="true"></i>
+              <input type="search" placeholder="Rechercher un code, un matériel ou une personne…" aria-label="Rechercher" [ngModel]="search()" (ngModelChange)="search.set($event)" name="recherche" />
+            </label>
+            <select class="input" aria-label="Site" [ngModel]="site()" (ngModelChange)="site.set($event)" name="site">
+              <option value="">Tous les sites</option>
+              @for (s of sites(); track s.key) {
+                <option [value]="s.key">{{ s.nom }}</option>
+              }
+            </select>
+            <select class="input" aria-label="État" [ngModel]="etat()" (ngModelChange)="etat.set($event)" name="etat">
+              <option value="">Tous les états</option>
+              <option value="bon">Bon</option>
+              <option value="moyen">Moyen</option>
+              <option value="mauvais">Mauvais</option>
+            </select>
+            <div class="pp-seg" role="tablist" aria-label="Regroupement">
+              <button type="button" role="tab" class="pp-seg__btn" [class.pp-seg__btn--on]="mode() === 'site'" [attr.aria-selected]="mode() === 'site'" (click)="mode.set('site')">Par site</button>
+              <button type="button" role="tab" class="pp-seg__btn" [class.pp-seg__btn--on]="mode() === 'detenteur'" [attr.aria-selected]="mode() === 'detenteur'" (click)="mode.set('detenteur')">Par détenteur</button>
+            </div>
+          </div>
+
+          @for (g of groupes(); track g.key) {
+            <div class="pp-panel pp-group">
+              <header class="pp-group__head">
+                <h3>{{ g.titre }} @if (g.region) { <span class="pp-group__region">{{ g.region }}</span> }</h3>
+                <span class="pp-group__count">
+                  @if (g.pieces > 0) { {{ plural(g.pieces, 'pièce', 'pièces') }} · }{{ plural(g.detenteurs, 'détenteur', 'détenteurs') }}
+                </span>
+              </header>
+              @for (l of g.lignes; track l.key) {
+                <div class="pp-row">
+                  <div class="pp-who">
+                    <span class="pp-avatar" [class.pp-avatar--stock]="l.stock" aria-hidden="true">{{ l.initials }}</span>
+                    <span class="pp-who__text">
+                      <strong>{{ l.name }}</strong>
+                      <span class="pp-who__sub">
+                        @if (l.stock) { non attribué } @else if (l.role) { {{ l.role }} }
+                        @if (l.pieces.length > 0) { · {{ plural(l.pieces.length, 'pièce', 'pièces') }} }
+                      </span>
+                    </span>
+                  </div>
+                  <div class="pp-items">
+                    @if (l.pieces.length > 0) {
+                      <ul class="pp-chips">
+                        @for (piece of l.pieces; track piece.id) {
+                          <li>
+                            <a class="pp-chip" [class.pp-chip--bad]="piece.etat === 'mauvais'" [class.pp-chip--wait]="piece.enAttente" [appApercuPiece]="piece.id">
+                              <span class="pp-dot pp-dot--{{ piece.etat }}" aria-hidden="true"></span>
+                              <span class="pp-chip__code">{{ piece.code }}</span>
+                              <span>{{ piece.libelle }}</span>
+                              @if (mode() === 'detenteur' && piece.site) { <span class="pp-chip__tag">{{ piece.site.nom }}</span> }
+                              @if (piece.transfertVers) { <span class="pp-chip__tag pp-chip__tag--wait">→ {{ piece.transfertVers }}</span> }
+                              <span class="sr-only">état {{ piece.etat }}@if (piece.enAttente) { , transfert en attente }</span>
+                            </a>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (l.stocks.length > 0) {
+                      <p class="pp-conso"><strong>Consommables :</strong> @for (s of l.stocks; track s.id; let last = $last) { {{ s.quantite }} {{ s.unite }} · {{ s.libelle }}@if (!last) { <span> — </span> } }</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="pp-panel"><app-empty-state icon="fas fa-search" title="Aucun résultat" message="Aucun matériel ne correspond à ces filtres." /></div>
+          }
+
+          <p class="pp-legend">
+            <span><span class="pp-dot pp-dot--bon"></span> Bon</span>
+            <span><span class="pp-dot pp-dot--moyen"></span> Moyen</span>
+            <span><span class="pp-dot pp-dot--mauvais"></span> Mauvais</span>
+            <span>Bordure en pointillés : transfert en attente de confirmation</span>
+          </p>
+        }
+      </section>
+    </div>
+  }
+}

@@ -3,12 +3,22 @@ import { Permission } from '../models/auth/permission.enum';
 
 /** Sidebar section groupings (audit N1) — an item with no `section` renders outside
  * every group, at its position in the array (Tableau de bord first, Administration last). */
-export type NavSection = 'mon-travail' | 'parc' | 'analyse';
+export type NavSection = 'mon-travail' | 'parc' | 'analyse' | 'achats';
 
 export const NAV_SECTION_LABELS: Record<NavSection, string> = {
-  'mon-travail': 'Mon travail',
+  'mon-travail': 'Carburant',
+  // Between the fuel work and the fleet (the order of this object is the order of the sidebar).
+  achats: 'Achats et matériel',
   parc: 'Parc',
   analyse: 'Analyse',
+};
+
+/** The icon of each module in the rail of the sidebar (variant C: one button per section). */
+export const NAV_SECTION_ICONS: Record<NavSection, string> = {
+  'mon-travail': 'fas fa-gas-pump',
+  achats: 'fas fa-boxes',
+  parc: 'fas fa-car',
+  analyse: 'fas fa-chart-pie',
 };
 
 /** Sidebar navigation item definition. */
@@ -21,7 +31,7 @@ export interface NavItem {
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
   /** Renders a count pill next to the label — see RavitaillementBadgeService (plan §5 "Sidebar"). */
-  badgeKey?: 'pending' | 'anomalies' | 'unlinked';
+  badgeKey?: 'pending' | 'anomalies' | 'unlinked' | 'traitement' | 'materiel';
   children?: NavItem[];
   /** Sidebar group this item renders under (audit N1) — see NAV_SECTION_LABELS. */
   section?: NavSection;
@@ -93,6 +103,105 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     section: 'mon-travail',
   },
   {
+    label: 'Tableau de bord achats',
+    route: '/achats/tableau-de-bord',
+    icon: 'fas fa-chart-line',
+    permissions: [Permission.MaterielPrix],
+    section: 'achats',
+  },
+  {
+    label: 'Saisie',
+    // The form of a new request (the fuel module's « Saisie » is its twin): the page of the list has no sub-route of its own.
+    route: '/achats/demandes/nouvelle',
+    icon: 'fas fa-edit',
+    permissions: [Permission.MaterielDemander],
+    section: 'achats',
+  },
+  {
+    label: 'Demandes',
+    route: '/achats/demandes',
+    icon: 'fas fa-boxes',
+    permissions: [
+      Permission.MaterielDemander,
+      Permission.MaterielConsulter,
+      Permission.MaterielValider,
+      Permission.MaterielEstimer,
+      Permission.MaterielApprovisionner,
+    ],
+    section: 'achats',
+  },
+  {
+    label: 'Traitement',
+    route: '/achats/traitement',
+    icon: 'fas fa-clipboard-check',
+    permissions: [Permission.MaterielEstimer, Permission.MaterielValider, Permission.MaterielApprovisionner],
+    badgeKey: 'traitement',
+    section: 'achats',
+  },
+  {
+    label: 'Mon matériel',
+    route: '/achats/mon-materiel',
+    icon: 'fas fa-toolbox',
+    permissions: [Permission.MaterielDemander, Permission.MaterielEtat],
+    badgeKey: 'materiel',
+    section: 'achats',
+  },
+  {
+    label: 'Inventaire',
+    route: '/achats/inventaire',
+    icon: 'fas fa-warehouse',
+    permissions: [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner],
+    section: 'achats',
+  },
+  {
+    label: 'Matériel par projet',
+    route: '/achats/materiel-par-projet',
+    icon: 'fas fa-sitemap',
+    permissions: [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner],
+    section: 'achats',
+  },
+  {
+    label: 'Matériel par article',
+    route: '/achats/materiel-par-article',
+    icon: 'fas fa-cubes',
+    permissions: [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner],
+    section: 'achats',
+  },
+  {
+    label: 'Projets × catégories',
+    route: '/achats/projets-categories',
+    icon: 'fas fa-th',
+    permissions: [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner],
+    section: 'achats',
+  },
+  {
+    label: 'Fournisseurs',
+    route: '/achats/fournisseurs',
+    icon: 'fas fa-truck',
+    permissions: [
+      Permission.MaterielConsulter,
+      Permission.MaterielValider,
+      Permission.MaterielEstimer,
+      Permission.MaterielApprovisionner,
+      Permission.MaterielCatalogue,
+    ],
+    section: 'achats',
+  },
+  {
+    label: "Catalogue d'articles",
+    route: '/admin/achats-catalogue',
+    icon: 'fas fa-boxes',
+    permissions: [Permission.MaterielCatalogue],
+    section: 'achats',
+  },
+  {
+    label: "Catégories d'articles",
+    route: '/admin/achats-categories',
+    icon: 'fas fa-tags',
+    permissions: [Permission.MaterielCatalogue],
+    section: 'achats',
+  },
+  {
     label: 'Véhicules',
     route: '/vehicles',
     icon: 'fas fa-car',
@@ -110,9 +219,9 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     label: 'Statistiques et Analyse',
     route: '/statistiques',
     icon: 'fas fa-chart-pie',
-    // Same three permissions as the route itself (reporting.routes.ts) — a validator or an
+    // Same permissions as the route itself (reporting.routes.ts) — a validator or an
     // anomalies reader without vehicles:read could open the page by URL but never saw the link.
-    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
+    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead, Permission.MaterielConsulter],
     section: 'analyse',
   },
   {

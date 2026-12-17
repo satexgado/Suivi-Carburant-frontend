@@ -1,0 +1,176 @@
+<div class="page-header pa-header">
+  <div>
+    <h1 class="text-3xl">Matériel par article</h1>
+    <p class="text-sm pa-sub">Combien nous en avons, où ils sont et dans quel état — à regarder avant d’en racheter.</p>
+  </div>
+  <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exportXlsx()">Exporter en Excel</button>
+</div>
+
+@if (loading()) {
+  <p class="text-sm">Chargement…</p>
+} @else if (data(); as d) {
+  @if (d.articles.length === 0) {
+    <div class="pa-panel"><app-empty-state icon="fas fa-cubes" title="Aucun article en stock" message="Dès qu’un article du catalogue est livré, il apparaît ici avec son état et ses détenteurs." /></div>
+  } @else {
+    <div class="pa-layout">
+      <div class="pa-choix">
+        <select class="input pa-choix__cat" aria-label="Catégorie" [ngModel]="categorie()" (ngModelChange)="categorie.set($event)" name="categorie">
+          <option value="">Toutes les catégories</option>
+          @for (c of categories(); track c) { <option [value]="c">{{ c }}</option> }
+        </select>
+        <ds-searchable-select
+          class="pa-choix__article"
+          ariaLabel="Article"
+          placeholder="Choisir un article (nom ou code)"
+          [options]="options()"
+          [initialOption]="choisi()"
+          [getSuggestions]="suggestions"
+          [loadPage]="page"
+          [suggestionsKey]="cle()"
+          [ngModel]="detail()?.id"
+          (ngModelChange)="choose($event)"
+          name="article"
+        />
+      </div>
+
+      <section class="pa-main" [class.pa-main--loading]="switching()">
+        @if (detail(); as a) {
+          <div class="pa-panel">
+            <div class="pa-head">
+              <div>
+                <p class="pa-head__code"><span class="pa-code">{{ a.code }}</span> <span class="pa-mode">{{ a.modeSuivi === 'unite' ? 'À l’unité' : 'En quantité' }}</span></p>
+                <h2 class="pa-head__name">{{ a.nom }}</h2>
+                <p class="pa-head__sub">{{ a.categorie }} · unité : {{ a.unite }}</p>
+              </div>
+              <button type="button" class="btn btn--secondary" (click)="demander()">Demander cet article</button>
+            </div>
+
+            <div class="pa-tiles">
+              <div class="pa-tile"><span class="pa-tile__label">{{ a.modeSuivi === 'unite' ? 'Pièces' : 'Quantité' }}</span><strong class="pa-tile__value">{{ a.resume.pieces }}</strong></div>
+              <div class="pa-tile"><span class="pa-tile__label">Chez un technicien</span><strong class="pa-tile__value">{{ a.resume.chezTechnicien }}</strong></div>
+              @if (a.resume.perdu) { <div class="pa-tile"><span class="pa-tile__label">Perdu</span><strong class="pa-tile__value">{{ a.resume.perdu }}</strong><span class="pa-tile__hint">déclaré par les détenteurs</span></div> }
+              <div class="pa-tile"><span class="pa-tile__label">En stock projet</span><strong class="pa-tile__value">{{ a.resume.enStock }}</strong><span class="pa-tile__hint">disponibles tout de suite</span></div>
+              <div class="pa-tile"><span class="pa-tile__label">Transfert en cours</span><strong class="pa-tile__value pa-tile__value--wait">{{ a.resume.transferts }}</strong></div>
+              @if (a.modeSuivi === 'unite') {
+                <div class="pa-tile"><span class="pa-tile__label">En mauvais état</span><strong class="pa-tile__value pa-tile__value--bad">{{ a.resume.mauvais }}</strong></div>
+              }
+              @if (a.resume.valeur !== null) {
+                <div class="pa-tile"><span class="pa-tile__label">Valeur</span><strong class="pa-tile__value">{{ montantCourt(a.resume.valeur) }} FCFA</strong><span class="pa-tile__hint">prix d’achat cumulé</span></div>
+              }
+            </div>
+
+            @if (a.dejaDemande; as dd) {
+              <p class="pa-already">
+                <span><strong>Déjà demandé :</strong> <span class="pa-code">{{ dd.numero }}</span> — {{ dd.quantite }} × {{ a.nom }}@if (dd.projet) { pour le projet {{ dd.projet }} }@if (dd.etape) { · {{ dd.etape }} }</span>
+                <a class="pa-already__link" [appApercuDemande]="dd.id">Voir la demande</a>
+              </p>
+            }
+          </div>
+
+          @if (a.repartition.length > 0) {
+            <div class="pa-panel">
+              <header class="pa-sec"><h3>Répartition par projet</h3><span>{{ totalRepartition() }} {{ a.modeSuivi === 'unite' ? 'pièces' : a.unite }} au total</span></header>
+              <ul class="pa-bars">
+                @for (r of a.repartition; track r.projet) {
+                  <li class="pa-bar-row">
+                    <span class="pa-bar-row__name">{{ r.projet }}</span>
+                    <span class="pa-track" aria-hidden="true">
+                      <span class="pa-fill" [style.width.%]="scale(r)">
+                        <span class="pa-seg pa-seg--bon" [style.width.%]="part(r, 'bon')"></span>
+                        <span class="pa-seg pa-seg--moyen" [style.width.%]="part(r, 'moyen')"></span>
+                        <span class="pa-seg pa-seg--mauvais" [style.width.%]="part(r, 'mauvais')"></span>
+                        <span class="pa-seg pa-seg--stock" [style.width.%]="part(r, 'enStock')"></span>
+                      </span>
+                    </span>
+                    <span class="pa-bar-row__n">{{ r.total }} {{ a.modeSuivi === 'unite' ? (r.total > 1 ? 'pièces' : 'pièce') : a.unite }}</span>
+                  </li>
+                }
+              </ul>
+              <p class="pa-legend">
+                <span><span class="pa-dot pa-dot--bon"></span> Bon</span>
+                @if (a.modeSuivi === 'unite') {
+                  <span><span class="pa-dot pa-dot--moyen"></span> Moyen</span>
+                  <span><span class="pa-dot pa-dot--mauvais"></span> Mauvais</span>
+                }
+                <span><span class="pa-dot pa-dot--stock"></span> En stock projet</span>
+              </p>
+            </div>
+          }
+
+          @if (a.modeSuivi === 'unite') {
+            <div class="pa-panel pa-pieces">
+              <header class="pa-sec">
+                <h3>Les {{ pieces().length }} pièces</h3>
+                <span class="pa-filters">
+                  <select class="input" aria-label="Projet" [ngModel]="projetFiltre()" (ngModelChange)="projetFiltre.set($event)" name="f-projet">
+                    <option value="">Tous les projets</option>
+                    @for (p of projets(); track p) { <option [value]="p">{{ p }}</option> }
+                  </select>
+                  <select class="input" aria-label="État" [ngModel]="etatFiltre()" (ngModelChange)="etatFiltre.set($event)" name="f-etat">
+                    <option value="">Tous les états</option>
+                    <option value="bon">Bon</option>
+                    <option value="moyen">Moyen</option>
+                    <option value="mauvais">Mauvais</option>
+                  </select>
+                </span>
+              </header>
+              <table class="pa-table">
+                <thead>
+                  <tr><th scope="col">Code</th><th scope="col">Détenteur</th><th scope="col">Projet · site</th><th scope="col">État</th><th scope="col">Dernier mouvement</th></tr>
+                </thead>
+                <tbody>
+                  @for (p of pieces(); track p.id) {
+                    <tr>
+                      <td data-label="Code"><a class="pa-code pa-link" [appApercuPiece]="p.id">{{ p.code }}</a></td>
+                      <td data-label="Détenteur">
+                        <strong>{{ p.detenteur ? p.detenteur.name : 'Stock du projet ' + (p.projet?.nom ?? '') }}</strong>
+                        @if (p.transfertVers) { <span class="pa-wait">→ {{ p.transfertVers }}, à confirmer</span> }
+                      </td>
+                      <td data-label="Projet · site">{{ p.projet?.nom }}@if (p.site) { · {{ p.site }} }</td>
+                      <td data-label="État"><span class="pa-pill pa-pill--{{ p.etat }}">{{ etatLabel(p.etat) }}</span></td>
+                      <td data-label="Dernier mouvement" class="pa-last">{{ dernier(p) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="pa-none">Aucune pièce ne correspond à ces filtres.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="pa-panel pa-pieces">
+              <header class="pa-sec"><h3>Où sont les {{ a.unite }}s</h3></header>
+              <table class="pa-table">
+                <thead><tr><th scope="col">Détenteur</th><th scope="col">Projet</th><th scope="col" class="pa-num">Quantité</th></tr></thead>
+                <tbody>
+                  @for (s of a.stocks; track s.id) {
+                    <tr>
+                      <td data-label="Détenteur"><strong>{{ s.detenteur ? s.detenteur.name : 'Stock du projet' }}</strong></td>
+                      <td data-label="Projet">{{ s.projet?.nom }}</td>
+                      <td data-label="Quantité" class="pa-num">{{ s.quantite }} {{ s.unite }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (a.receptions.length > 0) {
+            <div class="pa-panel">
+              <header class="pa-sec"><h3>Dernières réceptions</h3></header>
+              <ul class="pa-recs">
+                @for (r of a.receptions; track $index) {
+                  <li class="pa-rec">
+                    <span class="pa-rec__date">{{ date(r.date) }}</span>
+                    <span>{{ r.quantite }} pièce{{ r.quantite > 1 ? 's' : '' }} pour <strong>{{ r.projet }}</strong></span>
+                    @if (r.demande) { <a class="pa-code pa-link" [appApercuDemande]="r.demande.id">{{ r.demande.numero }}</a> }
+                    @if (r.montant !== null) { <span class="pa-rec__amount">{{ r.montant | fcfa }}</span> }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+}

@@ -82,6 +82,20 @@ export const routes: Routes = [
           import('./features/document-types/document-types.routes').then((m) => m.DOCUMENT_TYPES_ROUTES),
       },
       {
+        path: 'achats',
+        loadChildren: () => import('./features/achats/achats.routes').then((m) => m.ACHATS_ROUTES),
+      },
+      {
+        path: 'admin/achats-categories',
+        loadChildren: () =>
+          import('./features/achats/catalogue/categories.routes').then((m) => m.ACHATS_CATEGORIES_ROUTES),
+      },
+      {
+        path: 'admin/achats-catalogue',
+        loadChildren: () =>
+          import('./features/achats/catalogue/catalogue.routes').then((m) => m.ACHATS_CATALOGUE_ROUTES),
+      },
+      {
         path: 'admin/users',
         loadChildren: () => import('./features/admin/users/users.routes').then((m) => m.ADMIN_USERS_ROUTES),
       },

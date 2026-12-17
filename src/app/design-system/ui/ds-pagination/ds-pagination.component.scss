@@ -33,8 +33,10 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-sunken);
+    }
   }
 
   &:disabled {

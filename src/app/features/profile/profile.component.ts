@@ -22,7 +22,7 @@ const HOME_ROUTE_OPTIONS: HomeRouteOption[] = [
   { value: 'historique', label: 'Historique', permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate] },
   { value: 'vehicles', label: 'Véhicules', permissions: [Permission.VehiclesRead] },
   { value: 'chauffeurs', label: 'Chauffeurs', permissions: [Permission.ChauffeursRead, Permission.ChauffeursManage] },
-  { value: 'statistiques', label: 'Statistiques et Analyse', permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead] },
+  { value: 'statistiques', label: 'Statistiques et Analyse', permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead, Permission.MaterielConsulter] },
 ];
 
 // "Mes notifications" (ProfileNotificationsListComponent, dossier_events-driven) was

@@ -61,9 +61,11 @@
     color: var(--color-text-tertiary);
   }
 
-  &:hover {
-    background: var(--color-surface-2);
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+      color: var(--color-text-primary);
+    }
   }
 
   &--active {
@@ -178,8 +180,10 @@ ds-card.help-center__content {
   cursor: pointer;
   font-family: var(--font-sans);
 
-  &:hover {
-    border-color: var(--color-accent);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-accent);
+    }
   }
 }
 

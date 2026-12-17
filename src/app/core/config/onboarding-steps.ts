@@ -25,7 +25,7 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'sidebar',
     route: '/dashboard',
-    targetSelector: '.sidebar__nav',
+    targetSelector: '.sidebar',
     title: 'Votre menu',
     body: 'Tous les modules accessibles selon votre rôle sont réunis ici.',
     placement: 'right',
@@ -81,7 +81,7 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
     title: 'Statistiques et Analyse',
     body: "Consultez des rapports prêts à l'emploi ou construisez les vôtres (métrique, dimension, séries), et exportez-les en CSV, Excel ou PDF.",
     placement: 'bottom',
-    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
+    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead, Permission.MaterielConsulter],
   },
   {
     id: 'import-export',

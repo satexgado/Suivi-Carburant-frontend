@@ -9,70 +9,6 @@
   gap: var(--space-3);
 }
 
-// ---- Views as underlined tabs, each with its size ----
-.historique-tabs {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.historique-tabs__list {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.historique-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: -1px;
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-text-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus-thin);
-    border-radius: var(--radius-sm);
-  }
-
-  &--active {
-    color: var(--color-accent);
-    border-bottom-color: var(--color-accent);
-  }
-}
-
-.historique-tab__count {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-sunken);
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.historique-tab--active .historique-tab__count {
-  background: var(--color-accent-tint);
-  color: var(--color-accent);
-}
-
 .historique-tab__delete {
   display: flex;
   align-items: center;
@@ -84,10 +20,12 @@
   font-size: var(--text-2xs);
   opacity: .6;
 
-  &:hover {
-    opacity: 1;
-    background: var(--color-danger-tint);
-    color: var(--color-danger-text);
+  @media (hover: hover) {
+    &:hover {
+      opacity: 1;
+      background: var(--color-danger-tint);
+      color: var(--color-danger-text);
+    }
   }
 }
 
@@ -105,8 +43,10 @@
   white-space: nowrap;
   cursor: pointer;
 
-  &:hover {
-    color: var(--color-accent);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent);
+    }
   }
 }
 
@@ -149,8 +89,10 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -243,6 +185,8 @@
   max-width: 1400px;
   // Table and cards run edge to edge: no inner padding around them (rows/cells carry their own).
   --ds-card-padding: 0;
+  // The table ↔ cards switch follows the width the list really has (the sidebar eats some), see @container below.
+  container-type: inline-size;
 
   @include bp.until(xl) {
     overflow-x: auto;
@@ -296,8 +240,10 @@
   user-select: none;
   white-space: nowrap;
 
-  &:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
   }
 
   &:focus-visible {
@@ -319,8 +265,10 @@
   // between an anomaly row and a clean one.
   border-left: 3px solid transparent;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   td {
@@ -353,8 +301,10 @@
 .historique-row__primary.mono .entity-link {
   color: var(--color-accent);
 
-  &:hover {
-    color: var(--color-accent-hover);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent-hover);
+    }
   }
 }
 
@@ -521,7 +471,8 @@
   color: var(--color-text-secondary);
 }
 
-@include bp.until(md) {
+// The table needs about 760px: under 800px of card width the rows become cards (a 1024px window with its sidebar open included).
+@container (max-width: 800px) {
   .historique-table {
     display: none;
   }
@@ -569,4 +520,26 @@
 
 .skeleton--card-line-long {
   width: 90%;
+}
+
+// ---- Infinite scroll: invisible sentinel + the line shown while the next page loads ----
+.historique-sentinel {
+  height: 1px;
+}
+
+.historique-more {
+  margin: var(--space-3) 0 var(--space-5);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.historique-more__retry {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-brand);
+  text-decoration: underline;
+  cursor: pointer;
 }

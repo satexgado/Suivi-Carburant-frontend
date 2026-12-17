@@ -1,0 +1,544 @@
+@use '../../admin/reference-data/reference-data-shared';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.catalogue-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.catalogue-sub {
+  margin: var(--space-1) 0 0;
+  max-width: 62ch;
+  color: var(--color-text-secondary);
+}
+
+.catalogue-hint {
+  color: var(--color-text-tertiary);
+}
+
+.catalogue-error {
+  color: var(--color-danger, #b42318);
+  margin: 0;
+}
+
+// Side panels (« Nouvel article », « Rattacher au catalogue »): a scrolling body and a footer that stays in view.
+.drw {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.drw__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+.drw__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+
+  label {
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+.catalogue-mode {
+  gap: var(--space-2);
+
+  legend {
+    font-weight: var(--font-weight-medium);
+    padding: 0;
+    margin-bottom: var(--space-1);
+  }
+}
+
+.catalogue-mode__option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+
+  &--disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+.catalogue-table-wrap {
+  position: relative; // contains the absolutely positioned .visually-hidden header text, or it widens the whole page
+  overflow-x: auto;
+}
+
+.catalogue-empty {
+  color: var(--color-text-tertiary);
+  margin: 0;
+}
+
+.catalogue-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.catalogue-pager__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.catalogue-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-warning-text) 25%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.catalogue-link__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.catalogue-link__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.catalogue-link__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.catalogue-link__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.catalogue-table-card {
+  display: block;
+  padding: 0;
+  // The cards replace the table when the CARD is narrow (the sidebar eats part of the window): see @container below.
+  container-type: inline-size;
+}
+
+.catalogue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+
+  .input {
+    width: auto;
+    min-width: 160px;
+  }
+}
+
+.catalogue-filters__search {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface);
+  color: var(--color-text-tertiary);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-2) 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    outline: none;
+  }
+
+  &:focus-within {
+    border-color: var(--color-accent);
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.catalogue-chip {
+  padding: 6px var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full, 999px);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &--on {
+    background: var(--color-accent-tint);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  &--clear {
+    border-style: dashed;
+  }
+}
+
+.catalogue-table-wrap {
+  overflow-x: auto;
+}
+
+.catalogue-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+
+  th {
+    text-align: left;
+    padding: var(--space-2) var(--space-4);
+    color: var(--color-text-tertiary);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px var(--space-4);
+    line-height: 1.3;
+    border-top: 1px solid var(--color-border);
+    vertical-align: middle;
+  }
+
+  .input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.catalogue-name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.catalogue-pill {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  line-height: 1.3;
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken, var(--color-surface-muted));
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+
+  &--unit {
+    background: var(--color-accent-tint);
+    color: var(--color-accent);
+  }
+}
+
+.catalogue-used {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.catalogue-table__editing td {
+  background: var(--color-accent-tint);
+  border-top-color: var(--color-accent);
+}
+
+.catalogue-unit {
+  min-width: 96px;
+}
+
+.catalogue-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.catalogue-pad {
+  padding: var(--space-4);
+}
+
+.catalogue-pager {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.catalogue-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalogue-table .catalogue-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.catalogue-table__off td:not(.catalogue-actions) {
+  color: var(--color-text-tertiary);
+}
+
+.catalogue-table__off .catalogue-pill {
+  opacity: 0.7;
+}
+
+// A row is about 41px high (the pill and the pencil set it), not the 40px touch size of the generic icon button.
+.catalogue-actions .icon-btn {
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.catalogue-table .toggle-switch {
+  display: flex;
+}
+
+.catalogue-btn-label {
+  display: none;
+}
+
+// ---- 760px and under: each article is a card (code · mode · switch, name, details, usage · action) ----
+@container (max-width: 900px) {
+  // The filters and the cards bring their own 16px: the card's own 24px would squeeze them.
+  .catalogue-table-card ::ng-deep .ds-card {
+    padding: 0;
+  }
+
+  .catalogue-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+    padding: var(--space-4);
+
+    .input {
+      width: 100%;
+      min-width: 0;
+      height: 48px;
+    }
+  }
+
+  .catalogue-filters__search {
+    grid-column: 1 / -1;
+    flex: none;
+    min-height: 48px;
+    border-radius: var(--radius-md);
+  }
+
+  .catalogue-filters .catalogue-chip--clear {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .catalogue-table-wrap {
+    overflow: visible;
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .catalogue-table {
+    display: block;
+    min-width: 0;
+    font-size: var(--text-base);
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'code mode actif'
+        'nom nom nom'
+        'cat cat cat'
+        'unite unite unite'
+        'used used act';
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg, 12px);
+      background: var(--color-surface);
+    }
+
+    td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      border: none;
+    }
+
+    .c-code { grid-area: code; font-size: var(--text-sm); }
+    .c-mode { grid-area: mode; }
+    .c-actif { grid-area: actif; }
+    .c-nom { grid-area: nom; font-size: var(--text-lg); line-height: 1.25; }
+    .c-cat { grid-area: cat; }
+    .c-unite { grid-area: unite; }
+    .c-used { grid-area: used; font-family: var(--font-mono, monospace); font-size: var(--text-sm); }
+    .c-act { grid-area: act; }
+
+    // « Catégorie  Outillage »: the label is the cell's own data-label.
+    .c-cat,
+    .c-unite {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-2);
+
+      &::before {
+        content: attr(data-label);
+        color: var(--color-text-secondary);
+        font-size: var(--text-sm);
+      }
+    }
+
+    .catalogue-actions .icon-btn,
+    .catalogue-save {
+      width: auto;
+      height: 36px;
+      padding: 0 var(--space-2);
+      gap: var(--space-2);
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .catalogue-actions .icon-btn {
+      color: var(--color-accent);
+    }
+
+    .catalogue-btn-label {
+      display: inline;
+    }
+
+    tr.catalogue-table__editing {
+      border-color: var(--color-brand);
+      box-shadow: 0 0 0 1px var(--color-brand);
+      background: var(--color-sunken);
+    }
+
+    tr.catalogue-table__editing td {
+      background: transparent;
+    }
+
+    tr.catalogue-table__editing .c-actif {
+      color: var(--color-text-secondary);
+      font-size: var(--text-sm);
+    }
+
+    // The code keeps its width; the (disabled) mode select takes what is left and shrinks.
+    tr.catalogue-table__editing {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    tr.catalogue-table__editing .c-mode {
+      justify-self: end;
+      max-width: 100%;
+    }
+
+    tr.catalogue-table__editing .c-mode .input {
+      height: 40px;
+      padding-inline: var(--space-2);
+    }
+
+    // The error row of the edit form stays a plain full-width line, not a card.
+    tr:has(> td[colspan]) {
+      display: block;
+      padding: 0 var(--space-2);
+      border: none;
+      background: none;
+    }
+  }
+}
+
+// Wide enough for two columns: the search and the category share a row (as in the mock), the mode and the state the next.
+@container (min-width: 521px) and (max-width: 900px) {
+  .catalogue-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .catalogue-filters__search {
+    grid-column: auto;
+  }
+}

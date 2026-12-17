@@ -1,0 +1,55 @@
+<app-preview-drawer [open]="editing() !== null" [title]="editing() ? 'Modifier le fournisseur' : 'Nouveau fournisseur'" [fill]="true" (closed)="editing.set(null)">
+  @if (editing() !== null) {
+    <form class="fiche" (ngSubmit)="enregistrer()">
+      <label class="field">
+        <span class="text-sm">Nom <span class="req">*</span></span>
+        <input class="input" type="text" name="nom" maxlength="150" required [attr.aria-invalid]="nomInvalide()" [ngModel]="saisie().nom" (ngModelChange)="set({ nom: $event }); nomInvalide.set(false)" />
+        @if (nomInvalide()) {
+          <span class="field-error" role="alert">Le nom est obligatoire.</span>
+        }
+      </label>
+      <label class="field">
+        <span class="text-sm">Contact</span>
+        <input class="input" type="text" name="contact" maxlength="100" placeholder="M. Diallo, comptoir…" [ngModel]="saisie().contact" (ngModelChange)="set({ contact: $event })" />
+      </label>
+      <label class="field">
+        <span class="text-sm">Téléphone</span>
+        <input class="input" type="tel" name="telephone" maxlength="40" [ngModel]="saisie().telephone" (ngModelChange)="set({ telephone: $event })" />
+      </label>
+      <fieldset class="fiche__cats">
+        <legend class="fiche__legend">
+          <span class="text-sm">Catégories</span>
+          <span class="fiche__tools">
+            <span class="text-xs fiche__count" role="status">{{ compte() }}</span>
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="!categories().length" (click)="toutCocher()">
+              {{ toutesCochees() ? 'Tout désélectionner' : 'Tout sélectionner' }}
+            </button>
+          </span>
+        </legend>
+        <div class="fiche__chips">
+          @for (c of categories(); track c.id) {
+            <button type="button" class="chip chip--lg" [class.chip--active]="saisie().categorieIds.includes(c.id)" [attr.aria-pressed]="saisie().categorieIds.includes(c.id)" (click)="cocher(c.id, !saisie().categorieIds.includes(c.id))">
+              @if (saisie().categorieIds.includes(c.id)) {
+                <i class="fas fa-check" aria-hidden="true"></i>
+              }
+              {{ c.nom }}
+            </button>
+          }
+        </div>
+      </fieldset>
+      <div class="toggle-row">
+        <div class="toggle-row__body">
+          <span class="toggle-row__title">Fournisseur actif</span>
+          <span class="toggle-row__subtitle">Proposé à l’estimation et à la commande</span>
+        </div>
+        <button type="button" role="switch" class="toggle-switch" [attr.aria-checked]="saisie().actif" aria-label="Fournisseur actif" (click)="set({ actif: !saisie().actif })">
+          <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+        </button>
+      </div>
+      <div class="fiche__actions">
+        <button type="button" class="btn btn--secondary" (click)="editing.set(null)">Annuler</button>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">Enregistrer</button>
+      </div>
+    </form>
+  }
+</app-preview-drawer>

@@ -39,9 +39,11 @@
   color: inherit;
   transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 
-  &:hover {
-    border-color: var(--color-accent);
-    box-shadow: var(--shadow);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-accent);
+      box-shadow: var(--shadow);
+    }
   }
 }
 

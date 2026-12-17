@@ -1,0 +1,165 @@
+<div class="tabs" [class.tabs--hidden]="mobileDetail()" role="tablist" aria-label="Files de traitement">
+  @for (t of tabs(); track t.key) {
+    <button type="button" role="tab" class="tab" [class.tab--on]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="selectTab(t.key)">
+      {{ t.label }} <span class="tab__n">{{ t.count }}</span>
+    </button>
+  }
+</div>
+
+<div class="work" [class.work--detail]="mobileDetail()" (keydown)="onKeydown($event)">
+  <div class="list">
+    @if (loading() && rows().length === 0) {
+      <p class="state text-sm">Chargement…</p>
+    } @else if (failed()) {
+      <p class="state text-sm">Impossible de charger les demandes. Réessayez dans un instant.</p>
+    } @else if (rows().length === 0) {
+      <app-empty-state icon="fas fa-check-circle" title="Rien à traiter" message="Aucune demande ne correspond : tout est à jour, ou les filtres sont trop serrés." />
+    } @else {
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th scope="col">Demande</th>
+              <th scope="col">Demandeur</th>
+              <th scope="col">Étape</th>
+              <th scope="col">Urgence</th>
+              @if (showPrices()) { <th scope="col" class="num">Estimé</th> }
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr [class.row--on]="selectedId() === row.id" (click)="pick(row.id)">
+                <td class="c-demande">
+                  <button type="button" class="row-btn" [attr.aria-current]="selectedId() === row.id ? 'true' : null" (click)="pick(row.id); $event.stopPropagation()">
+                    <span class="row-btn__top"><span class="mono num-ref">{{ row.numero }}</span><span class="muted">{{ context(row) }}</span></span>
+                    <span class="row-btn__objet">{{ row.objet }}</span>
+                  </button>
+                </td>
+                <td class="c-who">
+                  <span class="who">
+                    <ds-avatar [name]="row.demandeur ?? '?'" variant="auto" [twoLetters]="true" size="sm" />
+                    <span class="who__text"><span>{{ row.demandeur ?? '—' }}</span><span class="muted">{{ row.demandeurRole }}</span></span>
+                  </span>
+                </td>
+                <td class="c-stage">
+                  <span class="stage" [attr.aria-label]="stageLabel(row)">
+                    <span class="bars" aria-hidden="true">
+                      @for (s of segments(row); track $index) {
+                        <span class="bars__seg" [class.bars__seg--done]="s === 'done'" [class.bars__seg--current]="s === 'current'" [class.bars__seg--late]="s === 'current' && row.enRetard"></span>
+                      }
+                    </span>
+                    <span class="stage__label">{{ stageLabel(row) }}</span>
+                  </span>
+                </td>
+                <td class="c-urg">
+                  @if (row.urgence !== 'normale') {
+                    <span class="urg" [class.urg--bloquant]="row.urgence === 'bloquant'">{{ urgenceLabels[row.urgence] }}</span>
+                  } @else { <span class="muted">—</span> }
+                </td>
+                @if (showPrices()) {
+                  <td class="num mono c-amount">{{ row.totalEstime != null && row.totalEstime > 0 ? (row.totalEstime | fcfa) : '—' }}</td>
+                }
+                <td class="c-state">
+                  <span class="state-cell">
+                    <ds-badge [variant]="badge(row).variant">{{ badge(row).label }}</ds-badge>
+                    @if (showAge(row)) { <span class="age" [class.age--late]="row.enRetard" [attr.title]="row.enRetard ? 'En retard sur la date de réception souhaitée' : 'Jours à cette étape'">{{ daysLabel(waited(row)) }}</span> }
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <aside class="panel" aria-label="Résumé de la demande" aria-live="polite">
+    <button type="button" class="back" (click)="closeDetail()"><i class="fas fa-chevron-left" aria-hidden="true"></i> Toutes les demandes</button>
+    @if (detail(); as d) {
+      <header class="panel__head">
+        <span class="mono panel__num">{{ d.numero }}</span>
+        <h2 class="panel__title">{{ d.objet }}</h2>
+        <p class="panel__meta">Demandée par {{ d.demandeur ?? '—' }}@if (d.demandeurRole) { ({{ d.demandeurRole | lowercase }}) } {{ agoLabel(sinceCreation(d)) }}</p>
+        @if (d.site || d.projet) {
+          <p class="panel__where"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> {{ d.site?.nom }}@if (d.site && d.projet) { · }{{ d.projet?.nom }}</p>
+        }
+        <div class="panel__badges">
+          <ds-badge [variant]="badge(d).variant">{{ badge(d).label }}</ds-badge>
+          @if (d.enRetard) { <ds-badge variant="danger">En retard</ds-badge> }
+          @if (d.urgence !== 'normale') { <ds-badge [variant]="d.urgence === 'bloquant' ? 'danger' : 'warning'">{{ urgenceLabels[d.urgence] }}</ds-badge> }
+        </div>
+      </header>
+
+      @if (d.precisionDemandee) {
+        <p class="panel__note"><strong>Précision demandée :</strong> {{ d.precisionDemandee }}</p>
+      }
+      @if (d.etape === 'renvoyee' && d.decisionCommentaire) {
+        <p class="panel__note panel__note--danger"><strong>Renvoyée à l’achat :</strong> {{ d.decisionCommentaire }}</p>
+      }
+
+      <div class="panel__actions">
+        @if (primary(); as p) {
+          <button type="button" class="go" [class.go--warning]="p.tone === 'warning'" (click)="doAct()">
+            <span><i class="fas" [class]="p.icon" aria-hidden="true"></i> {{ p.label }}</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+          <p class="hint"><i class="fas fa-info-circle" aria-hidden="true"></i> {{ p.hint }}</p>
+        }
+        <div class="secondary">
+          <button type="button" class="btn btn--secondary btn--sm" (click)="open()"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Ouvrir</button>
+          @if (canAskPrecision()) {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="drawer.set('precision')"><i class="fas fa-question-circle" aria-hidden="true"></i> Précision</button>
+          }
+          @if (canSendBack()) {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="drawer.set('prix')"><i class="fas fa-undo" aria-hidden="true"></i> Renvoyer à l’achat</button>
+          }
+          @if (canReject()) {
+            <button type="button" class="btn btn--secondary btn--sm reject" (click)="drawer.set(rejectAction())"><i class="fas fa-times-circle" aria-hidden="true"></i> Rejeter</button>
+          }
+        </div>
+      </div>
+
+      <section class="block" aria-label="Avancement">
+        <h3 class="block__title">Avancement</h3>
+        <ol class="stepper">
+          @for (s of steps(); track s.label) {
+            <li class="stepper__item" [class]="'stepper__item--' + s.state" [attr.aria-current]="s.state === 'current' ? 'step' : null">
+              <span class="stepper__dot"><i class="fas fa-check" aria-hidden="true"></i></span>
+              <span class="stepper__text"><span class="stepper__label">{{ s.label }}</span><span class="stepper__note">{{ s.note }}</span></span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="block" aria-label="Articles">
+        <h3 class="block__title">Articles <span class="block__n">{{ d.lignes.length }}</span></h3>
+        <ul class="articles">
+          @for (l of d.lignes; track l.id) {
+            <li class="article">
+              <i class="fas fa-box article__icon" aria-hidden="true"></i>
+              <span class="article__text"><span class="article__name">{{ l.libelle }}</span><span class="muted">{{ l.articleCode ?? 'Nouvel article' }} · {{ l.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</span></span>
+              @if (showPrices()) { <span class="mono article__price">{{ articlePrice(l) | fcfa }}</span> }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="block" aria-label="Coût">
+        <h3 class="block__title">{{ showPrices() ? 'Coût' : 'Réception' }}</h3>
+        <dl class="cost">
+          @if (showPrices()) {
+            <div><dt>Estimé</dt><dd class="mono">{{ d.totalEstime ? (d.totalEstime | fcfa) : '—' }}</dd></div>
+            <div><dt>Réel</dt><dd class="mono">{{ d.totalReel ? (d.totalReel | fcfa) : '—' }}</dd></div>
+          }
+          <div><dt>Réception souhaitée</dt><dd class="mono">{{ d.dateSouhaitee ? (d.dateSouhaitee | date: 'd MMM y' : undefined : 'fr') : '—' }}</dd></div>
+        </dl>
+      </section>
+    } @else if (loadingDetail()) {
+      <p class="state text-sm">Chargement…</p>
+    } @else {
+      <p class="state text-sm">Sélectionnez une demande pour en voir le résumé.</p>
+    }
+  </aside>
+</div>
+
+<app-demande-action-drawer [demande]="detail()" [action]="drawer()" (closed)="drawer.set(null)" (changed)="afterAction()" />

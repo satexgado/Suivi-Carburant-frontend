@@ -26,9 +26,11 @@
   flex-shrink: 0;
   font-size: var(--text-base);
 
-  &:hover {
-    background: var(--color-sunken);
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+      color: var(--color-text-primary);
+    }
   }
 
   &:focus-visible {
@@ -125,8 +127,10 @@
   font-size: inherit;
   cursor: pointer;
 
-  &:hover {
-    color: var(--color-accent-hover);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent-hover);
+    }
   }
 }
 
@@ -159,8 +163,10 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {

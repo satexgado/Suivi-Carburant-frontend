@@ -67,8 +67,10 @@
   cursor: pointer;
 }
 
-.empty-state__action:hover {
-  background: var(--color-accent-hover);
+@media (hover: hover) {
+  .empty-state__action:hover {
+    background: var(--color-accent-hover);
+  }
 }
 
 .empty-state__action:focus-visible {
@@ -85,8 +87,10 @@
   font-size: var(--text-sm);
   text-decoration: none;
 
-  &:hover {
-    color: var(--color-accent);
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
   }
 }

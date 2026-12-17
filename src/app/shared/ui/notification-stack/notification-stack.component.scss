@@ -93,8 +93,10 @@
   padding: 0;
   white-space: nowrap;
 
-  &:hover {
-    color: var(--color-accent-hover);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent-hover);
+    }
   }
 }
 
@@ -107,8 +109,10 @@
   display: inline-flex;
   flex-shrink: 0;
 
-  &:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
   }
 }
 

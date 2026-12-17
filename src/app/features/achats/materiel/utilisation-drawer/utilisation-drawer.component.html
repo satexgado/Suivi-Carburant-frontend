@@ -1,0 +1,85 @@
+<app-preview-drawer [open]="open() && !!stock()" title="Déclarer une utilisation" [fill]="true" (closed)="close()">
+  @if (stock(); as s) {
+    <form class="ut" (ngSubmit)="send()">
+      <div class="ut__body">
+        <div class="ut__who">
+          <div>
+            <strong>{{ s.libelle }}</strong>
+            <span class="text-xs muted">Projet {{ s.projet?.nom }} · chez vous</span>
+          </div>
+          <span class="ut__qty"><strong>{{ s.quantite }}</strong> <span class="mono">{{ quantiteLabel() }}</span></span>
+        </div>
+
+        <fieldset class="ut__set">
+          <legend>Ce qui s’est passé</legend>
+          <label class="ut__choice" [class.ut__choice--on]="type() === 'utilisation'">
+            <input type="radio" name="type" value="utilisation" [checked]="type() === 'utilisation'" (change)="type.set('utilisation')" />
+            <span class="ut__radio" aria-hidden="true"></span>
+            <span><strong>Utilisé sur un chantier</strong><span class="text-xs muted">Posé, installé, consommé normalement</span></span>
+          </label>
+          <label class="ut__choice" [class.ut__choice--on]="type() === 'perte'">
+            <input type="radio" name="type" value="perte" [checked]="type() === 'perte'" (change)="type.set('perte')" />
+            <span class="ut__radio" aria-hidden="true"></span>
+            <span><strong>Perdu ou abîmé</strong><span class="text-xs muted">Prévient l’achat ; motif obligatoire</span></span>
+          </label>
+        </fieldset>
+
+        <div class="ut__row">
+          <label class="ut__field">
+            <span class="ut__legend">{{ type() === 'perte' ? 'Quantité' : 'Quantité utilisée' }} <span class="req">*</span></span>
+            <input class="input" type="number" name="quantite" min="0.01" step="any" inputmode="decimal" [ngModel]="quantite()" (ngModelChange)="quantite.set($event)" />
+            <span class="text-xs muted" [class.ut__err]="restant() < 0">{{ restantLabel() }}</span>
+          </label>
+          <label class="ut__field">
+            <span class="ut__legend">Date <span class="req">*</span></span>
+            <input class="input" type="date" name="date" [max]="maxDate" [ngModel]="date()" (ngModelChange)="date.set($event)" />
+          </label>
+        </div>
+
+        @if (type() === 'utilisation') {
+          <label class="ut__field">
+            <span class="ut__legend">Où <span class="req">*</span></span>
+            <input class="input" type="text" name="lieu" list="ut-sites" autocomplete="off" maxlength="190" [ngModel]="lieu()" (ngModelChange)="lieu.set($event)" />
+            <datalist id="ut-sites">
+              @for (n of siteNames(); track n) { <option [value]="n"></option> }
+            </datalist>
+            <span class="text-xs muted">Site de la liste, ou texte libre</span>
+          </label>
+          <label class="ut__field">
+            <span class="ut__legend">Pour quoi <span class="muted">(facultatif)</span></span>
+            <input class="input" type="text" name="pourquoi" maxlength="2000" [ngModel]="note()" (ngModelChange)="note.set($event)" />
+          </label>
+        } @else {
+          <label class="ut__field">
+            <span class="ut__legend">Que s’est-il passé ? <span class="req">*</span></span>
+            <textarea class="input" rows="3" name="passe" maxlength="2000" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+          </label>
+        }
+
+        <div class="ut__photos">
+          @for (p of photos(); track p.url; let i = $index) {
+            <button type="button" class="ut__thumb" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo ' + (i + 1)">
+              <img [src]="p.url" alt="" />
+              <span class="ut__thumb-x" aria-hidden="true"><i class="fas fa-times"></i></span>
+            </button>
+          }
+          @if (photos().length < 5) {
+            <label class="ut__add">
+              <input type="file" accept="image/*" multiple class="sr-only" (change)="onPhotos($event)" />
+              + {{ type() === 'perte' ? 'Photo (facultatif)' : 'Photo du travail (facultatif)' }}
+            </label>
+          }
+        </div>
+
+        @if (type() === 'perte') {
+          <p class="ut__info" role="note">Le responsable achat est prévenu. Une perte reste visible dans « Matériel par article » (colonne « Perdu »), distincte de l’utilisation.</p>
+        }
+      </div>
+
+      <footer class="ut__foot">
+        <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!canSend()">{{ libelleBouton() }}</button>
+      </footer>
+    </form>
+  }
+</app-preview-drawer>

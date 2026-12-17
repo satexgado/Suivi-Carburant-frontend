@@ -1,0 +1,334 @@
+.tr {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.tr__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.tr__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tr__heading {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tr__optional {
+  margin-top: calc(-1 * var(--space-1));
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+}
+
+// 1. Quoi — one bordered row per item, the ticked ones carry the accent.
+.tr__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tr__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+
+  &--on {
+    border-color: var(--color-accent);
+  }
+}
+
+.tr__check {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.tr__item-text,
+.tr__person-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.tr__sub {
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+
+  &--mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tr__qty {
+  width: 72px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.tr__empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+// 2. À qui
+.tr__seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+}
+
+.tr__seg-btn {
+  padding: var(--space-2) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+  }
+
+  &--on {
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.tr__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.tr__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+
+  &--sm {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.tr__link {
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.tr__picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tr__people {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.tr__people-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-inset);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
+  }
+}
+
+.tr__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+// 3. Pourquoi
+.tr__motif {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.tr__photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tr__thumb {
+  position: relative;
+  width: 72px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  cursor: pointer;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+  }
+}
+
+.tr__thumb-x {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.625rem;
+}
+
+.tr__photo-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  cursor: pointer;
+
+  &:focus-within {
+    box-shadow: var(--shadow-focus-thin);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
+  }
+}
+
+.tr__note {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-tint);
+  color: var(--color-info-text);
+  font-size: var(--text-sm);
+}
+
+.tr__foot {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+
+  .btn {
+    justify-content: center;
+    text-align: center;
+  }
+
+  // One line, like the mockup: a long name is cut with « … » rather than wrapping the button onto two lines.
+  .btn--primary {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+}

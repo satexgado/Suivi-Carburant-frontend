@@ -56,8 +56,10 @@
   cursor: pointer;
   padding: 0;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -83,8 +85,10 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 }
 
@@ -126,7 +130,9 @@
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 }

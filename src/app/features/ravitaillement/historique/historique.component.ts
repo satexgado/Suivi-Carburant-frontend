@@ -23,7 +23,6 @@ import { WorkspaceProfileService } from '../../../core/services/workspace-profil
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
 import { DsFilterPillComponent } from '../../../design-system/ui/ds-filter-pill/ds-filter-pill.component';
 import { DsDropdownMenuComponent } from '../../../design-system/ui/ds-dropdown-menu/ds-dropdown-menu.component';
@@ -43,7 +42,8 @@ import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.servi
 import { DeferredDeleteService } from '../../../core/services/deferred-delete.service';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
-import { localIso } from '../../../core/utils/period.util';
+import { PERIOD_PRESET_OPTIONS as PERIOD_OPTIONS, PeriodPreset, localIso, periodPresetRange as periodRange } from '../../../core/utils/period.util';
+import { InfiniteScrollDirective } from '../../../shared/directives/infinite-scroll.directive';
 
 interface HistoriqueListSnapshot {
   rows: DemandeCarburant[];
@@ -54,7 +54,6 @@ interface HistoriqueListSnapshot {
 
 type Completude = 'toutes' | 'sans_vehicule' | 'sans_chauffeur' | 'a_regulariser';
 type AnomalieChoice = 'toutes' | 'avec' | 'sans';
-type PeriodPreset = 'aujourdhui' | '7j' | '30j' | 'ce_mois' | 'mois_dernier';
 type SortField = 'date' | 'montant' | 'litres';
 type SortDirection = 'asc' | 'desc';
 
@@ -96,31 +95,6 @@ const COMPLETUDE_OPTIONS: { value: Completude; label: string }[] = [
   { value: 'a_regulariser', label: 'À régulariser' },
 ];
 
-const PERIOD_OPTIONS: { value: PeriodPreset; label: string }[] = [
-  { value: 'aujourdhui', label: "Aujourd'hui" },
-  { value: '7j', label: '7 derniers jours' },
-  { value: '30j', label: '30 derniers jours' },
-  { value: 'ce_mois', label: 'Ce mois' },
-  { value: 'mois_dernier', label: 'Mois dernier' },
-];
-
-/** The dates (Y-m-d) a Période preset stands for, today being `today`. */
-function periodRange(preset: PeriodPreset, today = new Date()): { from: string; to: string } {
-  const day = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
-  switch (preset) {
-    case 'aujourdhui':
-      return { from: localIso(day(0)), to: localIso(day(0)) };
-    case '7j':
-      return { from: localIso(day(-6)), to: localIso(day(0)) };
-    case '30j':
-      return { from: localIso(day(-29)), to: localIso(day(0)) };
-    case 'ce_mois':
-      return { from: localIso(new Date(today.getFullYear(), today.getMonth(), 1)), to: localIso(new Date(today.getFullYear(), today.getMonth() + 1, 0)) };
-    default:
-      return { from: localIso(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: localIso(new Date(today.getFullYear(), today.getMonth(), 0)) };
-  }
-}
-
 /** Comparable form of a set of list filters: pagination and defaults dropped, statut list sorted. */
 function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
   const out: Record<string, unknown> = {};
@@ -142,7 +116,7 @@ function normalizeFilters(filters: Partial<DemandeCarburantFilter>): string {
     RouterLink,
     DsCardComponent,
     DsBadgeComponent,
-    DsPaginationComponent,
+    InfiniteScrollDirective,
     EmptyStateComponent,
     DsFilterPillComponent,
     DsDropdownMenuComponent,
@@ -192,6 +166,15 @@ export class HistoriqueComponent implements OnInit {
   protected readonly totals = signal<HistoriqueListResponse['totals'] | null>(null);
   protected readonly dayTotals = signal<HistoriqueListResponse['dayTotals']>({});
   protected readonly loading = signal(false);
+  /** The next page is being fetched (infinite scroll) / failed to be. */
+  protected readonly loadingMore = signal(false);
+  protected readonly loadMoreFailed = signal(false);
+  protected readonly hasMore = computed(() => {
+    const m = this.meta();
+    return !!m && m.current_page < m.last_page;
+  });
+  /** Bumped by every load(): an answer for the page of an older selection is dropped. */
+  private loadSeq = 0;
   protected readonly search = signal('');
   /** The selected statuts (empty = all). */
   protected readonly statutFilter = signal<StatutDemande[]>([]);
@@ -351,7 +334,7 @@ export class HistoriqueComponent implements OnInit {
   /** Fixed-length placeholder array for skeleton rows while loading() — same pattern as vehicle-list. */
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
 
-  private filter: DemandeCarburantFilter = { page: 1, per_page: 20, sort: 'date', direction: 'desc' };
+  private filter: DemandeCarburantFilter = { page: 1, per_page: 30, sort: 'date', direction: 'desc' };
 
   /** Debounces rapid typing into a single request per pause, instead of one per keystroke. */
   private readonly searchChanges = new Subject<string>();
@@ -627,7 +610,7 @@ export class HistoriqueComponent implements OnInit {
     this.sortField.set((filters.sort as SortField) ?? 'date');
     this.sortDirection.set((filters.direction as SortDirection) ?? 'desc');
 
-    this.filter = { page: 1, per_page: 20, ...filters };
+    this.filter = { page: 1, per_page: 30, ...filters };
     this.load();
   }
 
@@ -721,9 +704,29 @@ export class HistoriqueComponent implements OnInit {
     return count === undefined ? 'Exporter' : `Exporter ${count} demande${count > 1 ? 's' : ''}`;
   });
 
-  protected onPageChange(page: number): void {
-    this.filter = { ...this.filter, page };
-    this.load();
+  /** Infinite scroll: appends the next page of the current selection when the sentinel under the table comes into view. */
+  protected loadMore(): void {
+    const m = this.meta();
+    if (!m || this.loading() || this.loadingMore() || m.current_page >= m.last_page) return;
+    const seq = this.loadSeq;
+    this.loadingMore.set(true);
+    this.loadMoreFailed.set(false);
+    this.demandeService.list({ ...this.filter, page: m.current_page + 1 }).subscribe({
+      next: (response) => {
+        if (seq !== this.loadSeq) return;
+        const known = new Set(this.allRows().map((r) => r.id));
+        const fresh = response.data.filter((r) => !known.has(r.id) && !this.undoToast.isPending(`demandes:${r.id}`));
+        this.allRows.update((rows) => [...rows, ...fresh]);
+        this.meta.set(response.meta);
+        this.dayTotals.update((totals) => ({ ...totals, ...(response.dayTotals ?? {}) }));
+        this.loadingMore.set(false);
+      },
+      error: () => {
+        if (seq !== this.loadSeq) return;
+        this.loadingMore.set(false);
+        this.loadMoreFailed.set(true);
+      },
+    });
   }
 
   /** Day sections only make sense when the rows are in date order; another sort gives a flat list. */
@@ -935,6 +938,9 @@ export class HistoriqueComponent implements OnInit {
   }
 
   private load(): void {
+    this.loadSeq++;
+    this.loadingMore.set(false);
+    this.loadMoreFailed.set(false);
     this.loading.set(true);
     this.loadError.set(false);
     this.filterTick.update((n) => n + 1);

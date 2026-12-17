@@ -1,0 +1,213 @@
+<div class="page-header catalogue-header">
+  <div>
+    <h1 class="text-3xl">Catalogue d'articles</h1>
+    <p class="text-sm catalogue-sub">Les articles que l'on peut demander, avec leur catégorie, leur unité et leur mode de suivi.</p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="openNew()">+ Nouvel article</button>
+</div>
+
+@if (aRattacher() > 0) {
+  <div class="catalogue-banner" role="status">
+    <span class="catalogue-banner__text">
+      {{ aRattacher() }} article{{ aRattacher() > 1 ? 's saisis librement par les demandeurs attendent' : ' saisi librement par les demandeurs attend' }} un rattachement
+    </span>
+    <button type="button" class="btn btn--secondary" (click)="openLinking()">Rattacher</button>
+  </div>
+}
+
+<app-preview-drawer [open]="linking()" title="Rattacher au catalogue" [fill]="true" (closed)="closeLinking()">
+  <div class="drw">
+    <div class="drw__body">
+      <p class="text-sm catalogue-hint">Choisissez l'article du catalogue qui correspond à chaque nom. Toutes les lignes de demande qui portent ce nom y sont rattachées ; seuls les articles du même mode de suivi sont proposés.</p>
+      @if (nomsLoading()) {
+        <p class="text-sm">Chargement…</p>
+      } @else if (noms().length === 0) {
+        <p class="text-sm catalogue-hint">Plus aucun nom à rattacher.</p>
+      } @else {
+        <ul class="catalogue-link__list">
+          @for (nom of noms(); track nom.libelle) {
+            <li class="catalogue-link__row">
+              <div class="catalogue-link__name">
+                <strong>{{ nom.libelle }}</strong>
+                <span class="text-xs catalogue-hint">{{ nom.demandes }} demande{{ nom.demandes > 1 ? 's' : '' }} · {{ modeLabel(nom.modeSuivi) }} · {{ nom.unite }}</span>
+              </div>
+              <select class="input" [attr.aria-label]="'Article du catalogue pour ' + nom.libelle" [ngModel]="choiceFor(nom)" (ngModelChange)="choose(nom, $event)" [name]="'choix-' + nom.libelle">
+                <option [ngValue]="null">Choisir un article…</option>
+                @for (article of candidates(nom); track article.id) {
+                  <option [ngValue]="article.id">{{ article.code }} · {{ article.nom }}</option>
+                }
+              </select>
+              <div class="catalogue-link__actions">
+                <button type="button" class="btn btn--primary" [disabled]="choiceFor(nom) === null || busyLink() === nom.libelle" (click)="link(nom)">Rattacher</button>
+                <button type="button" class="btn btn--secondary" (click)="createFrom(nom)">Créer l'article</button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <footer class="drw__foot">
+      <button type="button" class="btn btn--secondary" (click)="closeLinking()">Fermer</button>
+    </footer>
+  </div>
+</app-preview-drawer>
+
+<app-preview-drawer [open]="editing() === 'new'" title="Nouvel article" [fill]="true" (closed)="closeForm()">
+  <form class="drw" (ngSubmit)="save()">
+    <div class="drw__body">
+      <div class="field">
+        <label class="text-sm" for="art-nom">Nom de l'article</label>
+        <input id="art-nom" class="input" type="text" maxlength="150" [ngModel]="formNom()" (ngModelChange)="formNom.set($event)" name="nom" placeholder="Ex. Perceuse à percussion 18 V" required />
+      </div>
+      <div class="field">
+        <label class="text-sm" for="art-cat">Catégorie</label>
+        <select id="art-cat" class="input" [ngModel]="formCategorie()" (ngModelChange)="formCategorie.set($event)" name="categorie">
+          @for (categorie of options().categories; track categorie.id) {
+            <option [ngValue]="categorie.id">{{ categorie.nom }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="text-sm" for="art-unite">Unité</label>
+        <select id="art-unite" class="input" [ngModel]="formUnite()" (ngModelChange)="formUnite.set($event)" name="unite">
+          @for (unite of options().unites; track unite) {
+            <option [value]="unite">{{ unite }}</option>
+          }
+        </select>
+      </div>
+      <fieldset class="field catalogue-mode">
+        <legend class="text-sm">Mode de suivi</legend>
+        @for (mode of options().modesSuivi; track mode.value) {
+          <label class="catalogue-mode__option">
+            <input type="radio" name="mode" [value]="mode.value" [ngModel]="formMode()" (ngModelChange)="formMode.set($event)" />
+            <span class="text-sm">
+              <strong>{{ mode.label }}</strong>
+              — {{ mode.value === 'unite' ? 'chaque pièce a sa fiche (outillage, appareils)' : 'suivi en quantité (câble, consommables)' }}
+            </span>
+          </label>
+        }
+        <span class="text-xs catalogue-hint">Fixé à la création : le code de l'article en dépend.</span>
+      </fieldset>
+      @if (formError()) {
+        <p class="text-sm catalogue-error" role="alert">{{ formError() }}</p>
+      }
+    </div>
+    <footer class="drw__foot">
+      <button type="button" class="btn btn--secondary" (click)="closeForm()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="!canSave()">Ajouter l'article</button>
+    </footer>
+  </form>
+</app-preview-drawer>
+
+<ds-card class="catalogue-table-card">
+  <div class="catalogue-filters" role="search">
+    <label class="catalogue-filters__search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" placeholder="Code ou nom de l'article" aria-label="Rechercher un article" [ngModel]="search()" (ngModelChange)="onSearch($event)" name="search" />
+    </label>
+    <select class="input" aria-label="Catégorie" [ngModel]="filterCategorie()" (ngModelChange)="filterCategorie.set($event); applyFilters()" name="fcat">
+      <option value="">Toutes les catégories</option>
+      @for (categorie of options().categories; track categorie.id) {
+        <option [ngValue]="categorie.id">{{ categorie.nom }}</option>
+      }
+    </select>
+    <select class="input" aria-label="Mode de suivi" [ngModel]="filterMode()" (ngModelChange)="filterMode.set($event); applyFilters()" name="fmode">
+      <option value="">Tous les modes de suivi</option>
+      <option value="unite">À l'unité</option>
+      <option value="quantite">En quantité</option>
+    </select>
+    <select class="input" aria-label="État" [ngModel]="filterActif()" (ngModelChange)="filterActif.set($event); applyFilters()" name="factif">
+      <option value="">Actifs et désactivés</option>
+      <option value="1">Actifs seulement</option>
+      <option value="0">Désactivés seulement</option>
+    </select>
+    @if (hasFilters()) {
+      <button type="button" class="catalogue-chip catalogue-chip--clear" (click)="resetFilters()"><i class="fas fa-times" aria-hidden="true"></i> Réinitialiser</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="text-sm catalogue-pad">Chargement…</p>
+  } @else if (articles().length === 0) {
+    <p class="text-sm catalogue-empty catalogue-pad">
+      {{ hasFilters() ? 'Aucun article ne correspond à ces filtres.' : "Le catalogue est vide. Ajoutez le premier article avec « Nouvel article »." }}
+    </p>
+  } @else {
+    <div class="catalogue-table-wrap">
+      <table class="catalogue-table">
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Article</th>
+            <th scope="col">Catégorie</th>
+            <th scope="col">Unité</th>
+            <th scope="col">Suivi</th>
+            <th scope="col">Utilisé dans</th>
+            <th scope="col">Actif</th>
+            <th scope="col"><span class="visually-hidden">Modifier</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (article of articles(); track article.id) {
+            @if (editing() === article.id) {
+              <tr class="catalogue-table__editing" (keydown.escape)="closeForm()">
+                <td class="catalogue-code c-code">{{ article.code }}</td>
+                <td class="c-nom"><input class="input" type="text" maxlength="150" aria-label="Nom de l'article" [ngModel]="formNom()" (ngModelChange)="formNom.set($event)" (keydown.enter)="save()" name="enom" /></td>
+                <td class="c-cat" data-label="Catégorie">
+                  <select class="input" aria-label="Catégorie" [ngModel]="formCategorie()" (ngModelChange)="formCategorie.set($event)" name="ecat">
+                    @for (categorie of options().categories; track categorie.id) {
+                      <option [ngValue]="categorie.id">{{ categorie.nom }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="c-unite" data-label="Unité">
+                  <select class="input catalogue-unit" aria-label="Unité" [ngModel]="formUnite()" (ngModelChange)="formUnite.set($event)" name="eunite">
+                    @for (unite of options().unites; track unite) {
+                      <option [value]="unite">{{ unite }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="c-mode"><select class="input" aria-label="Mode de suivi" title="Fixé à la création : le code de l'article en dépend." disabled><option>{{ modeLabel(article.modeSuivi) }}</option></select></td>
+                <td class="catalogue-used c-used">{{ usedLabel(article) }}</td>
+                <td class="text-xs catalogue-hint c-actif">{{ article.actif ? 'actif' : 'désactivé' }}</td>
+                <td class="catalogue-actions c-act">
+                  <button type="button" class="catalogue-save" title="Enregistrer" aria-label="Enregistrer" [disabled]="!canSave()" (click)="save()"><i class="fas fa-check"></i><span class="catalogue-btn-label"> Enregistrer</span></button>
+                </td>
+              </tr>
+              @if (formError()) {
+                <tr><td colspan="8" class="text-sm catalogue-error catalogue-pad" role="alert">{{ formError() }}</td></tr>
+              }
+            } @else {
+              <tr [class.catalogue-table__off]="!article.actif">
+                <td class="catalogue-code c-code">{{ article.code }}</td>
+                <td class="catalogue-name c-nom">{{ article.nom }}</td>
+                <td class="c-cat" data-label="Catégorie">{{ article.categorie }}</td>
+                <td class="c-unite" data-label="Unité">{{ article.unite }}</td>
+                <td class="c-mode"><span class="catalogue-pill" [class.catalogue-pill--unit]="article.modeSuivi === 'unite'">{{ modeLabel(article.modeSuivi) }}</span></td>
+                <td class="catalogue-used c-used">{{ usedLabel(article) }}</td>
+                <td class="c-actif">
+                  <button type="button" role="switch" class="toggle-switch" [attr.aria-checked]="article.actif" [attr.aria-label]="(article.actif ? 'Désactiver ' : 'Réactiver ') + article.nom" (click)="toggleActif(article)">
+                    <span class="toggle-switch__track"><span class="toggle-switch__thumb"></span></span>
+                  </button>
+                </td>
+                <td class="catalogue-actions c-act">
+                  <button type="button" class="icon-btn" title="Modifier" [attr.aria-label]="'Modifier ' + article.nom" (click)="openEdit(article)"><i class="fas fa-pen"></i><span class="catalogue-btn-label"> Modifier</span></button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="catalogue-pager text-sm">
+      <span>{{ total() }} article{{ total() > 1 ? 's' : '' }}</span>
+      @if (lastPage() > 1) {
+        <div class="catalogue-pager__nav">
+          <button type="button" class="btn btn--secondary" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Précédent</button>
+          <span>Page {{ page() }} / {{ lastPage() }}</span>
+          <button type="button" class="btn btn--secondary" [disabled]="page() >= lastPage()" (click)="goToPage(page() + 1)">Suivant</button>
+        </div>
+      }
+    </div>
+  }
+</ds-card>

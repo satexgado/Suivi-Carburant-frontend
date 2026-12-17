@@ -63,9 +63,11 @@
     cursor: not-allowed;
   }
 
-  &--danger:hover:not(:disabled) {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
+  @media (hover: hover) {
+    &--danger:hover:not(:disabled) {
+      border-color: var(--color-danger);
+      color: var(--color-danger);
+    }
   }
 }
 

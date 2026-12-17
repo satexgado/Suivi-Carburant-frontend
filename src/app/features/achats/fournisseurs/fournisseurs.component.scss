@@ -1,0 +1,248 @@
+:host {
+  display: block;
+}
+
+.four-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+// The title column gives way first, so the two buttons stay on its right.
+.four-header > div:first-child {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.four-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.four-sub {
+  color: var(--color-text-tertiary);
+}
+
+.four-card {
+  display: block;
+  --ds-card-padding: var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+
+  .input {
+    width: auto;
+    min-width: 0;
+    height: 30px;
+    padding-block: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .bar__search {
+    flex: 0 1 254px;
+  }
+
+  .bar__cat {
+    width: 164px;
+  }
+
+  .bar__statut {
+    width: 93px;
+  }
+}
+
+.bar__note {
+  margin-left: auto;
+  color: var(--color-text-tertiary);
+}
+
+.pad {
+  padding: var(--space-3) var(--space-2);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.four {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+
+  th {
+    padding: var(--space-2) var(--space-1);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-tertiary);
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: var(--space-2) var(--space-1);
+    line-height: 1.45;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  @media (hover: hover) {
+    tbody tr:hover {
+      background: var(--color-surface-2);
+    }
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.four__nom {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  font-weight: var(--font-weight-semibold);
+}
+
+.four__nom:hover,
+.four__nom:focus-visible {
+  text-decoration: underline;
+}
+
+.four__contact {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-semibold);
+}
+
+// A figure that opens a panel: underlined only on hover or focus, so the table stays quiet.
+.chiffre-lien {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted var(--color-border-strong);
+  text-underline-offset: 3px;
+
+  &.mono {
+    font-family: var(--font-mono);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+  }
+}
+
+.four__edit {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+  }
+}
+
+// On a wide screen a name and its contact stay on one line each (the table scrolls if it ever has to).
+@media (min-width: 768px) {
+  .four__nom,
+  .four__contact {
+    white-space: nowrap;
+  }
+}
+
+// With room for it, the categories of a supplier stay on one line too.
+@media (min-width: 1100px) {
+  .four .c-cat {
+    white-space: nowrap;
+  }
+}
+
+// A phone: each supplier is a card, the figures labelled.
+@media (max-width: 767px) {
+  .bar {
+    .input,
+    .bar__search {
+      flex: 1 1 100%;
+    }
+  }
+
+  .bar__note {
+    margin-left: 0;
+  }
+
+  .four {
+    &,
+    tbody,
+    td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    td {
+      padding: var(--space-1) var(--space-2);
+      border-bottom: none;
+    }
+
+    .c-nom,
+    .c-cat {
+      grid-column: 1 / -1;
+    }
+
+    td.num {
+      text-align: left;
+
+      &[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--color-text-tertiary);
+      }
+    }
+  }
+}

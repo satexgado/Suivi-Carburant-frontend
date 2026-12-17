@@ -61,8 +61,10 @@
 .fichier-row {
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 }
 
@@ -195,11 +197,13 @@
     transition: opacity var(--duration-fast);
   }
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
 
-    .fichier-preview__name-edit-icon {
-      opacity: 1;
+      .fichier-preview__name-edit-icon {
+        opacity: 1;
+      }
     }
   }
 

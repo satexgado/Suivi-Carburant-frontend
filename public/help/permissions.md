@@ -22,6 +22,19 @@ Ce chapitre liste les 11 permissions du catalogue RBAC (visible sur l'écran **R
 - **Régions, sites et motifs — gestion** (`reference-data:manage`) — gérer les régions, sites, motifs, projets, types de véhicule et marques/modèles utilisés dans les formulaires. C'est aussi cette permission qui donne accès au widget « Fichiers orphelins » (elle recouvre la suppression définitive d'un fichier).
 - **Paramètres — gestion** (`settings:manage`) — modifier les réglages globaux : plafond de montant, seuils de détection d'anomalie et prix du litre par type de carburant.
 
+## Achats et matériel
+
+Huit permissions pilotent le module (aucun rôle n'en reçoit par défaut : l'administrateur compose les rôles).
+
+- **Matériel — demander** (`materiel:demander`) — soumettre une demande de matériel et suivre les siennes.
+- **Matériel — estimer les prix** (`materiel:estimer`) — saisir les prix estimés des demandes dont le besoin est validé.
+- **Matériel — valider** (`materiel:valider`) — valider ou rejeter le besoin, puis le prix estimé.
+- **Matériel — approvisionner** (`materiel:approvisionner`) — saisir les prix réels, enregistrer commande, réception et remise, clôturer.
+- **Matériel — consulter** (`materiel:consulter`) — tout voir en lecture seule (rôle du comptable).
+- **Matériel — voir les montants** (`materiel:prix`) — sans elle, tous les prix et montants du module sont masqués.
+- **Matériel — signaler l'état** (`materiel:etat`) — signaler l'état d'une pièce (bon, moyen, mauvais avec photos).
+- **Matériel — catalogue d'articles** (`materiel:catalogue`) — gérer les articles et leurs catégories (Administration).
+
 ## Ce qu'aucune de ces 11 permissions ne couvre
 
 Deux capacités restent réservées au rôle **Accès complet** (`is_full_access`), et n'apparaissent pas dans ce catalogue de 11 permissions cochables : la gestion des utilisateurs et des rôles eux-mêmes (créer un compte, changer un mot de passe, composer un rôle), et la consultation du Journal d'activité. Un rôle personnalisé, aussi large soit-il en cochant les 11 permissions ci-dessus, ne donne jamais accès au module d'administration des comptes — seul « Accès complet » l'ouvre. C'est une distinction volontaire : elle garantit qu'un rôle personnalisé ne peut jamais s'octroyer, ni octroyer à d'autres, des droits d'administration des comptes par accumulation de permissions.

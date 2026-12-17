@@ -1,0 +1,133 @@
+@if (fiche(); as f) {
+  @let four = f.fournisseur;
+  <nav class="crumbs" aria-label="Fil d’Ariane">
+    <a routerLink="/achats/fournisseurs">Fournisseurs</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">{{ four.nom }}</span>
+  </nav>
+
+  <div class="tete">
+    <div>
+      <div class="tete__nom">
+        <h1 class="text-2xl">{{ four.nom }}</h1>
+        <ds-badge [variant]="four.actif ? 'success' : 'neutral'">{{ four.actif ? 'Actif' : 'Inactif' }}</ds-badge>
+      </div>
+      @if (four.categories.length) {
+        <p class="discret">
+          @for (c of four.categories; track c.id; let dernier = $last) {
+            {{ c.nom }}{{ dernier ? '' : ' · ' }}
+          }
+        </p>
+      }
+    </div>
+    @if (canWrite) {
+      <button type="button" class="btn btn--secondary btn--sm" (click)="modifier()">Modifier la fiche</button>
+    }
+  </div>
+
+  <ds-card class="carte">
+    <div class="chiffres">
+      <div class="chiffres__contact">
+        <ds-avatar [name]="four.contact || four.nom" [twoLetters]="true" />
+        <div>
+          <strong>{{ four.contact || 'Aucun contact' }}</strong>
+          <span class="mono">{{ four.telephone || '—' }}</span>
+        </div>
+      </div>
+      <div class="chiffre">
+        <span class="chiffre__valeur">{{ four.commandes }}</span>
+        <span class="discret">{{ four.commandes > 1 ? 'commandes' : 'commande' }} sur 12 mois</span>
+      </div>
+      <div class="chiffre">
+        <span class="chiffre__valeur">{{ four.delaiMoyen != null ? (four.delaiMoyen | number: '1.0-1' : 'fr') + ' j' : '—' }}</span>
+        <span class="discret">délai moyen de livraison</span>
+      </div>
+      @if (canSeePrices) {
+        <div class="chiffre">
+          @if (four.ecart != null) {
+            <span [class]="'chiffre__valeur chiffre__valeur--' + ecartVariant(four.ecart)">{{ ecartLabel(four.ecart) }}</span>
+            <span class="discret">{{ ecartTexte(four.ecart) }}</span>
+          } @else {
+            <span class="chiffre__valeur">—</span>
+            <span class="discret">écart avec l’estimé</span>
+          }
+        </div>
+      }
+    </div>
+  </ds-card>
+
+  <ds-card class="carte">
+    <div class="carte__tete">
+      <h2>Commandes</h2>
+      @if (f.commandes.length) {
+        <span class="discret">Cliquez sur une commande pour son détail</span>
+      }
+    </div>
+    @if (f.commandes.length === 0) {
+      <p>Aucune commande à afficher sur les 12 derniers mois.</p>
+    } @else {
+      <table class="cmd">
+        <thead>
+          <tr>
+            <th scope="col">Articles</th>
+            <th scope="col">Commandée le</th>
+            @if (canSeePrices) {
+              <th scope="col" class="num">Montant (FCFA)</th>
+            }
+            <th scope="col">Livraison</th>
+            <th scope="col"><span class="visually-hidden">Détail</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of commandes(); track c.demandeId) {
+            <tr (click)="panneaux().ouvrirCommande(c)">
+              <td class="c-art">
+                <button type="button" class="cmd__titre">{{ resume(c) }}</button>
+                <span class="cmd__ref">{{ c.numero }}</span>
+              </td>
+              <td class="c-date">{{ jour(c.date) }}</td>
+              @if (canSeePrices) {
+                <td class="num c-montant">
+                  <span class="mono">{{ c.total != null ? (c.total | number: '1.0-0' : 'fr') : '—' }}</span>
+                </td>
+              }
+              <td class="c-liv"><ds-badge [variant]="livraisonVariant(c.livraison)">{{ livraisonLabel(c.livraison) }}</ds-badge></td>
+              <td class="num c-fleche" aria-hidden="true">›</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (f.commandes.length > 5) {
+        <button type="button" class="lien voir-tout" (click)="toutesCommandes.set(!toutesCommandes())">
+          {{ toutesCommandes() ? 'Voir moins' : 'Voir les ' + f.commandes.length + ' commandes' }}
+        </button>
+      }
+    }
+  </ds-card>
+
+  <div class="acces">
+    <button type="button" class="acces__carte" (click)="panneaux().ouvrir('articles')">
+      <span class="acces__titre">Articles fournis</span>
+      <span class="discret">{{ f.articles.length }} article{{ f.articles.length > 1 ? 's' : '' }}{{ canSeePrices ? ' · prix et écarts' : '' }}</span>
+    </button>
+    @if (f.justificatifs; as docs) {
+      <button type="button" class="acces__carte" (click)="panneaux().ouvrir('documents')">
+        <span class="acces__titre">Justificatifs</span>
+        <span class="discret">{{ docs.length }} document{{ docs.length > 1 ? 's' : '' }} · bons de commande et factures</span>
+      </button>
+    }
+    <button type="button" class="acces__carte" (click)="panneaux().ouvrir('infos')">
+      <span class="acces__titre">Informations de la fiche</span>
+      <span class="discret">Catégories, ajout à l’annuaire, historique</span>
+    </button>
+  </div>
+
+  <app-fournisseur-panneaux [fiche]="f" [canWrite]="canWrite" [canSeePrices]="canSeePrices" [saving]="saving()" (modifier)="modifier()" (basculerActif)="basculerActif()" />
+} @else if (failed()) {
+  <a class="lien" routerLink="/achats/fournisseurs">Tous les fournisseurs</a>
+  <p>Ce fournisseur est introuvable ou vous n’y avez pas accès.</p>
+} @else {
+  <p role="status">Chargement…</p>
+}
+
+<app-fournisseur-form-drawer [categories]="categories()" (enregistre)="reload()" />

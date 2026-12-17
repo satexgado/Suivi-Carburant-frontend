@@ -171,8 +171,10 @@
   .entity-link {
     color: var(--color-accent);
 
-    &:hover {
-      color: var(--color-accent-hover);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-accent-hover);
+      }
     }
   }
 }

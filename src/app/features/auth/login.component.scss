@@ -14,6 +14,7 @@
   --login-border: #d7dae4;
 
   min-height: 100vh;
+  min-height: 100dvh; // the mobile address bar changes the visible height
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,9 +41,11 @@
   cursor: pointer;
   z-index: var(--z-raised);
 
-  &:hover {
-    background: var(--color-on-navy-overlay);
-    color: var(--color-on-navy);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-on-navy-overlay);
+      color: var(--color-on-navy);
+    }
   }
 
   &:focus-visible {
@@ -159,8 +162,10 @@
   color: var(--login-text-muted);
   cursor: pointer;
 
-  &:hover {
-    color: var(--login-text-secondary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--login-text-secondary);
+    }
   }
 
   &:focus-visible {
@@ -205,8 +210,10 @@
   font-family: inherit;
   transition: background var(--duration-fast);
 
-  &:hover:not(:disabled) {
-    background: var(--color-brand-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-brand-hover);
+    }
   }
 
   &:disabled {

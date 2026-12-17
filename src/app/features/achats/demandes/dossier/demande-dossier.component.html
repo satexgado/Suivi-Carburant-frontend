@@ -1,0 +1,267 @@
+@let d = demande();
+
+<header class="dossier-head">
+  <div class="dossier-head__title">
+    @if (!page()) {
+      <span class="dossier-num">{{ d.numero }}</span>
+    }
+    <h2 class="dossier-title" [class.dossier-title--page]="page()">{{ d.objet }}</h2>
+  </div>
+  <div class="dossier-head__badges">
+    <ds-badge [variant]="badge().variant">{{ badge().label }}</ds-badge>
+    @if (d.statut === 'en_attente' && d.etapeLabel) {
+      <span class="text-sm dossier-substep">{{ d.etapeLabel }}</span>
+    }
+    @if (d.urgence !== 'normale') {
+      <ds-badge [variant]="d.urgence === 'bloquant' ? 'danger' : 'warning'">{{ urgenceLabels[d.urgence] }}</ds-badge>
+    }
+    @if (d.enRetard) {
+      <ds-badge variant="danger">En retard</ds-badge>
+    }
+    <span class="text-sm dossier-meta">
+      Demandée par <strong>{{ d.demandeur ?? '—' }}</strong>@if (d.demandeurRole) { ({{ d.demandeurRole | lowercase }}) } le {{ day(d.createdAt) }} {{ d.createdAt.slice(0, 4) }}
+    </span>
+  </div>
+</header>
+
+<ol class="steps" aria-label="Étapes de la demande">
+  @for (step of steps(); track step.label) {
+    <li class="steps__item" [class]="'steps__item--' + step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+      <span class="steps__bar"></span>
+      <span class="steps__label">{{ step.label }}</span>
+      <span class="steps__sub">{{ step.sub }}</span>
+    </li>
+  }
+</ol>
+
+@if (d.statut === 'rejetee') {
+  <div class="notice notice--danger" role="status">
+    <strong>Demande rejetée.</strong>
+    @if (d.decisionCommentaire) { <span> {{ d.decisionCommentaire }}</span> }
+  </div>
+}
+@if (d.etape === 'renvoyee') {
+  <div class="notice notice--danger" role="status">
+    <strong>Renvoyée à l'achat par la direction.</strong>
+    @if (d.decisionCommentaire) { <span> {{ d.decisionCommentaire }}</span> }
+  </div>
+}
+@if (d.precisionDemandee) {
+  <div class="notice notice--info" role="status">
+    <strong>L'achat demande une précision :</strong> {{ d.precisionDemandee }}
+  </div>
+}
+
+<div class="grid">
+  <div class="grid__main">
+    <ds-card class="block">
+      <div class="block__head">
+        <h3 class="text-base block__title">{{ showPrices() ? 'Articles et prix' : 'Articles' }}</h3>
+        @if (showPrices()) {
+          <p class="text-xs muted block__note">@if (priceStory()) { {{ priceStory() }} · }montants en FCFA</p>
+        }
+      </div>
+      @if (needFrozen()) {
+        <p class="text-xs frozen">Articles et quantités figés depuis la validation du besoin. Pour les changer : rejeter et refaire la demande.</p>
+      }
+      <div class="table-wrap">
+        <table class="lines">
+          <thead>
+            <tr>
+              <th scope="col">Article</th>
+              <th scope="col" class="num">Qté</th>
+              @if (showPrices()) {
+                <th scope="col" class="num">Estimé</th>
+                <th scope="col" class="num">Réel</th>
+                <th scope="col" class="num">Écart</th>
+              }
+              <th scope="col">Livraison</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ligne of d.lignes; track ligne.id) {
+              <tr>
+                <td class="c-art">
+                  <strong>{{ ligne.libelle }}</strong>
+                  <div class="text-xs muted" [attr.title]="ligne.fournisseur && showPrices() ? 'Fournisseur : ' + ligne.fournisseur : null">
+                    @if (ligne.nouvelArticle) { Nouvel article } @else { {{ ligne.articleCode }} }
+                    · {{ ligne.modeSuivi === 'unite' ? 'suivi à l’unité' : 'en quantité' }}
+                    @if (ligne.fournisseur && showPrices()) { <div class="supplier">Fournisseur : {{ ligne.fournisseur }}</div> }
+                    @if (ligne.photoFichierId) { · <button type="button" class="link-btn" (click)="openFile(ligne.photoFichierId, ligne.libelle)"><i class="fas fa-image"></i> photo</button> }
+                  </div>
+                </td>
+                <td class="num c-qte" data-label="Qté"><strong>{{ ligne.quantite | number: '1.0-2' : 'fr' }}</strong><div class="text-xs muted">{{ ligne.unite }}</div></td>
+                @if (showPrices()) {
+                  <td class="num mono c-est" data-label="Estimé">
+                    @if (unitPrice(ligne, 'estime') !== null) {
+                      {{ unitPrice(ligne, 'estime')! * ligne.quantite | fcfa: false }}<div class="text-xs muted">{{ unitPrice(ligne, 'estime') | fcfa: false }} /u</div>
+                    } @else { <span class="muted">—</span> }
+                  </td>
+                  <td class="num mono c-reel" data-label="Réel">
+                    @if (unitPrice(ligne, 'reel') !== null) {
+                      {{ unitPrice(ligne, 'reel')! * qteFacturee(ligne) | fcfa: false }}<div class="text-xs muted">{{ unitPrice(ligne, 'reel') | fcfa: false }} /u</div>
+                    } @else { <span class="muted">—</span> }
+                  </td>
+                  <td class="num mono c-ecart" data-label="Écart">
+                    @if (ecartLigne(ligne); as ecart) {
+                      <span [class.neg]="ecart < 0" [class.pos]="ecart > 0">{{ ecart > 0 ? '+' : '' }}{{ ecart | fcfa: false }}</span>
+                    } @else { <span class="muted">—</span> }
+                  </td>
+                }
+                <td class="c-liv">
+                  @if (d.statut === 'validee' || d.statut === 'en_approvisionnement' || d.statut === 'cloturee') {
+                    <ds-badge [variant]="ligne.livraison === 'livre' ? 'success' : ligne.livraison === 'non_livre' || ligne.livraison === 'partiel' ? 'warning' : 'neutral'">{{ ligne.livraison === 'livre' ? (ligne.resteAbandonne ? 'Livré en partie' : 'Livré') : ligne.livraison === 'partiel' ? 'Partiel' : ligne.livraison === 'non_livre' ? 'Non livré' : 'À livrer' }}</ds-badge>
+                    @if (ligne.livraison === 'partiel' || ligne.resteAbandonne) { <div class="text-xs muted deliv">{{ ligne.quantiteRecue }} / {{ ligne.quantite }} {{ ligne.unite }}@if (ligne.resteAbandonne) { · {{ ligne.motifNonLivre }} }</div> }
+                    @if (mauvaisRecu(ligne) > 0) { <div class="text-xs deliv deliv--bad">{{ mauvaisRecu(ligne) }} en mauvais état</div> }
+                    @if (ligne.livraison === 'livre' && ligne.livreLe) { <div class="text-xs muted deliv">{{ day(ligne.livreLe) }}</div> }
+                    @if (ligne.livraison === 'non_livre') { <div class="text-xs muted deliv">{{ ligne.motifNonLivre }}@if (ligne.resteOuvert) { · attendu }</div> }
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+          @if (showPrices() && (d.totalEstime != null || d.totalReel != null)) {
+            <tfoot>
+              @if (bought().length) {
+                <tr>
+                  <th scope="row" colspan="2" class="f-label">Total (lignes achetées)</th>
+                  <td class="num mono" data-label="Estimé">{{ totals().estime | fcfa: false }}</td>
+                  <td class="num mono" data-label="Réel">{{ totals().reel | fcfa: false }}</td>
+                  <td class="num mono" data-label="Écart">
+                    <span [class.neg]="totals().ecart < 0" [class.pos]="totals().ecart > 0">{{ totals().ecart > 0 ? '+' : '' }}{{ totals().ecart | fcfa: false }}@if (totals().pourcent !== null) { <span class="text-xs"> ({{ totals().pourcent! > 0 ? '+' : '' }}{{ totals().pourcent | number: '1.0-0' : 'fr' }} %)</span> }</span>
+                  </td>
+                  <td class="text-xs muted">{{ d.livraison.livrees }} livré{{ d.livraison.livrees > 1 ? 's' : '' }} sur {{ d.livraison.total }}</td>
+                </tr>
+              } @else {
+                <tr>
+                  <th scope="row" colspan="2" class="f-label">Total estimé</th>
+                  <td class="num mono" data-label="Estimé">{{ d.totalEstime | fcfa: false }}</td>
+                  <td colspan="3" class="f-empty"></td>
+                </tr>
+              }
+            </tfoot>
+          }
+        </table>
+      </div>
+      @if (showPrices() && bought().length && totals().missing) {
+        <p class="text-xs muted block__foot">
+          Total estimé de la demande : {{ d.totalEstime | fcfa }}, dont {{ totals().missingEstime | fcfa }} pour {{ totals().missing }} article{{ totals().missing > 1 ? 's' : '' }} sans prix réel, exclu{{ totals().missing > 1 ? 's' : '' }} du réel et de l’écart.
+        </p>
+      }
+    </ds-card>
+
+    <ds-card class="block">
+      <h3 class="text-base block__title">Besoin</h3>
+      <dl class="facts">
+        <div><dt class="text-xs muted">Projet</dt><dd>{{ d.projet?.nom ?? '—' }}</dd></div>
+        <div><dt class="text-xs muted">Site de livraison</dt><dd>{{ d.site?.nom ?? '—' }}</dd></div>
+        <div><dt class="text-xs muted">Réception souhaitée</dt><dd>@if (d.dateSouhaitee) { {{ day(d.dateSouhaitee) }} {{ d.dateSouhaitee.slice(0, 4) }} } @else { — }</dd></div>
+        <div>
+          <dt class="text-xs muted">Pièces jointes</dt>
+          <dd class="files">
+            @for (pj of d.piecesJointes ?? []; track pj.id) {
+              <button type="button" class="link-btn" (click)="openFile(pj.fichierId, pj.nom)">{{ pj.nom }}</button>
+            } @empty { <span class="muted">Aucune</span> }
+          </dd>
+        </div>
+      </dl>
+      <p class="text-sm dossier-justif">{{ d.justification }}</p>
+    </ds-card>
+@if (d.can.estimer) {
+  <ds-card class="block action">
+    <h3 class="text-base block__title">Estimation des prix</h3>
+    <p class="text-sm muted">Chaque article attend un prix unitaire de l’achat. Vous pouvez aussi demander une précision au demandeur.</p>
+    <div class="action__buttons">
+      <button type="button" class="btn btn--primary" (click)="drawer.set('estimation')">Estimer les prix</button>
+    </div>
+  </ds-card>
+}
+  </div>
+
+  <aside class="grid__side">
+    @if (d.can.decideBesoin) {
+      <ds-card class="block action">
+        <h3 class="text-base block__title">Décision sur le besoin</h3>
+        <p class="text-sm muted">Valider le besoin lance l’estimation des prix par l’achat ; rejeter demande un motif.</p>
+        <div class="action__buttons">
+          <button type="button" class="btn btn--primary" (click)="drawer.set('besoin')">Décider du besoin</button>
+        </div>
+      </ds-card>
+    }
+
+    @if (d.can.decidePrix) {
+      <ds-card class="block action">
+        <h3 class="text-base block__title">Décision sur le prix</h3>
+        @if (showPrices()) {
+          <p class="text-sm">Coût estimé : <strong>{{ d.totalEstime | fcfa }}</strong></p>
+        }
+        <div class="action__buttons">
+          <button type="button" class="btn btn--primary" (click)="drawer.set('prix')">Décider du prix</button>
+        </div>
+      </ds-card>
+    }
+
+
+    @if (d.can.approvisionner) {
+      <ds-card class="block">
+        <h3 class="text-base block__title">Approvisionnement</h3>
+        <p class="text-sm muted">Saisissez le prix réel de chaque article acheté et enregistrez ses livraisons. L’article non livré reste ouvert.</p>
+        <div class="side-actions">
+          <button type="button" class="btn btn--secondary" (click)="drawer.set('prix-reels')">Saisir les prix réels</button>
+          <button type="button" class="btn btn--primary" (click)="drawer.set('livraison')">Enregistrer une livraison</button>
+          @if (d.can.cloturer) {
+            <button type="button" class="btn btn--secondary" [disabled]="!canClose()" (click)="cloturer()">Clôturer la demande</button>
+          }
+        </div>
+        @if (d.can.cloturer && !canClose()) {
+          <p class="text-xs muted">Clôture possible quand chaque article est livré, ou déclaré non livré avec un motif, et que le numéro de commande est renseigné.</p>
+        }
+      </ds-card>
+    }
+
+    @if (d.justificatifs !== undefined && (d.commande?.numero || d.justificatifs.length > 0 || d.can.approvisionner)) {
+      <ds-card class="block" aria-label="Justificatifs de la commande">
+        <h3 class="text-base block__title">Justificatifs</h3>
+        <dl class="grid">
+          <div><dt class="text-xs muted">N° de commande</dt><dd>{{ d.commande?.numero ?? '—' }}</dd></div>
+          <div><dt class="text-xs muted">Fournisseur réel</dt><dd>{{ d.commande?.fournisseur ?? '—' }}</dd></div>
+          <div><dt class="text-xs muted">Date de commande</dt><dd>{{ d.commande?.date ? day(d.commande!.date!) + ' ' + d.commande!.date!.slice(0, 4) : '—' }}</dd></div>
+          <div><dt class="text-xs muted">N° de facture</dt><dd>{{ d.facture?.numero ?? '—' }}</dd></div>
+        </dl>
+        <ul class="docs">
+          @for (j of justificatifsActifs(); track j.id) {
+            <li><span class="docs__type">{{ j.typeLabel }}</span> <button type="button" class="link-btn" (click)="openFile(j.fichierId, j.nom)">{{ j.nom }}</button></li>
+          } @empty { <li class="muted">Aucun document joint.</li> }
+          @for (j of justificatifsArchives(); track j.id) {
+            <li class="docs--archive"><span class="docs__type">{{ j.typeLabel }} remplacé</span> <button type="button" class="link-btn" (click)="openFile(j.fichierId, j.nom)">{{ j.nom }}</button></li>
+          }
+        </ul>
+        @if (d.factureManquante) {
+          <p class="text-sm docs__warn" role="note"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Aucune facture du fournisseur n’est jointe.</p>
+        }
+        @if (d.can.approvisionner) {
+          <div class="side-actions"><button type="button" class="btn btn--secondary" (click)="drawer.set('justificatif')">Joindre un document</button></div>
+        }
+      </ds-card>
+    }
+
+    <ds-card class="block">
+      <h3 class="text-base block__title">Historique</h3>
+      <ol class="history">
+        @for (entry of history(); track entry.id) {
+          <li class="history__item">
+            <span class="history__dot"></span>
+            <div>
+              <p class="text-sm"><strong>{{ entry.auteur }}</strong>@if (entry.role) { ({{ entry.role | lowercase }}) } {{ entry.action }}@if (entry.comment) { : « {{ entry.comment }} » }</p>
+              <p class="text-xs muted">{{ entry.when }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </ds-card>
+  </aside>
+</div>
+
+<app-demande-action-drawer [demande]="d" [action]="drawer()" (closed)="drawer.set(null)" (changed)="changed.emit($event)" (decided)="decided.emit($event)" />

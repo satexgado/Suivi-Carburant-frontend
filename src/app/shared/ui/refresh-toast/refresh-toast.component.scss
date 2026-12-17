@@ -35,8 +35,10 @@
   padding: 0;
   white-space: nowrap;
 
-  &:hover {
-    color: var(--color-accent-hover);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-accent-hover);
+    }
   }
 }
 
@@ -48,8 +50,10 @@
   padding: 0;
   display: inline-flex;
 
-  &:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
   }
 }
 
@@ -60,8 +64,10 @@
 .refresh-toast--danger .refresh-toast__action {
   color: var(--color-danger-text);
 
-  &:hover {
-    color: var(--color-danger);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-danger);
+    }
   }
 }
 

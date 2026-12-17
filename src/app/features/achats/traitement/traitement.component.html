@@ -1,0 +1,78 @@
+<div class="page-header historique-header">
+  <div>
+    <h1 class="text-3xl">Traitement</h1>
+    <p class="text-sm page-header__subtitle">Ce qui attend une action de votre part, le plus bloquant d’abord</p>
+  </div>
+  @if (canCreate) {
+    <a class="btn btn--primary" routerLink="/achats/demandes/nouvelle"><i class="fas fa-plus"></i> Nouvelle demande</a>
+  }
+</div>
+
+<section class="shell" [class.shell--detail]="detailOpen()">
+  <header class="bar">
+    <span class="bar__title">Traitement</span>
+    @if (counts().total > 0) {
+      <span class="bar__count" aria-live="polite">{{ counts().total }} à traiter</span>
+    }
+    @if (canCreate) {
+      <a class="bar__add" routerLink="/achats/demandes/nouvelle" aria-label="Nouvelle demande" title="Nouvelle demande"><i class="fas fa-plus" aria-hidden="true"></i></a>
+    }
+    <div class="seg" role="group" aria-label="Mode d’affichage">
+      <button type="button" class="seg__btn" [class.seg__btn--on]="mode() === 'file'" [attr.aria-pressed]="mode() === 'file'" (click)="setMode('file')">
+        <i class="fas fa-layer-group" aria-hidden="true"></i> Par file
+      </button>
+      <button type="button" class="seg__btn" [class.seg__btn--on]="mode() === 'demande'" [attr.aria-pressed]="mode() === 'demande'" (click)="setMode('demande')">
+        <i class="fas fa-list-ul" aria-hidden="true"></i> Par demande
+      </button>
+    </div>
+
+    @if (mode() === 'demande') {
+      <label class="search">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" placeholder="N° de demande, objet, demandeur, projet…" aria-label="Rechercher une demande à traiter" (input)="onType($any($event.target).value)" />
+      </label>
+      <select class="sort" aria-label="Ordre" [ngModel]="sort()" (ngModelChange)="sort.set($event)" name="sort">
+        <option value="asc">La plus ancienne d’abord</option>
+        <option value="urgence">Les plus urgentes d’abord</option>
+        <option value="desc">La plus récente d’abord</option>
+      </select>
+      <ds-filter-popover [activeCount]="filtersCount()">
+        <div class="filters__field">
+          <label for="filter-urgence">Urgence</label>
+          <select id="filter-urgence" [value]="urgence()" (change)="urgence.set($any($event.target).value)">
+            <option value="">Toutes</option>
+            @for (u of urgences; track u) { <option [value]="u">{{ urgenceLabels[u] }}</option> }
+          </select>
+        </div>
+        <div class="filters__field">
+          <label for="filter-projet">Projet</label>
+          <select id="filter-projet" [value]="projet()" (change)="projet.set($any($event.target).value ? +$any($event.target).value : '')">
+            <option value="">Tous</option>
+            @for (p of projets(); track p.id) { <option [value]="p.id">{{ p.nom }}</option> }
+          </select>
+        </div>
+        @if (filtersCount() > 0) {
+          <button type="button" class="filters__clear" (click)="resetFilters()"><i class="fas fa-times"></i> Réinitialiser les filtres</button>
+        }
+      </ds-filter-popover>
+    }
+  </header>
+
+  @if (queues.length === 0) {
+    <app-empty-state icon="fas fa-lock" title="Rien à traiter pour votre profil" message="Votre profil n’a aucune étape du circuit à traiter." />
+  } @else if (mode() === 'demande') {
+    <app-par-demande
+      [queues]="queues"
+      [counts]="counts()"
+      [search]="search()"
+      [sort]="sort()"
+      [urgence]="urgence()"
+      [projet]="projet()"
+      (projets)="projets.set($event)"
+      (changed)="refreshCounts()"
+      (detailOpen)="detailOpen.set($event)"
+    />
+  } @else {
+    <app-par-file [queues]="queues" [counts]="counts()" [focus]="focus()" (changed)="refreshCounts()" (detailOpen)="detailOpen.set($event)" />
+  }
+</section>

@@ -1,0 +1,81 @@
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { MaterielService } from '../materiel.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { Destinataire, Materiel, Mouvement, StockLigne } from '../../../../core/models/achats/materiel.model';
+
+export type MouvementMode = 'remise' | 'transfert' | 'retour';
+
+/**
+ * The small form shared by « Mon matériel », the inventory and the file of a piece: hand an item over (purchasing side), transfer it
+ * (holder, with a reason) or give it back to the stock. Works on a piece or on a quantity of a consumable. The server decides who may
+ * do what and re-checks the state; this form only collects the answer.
+ */
+@Component({
+  selector: 'app-materiel-mouvement-form',
+  imports: [FormsModule],
+  templateUrl: './mouvement-form.component.html',
+  styleUrl: './mouvement-form.component.scss',
+})
+export class MouvementFormComponent implements OnInit {
+  private readonly service = inject(MaterielService);
+  private readonly notifications = inject(NotificationService);
+
+  readonly mode = input.required<MouvementMode>();
+  /** A piece followed one by one, or a line of consumables. */
+  readonly materiel = input<Materiel | null>(null);
+  readonly stock = input<StockLigne | null>(null);
+  /** Inside a dropdown: no card of its own (border, background, padding) and no title. */
+  readonly bare = input(false);
+
+  readonly done = output<Mouvement>();
+  readonly cancelled = output<void>();
+
+  protected readonly destinataires = signal<Destinataire[]>([]);
+  protected readonly versId = signal<number | null>(null);
+  protected readonly quantite = signal('');
+  protected readonly motif = signal('');
+  protected readonly busy = signal(false);
+
+  protected readonly libelle = computed(() => this.materiel()?.libelle ?? this.stock()?.libelle ?? '');
+  protected readonly isStock = computed(() => !!this.stock());
+  protected readonly needsRecipient = computed(() => this.mode() !== 'retour');
+  protected readonly title = computed(() => ({ remise: 'Remettre', transfert: 'Transférer', retour: 'Remettre au stock du projet' })[this.mode()]);
+
+  protected readonly valid = computed(() => {
+    if (this.needsRecipient() && !this.versId()) return false;
+    if (this.mode() === 'transfert' && this.motif().trim().length < 3) return false;
+    if (this.isStock()) {
+      const q = parseFloat(this.quantite());
+      if (Number.isNaN(q) || q <= 0 || q > (this.stock()?.quantite ?? 0)) return false;
+    }
+    return !this.busy();
+  });
+
+  ngOnInit(): void {
+    if (this.needsRecipient()) {
+      this.service.destinataires().subscribe((r) => this.destinataires.set(r.data));
+    }
+  }
+
+  protected submit(): void {
+    if (!this.valid()) return;
+    const target = this.materiel() ? { materiel_id: this.materiel()!.id } : { stock_id: this.stock()!.id, quantite: parseFloat(this.quantite()) };
+    const note = this.motif().trim() || null;
+    let request$: Observable<Mouvement>;
+    if (this.mode() === 'remise') request$ = this.service.remettre({ ...target, vers_user_id: this.versId()!, note });
+    else if (this.mode() === 'transfert') request$ = this.service.transferer({ ...target, vers_user_id: this.versId()!, motif: this.motif().trim() });
+    else request$ = this.service.retournerAuStock({ ...target, note });
+
+    this.busy.set(true);
+    request$.subscribe({
+      next: (mouvement) => {
+        this.busy.set(false);
+        this.notifications.success(this.mode() === 'retour' ? 'Remis au stock du projet.' : 'Proposition envoyée : elle attend la réponse de la personne.');
+        this.done.emit(mouvement);
+      },
+      error: () => this.busy.set(false),
+    });
+  }
+}

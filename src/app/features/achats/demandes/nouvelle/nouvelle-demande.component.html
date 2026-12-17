@@ -1,0 +1,225 @@
+<div class="page-header">
+  <h1 class="text-3xl">Nouvelle demande de matériel</h1>
+  <p class="text-sm sub">
+    Décrivez le besoin et les articles. Le Directeur général valide d'abord le besoin, puis l'achat estime les prix et le Directeur général valide le coût.
+    Vous suivez chaque étape depuis la demande.
+  </p>
+</div>
+
+@if (!options()) {
+  <p class="text-sm">Chargement…</p>
+} @else {
+  <form class="layout" (ngSubmit)="submit()">
+    <div class="main">
+      <ds-card>
+        <h2 class="block-title">Projet et besoin</h2>
+        <div class="grid">
+          <label class="field">
+            <span class="field__label">Projet <abbr title="obligatoire">*</abbr></span>
+            <select class="input" name="projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event)" required>
+              <option [ngValue]="null" disabled>Choisir un projet</option>
+              @for (projet of options()!.projets; track projet.id) {
+                <option [ngValue]="projet.id">{{ projet.nom }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Site de livraison <abbr title="obligatoire">*</abbr></span>
+            <select class="input" name="site" [ngModel]="siteId()" (ngModelChange)="siteId.set($event)" required>
+              <option [ngValue]="null" disabled>Choisir un site</option>
+              @for (site of options()!.sites; track site.id) {
+                <option [ngValue]="site.id">{{ site.nom }} · {{ site.region }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Date souhaitée de réception</span>
+            <input class="input" type="date" name="date" [min]="today" [ngModel]="dateSouhaitee()" (ngModelChange)="dateSouhaitee.set($event)" />
+          </label>
+          <div class="field">
+            <span class="field__label" id="urgence-label">Urgence</span>
+            <div class="seg" role="radiogroup" aria-labelledby="urgence-label">
+              @for (u of options()!.urgences; track u) {
+                <button type="button" class="seg__btn" role="radio" [class.seg__btn--on]="urgence() === u" [attr.aria-checked]="urgence() === u" (click)="urgence.set(u)">
+                  {{ urgenceLabels[u] }}
+                </button>
+              }
+            </div>
+          </div>
+          <label class="field field--wide">
+            <span class="field__label">Justification du besoin <abbr title="obligatoire">*</abbr></span>
+            <textarea class="input" rows="3" maxlength="2000" name="justification" [ngModel]="justification()" (ngModelChange)="justification.set($event)" placeholder="Pourquoi ce matériel est nécessaire" required></textarea>
+          </label>
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <div class="block-head">
+          <h2 class="block-title">Articles demandés <span class="count">· {{ lignes().length }}</span></h2>
+          <span class="text-xs muted">Choisissez dans le catalogue, ou tapez un article nouveau</span>
+        </div>
+
+        @if (lignes().length > 0) {
+          <div class="table-wrap">
+            <table class="lignes">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-n">#</th>
+                  <th scope="col">Article</th>
+                  <th scope="col" class="col-qty">Quantité</th>
+                  <th scope="col" class="col-unit">Unité</th>
+                  <th scope="col" class="col-mode">Suivi</th>
+                  <th scope="col" class="col-photo">Photo</th>
+                  <th scope="col" class="col-act"><span class="sr-only">Retirer</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ligne of lignes(); track ligne.key; let i = $index) {
+                  <tr [class.ligne--new]="ligne.articleId === null && ligne.libelle.trim()">
+                    <td class="col-n muted">{{ i + 1 }}</td>
+                    <td>
+                      @if (ligne.articleId === null) {
+                        <textarea class="input input--name" rows="1" maxlength="150" [name]="'lib' + ligne.key" [attr.aria-label]="'Nom de l’article ' + (i + 1)" [ngModel]="ligne.libelle" (ngModelChange)="patchLigne(ligne.key, { libelle: $event })" (keydown.enter)="$event.preventDefault()" placeholder="Nom de l’article"></textarea>
+                        <span class="sub-line sub-line--new">Nouvel article</span>
+                      } @else {
+                        <span class="name">{{ ligne.libelle }}</span>
+                        <span class="sub-line">{{ articleOf(ligne)?.categorie ?? 'Catalogue' }} · catalogue <span class="mono">{{ articleOf(ligne)?.code }}</span></span>
+                      }
+                    </td>
+                    <td class="col-qty">
+                      <input class="input input--qty" type="number" min="0.01" step="any" [name]="'qte' + ligne.key" [attr.aria-label]="'Quantité de l’article ' + (i + 1)" [ngModel]="ligne.quantite" (ngModelChange)="patchLigne(ligne.key, { quantite: $event })" />
+                    </td>
+                    <td class="col-unit">
+                      @if (ligne.articleId === null) {
+                        <select class="input" [name]="'uni' + ligne.key" [attr.aria-label]="'Unité de l’article ' + (i + 1)" [ngModel]="ligne.unite" (ngModelChange)="patchLigne(ligne.key, { unite: $event })">
+                          @for (unite of options()!.unites; track unite) {
+                            <option [value]="unite">{{ unite }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="text-sm">{{ articleOf(ligne)?.unite }}</span>
+                      }
+                    </td>
+                    <td class="col-mode">
+                      @if (ligne.articleId === null) {
+                        <select class="input" [name]="'mod' + ligne.key" [attr.aria-label]="'Suivi de l’article ' + (i + 1)" [ngModel]="ligne.modeSuivi" (ngModelChange)="patchLigne(ligne.key, { modeSuivi: $event })">
+                          <option value="unite">À l'unité</option>
+                          <option value="quantite">En quantité</option>
+                        </select>
+                      } @else {
+                        <span class="chip" [class.chip--unit]="modeOf(ligne) === 'unite'">{{ modeOf(ligne) === 'unite' ? 'À l’unité' : 'En quantité' }}</span>
+                      }
+                    </td>
+                    <td class="col-photo">
+                      @if (ligne.photo) {
+                        <button type="button" class="photo photo--set" [attr.title]="ligne.photo.name + ' — cliquer pour l’aperçu'" [attr.aria-label]="'Aperçu de la photo de l’article ' + (i + 1)" (click)="openPreview(ligne.key)">
+                          <i class="fas fa-image"></i> photo
+                        </button>
+                      } @else {
+                        <label class="photo" title="Ajouter une photo">
+                          + Photo
+                          <input class="visually-hidden" type="file" accept="image/*" [attr.aria-label]="'Photo de l’article ' + (i + 1)" (change)="onPhoto(ligne.key, $event)" />
+                        </label>
+                      }
+                    </td>
+                    <td class="col-act">
+                      <button type="button" class="icon-btn" [attr.aria-label]="'Retirer l’article ' + (i + 1)" title="Retirer" (click)="removeLigne(ligne.key)"><i class="fas fa-trash"></i></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <div class="adder">
+          <div class="search">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input
+              class="search__input"
+              type="search"
+              name="ajout"
+              autocomplete="off"
+              placeholder="Ajouter un article : rechercher dans le catalogue ou taper un nouvel article…"
+              aria-label="Ajouter un article"
+              [ngModel]="query()"
+              (ngModelChange)="query.set($event); searchOpen.set(true)"
+              (focus)="searchOpen.set(true)"
+              (blur)="closeSearchSoon()"
+              (keydown.enter)="onSearchEnter($event)"
+              (keydown.escape)="searchOpen.set(false)"
+            />
+            @if (searchOpen() && query().trim()) {
+              <ul class="search__list" role="listbox" (mousedown)="$event.preventDefault()">
+                @for (article of suggestions(); track article.id) {
+                  <li role="option">
+                    <button type="button" class="search__opt" (click)="addArticle(article)">
+                      <span class="name">{{ article.nom }}</span>
+                      <span class="sub-line">{{ article.categorie ?? 'Catalogue' }} · <span class="mono">{{ article.code }}</span></span>
+                    </button>
+                  </li>
+                }
+                @if (canCreateFree()) {
+                  <li role="option">
+                    <button type="button" class="search__opt search__opt--new" (click)="addFree(query())">
+                      <i class="fas fa-plus"></i> Nouvel article « {{ query().trim() }} »
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          @if (recentArticles().length > 0) {
+            <div class="recents">
+              <span class="text-xs muted">{{ recentsLabel() }}</span>
+              @for (article of recentArticles(); track article.id) {
+                <button type="button" class="recent" (click)="addArticle(article)">{{ article.nom }}</button>
+              }
+            </div>
+          }
+        </div>
+      </ds-card>
+
+      <ds-card>
+        <h2 class="block-title">Pièces jointes <span class="muted text-sm">facultatif</span></h2>
+        <div class="drop" [class.drop--over]="dragging()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+          <p class="text-sm muted">Devis fournisseur, photo du site, schéma… Glissez des fichiers ou</p>
+          <label class="btn btn--secondary">
+            Choisir des fichiers
+            <input class="visually-hidden" type="file" multiple (change)="onPieces($event)" />
+          </label>
+        </div>
+        @if (piecesJointes().length) {
+          <ul class="pieces">
+            @for (file of piecesJointes(); track $index) {
+              <li class="text-sm"><i class="fas fa-paperclip muted"></i> <button type="button" class="piece-link" [attr.title]="'Aperçu de ' + file.name" (click)="openPiece($index)">{{ file.name }}</button> <button type="button" class="icon-btn" aria-label="Retirer ce fichier" (click)="removePiece($index)"><i class="fas fa-times"></i></button></li>
+            }
+          </ul>
+        }
+      </ds-card>
+    </div>
+
+    <aside class="side" aria-label="Récapitulatif">
+      <ds-card>
+        <h2 class="block-title">Récapitulatif</h2>
+        <div class="stats">
+          <div class="stat"><span class="stat__label">Articles</span><span class="stat__value">{{ lignes().length }}</span></div>
+          <div class="stat"><span class="stat__label">Pièces suivies</span><span class="stat__value">{{ nbPieces() }}</span></div>
+        </div>
+        <p class="text-xs muted cost">
+          Coût estimé : <strong>fixé par l'achat</strong> après la validation du besoin. Vous le verrez sur la demande avant la décision sur le prix.
+        </p>
+        @if (!valid()) {
+          <p class="text-xs missing" role="status">À compléter : {{ missing().join(', ') }}.</p>
+        }
+        <div class="actions">
+          <a class="btn btn--secondary" routerLink="/achats/demandes">Annuler</a>
+          <button type="submit" class="btn btn--primary" [disabled]="!valid() || sending()">{{ sending() ? 'Envoi…' : 'Envoyer la demande' }}</button>
+        </div>
+      </ds-card>
+    </aside>
+  </form>
+}
+
+<input #replaceInput class="visually-hidden" type="file" accept="image/*" aria-label="Choisir la nouvelle photo" tabindex="-1" (change)="onReplace($event)" />
+<app-image-lightbox [open]="previewTarget() !== null" [src]="previewUrl()" [alt]="previewName()" [replaceable]="true" (replace)="replacePhoto()" (closed)="closePreview()" />

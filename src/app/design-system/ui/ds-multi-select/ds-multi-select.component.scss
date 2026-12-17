@@ -86,9 +86,11 @@
   font-size: var(--text-2xs);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+    }
   }
 
   &:disabled {

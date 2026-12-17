@@ -9,6 +9,11 @@
     cdkTrapFocusAutoCapture
   >
     <div class="image-lightbox__toolbar">
+      @if (replaceable()) {
+        <button type="button" class="btn btn-secondary btn-sm image-lightbox__replace" (click)="replace.emit()">
+          <i class="fas fa-exchange-alt"></i> Remplacer
+        </button>
+      }
       <button type="button" class="icon-btn" [disabled]="scale() <= 1" (click)="zoomOut()" aria-label="Zoom arrière">
         <i class="fas fa-search-minus"></i>
       </button>

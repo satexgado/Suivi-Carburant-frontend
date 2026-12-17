@@ -1,0 +1,150 @@
+@let d = demande();
+
+<div class="body">
+  <header class="head">
+    <div class="head__top">
+      <span class="mono head__num">{{ d.numero }}</span>
+      @if (d.urgence !== 'normale') {
+        <span class="urg" [class.urg--bloquant]="d.urgence === 'bloquant'">{{ urgenceLabels[d.urgence] }}</span>
+      }
+    </div>
+    <h2 class="head__title">{{ d.objet }}</h2>
+    <p class="head__meta">
+      {{ d.demandeur ?? '—' }}@if (d.demandeurRole) { ({{ d.demandeurRole | lowercase }}) }@if (d.projet || d.site) { · {{ d.projet?.nom }}@if (d.projet && d.site) { · }{{ d.site?.nom }} }
+    </p>
+  </header>
+
+  @if (d.justification) {
+    <blockquote class="quote"><i class="fas fa-quote-left" aria-hidden="true"></i> {{ d.justification }}</blockquote>
+  }
+
+  @if (d.precisionDemandee) {
+    <p class="note"><strong>Précision demandée :</strong> {{ d.precisionDemandee }}</p>
+  }
+  @if (d.etape === 'renvoyee' && d.decisionCommentaire) {
+    <p class="note note--danger"><strong>Renvoyée à l’achat :</strong> {{ d.decisionCommentaire }}</p>
+  }
+
+  @switch (kind()) {
+    @case ('estimer') {
+      <section class="card" aria-label="Estimation des prix">
+        <h3 class="card__title">Estimation des prix</h3>
+        @for (l of d.lignes; track l.id) {
+          <div class="line">
+            <div class="line__head"><span class="line__name">{{ l.libelle }}</span><span class="muted mono">× {{ l.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</span></div>
+            <div class="line__fields">
+              <input class="input mono" type="number" min="0" step="any" placeholder="Prix u." [attr.aria-label]="'Prix unitaire de ' + l.libelle" [ngModel]="prices()[l.id]" (ngModelChange)="setPrice(l.id, $event)" [name]="'prix' + l.id" />
+              <output class="line__total mono" [attr.aria-label]="'Total de ' + l.libelle">{{ lineTotal(l) !== null ? (lineTotal(l) | fcfa: false) : '—' }}</output>
+            </div>
+          </div>
+        }
+        <p class="sum"><span class="muted">Total estimé</span><strong class="mono">{{ totalDraft() !== null ? (totalDraft() | fcfa) : '—' }}</strong></p>
+        @if (freeConsumables().length > 0) {
+          <p class="note"><strong>À rattacher au catalogue :</strong> {{ freeConsumables()[0].libelle }}@if (freeConsumables().length > 1) { et {{ freeConsumables().length - 1 }} autre(s) } {{ freeConsumables().length > 1 ? 'sont des consommables' : 'est un consommable' }} saisi{{ freeConsumables().length > 1 ? 's' : '' }} librement. Ouvrez la demande pour le{{ freeConsumables().length > 1 ? 's' : '' }} rattacher à un article.</p>
+        }
+        @if (d.can.estimer) {
+          @if (precisionOpen()) {
+            <div class="precision">
+              <input class="input" type="text" maxlength="1000" placeholder="Votre question au demandeur" aria-label="Votre question au demandeur" [ngModel]="precision()" (ngModelChange)="precision.set($event)" name="precision" />
+              <button type="button" class="btn btn--secondary btn--sm" [disabled]="precision().trim().length < 3 || busy()" (click)="askPrecision()">Envoyer</button>
+            </div>
+          } @else {
+            <button type="button" class="btn btn--secondary btn--sm precision__open" (click)="precisionOpen.set(true)"><i class="fas fa-question-circle" aria-hidden="true"></i> Demander une précision</button>
+          }
+        }
+      </section>
+    }
+    @case ('besoin') {
+      <section class="card" aria-label="Décision sur le besoin">
+        <h3 class="card__title">Décision sur le besoin</h3>
+        <ul class="plain">
+          @for (l of d.lignes; track l.id) {
+            <li class="plain__row"><span>{{ l.libelle }}</span><span class="muted mono">× {{ l.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</span></li>
+          }
+        </ul>
+        <label class="field">
+          <span class="text-xs">COMMENTAIRE <span class="muted">(obligatoire pour rejeter)</span></span>
+          <textarea class="input" rows="3" maxlength="1000" [ngModel]="commentaire()" (ngModelChange)="commentaire.set($event)" name="besoin-commentaire"></textarea>
+        </label>
+      </section>
+    }
+    @case ('prix') {
+      <section class="card" aria-label="Décision sur le prix">
+        <h3 class="card__title">Décision sur le prix</h3>
+        <ul class="plain">
+          @for (l of d.lignes; track l.id) {
+            <li class="plain__row">
+              <span>{{ l.libelle }} <span class="muted">× {{ l.quantite | number: '1.0-2' : 'fr' }}</span></span>
+              @if (showPrices()) { <span class="mono">{{ l.prixEstime != null ? ((l.prixEstime * l.quantite) | fcfa) : '—' }}</span> }
+            </li>
+          }
+        </ul>
+        @if (showPrices()) {
+          <p class="sum sum--big"><span class="muted">Coût estimé</span><strong class="mono">{{ d.totalEstime | fcfa }}</strong></p>
+        }
+        <label class="field">
+          <span class="text-xs">COMMENTAIRE <span class="muted">(obligatoire pour rejeter ou renvoyer)</span></span>
+          <textarea class="input" rows="3" maxlength="1000" [ngModel]="commentaire()" (ngModelChange)="commentaire.set($event)" name="prix-commentaire"></textarea>
+        </label>
+      </section>
+    }
+    @case ('commande') {
+      <section class="card" aria-label="Prix réels de la commande">
+        <h3 class="card__title">Prix réels de la commande</h3>
+        @for (l of d.lignes; track l.id) {
+          <div class="line line--inline">
+            <div class="line__info">
+              <span class="line__name">{{ l.libelle }}</span>
+              <span class="muted line__sub">× {{ l.quantite | number: '1.0-2' : 'fr' }}@if (l.prixEstime != null) { · estimé {{ l.prixEstime | fcfa: false }} /u }@if (l.fournisseur) { · {{ l.fournisseur }} }</span>
+            </div>
+            <input class="input mono line__input" type="number" min="0" step="any" placeholder="Prix réel u." [attr.aria-label]="'Prix unitaire réel de ' + l.libelle" [ngModel]="reels()[l.id]" (ngModelChange)="setReel(l.id, $event)" [name]="'reel' + l.id" />
+          </div>
+        }
+        @if (showPrices()) {
+          <p class="sum"><span class="muted">Validé par la direction</span><strong class="mono">{{ d.totalEstime | fcfa }}</strong></p>
+        }
+      </section>
+    }
+    @case ('livraison') {
+      <section class="card" aria-label="Livraison">
+        <h3 class="card__title">Livraison <span class="card__n mono">{{ d.livraison.livrees }} / {{ d.livraison.total }}</span></h3>
+        @for (l of d.lignes; track l.id) {
+          @if (pending().includes(l)) {
+            <div class="deliv">
+              <div class="deliv__row">
+                <span class="deliv__dot" aria-hidden="true"></span>
+                <span class="deliv__text"><span class="line__name">{{ l.libelle }}</span><span class="muted line__sub">× {{ l.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }} · {{ livraisonLabel(l) }}</span></span>
+                <button type="button" class="btn btn--secondary btn--sm" [attr.aria-label]="'Réceptionner ' + l.libelle" (click)="openReception(l.id)">Réceptionner</button>
+              </div>
+            </div>
+          } @else {
+            <div class="deliv deliv--done"><div class="deliv__row"><i class="fas fa-check-circle" aria-hidden="true"></i><span class="deliv__text"><span class="line__name">{{ l.libelle }}</span><span class="muted line__sub">{{ livraisonLabel(l) }}</span></span></div></div>
+          }
+        }
+      </section>
+    }
+    @default {
+      <section class="card"><p class="text-sm muted">Cette demande n’attend aucune action de votre part.</p></section>
+    }
+  }
+</div>
+
+<footer class="foot">
+  <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="skip.emit()">Passer</button>
+  @if (kind() === 'besoin' || kind() === 'prix') {
+    <button type="button" class="btn btn--secondary reject" [disabled]="busy()" (click)="reject()">Rejeter</button>
+  }
+  @if (kind() === 'prix') {
+    <button type="button" class="btn btn--secondary icon" title="Renvoyer à l’achat" aria-label="Renvoyer à l’achat" [disabled]="busy()" (click)="sendBack()"><i class="fas fa-undo" aria-hidden="true"></i></button>
+  }
+  @if (kind() === 'livraison' && d.can.cloturer) {
+    <button type="button" class="btn btn--secondary" [disabled]="!canClose()" title="Possible quand chaque article est reçu en totalité, ou que le reste est abandonné avec un motif" (click)="close()">Clôturer</button>
+  }
+  @if (kind(); as k) {
+    <button type="button" class="go" [class.go--warning]="k === 'estimer' || k === 'livraison'" [class.go--success]="k === 'besoin' || k === 'prix'" [disabled]="!canSubmit()" (click)="submit()">
+      <span>{{ primaryLabel() }}</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
+    </button>
+  }
+</footer>
+
+<app-demande-action-drawer [demande]="demande()" [action]="drawer()" [ligne]="drawerLigne()" (closed)="drawer.set(null)" (changed)="onDrawerChanged($event)" />

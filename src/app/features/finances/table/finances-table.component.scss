@@ -1,5 +1,7 @@
 :host {
   display: block;
+  // The table becomes cards when THIS component is narrow (the sidebar eats part of the window): see @container below.
+  container-type: inline-size;
 }
 
 .table-head {
@@ -153,8 +155,10 @@
     font-size: 9px;
   }
 
-  &:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
   }
 
   &:focus-visible {
@@ -217,4 +221,169 @@
 
 .sentinel {
   height: 1px;
+}
+
+.sort-bar {
+  display: none;
+}
+
+// ---- Narrow (< 1000px of width: the table needs 980px): one card per demand ----
+@container (max-width: 1000px) {
+  .table-head {
+    padding: var(--space-4);
+  }
+
+  .sort-bar {
+    display: flex;
+    gap: var(--space-2);
+    margin-left: auto;
+  }
+
+  .sort-bar__btn {
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full, 999px);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+  }
+
+  .table-scroll {
+    overflow: visible;
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .finances-table {
+    display: block;
+    min-width: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tfoot {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    tfoot {
+      margin-top: var(--space-3);
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'veh amount'
+        'chauf status'
+        'date date'
+        'site site'
+        'projet projet'
+        'litres prix';
+      align-items: center;
+      gap: var(--space-2) var(--space-3);
+      padding: var(--space-4);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg, 12px);
+      background: var(--color-surface);
+    }
+
+    tbody tr.row-skeleton {
+      display: block;
+    }
+
+    th,
+    td,
+    tbody td,
+    tbody tr:first-child td {
+      min-width: 0;
+      padding: 0;
+      border: none;
+      white-space: normal;
+      font-size: var(--text-base);
+    }
+
+    // Cells without a label are plain blocks; the labelled ones are set to flex below.
+    tbody td:not([data-label]) {
+      display: block;
+    }
+
+    .c-veh { grid-area: veh; }
+    .c-amount { grid-area: amount; font-size: var(--text-lg); }
+    td.c-amount::after { content: ' FCFA'; font-size: var(--text-sm); font-weight: var(--font-weight-normal); color: var(--color-text-secondary); }
+    .c-chauf { grid-area: chauf; max-width: none; }
+    .c-status { grid-area: status; justify-self: end; }
+    .c-date { grid-area: date; }
+    .c-site { grid-area: site; max-width: none; }
+    .c-projet { grid-area: projet; max-width: none; }
+    .c-litres { grid-area: litres; text-align: left !important; }
+    .c-prix { grid-area: prix; text-align: right !important; }
+
+    // « Site  Dakar »: the label is the cell's own data-label.
+    td.c-date,
+    td.c-site,
+    td.c-projet,
+    td.c-litres,
+    td.c-prix {
+      display: flex;
+      gap: var(--space-2);
+      align-items: baseline;
+      font-size: var(--text-sm);
+
+      &::before {
+        content: attr(data-label);
+        min-width: 3.4rem;
+        color: var(--color-text-secondary);
+        font-family: var(--font-sans, inherit);
+        font-size: var(--text-sm);
+      }
+    }
+
+    .c-prix {
+      justify-content: flex-end;
+    }
+
+    tfoot tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2) var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-border-strong);
+      border-radius: var(--radius-lg, 12px);
+      background: var(--color-surface-2, var(--color-sunken));
+    }
+
+    tfoot td {
+      padding: 0;
+      border: none;
+      background: none;
+    }
+
+    tfoot td.f-total {
+      flex: 1 1 100%;
+    }
+
+    tfoot td.f-empty {
+      display: none;
+    }
+
+    tfoot td.f-litres,
+    tfoot td.f-montant {
+      display: flex;
+      gap: var(--space-2);
+
+      &::before {
+        content: attr(data-label);
+        color: var(--color-text-secondary);
+        font-weight: var(--font-weight-normal);
+      }
+    }
+
+    tfoot .f-montant {
+      margin-left: auto;
+    }
+  }
 }

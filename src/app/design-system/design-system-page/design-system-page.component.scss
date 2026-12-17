@@ -3,6 +3,7 @@
 // styles.scss's body rule (which the login page also relies on).
 .ds-page {
   min-height: 100vh;
+  min-height: 100dvh; // the mobile address bar changes the visible height
   background: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
@@ -90,8 +91,10 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    border-color: var(--color-accent);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-accent);
+    }
   }
 
   &:focus-visible {

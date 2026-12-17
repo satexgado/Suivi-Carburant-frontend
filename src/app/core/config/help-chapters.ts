@@ -99,7 +99,22 @@ export const HELP_CHAPTERS: HelpChapter[] = [
     mdFile: 'statistiques.md',
     route: '/statistiques',
     // Same set as the /statistiques route and its menu entry.
-    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
+    permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead, Permission.MaterielConsulter],
+  },
+  {
+    id: 'achats-materiel',
+    title: 'Achats et matériel',
+    icon: 'fas fa-boxes',
+    mdFile: 'achats-materiel.md',
+    route: '/achats/demandes',
+    // Same set as the /achats/demandes route (achats.routes.ts) and its menu entry.
+    permissions: [
+      Permission.MaterielDemander,
+      Permission.MaterielConsulter,
+      Permission.MaterielValider,
+      Permission.MaterielEstimer,
+      Permission.MaterielApprovisionner,
+    ],
   },
   {
     id: 'finances',

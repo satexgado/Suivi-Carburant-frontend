@@ -58,8 +58,10 @@
   cursor: pointer;
   white-space: nowrap;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   i {

@@ -1,0 +1,133 @@
+<div class="dl">
+  <div class="dl__counters" role="group" aria-label="Filtrer mes pièces">
+    <button type="button" class="dl-counter" [attr.aria-pressed]="filtre() === 'toutes'" (click)="setFiltre('toutes')"><span class="dl-counter__n">{{ compteurs().toutes }}</span>Toutes mes pièces</button>
+    <button type="button" class="dl-counter dl-counter--bad" [attr.aria-pressed]="filtre() === 'mauvais'" (click)="setFiltre('mauvais')"><span class="dl-counter__n">{{ compteurs().mauvais }}</span>En mauvais état</button>
+    <button type="button" class="dl-counter dl-counter--warn" [attr.aria-pressed]="filtre() === 'reparation'" (click)="setFiltre('reparation')"><span class="dl-counter__n">{{ compteurs().reparation }}</span>En réparation</button>
+    <button type="button" class="dl-counter dl-counter--info" [attr.aria-pressed]="filtre() === 'attente'" (click)="setFiltre('attente')"><span class="dl-counter__n">{{ compteurs().attente }}</span>Transfert en attente</button>
+  </div>
+
+  @if (points().length > 0) {
+    <section class="dl-points" aria-label="À traiter">
+      <div class="dl-points__head">
+        <h2>{{ points().length }} point{{ points().length > 1 ? 's demandent' : ' demande' }} votre attention</h2>
+        <span class="text-xs muted">Ils disparaissent d’ici quand ils sont réglés.</span>
+      </div>
+      <ul>
+        @for (pt of points(); track pt.piece.id + pt.kind) {
+          <li>
+            <span class="dl-points__txt">
+              <span class="dl-points__dot" aria-hidden="true"></span>
+              <span><strong>{{ pt.titre }}</strong><br /><span class="text-xs muted">{{ pt.detail }}</span></span>
+            </span>
+            @if (pt.kind === 'mauvais' && pt.piece.can.demanderRemplacement) {
+              <button type="button" class="btn btn--primary btn--small" (click)="remplacer.emit(pt.piece)">Demander un remplacement</button>
+            } @else if (pt.kind === 'transfert' && peutAnnuler(pt.piece)) {
+              <button type="button" class="btn btn--secondary btn--small" [disabled]="busy()" (click)="annuler.emit(pt.piece.mouvementEnAttente!.id)">Annuler la proposition</button>
+            } @else if (pt.kind === 'mauvais' && pt.piece.can.signalerEtat) {
+              <button type="button" class="btn btn--secondary btn--small" (click)="signaler.emit(pt.piece)">Signaler l’état</button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <p class="dl-calm"><i class="fas fa-circle-check" aria-hidden="true"></i> Rien à signaler : aucune de vos pièces n’attend d’action.</p>
+  }
+
+  <div class="dl__tools">
+    <label class="dl-search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" class="sr-focus" placeholder="Nom, code MAT ou n° de série" aria-label="Rechercher dans mes pièces" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    </label>
+    @if (projets().length > 1) {
+      <select class="input dl-select" aria-label="Projet" [ngModel]="projet()" (ngModelChange)="projet.set($event)">
+        <option value="">Tous les projets</option>
+        @for (n of projets(); track n) { <option [value]="n">{{ n }}</option> }
+      </select>
+    }
+    <div class="dl-seg" role="group" aria-label="Affichage">
+      <button type="button" [attr.aria-pressed]="affichage() === 'projet'" (click)="affichage.set('projet')">Par projet</button>
+      <button type="button" [attr.aria-pressed]="affichage() === 'liste'" (click)="affichage.set('liste')">Liste</button>
+    </div>
+  </div>
+
+  @if (filtrees().length === 0) {
+    <p class="dl-none">Aucune pièce ne correspond à ces filtres.</p>
+  } @else {
+    <section class="dl-card">
+      @for (g of groupes(); track g.nom) {
+        @if (affichage() === 'projet') {
+          <button type="button" class="dl-group" [attr.aria-expanded]="ouvert(g.nom)" (click)="toggleGroupe(g.nom)">
+            <span class="dl-group__chev" aria-hidden="true">{{ ouvert(g.nom) ? '▾' : '▸' }}</span>
+            <strong>Projet {{ g.nom }}</strong>
+            <span class="dl-group__n">{{ g.pieces.length }} pièce{{ g.pieces.length > 1 ? 's' : '' }}</span>
+          </button>
+        }
+        @if (affichage() === 'liste' || ouvert(g.nom)) {
+          <ul class="dl-rows">
+            @for (p of g.pieces; track p.id) {
+              <li class="dl-row" [class.dl-row--bad]="p.etat === 'mauvais' && p.statut !== 'reparation'">
+                <span class="dl-row__icon" aria-hidden="true"><i [class]="'fas ' + icone(p)"></i></span>
+                <div class="dl-row__main">
+                  <div class="dl-row__title">
+                    <strong>{{ p.libelle }}</strong>
+                    <a class="dl-code" [appApercuPiece]="p.id">{{ p.code }}</a>
+                    @if (affichage() === 'liste' && p.projet) { <span class="dl-proj">{{ p.projet.nom }}</span> }
+                  </div>
+                  @if (p.categorie || p.serie) {
+                    <div class="text-xs muted">{{ p.categorie }}@if (p.categorie && p.serie) { · }@if (p.serie) { n° série <span class="dl-code-plain">{{ p.serie }}</span> }</div>
+                  }
+                  @if (p.mouvementEnAttente; as m) {
+                    <div class="dl-banner dl-banner--info">
+                      <span>{{ m.type === 'remise' ? 'Remise' : 'Transfert' }} proposé à <strong>{{ m.vers ?? 'une personne' }}</strong> {{ depuisRelatif(m.depuis) }} — reste à votre nom tant qu’il n’a pas accepté.</span>
+                      @if (peutAnnuler(p)) { <button type="button" class="dl-link" [disabled]="busy()" (click)="annuler.emit(m.id)">Annuler la proposition</button> }
+                    </div>
+                  }
+                  @if (p.statut === 'reparation' && p.reparation; as r) {
+                    <div class="dl-banner dl-banner--warn">
+                      <span>@if (r.prestataire) { Chez <strong>{{ r.prestataire }}</strong> } @else { Chez le réparateur }@if (depuisLe(p)) { depuis le {{ depuisLe(p) }} }@if (retourPrevu(p)) { · retour prévu le <strong>{{ retourPrevu(p) }}</strong> }@if (r.enRetard) { (en retard) } — vous le récupérerez à son retour.</span>
+                    </div>
+                  }
+                </div>
+                <div class="dl-row__state">
+                  <div class="dl-row__pills">
+                    @if (p.statut === 'reparation') { <span class="dl-pill dl-pill--warn">En réparation</span> } @else { <span [class]="'dl-pill ' + etatClasse(p.etat)">{{ p.etatLabel }}</span> }
+                    @if (garantieLabel(p); as g) { <span class="dl-pill" [class.dl-pill--warn]="p.garantie?.bientot" [class.dl-pill--muted]="!p.garantie?.bientot">{{ g }}</span> }
+                  </div>
+                  @if (origine(p); as o) { <div class="text-xs muted">{{ o }}</div> }
+                </div>
+                <div class="dl-row__actions">
+                  @switch (principale(p)) {
+                    @case ('remplacer') { <button type="button" class="btn btn--primary btn--small" (click)="remplacer.emit(p)">Demander un remplacement</button> }
+                    @case ('transferer') { <button type="button" class="btn btn--secondary btn--small" (click)="transferer.emit(p)">Transférer</button> }
+                    @default { <a class="dl-link" [appApercuPiece]="p.id">Voir la fiche</a> }
+                  }
+                  @if (aMenu(p)) {
+                    <span class="dl-menu">
+                      <button type="button" class="dl-menu__btn" aria-label="Autres actions" aria-haspopup="menu" [attr.aria-expanded]="menuOuvert() === p.id" (click)="toggleMenu($event, p.id)">⋯</button>
+                      @if (menuOuvert() === p.id) {
+                        <div class="dl-menu__panel" role="menu" aria-label="Autres actions" (click)="$event.stopPropagation()">
+                          @if (p.can.signalerEtat) {
+                            <button type="button" role="menuitem" (click)="choisir('signaler', p)">Signaler l’état<span>Décrire un problème, joindre une photo</span></button>
+                          }
+                          @if (p.can.transferer) {
+                            <button type="button" role="menuitem" (click)="choisir('remettre', p)">Remettre au stock<span>Le rendre au magasin du projet</span></button>
+                            @if (principale(p) === 'remplacer') {
+                              <button type="button" role="menuitem" (click)="choisir('transferer', p)">Transférer<span>À un collègue ou à son chef de projet</span></button>
+                            }
+                          }
+                          <div class="dl-menu__sep" role="separator"></div>
+                          <a role="menuitem" [appApercuPiece]="p.id">Voir la fiche et l’historique</a>
+                        </div>
+                      }
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+  }
+</div>

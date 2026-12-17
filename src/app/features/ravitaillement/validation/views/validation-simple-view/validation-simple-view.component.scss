@@ -145,8 +145,10 @@
   color: var(--color-danger-text);
   border-color: var(--color-danger-tint);
 
-  &:hover:not(:disabled) {
-    background: var(--color-danger-tint);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--color-danger-tint);
+    }
   }
 }
 
@@ -164,8 +166,10 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 }
 

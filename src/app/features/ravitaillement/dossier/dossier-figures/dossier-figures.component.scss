@@ -79,8 +79,10 @@
   font-size: var(--text-xs);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {

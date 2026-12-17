@@ -8,8 +8,10 @@ import { closestMatch } from '../../../core/utils/levenshtein.util';
 export interface SearchableSelectOption {
   id: number | string;
   label: string;
-  /** Short muted text shown after the label (e.g. « 12 fois · dernier 03/10 ») — rendered in the `contextual` section. */
+  /** Short muted text shown after the label (e.g. « 12 fois · dernier 03/10 »). */
   hint?: string;
+  /** Extra words a typed query also matches without showing them (e.g. an article code). `options` mode only. */
+  keywords?: string;
 }
 
 export interface SearchableSelectSuggestions {
@@ -191,7 +193,7 @@ export class DsSearchableSelectComponent implements ControlValueAccessor {
     }
     // Tolerant match ("ab992" finds "AB 992 KH"), best answers first (Array.sort is stable: ties keep their order).
     return all
-      .filter((o) => matchesSearch(o.label, query))
+      .filter((o) => matchesSearch(o.label, query) || (!!o.keywords && matchesSearch(o.keywords, query)))
       .sort((a, b) => searchRank(a.label, query) - searchRank(b.label, query));
   });
 

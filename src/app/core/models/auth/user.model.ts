@@ -1,4 +1,5 @@
 import { UserRole } from './user-role.enum';
+import { DemandeMaterielSavedView } from '../achats/demande-materiel.model';
 import { HistoriqueSavedView } from '../ravitaillement/demande-carburant.model';
 import { SavedExportTemplate } from '../ravitaillement/export-ravitaillement.model';
 
@@ -21,6 +22,8 @@ export interface User {
     homeRoute?: string | null;
     /** User-created Historique filter/sort presets (plan Vague 2, T3). */
     historiqueSavedViews?: HistoriqueSavedView[] | null;
+    /** Saved views of « Demandes de matériel ». */
+    achatsDemandesSavedViews?: DemandeMaterielSavedView[] | null;
     /** « Mes modèles » of the Export ravitaillement page. */
     ravitaillementExportTemplates?: SavedExportTemplate[] | null;
     /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
@@ -28,5 +31,7 @@ export interface User {
     chauffeursViewMode?: 'grid' | 'table' | null;
     /** Validation screen layout — null/absent means the default « simple » view. */
     validationViewMode?: 'simple' | 'dossier' | 'tableau' | 'analyse' | null;
+    /** Sidebar sections the user folded (keys of NavSection) — remembered per user. */
+    sidebarCollapsedSections?: string[] | null;
   } | null;
 }

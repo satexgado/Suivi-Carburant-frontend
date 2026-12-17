@@ -15,7 +15,7 @@ export const REPORTING_ROUTES: Routes = [
     canActivate: [permissionGuard],
     data: {
       title: 'Statistiques et Analyse',
-      permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead],
+      permissions: [Permission.RavitaillementRead, Permission.AnomaliesRead, Permission.VehiclesRead, Permission.MaterielConsulter],
     },
   },
 ];

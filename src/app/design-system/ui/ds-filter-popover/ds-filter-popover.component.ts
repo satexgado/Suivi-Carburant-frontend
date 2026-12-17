@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
 
 /**
  * Generic "Filtres" trigger + popover panel — generalizes the hand-rolled
@@ -31,22 +31,39 @@ export class DsFilterPopoverComponent {
    * yet (the activity-log actor filter is the original case this covers).
    */
   readonly keepMounted = input(false);
+  /** Width of the panel (any CSS length); the default one fits a few filter fields. */
+  readonly panelWidth = input<string | null>(null);
+  /** `start` opens the panel under the left edge of the button instead of the right one. */
+  readonly align = input<'start' | 'end'>('end');
+  /** Emits when the panel opens or closes: lets a consumer build heavy content only while it is open. */
+  readonly openChange = output<boolean>();
 
   protected readonly open = signal(false);
 
   protected toggle(): void {
-    this.open.update((v) => !v);
+    this.setOpen(!this.open());
+  }
+
+  /** Closes the panel (a form inside it that is done or cancelled). */
+  close(): void {
+    this.setOpen(false);
+  }
+
+  private setOpen(value: boolean): void {
+    if (this.open() === value) return;
+    this.open.set(value);
+    this.openChange.emit(value);
   }
 
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
     if (this.open() && target instanceof Node && !this.elementRef.nativeElement.contains(target)) {
-      this.open.set(false);
+      this.setOpen(false);
     }
   }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.open.set(false);
+    this.setOpen(false);
   }
 }

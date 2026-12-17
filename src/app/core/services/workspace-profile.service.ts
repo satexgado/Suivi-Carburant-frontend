@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { User } from '../models/auth/user.model';
 import { Permission } from '../models/auth/permission.enum';
+import { DemandeMaterielSavedView } from '../models/achats/demande-materiel.model';
 import { HistoriqueSavedView } from '../models/ravitaillement/demande-carburant.model';
 import { SavedExportTemplate } from '../models/ravitaillement/export-ravitaillement.model';
 import { environment } from '../../../environments/environment';
@@ -264,6 +265,9 @@ export class WorkspaceProfileService {
    * frontend constant, not part of this array. */
   readonly historiqueSavedViews = computed<HistoriqueSavedView[]>(() => this.prefs()?.historiqueSavedViews ?? []);
 
+  /** User-created views of « Demandes de matériel » (the built-in tabs are a frontend constant). */
+  readonly achatsDemandesSavedViews = computed<DemandeMaterielSavedView[]>(() => this.prefs()?.achatsDemandesSavedViews ?? []);
+
   /** The export models the user saved on the Export ravitaillement page. */
   readonly ravitaillementExportTemplates = computed<SavedExportTemplate[]>(() => this.prefs()?.ravitaillementExportTemplates ?? []);
 
@@ -273,6 +277,28 @@ export class WorkspaceProfileService {
 
   /** Validation screen layout: the simple list (default), the dossier split view, the grouped table, or the analysis view. */
   readonly validationViewMode = computed<'simple' | 'dossier' | 'tableau' | 'analyse'>(() => this.prefs()?.validationViewMode ?? 'simple');
+
+  /** Sidebar sections the user folded; an optimistic local copy is applied at once so the click feels instant. */
+  private readonly collapsedOverride = signal<string[] | null>(null);
+  readonly sidebarCollapsedSections = computed<string[]>(() => this.collapsedOverride() ?? this.prefs()?.sidebarCollapsedSections ?? []);
+  private collapsedTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Folds/unfolds one sidebar section; the preference is saved after a short pause (one request for a burst of clicks). */
+  toggleSidebarSection(key: string): void {
+    const current = this.sidebarCollapsedSections();
+    const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+    this.collapsedOverride.set(next);
+    if (this.collapsedTimer) clearTimeout(this.collapsedTimer);
+    this.collapsedTimer = setTimeout(() => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { sidebarCollapsedSections: next }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          this.collapsedOverride.set(null);
+        },
+        error: () => this.collapsedOverride.set(null),
+      });
+    }, 400);
+  }
 
   /**
    * Set synchronously by updateWidgets()/resetDashboardLayout() before their PATCH is even
@@ -403,6 +429,14 @@ export class WorkspaceProfileService {
     return this.patchHistoriqueSavedViews([...this.historiqueSavedViews(), view]);
   }
 
+  saveAchatsDemandesView(view: DemandeMaterielSavedView): Observable<User> {
+    return this.patchAchatsDemandesSavedViews([...this.achatsDemandesSavedViews(), view]);
+  }
+
+  deleteAchatsDemandesView(id: string): Observable<User> {
+    return this.patchAchatsDemandesSavedViews(this.achatsDemandesSavedViews().filter((v) => v.id !== id));
+  }
+
   deleteHistoriqueView(id: string): Observable<User> {
     return this.patchHistoriqueSavedViews(this.historiqueSavedViews().filter((v) => v.id !== id));
   }
@@ -453,6 +487,19 @@ export class WorkspaceProfileService {
   saveRavitaillementExportTemplates(templates: SavedExportTemplate[]): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { ravitaillementExportTemplates: templates }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  private patchAchatsDemandesSavedViews(views: DemandeMaterielSavedView[]): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { achatsDemandesSavedViews: views }).subscribe({
         next: (user) => {
           this.authService.setCurrentUser(user);
           subscriber.next(user);

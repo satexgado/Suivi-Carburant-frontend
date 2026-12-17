@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Permission } from '../models/auth/permission.enum';
 import { AuthService } from '../services/auth.service';
+import { NotificationStackService } from '../../shared/ui/notification-stack/notification-stack.service';
 import { permissionGuard, resolveFallbackRoute } from './permission.guard';
 
 /** The guard reads permissions only through these AuthService members — the real service needs a session. */
@@ -43,6 +44,13 @@ describe('permissionGuard', () => {
 
     expect(allowed).toBe(false);
     expect(router.navigate).toHaveBeenCalledWith(['/validation']);
+  });
+
+  it('tells the user why the page changed when it sends them to their own screen', () => {
+    run(fakeAuth([Permission.RavitaillementValidate]), { permissions: [Permission.VehiclesWrite] });
+
+    const stack = TestBed.inject(NotificationStackService);
+    expect(stack.items().map((n) => n.message)).toEqual([expect.stringContaining('pas accès')]);
   });
 
   it('requires full access when the route says so, whatever the delegable permissions', () => {

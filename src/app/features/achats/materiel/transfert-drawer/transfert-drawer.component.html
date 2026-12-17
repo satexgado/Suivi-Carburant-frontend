@@ -1,0 +1,117 @@
+<app-preview-drawer [open]="open()" title="Transférer du matériel" [fill]="true" (closed)="close()">
+  <form class="tr" (ngSubmit)="submit()">
+    <div class="tr__body">
+      <section class="tr__section" aria-labelledby="tr-quoi">
+        <h3 id="tr-quoi" class="tr__heading">1. Quoi</h3>
+        <div class="tr__items">
+          @for (p of availablePieces(); track p.id) {
+            <label class="tr__item" [class.tr__item--on]="selectedPieces().has(p.id)">
+              <input type="checkbox" class="tr__check" [checked]="selectedPieces().has(p.id)" (change)="togglePiece(p.id)" />
+              <span class="tr__item-text">
+                <strong>{{ p.libelle }}</strong>
+                <span class="tr__sub tr__sub--mono">{{ p.code }} · état {{ p.etatLabel.toLowerCase() }}</span>
+              </span>
+            </label>
+          }
+          @for (s of availableStocks(); track s.id) {
+            <div class="tr__item" [class.tr__item--on]="selectedStocks().has(s.id)">
+              <input type="checkbox" class="tr__check" [checked]="selectedStocks().has(s.id)" (change)="toggleStock(s.id)" [attr.aria-label]="s.libelle" />
+              <span class="tr__item-text">
+                <strong>{{ s.libelle }}</strong>
+                <span class="tr__sub">{{ s.quantite }} {{ s.unite }} chez vous</span>
+              </span>
+              <input class="input tr__qty" type="number" min="0" step="any" [max]="s.quantite" [ngModel]="quantites()[s.id]" (ngModelChange)="setQuantite(s.id, $event)" [name]="'qte-' + s.id" [attr.aria-label]="'Quantité de ' + s.libelle" />
+            </div>
+          }
+          @if (availablePieces().length === 0 && availableStocks().length === 0) {
+            <p class="tr__empty">Rien à transférer : tout ce qui est à votre nom attend déjà une réponse.</p>
+          }
+        </div>
+      </section>
+
+      <section class="tr__section" aria-labelledby="tr-qui">
+        <h3 id="tr-qui" class="tr__heading">2. À qui</h3>
+        <div class="tr__seg" role="tablist" aria-label="Destination">
+          <button type="button" role="tab" class="tr__seg-btn" [class.tr__seg-btn--on]="cible() === 'technicien'" [attr.aria-selected]="cible() === 'technicien'" (click)="cible.set('technicien')">Un technicien</button>
+          <button type="button" role="tab" class="tr__seg-btn" [class.tr__seg-btn--on]="cible() === 'stock'" [attr.aria-selected]="cible() === 'stock'" (click)="cible.set('stock')">Retour au stock du projet</button>
+        </div>
+
+        @if (cible() === 'technicien') {
+          @if (recipient(); as r) {
+            @if (!picking()) {
+              <div class="tr__person">
+                <span class="tr__avatar" aria-hidden="true">{{ initialsOf(r.name) }}</span>
+                <span class="tr__person-text">
+                  <strong>{{ r.name }}</strong>
+                  @if (r.role) {
+                    <span class="tr__sub">{{ r.role }}</span>
+                  }
+                </span>
+                <button type="button" class="tr__link" (click)="picking.set(true)">Changer</button>
+              </div>
+            }
+          }
+          @if (!recipient() || picking()) {
+            <div class="tr__picker">
+              <input class="input" type="search" placeholder="Rechercher une personne…" aria-label="Rechercher une personne" [ngModel]="search()" (ngModelChange)="search.set($event)" name="recherche" />
+              <ul class="tr__people">
+                @for (d of filteredDestinataires(); track d.id) {
+                  <li>
+                    <button type="button" class="tr__people-btn" (click)="choose(d)">
+                      <span class="tr__avatar tr__avatar--sm" aria-hidden="true">{{ initialsOf(d.name) }}</span>
+                      <span class="tr__person-text">
+                        <strong>{{ d.name }}</strong>
+                        @if (d.role) {
+                          <span class="tr__sub">{{ d.role }}</span>
+                        }
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="tr__empty">Personne ne correspond.</li>
+                }
+              </ul>
+            </div>
+          }
+          <p class="tr__hint">Avec « Retour au stock du projet » : le matériel retourne au stock tout de suite, et l’achat est prévenu.</p>
+        } @else {
+          <p class="tr__hint">Le matériel retourne au stock du projet tout de suite, et l’achat est prévenu.</p>
+        }
+      </section>
+
+      <section class="tr__section">
+        <label class="tr__heading" for="tr-motif">3. Pourquoi</label>
+        <span class="tr__optional">(facultatif)</span>
+        <textarea id="tr-motif" class="input tr__motif" rows="3" maxlength="500" name="motif" [ngModel]="motif()" (ngModelChange)="motif.set($event)"></textarea>
+
+        @if (cible() === 'technicien') {
+          @if (photos().length > 0) {
+            <div class="tr__photos">
+              @for (ph of photos(); track ph.url; let i = $index) {
+                <button type="button" class="tr__thumb" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo ' + (i + 1)">
+                  <img [src]="ph.url" alt="" />
+                  <span class="tr__thumb-x" aria-hidden="true"><i class="fas fa-times"></i></span>
+                </button>
+              }
+            </div>
+          }
+          @if (photos().length < 5) {
+            <label class="tr__photo-add">
+              <input type="file" accept="image/*" multiple class="sr-only" (change)="onPhotos($event)" />
+              + Photo du matériel au départ (photos seulement)
+            </label>
+          }
+        }
+      </section>
+
+      @if (cible() === 'technicien' && recipient(); as r) {
+        <p class="tr__note">Le matériel reste à votre nom jusqu’à ce que {{ r.name }} confirme l’avoir reçu. Il peut refuser.</p>
+      }
+    </div>
+
+    <footer class="tr__foot">
+      <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="!valid()">{{ submitLabel() }}</button>
+    </footer>
+  </form>
+</app-preview-drawer>

@@ -60,8 +60,10 @@
   border-top: 1px solid var(--color-border);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   &:focus-visible {
@@ -74,8 +76,10 @@
   background: var(--color-accent-tint);
   box-shadow: inset 3px 0 0 var(--color-accent);
 
-  &:hover {
-    background: var(--color-accent-tint);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-accent-tint);
+    }
   }
 }
 
@@ -309,8 +313,10 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -365,8 +371,10 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 }
 

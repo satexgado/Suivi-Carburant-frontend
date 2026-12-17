@@ -67,6 +67,11 @@ export const DEFAULT_REPORT_CATEGORY_LABELS: Record<string, string> = {
   consommation_couts: 'Consommation & coûts',
   alertes_anomalies: 'Alertes / Anomalies',
   vehicules: 'Véhicules',
+  achats_demandes: "Demandes d'achat",
+  achats_depenses: "Dépenses d'achat",
+  achats_livraisons: 'Livraisons',
+  materiel_parc: 'Parc de matériel',
+  materiel_reparations: 'Réparations et pertes',
 };
 
 /** Fallback label for a category slug the frontend map doesn't (yet) know — keeps grouping resilient to new backend categories. */

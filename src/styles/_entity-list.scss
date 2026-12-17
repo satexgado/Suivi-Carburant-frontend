@@ -198,8 +198,10 @@
   cursor: pointer;
   user-select: none;
 
-  &:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text-primary);
+    }
   }
 
   &:focus-visible {
@@ -219,8 +221,10 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 

@@ -167,8 +167,10 @@ ds-card.regul-card {
   text-align: left;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    border-color: var(--color-accent);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--color-accent);
+    }
   }
 
   &:focus-visible {
@@ -210,8 +212,10 @@ ds-card.regul-card {
   cursor: pointer;
   border-bottom: none;
 
-  &:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   &:focus-visible {
@@ -224,8 +228,10 @@ ds-card.regul-card {
 .regularisation-row--static {
   cursor: default;
 
-  &:hover {
-    background: transparent;
+  @media (hover: hover) {
+    &:hover {
+      background: transparent;
+    }
   }
 }
 

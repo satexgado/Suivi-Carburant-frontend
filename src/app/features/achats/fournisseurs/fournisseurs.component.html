@@ -1,0 +1,107 @@
+<div class="page-header four-header">
+  <div>
+    <h1 class="text-2xl">Fournisseurs</h1>
+    <p class="text-xs four-sub">Les fournisseurs choisis à l’estimation et à la commande, avec ce qu’ils ont livré.</p>
+  </div>
+  <div class="four-header__actions">
+    <button type="button" class="btn btn--secondary btn--sm" [disabled]="exporting()" (click)="exportXlsx()">Exporter en Excel</button>
+    @if (canWrite) {
+      <button type="button" class="btn btn--primary btn--sm" (click)="nouveau()">+ Nouveau fournisseur</button>
+    }
+  </div>
+</div>
+
+<ds-card class="four-card">
+  <div class="bar" role="search">
+    <input type="search" class="input bar__search" name="q" placeholder="Rechercher un fournisseur, un contact…" aria-label="Rechercher un fournisseur ou un contact" [ngModel]="q()" (ngModelChange)="q.set($event); reload()" />
+    <select class="input bar__cat" name="categorie" aria-label="Catégorie" [ngModel]="categorie()" (ngModelChange)="categorie.set($event); reload()">
+      <option [ngValue]="''">Toutes les catégories</option>
+      @for (c of categories(); track c.id) {
+        <option [ngValue]="c.id">{{ c.nom }}</option>
+      }
+    </select>
+    <select class="input bar__statut" name="statut" aria-label="Statut" [ngModel]="statut()" (ngModelChange)="statut.set($event); reload()">
+      <option value="tous">Actifs</option>
+      <option value="actifs">Actifs seulement</option>
+      <option value="inactifs">Inactifs seulement</option>
+    </select>
+    <span class="text-xs bar__note">{{ canSeePrices ? 'Montants' : 'Chiffres' }} sur les 12 derniers mois</span>
+  </div>
+
+  @if (loading()) {
+    <p class="text-sm pad" role="status">Chargement…</p>
+  } @else if (fournisseurs().length === 0) {
+    <p class="text-sm pad">{{ filtered() ? 'Aucun fournisseur ne correspond à ces filtres.' : 'Aucun fournisseur pour le moment.' }}</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="four">
+        <thead>
+          <tr>
+            <th scope="col">Fournisseur</th>
+            <th scope="col">Catégories</th>
+            <th scope="col" class="num">Commandes</th>
+            @if (canSeePrices) {
+              <th scope="col" class="num">Montant (FCFA)</th>
+            }
+            <th scope="col" class="num">Délai moyen</th>
+            @if (canSeePrices) {
+              <th scope="col" class="num">Écart réel / estimé</th>
+            }
+            <th scope="col">Statut</th>
+            @if (canWrite) {
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of fournisseurs(); track f.id) {
+            <tr>
+              <td class="c-nom">
+                <a class="four__nom" [routerLink]="[f.id]">{{ f.nom }}</a>
+                <span class="four__contact">{{ sousTitre(f) }}</span>
+              </td>
+              <td class="c-cat">{{ categoriesDe(f) }}</td>
+              <td class="num c-cmd" data-label="Commandes">
+                @if (f.commandes) {
+                  <button type="button" class="chiffre-lien" [attr.aria-label]="f.commandes + ' commandes de ' + f.nom" title="Voir les commandes" (click)="apercu(f, 'commandes')">{{ f.commandes }}</button>
+                } @else {
+                  0
+                }
+              </td>
+              @if (canSeePrices) {
+                <td class="num c-montant" data-label="Montant (FCFA)">
+                  @if (f.montant != null) {
+                    <button type="button" class="chiffre-lien mono" [attr.aria-label]="'Justificatifs de ' + f.nom" title="Voir les justificatifs" (click)="apercu(f, 'documents')">{{ f.montant | number: '1.0-0' : 'fr' }}</button>
+                  } @else {
+                    —
+                  }
+                </td>
+              }
+              <td class="num c-delai" data-label="Délai moyen">{{ f.delaiMoyen != null ? (f.delaiMoyen | number: '1.0-1' : 'fr') + ' j' : '—' }}</td>
+              @if (canSeePrices) {
+                <td class="num c-ecart" data-label="Écart réel / estimé">
+                  @if (f.ecart != null) {
+                    <button type="button" class="chiffre-lien" [attr.aria-label]="'Articles fournis par ' + f.nom" title="Voir les articles et leurs écarts" (click)="apercu(f, 'articles')">
+                      <ds-badge [variant]="ecartVariant(f.ecart)">{{ ecartLabel(f.ecart) }}</ds-badge>
+                    </button>
+                  } @else {
+                    <ds-badge variant="neutral">—</ds-badge>
+                  }
+                </td>
+              }
+              <td class="c-statut"><ds-badge [variant]="f.actif ? 'success' : 'neutral'">{{ f.actif ? 'Actif' : 'Inactif' }}</ds-badge></td>
+              @if (canWrite) {
+                <td class="num c-action">
+                  <button type="button" class="four__edit" [attr.aria-label]="'Modifier ' + f.nom" (click)="modifier(f)">Modifier</button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ds-card>
+
+<app-fournisseur-panneaux [fiche]="apercuFiche()" [canSeePrices]="canSeePrices" [lienFiche]="true" />
+<app-fournisseur-form-drawer [categories]="categories()" (enregistre)="reload()" />

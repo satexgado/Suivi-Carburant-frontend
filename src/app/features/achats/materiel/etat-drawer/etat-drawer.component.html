@@ -1,0 +1,66 @@
+<app-preview-drawer [open]="open() && !!materiel()" title="Signaler l’état" [fill]="true" (closed)="close()">
+  @if (materiel(); as m) {
+  <form class="etat" (ngSubmit)="send()">
+      <div class="etat__body">
+        <p class="etat__who">{{ m.libelle }} · <span class="mono">{{ m.code }}</span>@if (m.detenteur) { · chez {{ m.detenteur.name }} }</p>
+
+        <fieldset class="etat__set">
+          <legend>État constaté</legend>
+          <div class="etat__cards">
+            @for (e of etats; track e.value) {
+              <label class="etat__card etat__card--{{ e.value }}" [class.etat__card--on]="choisi() === e.value">
+                <input type="radio" name="etat" [value]="e.value" [checked]="choisi() === e.value" (change)="choisi.set(e.value)" />
+                <span class="etat__dot" aria-hidden="true"></span>
+                <strong>{{ e.label }}</strong>
+                <span class="text-xs muted">{{ e.hint }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="etat__set">
+          <span class="etat__legend">Preuve @if (choisi() === 'mauvais') { <span class="req">* obligatoire pour « Mauvais »</span> } <span class="muted">· photos seulement, plusieurs possibles</span></span>
+          <div class="etat__photos">
+            @for (p of photos(); track p.url; let i = $index) {
+              <button type="button" class="etat__thumb" (click)="removePhoto(i)" [attr.aria-label]="'Retirer la photo ' + (i + 1)">
+                <img [src]="p.url" alt="" />
+                <span class="etat__thumb-x" aria-hidden="true"><i class="fas fa-times"></i></span>
+              </button>
+            }
+            @if (photos().length < 5) {
+              <label class="etat__add">
+                <input type="file" accept="image/*" multiple class="sr-only" (change)="onPhotos($event)" />
+                <i class="fas fa-plus" aria-hidden="true"></i> Photo
+              </label>
+            }
+          </div>
+        </div>
+
+        <label class="etat__set">
+          <span class="etat__legend">Ce qui ne va pas <span class="req">@if (choisi() === 'mauvais') { * obligatoire pour « Mauvais » }</span></span>
+          <textarea class="input" rows="4" maxlength="2000" name="note" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
+        </label>
+
+        @if (choisi() === 'mauvais' && m.garantie?.statut === 'sous_garantie') {
+          <p class="etat__info" role="note">Cette pièce est encore sous garantie (jusqu’au {{ m.garantieJusquAu!.slice(8, 10) }}/{{ m.garantieJusquAu!.slice(5, 7) }}/{{ m.garantieJusquAu!.slice(0, 4) }}) : le responsable achat peut la faire réparer ou remplacer par le fournisseur.</p>
+        }
+        @if (choisi() === 'mauvais') {
+          <p class="etat__alert">Un état « Mauvais » prévient le responsable achat, et la pièce s’affiche en rouge dans l’inventaire.</p>
+        }
+      </div>
+
+      <footer class="etat__foot">
+        @if (choisi() === 'mauvais' && canDemanderRemplacement()) {
+          <p class="etat__info text-xs">Crée une demande de remplacement : le besoin et les prix suivent le circuit habituel (validation du DG, estimation, validation du prix). L’achat est aussi prévenu.</p>
+        }
+        <div class="etat__buttons">
+          <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
+          <button type="submit" class="btn btn--secondary" [disabled]="!canSend()">Enregistrer l’état</button>
+          @if (choisi() === 'mauvais' && canDemanderRemplacement()) {
+            <button type="button" class="btn btn--primary" [disabled]="!canSend()" (click)="send(true)">Enregistrer et demander un remplacement</button>
+          }
+        </div>
+      </footer>
+    </form>
+  }
+</app-preview-drawer>

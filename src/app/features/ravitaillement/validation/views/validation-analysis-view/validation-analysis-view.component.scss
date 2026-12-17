@@ -100,8 +100,10 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {
@@ -209,8 +211,10 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   &:focus-visible {
@@ -250,8 +254,10 @@
   font-size: var(--text-sm);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-sunken);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-sunken);
+    }
   }
 
   &:focus-visible {
@@ -309,7 +315,9 @@
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
