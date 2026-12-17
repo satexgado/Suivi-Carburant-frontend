@@ -252,3 +252,27 @@
     padding: 0 var(--space-2);
   }
 }
+
+// The refusal sits apart on the left; the way forward stays together on the right.
+.act__reject {
+  margin-right: auto;
+}
+
+// Phone: the main action takes the full width on top, the others share the line below.
+@media (max-width: 520px) {
+  .act__foot {
+    .btn {
+      flex: 1 1 0;
+      justify-content: center;
+    }
+
+    .btn--primary {
+      order: -1;
+      flex-basis: 100%;
+    }
+
+    .act__reject {
+      margin-right: 0;
+    }
+  }
+}

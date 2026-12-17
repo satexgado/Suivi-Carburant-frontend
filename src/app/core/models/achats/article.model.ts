@@ -17,7 +17,8 @@ export interface AchatArticle {
 /** A name typed freely in requests, waiting to be linked to an article of the catalogue. */
 export interface NomARattacher {
   libelle: string;
-  modeSuivi: ModeSuivi;
+  /** Null for a new article: the requester no longer chooses it, the administrator sets it when linking / creating. */
+  modeSuivi: ModeSuivi | null;
   unite: string;
   lignes: number;
   demandes: number;

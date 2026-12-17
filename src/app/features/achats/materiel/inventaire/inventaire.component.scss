@@ -7,6 +7,19 @@
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  // DC-28: on a phone the four tiles are tighter (gap and padding), so they take less of the first screen.
+  @media (max-width: 640px) {
+    gap: var(--space-2);
+
+    .kpi {
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .kpi__value {
+      font-size: var(--text-xl);
+    }
+  }
 }
 
 .kpi {
@@ -46,6 +59,42 @@
     width: auto;
     min-width: 0;
   }
+}
+
+// Only shown when the card is narrow (see the @container block below).
+.bar__toggle {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+.bar__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .seg {
@@ -272,6 +321,26 @@
     .search {
       width: 100%;
       min-height: 48px;
+    }
+
+    .bar__toggle {
+      display: inline-flex;
+      justify-content: space-between;
+    }
+
+    &.bar--collapsed .bar__filter {
+      display: none;
+    }
+
+    + .chips {
+      // The quick filters scroll on one line instead of wrapping on two or three.
+      flex-wrap: nowrap;
+      overflow-x: auto;
+
+      .chip {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
     }
 
     .seg {

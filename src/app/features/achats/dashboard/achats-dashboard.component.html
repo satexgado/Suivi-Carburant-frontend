@@ -23,7 +23,7 @@
       <div class="ad-kpi">
         <span class="ad-kpi__label">Achats réels</span>
         <strong class="ad-kpi__value">{{ montantCourt(d.kpis.achatsReels.montant) }}</strong>
-        <span class="ad-kpi__sub">{{ d.kpis.achatsReels.demandes }} demande{{ d.kpis.achatsReels.demandes > 1 ? 's' : '' }}@if (d.kpis.achatsReels.ecartPct !== null) { · écart {{ signe(d.kpis.achatsReels.ecartPct, ' %') }} sur l’estimé ({{ signe(d.kpis.achatsReels.ecartMontant) }}) }</span>
+        <span class="ad-kpi__sub">{{ d.kpis.achatsReels.demandes }} demande{{ d.kpis.achatsReels.demandes > 1 ? 's' : '' }}@if (d.kpis.achatsReels.ecartPct !== null) { · écart {{ signe(d.kpis.achatsReels.ecartPct, ' %') }} sur l’estimé ({{ d.kpis.achatsReels.ecartMontant > 0 ? '+' : '' }}{{ montantCourt(d.kpis.achatsReels.ecartMontant) }}) }</span>
       </div>
       <div class="ad-kpi">
         <span class="ad-kpi__label">Besoin à valider</span>

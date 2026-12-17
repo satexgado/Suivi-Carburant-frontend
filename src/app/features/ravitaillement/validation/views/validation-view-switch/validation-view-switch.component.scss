@@ -50,9 +50,10 @@
   }
 }
 
-// On a phone only the icons stay (the labels are in the tooltips / aria-pressed state).
+// On a phone the icons stay, and the active view also keeps its name: a tooltip does not exist on touch,
+// so the current layout is always readable in words (DC-17).
 @include bp.until(xs) {
-  .view-switch__btn span {
+  .view-switch__btn:not(.view-switch__btn--active) span {
     display: none;
   }
 

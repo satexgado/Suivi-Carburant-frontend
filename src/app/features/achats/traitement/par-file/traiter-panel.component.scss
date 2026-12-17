@@ -329,10 +329,6 @@
   background: var(--color-surface);
 }
 
-.reject {
-  color: var(--color-danger-text);
-}
-
 .icon {
   padding-inline: var(--space-2);
 }
@@ -372,11 +368,6 @@
   &--warning {
     background: var(--color-warning);
     color: var(--color-on-warning);
-  }
-
-  &--success {
-    background: var(--color-success);
-    color: var(--color-on-success);
   }
 }
 

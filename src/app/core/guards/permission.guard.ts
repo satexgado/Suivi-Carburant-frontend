@@ -29,14 +29,14 @@ const LANDING_BY_PERMISSION: readonly { permission: Permission; route: string }[
   // account can open (an account landing nowhere is signed out at login).
   { permission: Permission.MaterielCatalogue, route: '/admin/achats-catalogue' },
   // « Achats et matériel »: the queue first for who acts on it, else the list of requests. `etat` and `prix` alone open no screen yet
-  // (the ungated dashboard keeps such an account signed in); the next lots give them theirs.
+  // (the Accueil, open to everyone, keeps such an account signed in); the next lots give them theirs.
   { permission: Permission.MaterielValider, route: '/achats/traitement' },
   { permission: Permission.MaterielEstimer, route: '/achats/traitement' },
   { permission: Permission.MaterielApprovisionner, route: '/achats/traitement' },
   { permission: Permission.MaterielDemander, route: '/achats/demandes' },
   { permission: Permission.MaterielConsulter, route: '/achats/demandes' },
   { permission: Permission.MaterielEtat, route: '/achats/mon-materiel' },
-  { permission: Permission.MaterielPrix, route: '/dashboard' },
+  { permission: Permission.MaterielPrix, route: '/accueil' },
 ];
 
 /** Permissions that give a landing page on their own. */

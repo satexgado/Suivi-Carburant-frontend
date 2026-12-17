@@ -1,8 +1,8 @@
 <ng-template #actions let-row>
   <div class="sv__actions">
     <button type="button" class="btn btn--secondary btn--sm" (click)="view.emit(row)">Voir</button>
-    <button type="button" class="btn btn--secondary btn--sm sv__reject" [disabled]="processingId() === row.id" (click)="reject.emit(row)">Rejeter</button>
-    <button type="button" class="btn btn--success btn--sm" [disabled]="processingId() === row.id" (click)="approve.emit({ row })">Valider</button>
+    <button type="button" class="btn btn--danger btn--sm" [disabled]="processingId() === row.id" (click)="reject.emit(row)"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
+    <button type="button" class="btn btn--success btn--sm" [disabled]="processingId() === row.id" (click)="approve.emit({ row })"><i class="fas fa-check" aria-hidden="true"></i> Valider</button>
   </div>
 </ng-template>
 

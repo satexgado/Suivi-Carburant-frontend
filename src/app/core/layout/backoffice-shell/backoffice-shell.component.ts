@@ -76,7 +76,7 @@ export class BackofficeShellComponent {
 
   protected readonly navItems = computed(() => BACKOFFICE_NAV_ITEMS.filter((item) => canSeeNavItem(item, this.authService)));
 
-  protected readonly dashboardNavItem = computed(() => this.navItems().find((item) => item.route === '/dashboard'));
+  protected readonly dashboardNavItem = computed(() => this.navItems().find((item) => item.route === '/accueil'));
 
   /** The modules of the rail, in the order of NAV_SECTION_LABELS. A module nobody may open (no visible page) is not drawn, so a
    * restricted custom role never sees an empty button. */
@@ -117,8 +117,8 @@ export class BackofficeShellComponent {
         if (matches && (!best || item.route.length > best.length)) best = { key: module.key, length: item.route.length };
       }
     }
-    // On the dashboard (or a page of no module) the rail keeps no module lit: the panel shows the first one.
-    return best?.key ?? (path === '/dashboard' ? null : (modules[0]?.key ?? null));
+    // On the Accueil (it opens no module) or a page of no module the rail keeps no module lit.
+    return best?.key ?? (path === '/accueil' ? null : (modules[0]?.key ?? null));
   });
 
   /** The entry of the menu lit for the current page: the most specific route that matches (« Saisie » of Achats is a sub-route of « Demandes »). */
@@ -140,7 +140,13 @@ export class BackofficeShellComponent {
     return modules.find((m) => m.key === this.panelKey()) ?? modules[0] ?? null;
   });
 
-  protected readonly panelVisible = computed(() => (!this.collapsed() || this.isMobile()) && this.panelModule() !== null);
+  /** The Accueil opens no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
+  protected readonly onAccueil = computed(() => this.url().split(/[?#]/)[0] === '/accueil');
+
+  /** The rail alone, without the panel of pages: folded away by the user, or on the Accueil. */
+  protected readonly railOnly = computed(() => (this.collapsed() || this.onAccueil()) && !this.isMobile());
+
+  protected readonly panelVisible = computed(() => !this.railOnly() && this.panelModule() !== null);
 
   constructor() {
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
@@ -227,7 +233,7 @@ export class BackofficeShellComponent {
    * `top` is a viewport coordinate. */
   protected readonly flyout = signal<{ module: NavModule; top: number } | null>(null);
 
-  protected readonly railMode = computed(() => this.collapsed() && !this.isMobile());
+  protected readonly railMode = computed(() => this.railOnly());
 
   protected railActive(key: string): boolean {
     return this.panelKey() === key;

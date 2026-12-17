@@ -174,13 +174,13 @@
   font-size: var(--text-sm);
 
   &--danger {
-    border-color: var(--color-danger, #b42318);
-    background: color-mix(in srgb, var(--color-danger, #b42318) 8%, transparent);
+    border-color: var(--color-danger);
+    background: color-mix(in srgb, var(--color-danger) 8%, transparent);
   }
 
   &--info {
-    border-color: var(--color-primary, #1d4ed8);
-    background: color-mix(in srgb, var(--color-primary, #1d4ed8) 8%, transparent);
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   }
 }
 
@@ -339,7 +339,7 @@
   padding: 0;
   font: inherit;
   cursor: pointer;
-  color: var(--color-primary, #1d4ed8);
+  color: var(--color-accent);
 
   @media (hover: hover) {
     &:hover {
@@ -374,7 +374,7 @@
 
 // ---- actions ----
 .action {
-  border-left: 3px solid var(--color-primary, #1d4ed8);
+  border-left: 3px solid var(--color-accent);
 }
 
 

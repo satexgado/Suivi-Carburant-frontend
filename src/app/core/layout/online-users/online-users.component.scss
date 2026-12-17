@@ -17,6 +17,16 @@
   color: var(--color-text-primary);
   font-size: var(--text-sm);
   cursor: pointer;
+  position: relative;
+
+  // DC-31: the pill keeps its 32px look; its touch area reaches 44px on phones.
+  @include bp.until(md) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -6px 0;
+    }
+  }
 
   @media (hover: hover) {
     &:hover {

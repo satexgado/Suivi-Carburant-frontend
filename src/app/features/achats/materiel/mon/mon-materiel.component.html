@@ -25,71 +25,7 @@
     @if (d.entrants.length === 0) {
       <ds-card><app-empty-state icon="fas fa-inbox" title="Rien à accepter" message="Le matériel qu’on vous remet ou vous transfère apparaît ici, en attente de votre réponse." /></ds-card>
     } @else {
-    <ul class="in-list">
-      @for (m of d.entrants; track m.id) {
-        <li class="in-card" [class.in-card--late]="m.enRetard">
-          <header class="in-card__head">
-            <div class="in-card__title">
-              <strong>{{ m.libelle }}</strong>
-              @if (m.materielCode) { <span class="in-card__code">{{ m.materielCode }}</span> }
-              @if (m.quantite) { <span class="in-card__qty">× {{ m.quantite }}</span> }
-            </div>
-            <div class="in-card__badges">
-              <ds-badge variant="neutral">{{ m.type === 'remise' ? 'Remise' : 'Transfert' }}</ds-badge>
-              @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
-            </div>
-          </header>
-
-          <div class="in-card__from">
-            <span class="in-card__avatar" aria-hidden="true">{{ initialsOf(m.de ?? m.auteur) }}</span>
-            <span class="in-card__from-text">
-              <strong>{{ m.de ?? m.auteur }}</strong>
-              <span class="in-card__muted">@if (m.auteurRole) { {{ m.auteurRole }} · }{{ since(m.createdAt) }}</span>
-            </span>
-          </div>
-
-          @if (m.etatPiece || m.projet) {
-            <dl class="in-card__facts">
-              @if (m.etatPiece) {
-                <div><dt>État</dt><dd><ds-badge [variant]="etatVariant(m.etatPiece)">{{ m.etatPieceLabel }}</ds-badge></dd></div>
-              }
-              @if (m.projet) {
-                <div><dt>Projet</dt><dd>{{ m.projet }}</dd></div>
-              }
-            </dl>
-          }
-
-          @if (m.motif) {
-            <blockquote class="in-card__quote">{{ m.motif }}</blockquote>
-          }
-
-          @if (m.fichiers.length > 0) {
-            <div class="in-card__photos">
-              @for (f of m.fichiers; track f.id) {
-                <button type="button" class="in-card__thumb" (click)="openFile(f.id, 'Photo jointe par ' + (m.de ?? m.auteur))" aria-label="Voir la photo jointe">
-                  @if (thumbs()[f.id]) { <img [src]="thumbs()[f.id]" alt="" /> } @else { <i class="fas fa-image" aria-hidden="true"></i> }
-                </button>
-              }
-            </div>
-          }
-
-          @if (refusing() === m.id) {
-            <div class="in-card__refuse">
-              <input class="input" type="text" maxlength="1000" placeholder="Pourquoi refusez-vous ?" aria-label="Motif du refus" [ngModel]="refusMotif()" (ngModelChange)="refusMotif.set($event)" name="motif-{{ m.id }}" />
-              <div class="in-card__actions">
-                <button type="button" class="btn btn--primary" [disabled]="!refusMotif().trim() || busy()" (click)="confirmRefuse(m)">Envoyer le refus</button>
-                <button type="button" class="btn btn--secondary" (click)="refusing.set(null)">Annuler</button>
-              </div>
-            </div>
-          } @else {
-            <div class="in-card__actions">
-              <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="accept(m)">Accepter</button>
-              <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="startRefuse(m)">Refuser</button>
-            </div>
-          }
-        </li>
-      }
-    </ul>
+    <app-entrants-list [entrants]="d.entrants" (answered)="reload()" />
     }
   }
 

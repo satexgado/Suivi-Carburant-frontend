@@ -19,7 +19,6 @@ interface LigneForm {
   libelle: string;
   quantite: string;
   unite: string;
-  modeSuivi: 'unite' | 'quantite';
   photo: File | null;
 }
 
@@ -118,7 +117,16 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
 
   protected readonly recentsLabel = computed(() => (this.recentIds().length > 0 ? 'Récents :' : 'Catalogue :'));
 
-  protected readonly nbPieces = computed(() => this.lignes().filter((l) => this.modeOf(l) === 'unite').reduce((sum, l) => sum + (parseFloat(l.quantite) || 0), 0));
+  /** What each non-default urgency means, so the choice is not made blind (guidance only: it promises nothing about routing). */
+  protected readonly urgenceHint = computed(() => {
+    const u = this.urgence();
+    if (u === 'urgente') return 'À choisir si le besoin ne peut pas attendre le délai habituel.';
+    if (u === 'bloquant') return 'À choisir seulement si le travail est à l’arrêt sans ce matériel.';
+    return '';
+  });
+
+  /** Free-typed articles: the tracking mode is set afterwards by an administrator, never by the requester. */
+  protected readonly nbNouveaux = computed(() => this.lignes().filter((l) => l.articleId === null).length);
 
   ngOnInit(): void {
     // « Demander un remplacement » from the file of a piece: the request opens already describing it.
@@ -147,12 +155,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
   }
 
   private blankLigne(): LigneForm {
-    return { key: this.nextKey++, articleId: null, libelle: '', quantite: '1', unite: 'pièce', modeSuivi: 'unite', photo: null };
-  }
-
-  protected modeOf(ligne: LigneForm): 'unite' | 'quantite' {
-    const article = this.articleOf(ligne);
-    return article ? article.modeSuivi : ligne.modeSuivi;
+    return { key: this.nextKey++, articleId: null, libelle: '', quantite: '1', unite: 'pièce', photo: null };
   }
 
   protected articleOf(ligne: LigneForm) {
@@ -163,7 +166,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
   protected addArticle(article: DemandeOptions['articles'][number]): void {
     this.lignes.update((all) => [
       ...all,
-      { ...this.blankLigne(), articleId: article.id, libelle: article.nom, unite: article.unite, modeSuivi: article.modeSuivi },
+      { ...this.blankLigne(), articleId: article.id, libelle: article.nom, unite: article.unite },
     ]);
     this.rememberRecent(article.id);
     this.query.set('');
@@ -235,7 +238,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
 
   protected pickArticle(key: number, articleId: number | null): void {
     const article = articleId === null ? null : this.options()?.articles.find((a) => a.id === articleId);
-    this.patchLigne(key, article ? { articleId, libelle: article.nom, unite: article.unite, modeSuivi: article.modeSuivi } : { articleId: null });
+    this.patchLigne(key, article ? { articleId, libelle: article.nom, unite: article.unite } : { articleId: null });
   }
 
   protected onPhoto(key: number, event: Event): void {
@@ -322,7 +325,6 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
       } else {
         body.append(`lignes[${i}][libelle]`, ligne.libelle.trim());
         body.append(`lignes[${i}][unite]`, ligne.unite);
-        body.append(`lignes[${i}][modeSuivi]`, ligne.modeSuivi);
       }
       body.append(`lignes[${i}][quantite]`, ligne.quantite);
       if (ligne.photo) body.append(`lignes[${i}][photo]`, ligne.photo);
@@ -336,7 +338,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
         this.sending.set(false);
         this.unsaved.markSaved();
         this.notifications.success(`Demande ${demande.numero} envoyée : la direction va valider le besoin.`);
-        this.router.navigate(['/achats/demandes', demande.id]);
+        this.router.navigate(['/achats/demandes', demande.id], { state: { justCreated: true } });
       },
       error: () => this.sending.set(false),
     });

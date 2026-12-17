@@ -47,6 +47,7 @@
                 </button>
               }
             </div>
+            @if (urgenceHint(); as hint) { <p class="text-xs muted field__hint">{{ hint }}</p> }
           </div>
           <label class="field field--wide">
             <span class="field__label">Justification du besoin <abbr title="obligatoire">*</abbr></span>
@@ -70,7 +71,6 @@
                   <th scope="col">Article</th>
                   <th scope="col" class="col-qty">Quantité</th>
                   <th scope="col" class="col-unit">Unité</th>
-                  <th scope="col" class="col-mode">Suivi</th>
                   <th scope="col" class="col-photo">Photo</th>
                   <th scope="col" class="col-act"><span class="sr-only">Retirer</span></th>
                 </tr>
@@ -102,16 +102,6 @@
                         <span class="text-sm">{{ articleOf(ligne)?.unite }}</span>
                       }
                     </td>
-                    <td class="col-mode">
-                      @if (ligne.articleId === null) {
-                        <select class="input" [name]="'mod' + ligne.key" [attr.aria-label]="'Suivi de l’article ' + (i + 1)" [ngModel]="ligne.modeSuivi" (ngModelChange)="patchLigne(ligne.key, { modeSuivi: $event })">
-                          <option value="unite">À l'unité</option>
-                          <option value="quantite">En quantité</option>
-                        </select>
-                      } @else {
-                        <span class="chip" [class.chip--unit]="modeOf(ligne) === 'unite'">{{ modeOf(ligne) === 'unite' ? 'À l’unité' : 'En quantité' }}</span>
-                      }
-                    </td>
                     <td class="col-photo">
                       @if (ligne.photo) {
                         <button type="button" class="photo photo--set" [attr.title]="ligne.photo.name + ' — cliquer pour l’aperçu'" [attr.aria-label]="'Aperçu de la photo de l’article ' + (i + 1)" (click)="openPreview(ligne.key)">
@@ -132,6 +122,11 @@
               </tbody>
             </table>
           </div>
+          @if (nbNouveaux() > 0) {
+            <p class="text-xs muted suivi-help">
+              Un article qui n’est pas au catalogue est ajouté par un administrateur après l’envoi : c’est lui qui renseigne son mode de suivi.
+            </p>
+          }
         }
 
         <div class="adder">
@@ -142,7 +137,7 @@
               type="search"
               name="ajout"
               autocomplete="off"
-              placeholder="Ajouter un article : rechercher dans le catalogue ou taper un nouvel article…"
+              placeholder="Rechercher ou taper un article…"
               aria-label="Ajouter un article"
               [ngModel]="query()"
               (ngModelChange)="query.set($event); searchOpen.set(true)"
@@ -206,7 +201,7 @@
         <h2 class="block-title">Récapitulatif</h2>
         <div class="stats">
           <div class="stat"><span class="stat__label">Articles</span><span class="stat__value">{{ lignes().length }}</span></div>
-          <div class="stat"><span class="stat__label">Pièces suivies</span><span class="stat__value">{{ nbPieces() }}</span></div>
+          <div class="stat"><span class="stat__label">Nouveaux</span><span class="stat__value">{{ nbNouveaux() }}</span></div>
         </div>
         <p class="text-xs muted cost">
           Coût estimé : <strong>fixé par l'achat</strong> après la validation du besoin. Vous le verrez sur la demande avant la décision sur le prix.

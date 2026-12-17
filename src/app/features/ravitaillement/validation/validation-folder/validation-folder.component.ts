@@ -50,6 +50,12 @@ export class ValidationFolderComponent {
   readonly processing = input(false);
   /** « Valider et suivante » (queue) vs plain « Valider » (a drawer opened on one demande). */
   readonly hasNext = input(true);
+  /** The decision bar (Valider / Rejeter): off for a screen that only reads or links (the requests to regularise). */
+  readonly showActions = input(true);
+  /** The V / R shortcut chips: only where those keys are bound (the Validation screen). */
+  readonly showShortcuts = input(true);
+  /** The frozen price can be corrected: a validator's right. */
+  readonly canEditPrix = input(true);
 
   readonly approve = output<void>();
   readonly reject = output<void>();

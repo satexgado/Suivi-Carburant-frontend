@@ -15,42 +15,7 @@
   </div>
 }
 
-<app-preview-drawer guard [open]="linking()" title="Rattacher au catalogue" [fill]="true" (closed)="closeLinking()">
-  <div class="drw">
-    <div class="drw__body">
-      <p class="text-sm catalogue-hint">Choisissez l'article du catalogue qui correspond à chaque nom. Toutes les lignes de demande qui portent ce nom y sont rattachées ; seuls les articles du même mode de suivi sont proposés.</p>
-      @if (nomsLoading()) {
-        <p class="text-sm">Chargement…</p>
-      } @else if (noms().length === 0) {
-        <p class="text-sm catalogue-hint">Plus aucun nom à rattacher.</p>
-      } @else {
-        <ul class="catalogue-link__list">
-          @for (nom of noms(); track nom.libelle) {
-            <li class="catalogue-link__row">
-              <div class="catalogue-link__name">
-                <strong>{{ nom.libelle }}</strong>
-                <span class="text-xs catalogue-hint">{{ nom.demandes }} demande{{ nom.demandes > 1 ? 's' : '' }} · {{ modeLabel(nom.modeSuivi) }} · {{ nom.unite }}</span>
-              </div>
-              <select class="input" [attr.aria-label]="'Article du catalogue pour ' + nom.libelle" [ngModel]="choiceFor(nom)" (ngModelChange)="choose(nom, $event)" [name]="'choix-' + nom.libelle">
-                <option [ngValue]="null">Choisir un article…</option>
-                @for (article of candidates(nom); track article.id) {
-                  <option [ngValue]="article.id">{{ article.code }} · {{ article.nom }}</option>
-                }
-              </select>
-              <div class="catalogue-link__actions">
-                <button type="button" class="btn btn--primary" [disabled]="choiceFor(nom) === null || busyLink() === nom.libelle" (click)="link(nom)">Rattacher</button>
-                <button type="button" class="btn btn--secondary" (click)="createFrom(nom)">Créer l'article</button>
-              </div>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-    <footer class="drw__foot">
-      <button type="button" class="btn btn--secondary" (click)="closeLinking()">Fermer</button>
-    </footer>
-  </div>
-</app-preview-drawer>
+<app-rattacher-drawer [open]="linking()" (closed)="closeLinking()" (changed)="reload()" (createRequested)="createFrom($event)" />
 
 <app-preview-drawer guard [open]="editing() === 'new'" title="Nouvel article" [fill]="true" (closed)="closeForm()">
   <form class="drw" (ngSubmit)="save()">

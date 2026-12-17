@@ -45,6 +45,8 @@ export class InventaireComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
   protected readonly exporting = signal(false);
+  /** Narrow card only (DC-28): the selects fold behind one « Filtres » button. */
+  protected readonly filtersOpen = signal(false);
 
   protected readonly onglet = signal<Onglet>('unite');
   protected readonly search = signal('');
@@ -66,6 +68,8 @@ export class InventaireComponent implements OnInit {
   private readonly unsaved = inject(UnsavedChangesService);
 
   protected readonly canManage = computed(() => this.auth.hasPermission(Permission.MaterielApprovisionner));
+  /** Filters behind the button (the search box and the quick chips stay visible, so they are not counted). */
+  protected readonly selectFilterCount = computed(() => [this.projetId(), this.categorieId(), this.onglet() === 'unite' ? this.detenteur() : '', this.onglet() === 'unite' ? this.etat() : ''].filter((v) => !!v).length);
   protected readonly hasFilters = computed(() => !!(this.search() || this.etat() || this.projetId() || this.detenteur() || this.categorieId() || this.horsService() || this.sansReponse() || this.enReparation() || this.garantieBientot()));
 
   protected dernier = dernierMouvementLabel;

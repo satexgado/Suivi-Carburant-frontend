@@ -1,7 +1,7 @@
 <div class="shell" [attr.data-theme]="themeService.theme()">
   <a class="skip-link" href="#main-content">Aller au contenu principal</a>
   <!-- Variante C : un rail d'icônes (un bouton par module) + un panneau avec les pages du module affiché. -->
-  <aside class="sidebar" [class.sidebar--collapsed]="collapsed() && !isMobile()" [class.sidebar--open]="isMobile() && mobileOpen()">
+  <aside class="sidebar" [class.sidebar--collapsed]="railOnly()" [class.sidebar--open]="isMobile() && mobileOpen()">
     <nav class="rail" aria-label="Modules">
       <img class="rail__logo" src="/logo.png" alt="Logo Alkan Sénégal" />
 

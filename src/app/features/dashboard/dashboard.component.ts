@@ -241,6 +241,10 @@ export class DashboardComponent implements OnInit {
       });
   });
 
+  /** DC-34: tiles with something to do keep the full card; a tile at zero shrinks to a quiet line below (null = not loaded yet: stays a card). */
+  protected readonly todoActive = computed(() => this.todoTiles().filter((t) => t.value !== 0));
+  protected readonly todoQuiet = computed(() => this.todoTiles().filter((t) => t.value === 0));
+
   /** Count behind one "À faire" tile — null until loaded or when the request failed (shown "—"). */
   private todoValue(key: string): number | null {
     switch (key) {

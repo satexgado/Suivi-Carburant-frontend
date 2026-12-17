@@ -1,4 +1,5 @@
 <app-preview-drawer guard [open]="open()" [title]="action() ? titles[action()!] : ''" [wide]="action() === 'estimation' || action() === 'livraison'" [fill]="true" (closed)="close()">
+  <app-drawer-walk drawerHeader [position]="position()" [busy]="busy()" (previous)="previous.emit()" (next)="next.emit()" />
   @if (demande(); as d) {
     <form class="act" (ngSubmit)="$event.preventDefault()">
       <datalist id="act-fournisseurs">
@@ -221,19 +222,18 @@
       </div>
 
       <footer class="act__foot">
-        <button type="button" class="btn btn--secondary" (click)="close()">Annuler</button>
         @switch (action()) {
           @case ('estimation') {
             <button type="button" class="btn btn--primary" [disabled]="!canSendEstimate()" (click)="sendEstimate()">Envoyer au DG</button>
           }
           @case ('besoin') {
-            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="decideBesoin('rejeter')">Rejeter</button>
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="decideBesoin('valider')">Valider le besoin</button>
+            <button type="button" class="btn btn--danger act__reject" [disabled]="busy()" (click)="decideBesoin('rejeter')"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
+            <button type="button" class="btn btn--success" [disabled]="busy()" (click)="decideBesoin('valider')"><i class="fas fa-check" aria-hidden="true"></i> Valider le besoin</button>
           }
           @case ('prix') {
-            <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="decidePrix('rejeter')">Rejeter</button>
-            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="decidePrix('renvoyer')">Renvoyer à l’achat</button>
-            <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="decidePrix('valider')">Valider le prix</button>
+            <button type="button" class="btn btn--danger act__reject" [disabled]="busy()" (click)="decidePrix('rejeter')"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
+            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="decidePrix('renvoyer')"><i class="fas fa-undo" aria-hidden="true"></i> Renvoyer</button>
+            <button type="button" class="btn btn--success" [disabled]="busy()" (click)="decidePrix('valider')"><i class="fas fa-check" aria-hidden="true"></i> Valider le prix</button>
           }
           @case ('prix-reels') {
             <button type="button" class="btn btn--primary" [disabled]="!canSendReels()" (click)="saveReels()">Enregistrer</button>

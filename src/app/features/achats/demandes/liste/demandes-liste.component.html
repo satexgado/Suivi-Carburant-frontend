@@ -60,11 +60,19 @@
 }
 
 <!-- One pill per filter: tinted once it has a value, so the active filters read at a glance. -->
-<div class="historique-filters">
+<div class="historique-filters" [class.historique-filters--collapsed]="!filtersOpen()">
   <form class="toolbar historique-search" (submit)="$event.preventDefault()">
     <i class="fas fa-search"></i>
     <input #searchInput type="search" class="toolbar__input" placeholder="Numéro, article, demandeur…" aria-label="Rechercher une demande" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
+
+  <!-- Phone only: the pills fold behind one button, so the list is not pushed down the screen (same control as the fuel Historique). -->
+  <button type="button" class="historique-filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+    <i class="fas fa-sliders-h" aria-hidden="true"></i>
+    Filtres
+    @if (pillFilterCount() > 0) { <span class="historique-clear__count">{{ pillFilterCount() }}</span> }
+    <i class="fas" [class.fa-chevron-down]="!filtersOpen()" [class.fa-chevron-up]="filtersOpen()" aria-hidden="true"></i>
+  </button>
 
   <ds-filter-pill #periodPill label="Période" [value]="periodValue()">
     <div class="pill-options">

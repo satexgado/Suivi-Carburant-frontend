@@ -19,7 +19,7 @@
         </a>
       </div>
 
-      <app-dossier-figures [demande]="d" [kmAlert]="kmAlert()" [canEditPrix]="true" [compareReady]="detailReady()" (prixChanged)="changed.emit()" />
+      <app-dossier-figures [demande]="d" [kmAlert]="kmAlert()" [canEditPrix]="canEditPrix()" [compareReady]="detailReady()" (prixChanged)="changed.emit()" />
 
       <app-dossier-anomalies [anomalies]="d.anomalies ?? []" />
 
@@ -39,13 +39,15 @@
       />
     </div>
 
-    <app-dossier-action-bar
-      [processing]="processing()"
-      [hasNext]="hasNext()"
-      [showShortcuts]="true"
-      (approve)="approve.emit()"
-      (reject)="reject.emit()"
-    />
+    @if (showActions()) {
+      <app-dossier-action-bar
+        [processing]="processing()"
+        [hasNext]="hasNext()"
+        [showShortcuts]="showShortcuts()"
+        (approve)="approve.emit()"
+        (reject)="reject.emit()"
+      />
+    }
   </div>
 } @else {
   <div class="folder folder--empty">

@@ -40,6 +40,9 @@
 
   @include bp.until(md) {
     display: flex;
+    // DC-31: the same 44px as the menu and the bell next to it.
+    width: 44px;
+    height: 44px;
   }
 }
 

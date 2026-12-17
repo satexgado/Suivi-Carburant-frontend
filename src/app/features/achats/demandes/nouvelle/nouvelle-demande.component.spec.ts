@@ -64,7 +64,7 @@ describe('NouvelleDemandeComponent', () => {
   it('a catalogue article fills the name, the unit and the tracking mode, and is remembered as recent', () => {
     const c = build();
     c['addArticle'](OPTIONS.articles[0]);
-    expect(c['lignes']()[0]).toMatchObject({ articleId: 7, libelle: 'Perceuse 18 V', unite: 'pièce', modeSuivi: 'unite' });
+    expect(c['lignes']()[0]).toMatchObject({ articleId: 7, libelle: 'Perceuse 18 V', unite: 'pièce' });
     expect(JSON.parse(localStorage.getItem('achats.demande.recentArticles') ?? '[]')).toEqual([7]);
     c['removeLigne'](c['lignes']()[0].key);
     expect(c['recentArticles']().map((a: { id: number }) => a.id)).toEqual([7]);
@@ -119,13 +119,12 @@ describe('NouvelleDemandeComponent', () => {
     expect(c['lignes']()[1]).toMatchObject({ articleId: null, libelle: 'Échelle' });
   });
 
-  it('counts the pieces followed one by one, not the quantities', () => {
+  it('counts the free-typed articles (their tracking mode is set later by an administrator)', () => {
     const c = build();
     c['addArticle'](OPTIONS.articles[0]);
-    c['patchLigne'](c['lignes']()[0].key, { quantite: '2' });
     c['addFree']('Câble');
-    c['patchLigne'](c['lignes']()[1].key, { quantite: '3', modeSuivi: 'quantite' });
-    expect(c['nbPieces']()).toBe(2);
+    c['addFree']('Rallonge');
+    expect(c['nbNouveaux']()).toBe(2);
   });
 
   it('sends a multipart body with the lines (catalogue by id, free ones by name) and no price, then opens the file', () => {
@@ -139,7 +138,7 @@ describe('NouvelleDemandeComponent', () => {
     c['addArticle'](OPTIONS.articles[0]);
     c['patchLigne'](c['lignes']()[0].key, { quantite: '2' });
     c['addFree']('Câble FTP');
-    c['patchLigne'](c['lignes']()[1].key, { quantite: '3', unite: 'bobine', modeSuivi: 'quantite' });
+    c['patchLigne'](c['lignes']()[1].key, { quantite: '3', unite: 'bobine' });
 
     c['submit']();
 
@@ -151,9 +150,10 @@ describe('NouvelleDemandeComponent', () => {
     expect(body.get('lignes[0][articleId]')).toBe('7');
     expect(body.get('lignes[0][libelle]')).toBeNull();
     expect(body.get('lignes[1][libelle]')).toBe('Câble FTP');
-    expect(body.get('lignes[1][modeSuivi]')).toBe('quantite');
+    expect(body.get('lignes[1][unite]')).toBe('bobine');
+    expect([...body.keys()].some((k) => /modeSuivi/.test(k))).toBe(false);
     expect([...body.keys()].some((k) => /prix|price|montant/i.test(k))).toBe(false);
-    expect(navigate).toHaveBeenCalledWith(['/achats/demandes', 12]);
+    expect(navigate).toHaveBeenCalledWith(['/achats/demandes', 12], { state: { justCreated: true } });
   });
 
   it('does not send an invalid form', () => {

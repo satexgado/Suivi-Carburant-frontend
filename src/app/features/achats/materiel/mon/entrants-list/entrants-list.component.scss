@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+/* The viewer has no box of its own: out of the flow (its panel is `fixed`). */
+app-image-lightbox {
+  position: absolute;
+  width: 0;
+  height: 0;
+}

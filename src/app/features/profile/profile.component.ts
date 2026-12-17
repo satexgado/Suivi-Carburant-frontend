@@ -13,10 +13,12 @@ interface HomeRouteOption {
   permissions?: Permission[];
 }
 
-/** Mirrors the backend's `in:dashboard,saisie,validation,historique,vehicles,chauffeurs,statistiques`
+/** Mirrors the backend's `in:accueil,dashboard,saisie,validation,historique,vehicles,chauffeurs,statistiques`
  * allow-list on AuthController::updateWorkspacePreferences — kept in sync manually. */
 const HOME_ROUTE_OPTIONS: HomeRouteOption[] = [
-  { value: 'dashboard', label: 'Tableau de bord' },
+  { value: 'accueil', label: 'Accueil' },
+  // The stored value stays « dashboard » (old preferences keep working: /dashboard redirects).
+  { value: 'dashboard', label: 'Tableau de bord carburant', permissions: [Permission.RavitaillementRead, Permission.RavitaillementWrite, Permission.RavitaillementValidate, Permission.AnomaliesRead] },
   { value: 'saisie', label: 'Saisie', permissions: [Permission.RavitaillementWrite] },
   { value: 'validation', label: 'Validation', permissions: [Permission.RavitaillementValidate] },
   { value: 'historique', label: 'Historique', permissions: [Permission.RavitaillementRead, Permission.RavitaillementValidate] },

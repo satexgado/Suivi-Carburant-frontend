@@ -202,6 +202,8 @@ export class HistoriqueComponent implements OnInit {
   // ---- Views: tabs with their size, "modified since the view" banner ----
   protected readonly activeViewId = signal<string | null>(null);
   protected readonly savingView = signal(false);
+  /** Phone only: the filter pills are folded behind a « Filtres » button until it is opened. */
+  protected readonly filtersOpen = signal(false);
   protected readonly newViewLabel = signal('');
   /** Size of every view (server-side, same filters as the list), by view id. */
   protected readonly viewCounts = signal<Record<string, number>>({});
@@ -287,6 +289,8 @@ export class HistoriqueComponent implements OnInit {
   });
 
   // ---- Filter menus ----
+  /** Active filters that live behind the phone « Filtres » button (the search box stays visible, so it is not counted). */
+  protected readonly pillFilterCount = computed(() => this.activeFilterCount() - (this.search() ? 1 : 0));
   protected readonly activeFilterCount = computed(
     () =>
       (this.search() ? 1 : 0) +

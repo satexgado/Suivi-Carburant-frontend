@@ -24,7 +24,7 @@ export interface OnboardingStep {
 export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'sidebar',
-    route: '/dashboard',
+    route: '/accueil',
     targetSelector: '.sidebar',
     title: 'Votre menu',
     body: 'Tous les modules accessibles selon votre rôle sont réunis ici.',
@@ -32,7 +32,7 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: 'search',
-    route: '/dashboard',
+    route: '/accueil',
     targetSelector: 'app-global-search',
     title: 'Recherche globale',
     body: 'Retrouvez un véhicule ou une demande en tapant quelques lettres, depuis n\'importe quel écran (Ctrl+K).',
@@ -96,7 +96,7 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     id: 'help',
-    route: '/dashboard',
+    route: '/accueil',
     targetSelector: '[title="Centre d\'aide"]',
     title: "Besoin d'aide ?",
     body: "Le centre d'aide explique chaque écran en détail, avec les pièges les plus courants — accessible à tout moment ici.",

@@ -32,9 +32,18 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
       {
-        path: 'dashboard',
+        // The Accueil: what the signed-in user has to do. Open to every authenticated user (each row follows a permission, server-side).
+        path: 'accueil',
+        loadComponent: () => import('./features/accueil/accueil.component').then((m) => m.AccueilComponent),
+        data: { title: 'Accueil' },
+      },
+      {
+        // The former « Tableau de bord », now the fuel module's own dashboard.
+        path: 'carburant/tableau-de-bord',
         loadChildren: () => import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
+      // The old address (bookmarks, help links, the dashboard KPI of the onboarding tour) keeps working.
+      { path: 'dashboard', pathMatch: 'full', redirectTo: 'carburant/tableau-de-bord' },
       ...RAVITAILLEMENT_ROUTES,
       {
         path: 'vehicles',

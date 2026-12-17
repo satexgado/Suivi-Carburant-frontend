@@ -2,7 +2,7 @@ import { UserRole } from '../models/auth/user-role.enum';
 import { Permission } from '../models/auth/permission.enum';
 
 /** Sidebar section groupings (audit N1) — an item with no `section` renders outside
- * every group, at its position in the array (Tableau de bord first, Administration last). */
+ * every group, at its position in the array (Accueil first, Administration last). */
 export type NavSection = 'mon-travail' | 'parc' | 'analyse' | 'achats';
 
 export const NAV_SECTION_LABELS: Record<NavSection, string> = {
@@ -39,11 +39,20 @@ export interface NavItem {
 
 export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
   {
-    label: 'Tableau de bord',
-    route: '/dashboard',
+    label: 'Accueil',
+    route: '/accueil',
+    icon: 'fas fa-home',
+    // Écran d'arrivée de tout le monde : ce que j'ai à faire. Aucune permission gate, chaque ligne se garde côté serveur
+    // (AccueilController). N'ouvre aucun module, donc pas de panneau latéral (voir BackofficeShellComponent.panelKey).
+  },
+  {
+    label: 'Tableau de bord carburant',
+    route: '/carburant/tableau-de-bord',
     icon: 'fas fa-tachometer-alt',
-    // Outil transverse, comme Scanner de documents — aucune permission gate, chaque
-    // widget se garde lui-même (voir DASHBOARD_WIDGET_CATALOG).
+    // L'ancien « Tableau de bord » : chaque widget se garde lui-même (voir DASHBOARD_WIDGET_CATALOG). Le module n'apparaît
+    // que pour qui touche au carburant, pour ne pas montrer un module vide à un compte « achats » seul.
+    permissions: [Permission.RavitaillementRead, Permission.RavitaillementWrite, Permission.RavitaillementValidate, Permission.AnomaliesRead],
+    section: 'mon-travail',
   },
   {
     label: 'Saisie',

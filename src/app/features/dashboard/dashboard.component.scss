@@ -18,6 +18,43 @@
   color: var(--color-text-secondary);
 }
 
+.dashboard__todo-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+
+  .fa-check-circle {
+    color: var(--color-success, var(--color-accent));
+  }
+
+  &--alone {
+    margin-top: 0;
+  }
+}
+
+.dashboard__todo-quiet-lead {
+  font-weight: var(--font-weight-medium);
+}
+
+.dashboard__todo-quiet-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  position: relative;
+
+  // 44px touch area on phones without making the line taller.
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -13px -4px;
+    }
+  }
+}
+
 .dashboard__todo-grid,
 .dashboard__kpis {
   display: grid;

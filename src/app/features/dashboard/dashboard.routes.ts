@@ -7,6 +7,6 @@ export const DASHBOARD_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./dashboard.component').then((m) => m.DashboardComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Tableau de bord' },
+    data: { title: 'Tableau de bord carburant' },
   },
 ];

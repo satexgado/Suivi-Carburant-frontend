@@ -13,6 +13,7 @@
   >
     <div class="overlay-header">
       <h2 class="text-lg">{{ title() }}</h2>
+      <ng-content select="[drawerHeader]"></ng-content>
       <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer l'aperçu">
         <i class="fas fa-times"></i>
       </button>

@@ -1,0 +1,185 @@
+<div class="acc">
+  <header class="acc__head">
+    <p class="text-sm acc__date">{{ jour }}</p>
+    <h1 class="text-3xl acc__title">Bonjour, {{ prenom() }}</h1>
+    @if (resume(); as r) {
+      <p class="acc__summary" [class.acc__summary--ok]="r.nombre === 0" aria-live="polite">
+        @if (r.nombre === 0) { <i class="fas fa-check-circle" aria-hidden="true"></i> } @else { <strong>{{ r.debut }}</strong> }
+        {{ r.suite }}
+      </p>
+    }
+    <div class="acc__actions">
+      @if (peutDemanderMateriel) {
+        <a class="btn btn--secondary" routerLink="/achats/demandes/nouvelle" [class.acc__dup]="boutonFixe()?.route === '/achats/demandes/nouvelle'"><i class="fas fa-plus" aria-hidden="true"></i> Demander du matériel</a>
+      }
+      @if (peutSaisir) {
+        <a class="btn btn--primary" routerLink="/saisie" [class.acc__dup]="boutonFixe()?.route === '/saisie'"><i class="fas fa-plus" aria-hidden="true"></i> Nouvelle demande de carburant</a>
+      }
+    </div>
+  </header>
+
+  @if (failed() && !data()) {
+    <ds-card><app-load-error title="Accueil indisponible" (retry)="charger()" /></ds-card>
+  } @else if (loading() && !data()) {
+    <div class="acc__skeleton" aria-busy="true" aria-label="Chargement de l’accueil">
+      <span></span><span></span><span></span>
+    </div>
+  } @else if (vue(); as v) {
+    <div class="acc__grid">
+      <div class="acc__main">
+        @if (v.pourVous.length > 0) {
+          <section class="acc__section" aria-labelledby="acc-pour-vous">
+            <h2 id="acc-pour-vous" class="acc__h2">Pour vous <span class="acc__count">{{ v.pourVous.length }}</span></h2>
+            <p class="text-xs acc__hint">Adressé à vous seul.</p>
+            <ul class="acc__list">
+              @for (l of v.pourVous; track l.id) {
+                <ng-container *ngTemplateOutlet="ligne; context: { $implicit: l, perso: true }" />
+              }
+            </ul>
+          </section>
+        }
+
+        @if (v.aDesFiles) {
+          <section class="acc__section" aria-labelledby="acc-files">
+            <h2 id="acc-files" class="acc__h2">Files à traiter <span class="acc__count">{{ v.files.length }}</span></h2>
+            <p class="text-xs acc__hint">Files partagées : la première personne qui traite une demande la retire de la file de tous.</p>
+            @if (v.files.length > 0) {
+              <ul class="acc__list">
+                @for (l of v.files; track l.id) {
+                  <ng-container *ngTemplateOutlet="ligne; context: { $implicit: l, perso: false }" />
+                }
+              </ul>
+            }
+            @if (v.vides.length > 0) {
+              <ul class="acc__vides">
+                @for (e of v.vides; track e.key) {
+                  <li class="text-sm"><i class="fas fa-check" aria-hidden="true"></i> {{ e.texte }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+
+        @if (v.pourVous.length === 0 && v.files.length === 0 && !v.aDesFiles) {
+          <ds-card>
+            <p class="acc__empty"><i class="fas fa-check-circle" aria-hidden="true"></i> Rien n’attend une action de votre part pour le moment.</p>
+          </ds-card>
+        }
+      </div>
+
+      <aside class="acc__aside">
+        @if (data(); as d) {
+          @if (d.mesDemandes.carburant.length > 0 || d.mesDemandes.achats.length > 0) {
+            <ds-card class="acc__card">
+              <h2 class="acc__h3">Où en sont vos demandes</h2>
+              @if (d.mesDemandes.carburant.length > 0) {
+                <ul class="acc__mine">
+                  @for (m of d.mesDemandes.carburant; track m.id) {
+                    <li>
+                      <div class="acc__mine-top">
+                        <span class="acc__mono">{{ dateCourte(m.date) }}</span>
+                        <span class="acc__pill" [class]="'acc__pill--' + (m.statut === 'validé' ? 'ok' : m.statut === 'rejeté' ? 'ko' : 'wait')">
+                          {{ m.statut === 'validé' ? 'Validée' : m.statut === 'rejeté' ? 'Rejetée' : 'En attente' }}
+                        </span>
+                      </div>
+                      <a class="acc__mine-link acc__mono" [routerLink]="['/demandes', m.id]">{{ m.matricule }} · {{ m.montant | fcfa }}</a>
+                      <div class="text-xs acc__mine-sub">
+                        <span>{{ m.statut === 'en_attente' ? 'Soumise ' + (m.createdAt | date: 'd MMM, HH:mm') : m.decidedAt ? (m.statut === 'validé' ? 'Validée' : 'Rejetée') + ' le ' + (m.decidedAt | date: 'd MMM') : '' }}</span>
+                        @if (m.canEdit) { <button type="button" class="acc__link" (click)="modifier(m.id)">Modifier</button> }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (d.mesDemandes.achats.length > 0) {
+                <ul class="acc__mine">
+                  @for (m of d.mesDemandes.achats; track m.id) {
+                    <li>
+                      <div class="acc__mine-top">
+                        <span class="acc__mono">{{ m.numero }}</span>
+                        <span class="acc__pill acc__pill--wait">{{ m.statutLabel }}</span>
+                      </div>
+                      <a class="acc__mine-link" [routerLink]="['/achats/demandes', m.id]">{{ m.objet }}</a>
+                      <div class="text-xs acc__mine-sub"><span>Soumise {{ m.createdAt | date: 'd MMM, HH:mm' }}</span></div>
+                    </li>
+                  }
+                </ul>
+              }
+              <div class="acc__mine-all">
+                @if (d.mesDemandes.carburant.length > 0 && peutVoirHistorique) { <a class="text-sm acc__link" routerLink="/historique">Mes demandes de carburant →</a> }
+                @if (d.mesDemandes.achats.length > 0) { <a class="text-sm acc__link" routerLink="/achats/demandes">Toutes mes demandes →</a> }
+              </div>
+            </ds-card>
+          }
+        }
+
+        @if (authService.isFullAccess && activite().length > 0) {
+          <ds-card class="acc__card">
+            <h2 class="acc__h3">Activité récente</h2>
+            <p class="text-xs acc__hint">Tous modules · visible par l’administration seulement</p>
+            <ul class="acc__activity">
+              @for (log of activite(); track log.id) {
+                <li>
+                  <span class="text-sm">{{ log.description }}</span>
+                  <span class="text-xs acc__mono acc__muted">{{ log.createdAt | date: 'HH:mm' }} · {{ log.actorName }}</span>
+                </li>
+              }
+            </ul>
+            <a class="text-sm acc__link" routerLink="/admin/activity-log">Journal d’activité →</a>
+          </ds-card>
+        }
+
+        @if (tableauxDeBord.length > 0) {
+          <ds-card class="acc__card">
+            <h2 class="acc__h3">Tableaux de bord</h2>
+            <ul class="acc__links">
+              @for (t of tableauxDeBord; track t.route) {
+                <li>
+                  <a [routerLink]="t.route">
+                    <i [class]="t.icon" aria-hidden="true"></i>
+                    <span><strong>{{ t.label }}</strong><small>{{ t.sous }}</small></span>
+                    <i class="fas fa-arrow-right acc__arrow" aria-hidden="true"></i>
+                  </a>
+                </li>
+              }
+            </ul>
+          </ds-card>
+        }
+      </aside>
+    </div>
+
+    @if (boutonFixe(); as b) {
+      <div class="acc__sticky"><a class="btn btn--primary" [routerLink]="b.route"><i class="fas fa-plus" aria-hidden="true"></i> {{ b.label }}</a></div>
+    }
+  }
+</div>
+
+<app-rattacher-drawer [open]="rattacherOuvert()" (closed)="rattacherOuvert.set(false)" (changed)="charger()" (createRequested)="creerArticle($event)" />
+<app-carburant-drawer [open]="carburantOuvert()" [mode]="carburantMode()" [ids]="carburantIds()" (closed)="carburantOuvert.set(false)" (changed)="charger()" />
+<app-pieces-drawer [open]="piecesOuvertes()" (closed)="piecesOuvertes.set(false)" (changed)="charger()" />
+<app-demande-action-drawer [demande]="demandeOuverte()" [action]="demandeAction()" [position]="demandePosition()" (previous)="voisine(-1)" (next)="voisine(1)" (closed)="fermerDemande()" (changed)="charger()" />
+
+<ng-template #ligne let-l let-perso="perso">
+  <li class="acc-row" [class.acc-row--start]="depart() === l.id" [class.acc-row--perso]="perso">
+    <span class="acc-row__icon" [class.acc-row__icon--achats]="l.module === 'achats'" aria-hidden="true"><i [class]="l.icon"></i></span>
+    <div class="acc-row__body">
+      @if (depart() === l.id) { <span class="acc-row__start">Commencez par ici</span> }
+      <p class="acc-row__title">{{ l.titre }}</p>
+      <p class="text-sm acc-row__detail">
+        @if (l.module) { <span class="acc-row__module" [class.acc-row__module--achats]="l.module === 'achats'">{{ l.module === 'achats' ? 'Achats et matériel' : 'Carburant' }}</span> }
+        {{ l.detail }}
+      </p>
+    </div>
+    <div class="acc-row__side">
+      @if (l.enRetard) { <span class="acc__pill acc__pill--ko">En retard</span> }
+      @if (l.age || l.enRetard) {
+        <span class="text-xs acc-row__age" [class.acc-row__age--late]="l.enRetard"><i class="far fa-clock" aria-hidden="true"></i> {{ l.enRetard && !l.age ? l.retardDepuis : l.age }}</span>
+      }
+      @if (l.action.kind !== 'lien') {
+        <button type="button" class="btn" [class.btn--primary]="depart() === l.id" [class.btn--secondary]="depart() !== l.id" [disabled]="redoing()" (click)="agir(l)">{{ l.action.label }}</button>
+      } @else {
+        <a class="btn" [class.btn--primary]="depart() === l.id" [class.btn--secondary]="depart() !== l.id" [routerLink]="l.action.route">{{ l.action.label }}</a>
+      }
+    </div>
+  </li>
+</ng-template>

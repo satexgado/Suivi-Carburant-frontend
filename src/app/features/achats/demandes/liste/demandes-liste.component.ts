@@ -122,6 +122,8 @@ export class DemandesListeComponent implements OnInit {
   // ---- Views ----
   protected readonly activeViewId = signal<string | null>('toutes');
   protected readonly savingView = signal(false);
+  /** Phone only (DC-29): the filter pills fold behind one « Filtres » button, as on the fuel Historique. */
+  protected readonly filtersOpen = signal(false);
   protected readonly newViewLabel = signal('');
   protected readonly viewCounts = signal<Record<string, number>>({});
   private readonly viewsBeingDeleted = signal<ReadonlySet<string>>(new Set());
@@ -181,6 +183,9 @@ export class DemandesListeComponent implements OnInit {
   protected readonly activeFilterCount = computed(
     () => (this.search().trim() ? 1 : 0) + (this.statut() ? 1 : 0) + (this.projetId() !== '' ? 1 : 0) + (this.from() || this.to() ? 1 : 0) + (this.mine() ? 1 : 0),
   );
+
+  /** Active filters behind the phone « Filtres » button (the search box stays visible, so it is not counted). */
+  protected readonly pillFilterCount = computed(() => this.activeFilterCount() - (this.search().trim() ? 1 : 0));
 
   protected readonly statutValue = computed(() => STATUTS.find((s) => s.value === this.statut())?.label ?? '');
   protected readonly projetValue = computed(() => this.projets().find((p) => p.id === this.projetId())?.nom ?? '');

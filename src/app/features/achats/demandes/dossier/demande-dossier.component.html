@@ -85,7 +85,7 @@
                   <strong>{{ ligne.libelle }}</strong>
                   <div class="text-xs muted" [attr.title]="ligne.fournisseur && showPrices() ? 'Fournisseur : ' + ligne.fournisseur : null">
                     @if (ligne.nouvelArticle) { Nouvel article } @else { {{ ligne.articleCode }} }
-                    · {{ ligne.modeSuivi === 'unite' ? 'suivi à l’unité' : 'en quantité' }}
+                    · {{ ligne.modeSuivi === null ? 'suivi à définir' : ligne.modeSuivi === 'unite' ? 'suivi à l’unité' : 'en quantité' }}
                     @if (ligne.fournisseur && showPrices()) { <div class="supplier">Fournisseur : {{ ligne.fournisseur }}</div> }
                     @if (ligne.photoFichierId) { · <button type="button" class="link-btn" (click)="openFile(ligne.photoFichierId, ligne.libelle)"><i class="fas fa-image"></i> photo</button> }
                   </div>

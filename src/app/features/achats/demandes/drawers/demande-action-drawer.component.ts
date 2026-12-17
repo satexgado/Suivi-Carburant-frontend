@@ -8,6 +8,7 @@ import { DemandeMateriel, LigneDemande } from '../../../../core/models/achats/de
 import { AchatArticle } from '../../../../core/models/achats/article.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { FcfaPipe } from '../../../../shared/pipes/fcfa.pipe';
+import { DrawerWalkComponent } from '../../../../shared/ui/drawer-walk/drawer-walk.component';
 import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
 
 /** The actions of a request that open in a side panel (the file of the request and « Traitement » › Par demande share them). */
@@ -36,7 +37,7 @@ const TITLES: Record<DemandeAction, string> = {
  */
 @Component({
   selector: 'app-demande-action-drawer',
-  imports: [FormsModule, DatePipe, DecimalPipe, FcfaPipe, PreviewDrawerComponent],
+  imports: [FormsModule, DatePipe, DecimalPipe, FcfaPipe, PreviewDrawerComponent, DrawerWalkComponent],
   templateUrl: './demande-action-drawer.component.html',
   styleUrl: './demande-action-drawer.component.scss',
 })
@@ -50,6 +51,11 @@ export class DemandeActionDrawerComponent {
   readonly action = input<DemandeAction | null>(null);
   /** For the delivery: the line to open on (the first one still to receive when none is given). */
   readonly ligne = input<number | null>(null);
+
+  /** When the request is one of a queue: where it stands (« 2 / 5 »), and the walk to the neighbours. Only shown when there is more than one. */
+  readonly position = input<{ index: number; total: number } | null>(null);
+  readonly previous = output<void>();
+  readonly next = output<void>();
 
   readonly closed = output<void>();
   /** The request as the server returned it after the action. */
@@ -224,6 +230,7 @@ export class DemandeActionDrawerComponent {
   protected readonly receptionProbleme = computed<string | null>(() => {
     const l = this.ligneActive();
     if (!l) return 'Choisissez un article.';
+    if (l.modeSuivi === null) return 'Nouvel article : son mode de suivi doit d’abord être renseigné par un administrateur du catalogue (Catalogue → Rattacher).';
     const q = this.num(this.recQuantite());
     if (q <= 0) return 'Indiquez la quantité reçue.';
     if (q > this.reste(l)) return `Il ne reste que ${this.reste(l)} ${l.unite} à recevoir.`;

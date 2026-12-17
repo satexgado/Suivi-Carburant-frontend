@@ -1,5 +1,5 @@
 import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogueService } from './catalogue.service';
 import { AchatArticle, AchatArticleOptions, ModeSuivi, NomARattacher } from '../../../core/models/achats/article.model';
@@ -7,6 +7,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
+import { RattacherDrawerComponent } from './rattacher-drawer/rattacher-drawer.component';
 
 /**
  * Catalogue d'articles de « Achats et matériel » (Administration, `materiel:catalogue`; the categories have their own page). An article is never deleted — it is
@@ -14,9 +15,9 @@ import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/previe
  */
 @Component({
   selector: 'app-achats-catalogue',
-  imports: [LoadErrorComponent, FormsModule, DsCardComponent, PreviewDrawerComponent],
+  imports: [LoadErrorComponent, FormsModule, DsCardComponent, PreviewDrawerComponent, RattacherDrawerComponent],
   templateUrl: './catalogue.component.html',
-  styleUrl: './catalogue.component.scss',
+  styleUrls: ['./drw.scss', './catalogue.component.scss'],
 })
 export class CatalogueComponent implements OnInit {
   private readonly service = inject(CatalogueService);
@@ -41,18 +42,14 @@ export class CatalogueComponent implements OnInit {
   protected readonly formNom = signal('');
   protected readonly formCategorie = signal<number | null>(null);
   protected readonly formUnite = signal('pièce');
-  protected readonly formMode = signal<ModeSuivi>('unite');
+  protected readonly formMode = signal<ModeSuivi | null>('unite');
   protected readonly formCode = signal('');
   protected readonly saving = signal(false);
 
   /** Free-typed names waiting for a link, and the panel that links them. */
   protected readonly aRattacher = signal(0);
   protected readonly linking = signal(false);
-  protected readonly noms = signal<NomARattacher[]>([]);
-  protected readonly nomsLoading = signal(false);
-  protected readonly busyLink = signal<string | null>(null);
-  private readonly activeArticles = signal<AchatArticle[]>([]);
-  private readonly choices = signal<Record<string, number | null>>({});
+  private readonly rattacher = viewChild.required(RattacherDrawerComponent);
   /** Set when the « Nouvel article » form was opened from a free-typed name: the new article is linked to it once created. */
   private pendingLink: string | null = null;
   /** The form was opened from the « Rattacher » panel: that panel comes back when the form is saved or cancelled. */
@@ -60,7 +57,7 @@ export class CatalogueComponent implements OnInit {
   protected readonly formError = signal<string | null>(null);
 
 
-  protected readonly canSave = computed(() => this.formNom().trim().length > 0 && this.formCategorie() !== null && !this.saving());
+  protected readonly canSave = computed(() => this.formNom().trim().length > 0 && this.formCategorie() !== null && this.formMode() !== null && !this.saving());
   protected readonly hasFilters = computed(() => !!(this.search() || this.filterCategorie() || this.filterMode() || this.filterActif()));
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -71,7 +68,15 @@ export class CatalogueComponent implements OnInit {
   }
 
   private loadOptions(): void {
-    this.service.options().subscribe((options) => this.options.set(options));
+    // The Accueil sends a free-typed name to create an article for (router state): the form opens on it once the categories are known.
+    const depuisAccueil = (history.state as { creer?: NomARattacher } | null)?.creer;
+    this.service.options().subscribe((options) => {
+      this.options.set(options);
+      if (depuisAccueil?.libelle) {
+        history.replaceState({ ...history.state, creer: undefined }, '');
+        this.createFrom(depuisAccueil);
+      }
+    });
   }
 
   protected reload(): void {
@@ -130,7 +135,8 @@ export class CatalogueComponent implements OnInit {
     return `${n} demande${n > 1 ? 's' : ''}`;
   }
 
-  protected modeLabel(mode: ModeSuivi): string {
+  protected modeLabel(mode: ModeSuivi | null): string {
+    if (mode === null) return 'Suivi à définir';
     return mode === 'unite' ? "À l'unité" : 'En quantité';
   }
 
@@ -177,10 +183,9 @@ export class CatalogueComponent implements OnInit {
     this.saving.set(true);
     this.formError.set(null);
     const body = { nom: this.formNom().trim(), categorieId, unite: this.formUnite() };
-    const request$ =
-      target === 'new'
-        ? this.service.createArticle({ ...body, modeSuivi: this.formMode() })
-        : this.service.updateArticle(target, body);
+    const mode = this.formMode();
+    if (target === 'new' && mode === null) return;
+    const request$ = target === 'new' ? this.service.createArticle({ ...body, modeSuivi: mode as ModeSuivi }) : this.service.updateArticle(target, body);
     request$.subscribe({
       next: (article) => {
         this.saving.set(false);
@@ -190,7 +195,7 @@ export class CatalogueComponent implements OnInit {
         if (target === 'new' && this.pendingLink) {
           const libelle = this.pendingLink;
           this.pendingLink = null;
-          this.link({ libelle } as NomARattacher, article.id);
+          this.rattacher().link(libelle, article.id);
         }
         this.reload();
       },
@@ -228,53 +233,10 @@ export class CatalogueComponent implements OnInit {
 
   protected openLinking(): void {
     this.linking.set(true);
-    this.loadNoms();
   }
 
   protected closeLinking(): void {
     this.linking.set(false);
-  }
-
-  private loadNoms(): void {
-    this.nomsLoading.set(true);
-    this.service.aRattacher().subscribe({
-      next: (noms) => {
-        this.noms.set(noms);
-        this.nomsLoading.set(false);
-      },
-      error: () => this.nomsLoading.set(false),
-    });
-    this.service.articles({ actif: '1', per_page: 100 }).subscribe((r) => this.activeArticles.set(r.data));
-  }
-
-  protected candidates(nom: NomARattacher): AchatArticle[] {
-    return this.activeArticles().filter((a) => a.modeSuivi === nom.modeSuivi);
-  }
-
-  protected choiceFor(nom: NomARattacher): number | null {
-    return this.choices()[nom.libelle] ?? null;
-  }
-
-  protected choose(nom: NomARattacher, articleId: number | null): void {
-    this.choices.update((c) => ({ ...c, [nom.libelle]: articleId }));
-  }
-
-  protected link(nom: NomARattacher, articleId: number | null = this.choiceFor(nom)): void {
-    if (articleId === null) return;
-    this.busyLink.set(nom.libelle);
-    this.service.rattacher(nom.libelle, articleId).subscribe({
-      next: (result) => {
-        this.busyLink.set(null);
-        this.notifications.success(
-          result.rattachees > 0
-            ? `« ${nom.libelle} » rattaché au catalogue (${result.rattachees} ligne${result.rattachees > 1 ? 's' : ''}).`
-            : 'Aucune ligne rattachée : le mode de suivi de cet article ne correspond pas.',
-        );
-        this.reload();
-        if (this.linking()) this.loadNoms();
-      },
-      error: () => this.busyLink.set(null),
-    });
   }
 
   /** « Créer l'article » for a free-typed name: the form opens filled with it, and the new article is linked on save. */
@@ -283,6 +245,7 @@ export class CatalogueComponent implements OnInit {
     this.openNew();
     this.fromLinking = true;
     this.formNom.set(nom.libelle);
+    // Null for a new article: the administrator must choose the mode explicitly, nothing is pre-selected.
     this.formMode.set(nom.modeSuivi);
     if (this.options().unites.includes(nom.unite)) this.formUnite.set(nom.unite);
     this.pendingLink = nom.libelle;

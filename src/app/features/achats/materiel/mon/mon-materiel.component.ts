@@ -16,6 +16,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/image-lightbox.component';
 import { DetiensListComponent } from './detiens-list/detiens-list.component';
+import { EntrantsListComponent } from './entrants-list/entrants-list.component';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { UtilisationDrawerComponent, uniteAccordee } from '../utilisation-drawer/utilisation-drawer.component';
 import { TransfertCible, TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
@@ -31,9 +32,9 @@ interface OpenForm {
 /** « Mon matériel » — what I hold, what is offered to me (to accept or refuse), what I offered and nobody answered yet. */
 @Component({
   selector: 'app-mon-materiel',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, ImageLightboxComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, EntrantsListComponent, ImageLightboxComponent],
   templateUrl: './mon-materiel.component.html',
-  styleUrls: ['../materiel.shared.scss', './mon-materiel.component.scss'],
+  styleUrls: ['../materiel.shared.scss', './in-card.scss', './mon-materiel.component.scss'],
 })
 export class MonMaterielComponent implements OnInit, OnDestroy {
   private readonly service = inject(MaterielService);
@@ -45,9 +46,6 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
   protected readonly form = signal<OpenForm | null>(null);
-  /** The offer being refused, with the reason typed so far. */
-  protected readonly refusing = signal<number | null>(null);
-  protected readonly refusMotif = signal('');
   protected readonly busy = signal(false);
   /** The piece whose state is being reported (side panel, no change of page). */
   protected readonly etatPour = signal<Materiel | null>(null);
@@ -180,21 +178,6 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   protected formDone(): void {
     this.form.set(null);
     this.reload();
-  }
-
-  protected accept(m: Mouvement): void {
-    this.run(this.service.repondre(m.id, true, null), 'Matériel accepté : il est maintenant à votre nom.');
-  }
-
-  protected startRefuse(m: Mouvement): void {
-    this.refusing.set(m.id);
-    this.refusMotif.set('');
-  }
-
-  protected confirmRefuse(m: Mouvement): void {
-    if (!this.refusMotif().trim()) return;
-    this.run(this.service.repondre(m.id, false, this.refusMotif().trim()), 'Refus envoyé.');
-    this.refusing.set(null);
   }
 
   protected cancel(m: Mouvement): void {

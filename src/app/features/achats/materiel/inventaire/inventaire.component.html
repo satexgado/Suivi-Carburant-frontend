@@ -21,7 +21,7 @@
 }
 
 <ds-card class="inv-card">
-  <div class="bar" role="search">
+  <div class="bar" role="search" [class.bar--collapsed]="!filtersOpen()">
     <div class="seg" role="tablist" aria-label="Type de matériel">
       <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'unite'" [attr.aria-selected]="onglet() === 'unite'" (click)="setOnglet('unite')">À l’unité{{ loadFailed() ? '' : ' · ' + total() }}</button>
       <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'consommables'" [attr.aria-selected]="onglet() === 'consommables'" (click)="setOnglet('consommables')">Consommables{{ loadFailed() ? '' : ' · ' + stocks().length }}</button>
@@ -32,26 +32,34 @@
       <input type="search" [placeholder]="onglet() === 'unite' ? 'Code, matériel, n° de série' : 'Matériel'" aria-label="Rechercher du matériel" [ngModel]="search()" (ngModelChange)="onSearch($event)" name="q" />
     </label>
 
-    <select class="input" aria-label="Projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event); apply()" name="projet">
+    <!-- Narrow card / phone only (DC-28): the selects fold behind one button, so the first piece is not pushed below the first screen. -->
+    <button type="button" class="bar__toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <i class="fas fa-sliders-h" aria-hidden="true"></i>
+      Filtres
+      @if (selectFilterCount() > 0) { <span class="bar__count">{{ selectFilterCount() }}</span> }
+      <i class="fas" [class.fa-chevron-down]="!filtersOpen()" [class.fa-chevron-up]="filtersOpen()" aria-hidden="true"></i>
+    </button>
+
+    <select class="input bar__filter" aria-label="Projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event); apply()" name="projet">
       <option value="">Tous les projets</option>
       @for (p of projets(); track p.id) {
         <option [ngValue]="p.id">{{ p.nom }}</option>
       }
     </select>
     @if (categorieId()) {
-      <span class="chip">Catégorie : {{ categorieNom() || 'choisie' }}
+      <span class="chip bar__filter">Catégorie : {{ categorieNom() || 'choisie' }}
         <button type="button" class="chip__x" aria-label="Retirer le filtre de catégorie" (click)="categorieId.set(''); categorieNom.set(''); apply()"><i class="fas fa-times" aria-hidden="true"></i></button>
       </span>
     }
     @if (onglet() === 'unite') {
-      <select class="input" aria-label="Détenteur" [ngModel]="detenteur()" (ngModelChange)="detenteur.set($event); apply()" name="detenteur">
+      <select class="input bar__filter" aria-label="Détenteur" [ngModel]="detenteur()" (ngModelChange)="detenteur.set($event); apply()" name="detenteur">
         <option value="">Tous les détenteurs</option>
         <option value="stock">Stock du projet</option>
         @for (d of detenteurs(); track d.id) {
           <option [value]="d.id">{{ d.name }}</option>
         }
       </select>
-      <select class="input" aria-label="État" [ngModel]="etat()" (ngModelChange)="etat.set($event); apply()" name="etat">
+      <select class="input bar__filter" aria-label="État" [ngModel]="etat()" (ngModelChange)="etat.set($event); apply()" name="etat">
         <option value="">Tous les états</option>
         <option value="bon">Bon</option>
         <option value="moyen">Moyen</option>

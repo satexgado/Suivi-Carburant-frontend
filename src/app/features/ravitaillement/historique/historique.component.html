@@ -61,11 +61,19 @@
 }
 
 <!-- One pill per filter: tinted once it has a value, so the active filters read at a glance. -->
-<div class="historique-filters">
+<div class="historique-filters" [class.historique-filters--collapsed]="!filtersOpen()">
   <form class="toolbar historique-search" (ngSubmit)="onSearch(searchInput.value)">
     <i class="fas fa-search"></i>
     <input #searchInput type="search" class="toolbar__input" placeholder="Matricule, chauffeur, site…" aria-label="Rechercher" [value]="search()" (input)="onSearch(searchInput.value)" />
   </form>
+
+  <!-- Phone only: the six pills fold behind one button, so the list is not pushed down the screen. -->
+  <button type="button" class="historique-filters-toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+    <i class="fas fa-sliders-h" aria-hidden="true"></i>
+    Filtres
+    @if (pillFilterCount() > 0) { <span class="historique-clear__count">{{ pillFilterCount() }}</span> }
+    <i class="fas" [class.fa-chevron-down]="!filtersOpen()" [class.fa-chevron-up]="filtersOpen()" aria-hidden="true"></i>
+  </button>
 
   <ds-filter-pill #periodPill label="Période" [value]="periodValue()">
     <div class="pill-options">
@@ -382,7 +390,7 @@
           · {{ demande.date | date: 'dd/MM/yyyy' }} {{ demande.createdAt | date: 'HH:mm' }}
         </div>
         <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
-        <div class="text-sm mono historique-card__line">Km au compteur : {{ demande.kmAvant }} km · {{ demande.montant | fcfa }} · {{ demande.litres }} L</div>
+        <div class="text-sm mono historique-card__line">Km au compteur : {{ demande.kmAvant | fcfa:false }} km · {{ demande.montant | fcfa }} · {{ demande.litres | fcfa:false }} L</div>
       } @else {
         <div class="historique-card__top">
           <span class="skeleton skeleton--text skeleton--plate"></span>

@@ -141,17 +141,6 @@
   gap: var(--space-2);
 }
 
-.sv__reject {
-  color: var(--color-danger-text);
-  border-color: var(--color-danger-tint);
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: var(--color-danger-tint);
-    }
-  }
-}
-
 .sv__more-btn {
   display: block;
   width: 100%;

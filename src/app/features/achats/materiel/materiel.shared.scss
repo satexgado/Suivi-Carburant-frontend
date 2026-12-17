@@ -93,7 +93,7 @@
 }
 
 .late {
-  color: var(--color-danger, #b42318);
+  color: var(--color-danger);
   font-weight: var(--font-weight-medium);
 }
 
@@ -150,7 +150,7 @@
 }
 
 .tile--alert .tile__value {
-  color: var(--color-danger, #b42318);
+  color: var(--color-danger);
 }
 
 .foot {

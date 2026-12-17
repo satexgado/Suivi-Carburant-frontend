@@ -38,7 +38,7 @@
               <span class="item__main">
                 <span class="item__top">
                   <span class="mono item__num">{{ row.numero }}</span>
-                  @if (row.urgence !== 'normale') { <span class="urg" [class.urg--bloquant]="row.urgence === 'bloquant'">{{ row.urgence === 'bloquant' ? 'Bloquant' : 'Urgente' }}</span> }
+                  @if (row.urgence !== 'normale') { <span class="urg" [class.urg--bloquant]="row.urgence === 'bloquant'">{{ row.urgence === 'bloquant' ? 'Bloquante' : 'Urgente' }}</span> }
                   <span class="item__info">{{ info(row) }}</span>
                 </span>
                 <span class="item__objet">{{ row.objet }}</span>

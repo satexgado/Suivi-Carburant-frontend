@@ -103,6 +103,6 @@ export class HelpCenterComponent implements OnInit {
 
   protected onReopenChecklist(): void {
     this.checklistVisibility.show();
-    this.router.navigateByUrl('/dashboard');
+    this.router.navigateByUrl('/accueil');
   }
 }

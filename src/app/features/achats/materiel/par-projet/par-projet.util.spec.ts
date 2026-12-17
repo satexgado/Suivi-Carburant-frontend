@@ -73,6 +73,10 @@ describe('par-projet util', () => {
   it('writes the initials and the short amounts', () => {
     expect(initialesDe('Cheikh Ba')).toBe('CB');
     expect(montantCourt(12_400_000)).toBe('12,4 M');
-    expect(montantCourt(850_000)).toMatch(/850/);
+    expect(montantCourt(850_000)).toBe('850 k');
+    expect(montantCourt(884_500)).toBe('885 k');
+    expect(montantCourt(63_000)).toBe('63 k');
+    expect(montantCourt(9_500)).toMatch(/^9\s500$/);
+    expect(montantCourt(-8_277_500)).toBe('−8,3 M');
   });
 });

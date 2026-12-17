@@ -1413,7 +1413,7 @@ input.input[type='file'] {
     }
   }
 
-  :where(.historique-save-view, .qhead__refresh, .view-switch__btn) {
+  :where(.historique-save-view, .qhead__refresh, .view-switch__btn, .icon-btn) {
     min-height: 44px;
     min-width: 44px;
   }
@@ -1485,3 +1485,13 @@ input.input[type='file'] {
   color: var(--color-accent);
 }
 
+
+// DC-30 — iOS Safari zooms the page when a field below 16px takes focus, and does not zoom back. On phones and touch screens every
+// text field is 16px, whatever its component sets (hence the !important: components set their own 13px on `.input`, `.search`…).
+@media (pointer: coarse), (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

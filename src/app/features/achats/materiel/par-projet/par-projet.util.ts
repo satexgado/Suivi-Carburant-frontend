@@ -133,8 +133,14 @@ export function grouperParDetenteur(pieces: PieceParProjet[], stocks: StockParPr
   }));
 }
 
-/** « 12,4 M » for a million and more, the plain number below. */
+/**
+ * One scale for every compact amount of the module (DC-32): « 12,4 M » from a million, « 885 k » from ten thousand, the plain
+ * number below. Side by side, « 19,6 M » and « 884 500 » read as two different scales; the exact figure stays on the request.
+ */
 export function montantCourt(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace('.', ',')} M`;
-  return new Intl.NumberFormat('fr-FR').format(Math.round(value));
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '−' : '';
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1).replace('.', ',')} M`;
+  if (abs >= 10_000) return `${sign}${new Intl.NumberFormat('fr-FR').format(Math.round(abs / 1_000))} k`;
+  return `${sign}${new Intl.NumberFormat('fr-FR').format(Math.round(abs))}`;
 }

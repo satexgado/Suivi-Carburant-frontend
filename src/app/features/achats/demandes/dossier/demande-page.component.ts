@@ -1,5 +1,7 @@
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
+import { Permission } from '../../../../core/models/auth/permission.enum';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { isRefusal } from '../../../../core/utils/is-refusal.util';
@@ -40,6 +42,9 @@ import { DemandeDossierComponent } from './demande-dossier.component';
           </div>
         }
       </div>
+      @if (justCreated() && canCreate()) {
+        <a routerLink="/achats/demandes/nouvelle" class="btn btn--secondary another"><i class="fas fa-plus" aria-hidden="true"></i> Saisir une autre demande</a>
+      }
       <app-demande-dossier [demande]="d" [page]="true" (changed)="demande.set($event)" />
     } @else if (panne()) {
       <app-load-error title="Impossible de charger la demande" (retry)="recharger()" />
@@ -64,6 +69,10 @@ import { DemandeDossierComponent } from './demande-dossier.component';
       &:hover {
         text-decoration: underline;
       }
+    }
+
+    .another {
+      width: fit-content;
     }
 
     // Same look as the top row of the fuel request's page.
@@ -135,6 +144,10 @@ import { DemandeDossierComponent } from './demande-dossier.component';
   `,
 })
 export class DemandePageComponent implements OnInit {
+  private readonly auth = inject(AuthService);
+  /** Arrived from the « Nouvelle demande » form: offer to enter the next one (same as the fuel request's page). */
+  protected readonly justCreated = signal(history.state?.justCreated === true);
+  protected readonly canCreate = computed(() => this.auth.hasPermission(Permission.MaterielDemander));
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(DemandesService);

@@ -71,6 +71,23 @@
   margin-bottom: var(--space-3);
 }
 
+// Only shown on a phone (see the until(md) block below).
+.historique-filters-toggle {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
 .historique-search {
   flex: 1 1 260px;
   max-width: 340px;
@@ -162,9 +179,32 @@
     position: relative;
   }
 
+  .historique-header .page-header__subtitle {
+    display: none;
+  }
+
+  // One scrolling line of tabs instead of two wrapped lines.
+  .historique-tabs__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .historique-tab {
+    flex-shrink: 0;
+  }
+
   .historique-tabs {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .historique-filters-toggle {
+    display: inline-flex;
+  }
+
+  .historique-filters--collapsed > :is(ds-filter-pill, .historique-clear) {
+    display: none;
   }
 
   .historique-save-view {

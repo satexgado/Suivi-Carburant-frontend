@@ -132,7 +132,7 @@
 <footer class="foot">
   <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="skip.emit()">Passer</button>
   @if (kind() === 'besoin' || kind() === 'prix') {
-    <button type="button" class="btn btn--secondary reject" [disabled]="busy()" (click)="reject()">Rejeter</button>
+    <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="reject()"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
   }
   @if (kind() === 'prix') {
     <button type="button" class="btn btn--secondary icon" title="Renvoyer à l’achat" aria-label="Renvoyer à l’achat" [disabled]="busy()" (click)="sendBack()"><i class="fas fa-undo" aria-hidden="true"></i></button>
@@ -141,9 +141,16 @@
     <button type="button" class="btn btn--secondary" [disabled]="!canClose()" title="Possible quand chaque article est reçu en totalité, ou que le reste est abandonné avec un motif" (click)="close()">Clôturer</button>
   }
   @if (kind(); as k) {
-    <button type="button" class="go" [class.go--warning]="k === 'estimer' || k === 'livraison'" [class.go--success]="k === 'besoin' || k === 'prix'" [disabled]="!canSubmit()" (click)="submit()">
-      <span>{{ primaryLabel() }}</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
-    </button>
+    @if (k === 'besoin' || k === 'prix') {
+      <!-- A decision: the same « Valider » button as everywhere else -->
+      <button type="button" class="btn btn--success" [disabled]="!canSubmit()" (click)="submit()">
+        <i class="fas fa-check" aria-hidden="true"></i> {{ primaryLabel() }}
+      </button>
+    } @else {
+      <button type="button" class="go" [class.go--warning]="k === 'estimer' || k === 'livraison'" [disabled]="!canSubmit()" (click)="submit()">
+        <span>{{ primaryLabel() }}</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    }
   }
 </footer>
 

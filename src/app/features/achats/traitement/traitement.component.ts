@@ -117,11 +117,12 @@ export class TraitementComponent implements OnInit {
     }
   }
 
+  /** « Par file » the first time; afterwards the mode the user used last (a stored value of another kind falls back to « Par file »). */
   private storedMode(): TraitementMode {
     try {
-      return localStorage.getItem(MODE_KEY) === 'file' ? 'file' : 'demande';
+      return localStorage.getItem(MODE_KEY) === 'demande' ? 'demande' : 'file';
     } catch {
-      return 'demande';
+      return 'file';
     }
   }
 }

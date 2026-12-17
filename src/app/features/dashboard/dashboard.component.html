@@ -1,7 +1,7 @@
 <div class="page-header">
   <div>
-    <h1 class="text-3xl">Bonjour, {{ authService.currentUser?.name }}</h1>
-    <p class="text-sm page-header__subtitle">{{ todayLabel }} · Voici l'état du parc aujourd'hui</p>
+    <h1 class="text-3xl">Tableau de bord carburant</h1>
+    <p class="text-sm page-header__subtitle">{{ todayLabel }} · L'état du parc et des dépenses de carburant</p>
   </div>
   <div class="dashboard__header-actions">
     <button type="button" class="btn btn--secondary" (click)="pickerOpen.set(true)">
@@ -18,8 +18,8 @@
 @if (todoTiles().length > 0) {
   <div class="dashboard__todo">
     <h2 class="text-lg dashboard__todo-title">À faire</h2>
-    <div class="dashboard__todo-grid">
-      @for (tile of todoTiles(); track tile.key) {
+    <div class="dashboard__todo-grid" [hidden]="todoActive().length === 0">
+      @for (tile of todoActive(); track tile.key) {
         <a class="dashboard__todo-tile" [routerLink]="tile.link" [queryParams]="tile.queryParams ?? {}">
           <div class="dashboard__todo-tile-header">
             <span class="dashboard__todo-tile-icon"><i [class]="tile.icon"></i></span>
@@ -30,6 +30,15 @@
         </a>
       }
     </div>
+    @if (todoQuiet().length > 0) {
+      <p class="text-sm dashboard__todo-quiet" [class.dashboard__todo-quiet--alone]="todoActive().length === 0">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span class="dashboard__todo-quiet-lead">{{ todoActive().length === 0 ? 'Tout est à jour :' : 'Rien à faire :' }}</span>
+        @for (tile of todoQuiet(); track tile.key; let last = $last) {
+          <a class="dashboard__todo-quiet-link" [routerLink]="tile.link" [queryParams]="tile.queryParams ?? {}">{{ tile.label }}</a>{{ last ? '' : ' ·' }}
+        }
+      </p>
+    }
   </div>
 }
 

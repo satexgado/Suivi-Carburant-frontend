@@ -16,7 +16,7 @@ export interface ReceptionLigne {
   annulee: boolean;
 }
 
-export const URGENCE_LABELS: Record<Urgence, string> = { normale: 'Normale', urgente: 'Urgente', bloquant: 'Bloquant' };
+export const URGENCE_LABELS: Record<Urgence, string> = { normale: 'Normale', urgente: 'Urgente', bloquant: 'Bloquante' };
 
 export interface LigneDemande {
   id: number;
@@ -25,7 +25,8 @@ export interface LigneDemande {
   libelle: string;
   quantite: number;
   unite: string;
-  modeSuivi: 'unite' | 'quantite';
+  /** Null for a new (free-typed) article until an administrator links it to the catalogue. */
+  modeSuivi: 'unite' | 'quantite' | null;
   nouvelArticle: boolean;
   photoFichierId: number | null;
   livraison: LivraisonStatut;

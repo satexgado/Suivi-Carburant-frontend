@@ -458,6 +458,14 @@
     outline: none;
     box-shadow: var(--shadow-focus);
   }
+
+  // DC-31: the 36px avatar stays as drawn, its button grows to the 44px of the other topbar buttons on phones.
+  @include bp.until(md) {
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 .topbar__avatar {

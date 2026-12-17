@@ -81,6 +81,15 @@ export class FormDraftService {
     };
   }
 
+  /** What a form left on this device, without attaching to it (the Accueil offers « Terminer la saisie commencée »). */
+  peek(formKey: string): { value: unknown; savedAt: Date } | null {
+    const record = this.readDraft(this.storageKey(formKey));
+    if (!record) return null;
+    const savedAt = new Date(record.savedAt);
+
+    return Number.isNaN(savedAt.getTime()) ? null : { value: record.value, savedAt };
+  }
+
   private storageKey(formKey: string): string {
     const userId = this.authService.currentUser?.id ?? 'anon';
     return `draft:${userId}:${formKey}`;
