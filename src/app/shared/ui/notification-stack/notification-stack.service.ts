@@ -58,6 +58,14 @@ export class NotificationStackService {
   private readonly entries = new Map<number, StackEntry>();
 
   push(options: PushOptions): number {
+    // The same plain message already on screen (several requests failing at once) is shown once, its countdown restarted.
+    if (!options.onExpire && !options.onAction) {
+      const twin = this.items().find((i) => i.variant === options.variant && i.title === options.title && i.message === options.message);
+      if (twin) {
+        this.restart(twin.id);
+        return twin.id;
+      }
+    }
     const id = ++this.nextId;
     const durationMs = options.durationMs ?? 5000;
 
@@ -75,6 +83,15 @@ export class NotificationStackService {
     ]);
     this.armTimer(id);
     return id;
+  }
+
+  private restart(id: number): void {
+    const entry = this.entries.get(id);
+    const item = this.items().find((i) => i.id === id);
+    if (!entry || !item) return;
+    this.clearTimer(entry);
+    entry.remainingMs = item.durationMs;
+    if (!item.paused) this.armTimer(id);
   }
 
   /** ✕ button, or a forced flush — settles the item and runs its onExpire (a no-op for plain notifications). */

@@ -11,7 +11,7 @@
     (restore)="restoreDraft()"
     (discard)="draft.discard()"
   />
-  <form [formGroup]="form" (ngSubmit)="submit()" class="vehicle-form">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="vehicle-form" appUnsavedGuard>
     <div class="form-sections">
       <ds-card class="form-section">
         <div class="form-section__header form-section__header--divided">

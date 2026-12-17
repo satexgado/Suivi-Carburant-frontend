@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from '../../core/unsaved/unsaved-changes.service';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
@@ -12,6 +13,7 @@ export const DOCUMENT_TYPES_ROUTES: Routes = [
   },
   {
     path: 'new',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () =>
       import('./form/document-type-form.component').then((m) => m.DocumentTypeFormComponent),
     canActivate: [permissionGuard],
@@ -19,6 +21,7 @@ export const DOCUMENT_TYPES_ROUTES: Routes = [
   },
   {
     path: ':id/edit',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () =>
       import('./form/document-type-form.component').then((m) => m.DocumentTypeFormComponent),
     canActivate: [permissionGuard],

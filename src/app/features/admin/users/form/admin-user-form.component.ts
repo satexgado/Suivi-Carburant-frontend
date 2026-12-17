@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../../core/unsaved/unsaved-guard.directive';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,11 +14,12 @@ import { FormDraftHandle, FormDraftService } from '../../../../core/services/for
 
 @Component({
   selector: 'app-admin-user-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DraftRecoveryBannerComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent, DraftRecoveryBannerComponent],
   templateUrl: './admin-user-form.component.html',
   styleUrl: './admin-user-form.component.scss',
 })
 export class AdminUserFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly userService = inject(AdminUserService);
   private readonly roleService = inject(RoleService);
@@ -119,6 +122,7 @@ export class AdminUserFormComponent implements OnInit {
 
     request.subscribe({
       next: () => {
+        this.unsaved.markSaved();
         this.notifications.success(id ? 'Utilisateur modifié.' : 'Utilisateur créé.');
         this.draft.clear();
         this.router.navigate(['/admin/users']);

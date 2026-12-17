@@ -8,4 +8,6 @@ export interface DemandeNavState {
   query?: Record<string, string | number | boolean | undefined>;
   vehicleId?: number;
   chauffeurId?: number;
+  /** Set by the Saisie right after it created this demande: the page offers « Saisir une autre demande ». */
+  justCreated?: boolean;
 }

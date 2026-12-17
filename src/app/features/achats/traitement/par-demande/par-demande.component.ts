@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe, LowerCasePipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -41,7 +42,7 @@ const PAGE_SIZE = 50;
  */
 @Component({
   selector: 'app-par-demande',
-  imports: [DatePipe, DecimalPipe, LowerCasePipe, FcfaPipe, EmptyStateComponent, DsAvatarComponent, DsBadgeComponent, DemandeActionDrawerComponent],
+  imports: [LoadErrorComponent, DatePipe, DecimalPipe, LowerCasePipe, FcfaPipe, EmptyStateComponent, DsAvatarComponent, DsBadgeComponent, DemandeActionDrawerComponent],
   templateUrl: './par-demande.component.html',
   styleUrl: './par-demande.component.scss',
 })
@@ -152,7 +153,7 @@ export class ParDemandeComponent {
     this.tab.set(tab);
   }
 
-  private reload(keepSelection = false): void {
+  protected reload(keepSelection = false): void {
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.failed.set(false);

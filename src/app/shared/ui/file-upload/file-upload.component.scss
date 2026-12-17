@@ -40,6 +40,17 @@
   }
 }
 
+// DC-10 — three stacked 200px cards meant a long scroll on a phone: tighter padding under 768px.
+@media (max-width: 767px) {
+  .file-upload__content {
+    padding: var(--space-4);
+  }
+
+  .file-upload__icon {
+    margin-bottom: var(--space-2);
+  }
+}
+
 .file-upload__icon {
   font-size: 2rem;
   color: var(--color-accent);

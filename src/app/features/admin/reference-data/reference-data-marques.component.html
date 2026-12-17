@@ -41,7 +41,9 @@
     </div>
 
     <ul class="ref-data-list">
-      @if (marquesLoading()) {
+      @if (marquesFailed()) {
+        <app-load-error title="Impossible de charger les marques" (retry)="loadMarques()" />
+      } @else if (marquesLoading()) {
         @for (i of [1, 2, 3]; track i) {
           <li class="ref-data-row">
             <span class="skeleton skeleton--text skeleton--ref-label"></span>
@@ -136,7 +138,9 @@
     </div>
 
     <ul class="ref-data-list">
-      @if (modelesLoading()) {
+      @if (modelesFailed()) {
+        <app-load-error title="Impossible de charger les modèles" (retry)="loadModeles()" />
+      } @else if (modelesLoading()) {
         @for (i of [1, 2, 3]; track i) {
           <li class="ref-data-row">
             <span class="skeleton skeleton--text skeleton--ref-label"></span>

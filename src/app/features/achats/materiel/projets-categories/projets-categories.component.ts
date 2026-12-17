@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ type Mesure = 'pieces' | 'valeur' | 'mauvais';
  */
 @Component({
   selector: 'app-projets-categories',
-  imports: [FormsModule, RouterLink, EmptyStateComponent],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, EmptyStateComponent],
   templateUrl: './projets-categories.component.html',
   styleUrl: './projets-categories.component.scss',
 })
@@ -25,6 +26,7 @@ export class ProjetsCategoriesComponent implements OnInit {
 
   protected readonly data = signal<ProjetsCategories | null>(null);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly exporting = signal(false);
   protected readonly region = signal<number | ''>('');
   protected readonly mesure = signal<Mesure>('pieces');
@@ -55,6 +57,7 @@ export class ProjetsCategoriesComponent implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.service.projetsCategories(this.region() || null).subscribe({
       next: (d) => {
         this.data.set(d);
@@ -62,7 +65,10 @@ export class ProjetsCategoriesComponent implements OnInit {
         if (!d.prixVisibles && this.mesure() === 'valeur') this.mesure.set('pieces');
         this.choix.set(this.parDefaut(d));
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 

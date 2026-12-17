@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -73,7 +74,7 @@ interface TrackedRow {
  */
 @Component({
   selector: 'app-import-export',
-  imports: [PluralPipe,
+  imports: [LoadErrorComponent, PluralPipe,
     DatePipe,
     NgTemplateOutlet,
     ReactiveFormsModule,
@@ -193,6 +194,7 @@ export class ImportExportComponent implements OnInit {
   });
 
   protected readonly logs = signal<ImportLog[]>([]);
+  protected readonly logsFailed = signal(false);
   protected readonly logsMeta = signal<PaginationMeta | null>(null);
   private logsPage = 1;
 
@@ -385,10 +387,14 @@ export class ImportExportComponent implements OnInit {
     return { current_page: page, last_page: lastPage, per_page: PAGE_SIZE, total, from, to: Math.min(page * PAGE_SIZE, total) };
   }
 
-  private loadLogs(): void {
-    this.service.listLogs({ page: this.logsPage, per_page: 10 }).subscribe((response) => {
-      this.logs.set(response.data);
-      this.logsMeta.set(response.meta);
+  protected loadLogs(): void {
+    this.logsFailed.set(false);
+    this.service.listLogs({ page: this.logsPage, per_page: 10 }).subscribe({
+      next: (response) => {
+        this.logs.set(response.data);
+        this.logsMeta.set(response.meta);
+      },
+      error: () => this.logsFailed.set(true),
     });
   }
 }

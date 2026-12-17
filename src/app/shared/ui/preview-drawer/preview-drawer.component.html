@@ -1,5 +1,5 @@
 @if (open()) {
-  <div class="overlay-backdrop preview-drawer__backdrop" (click)="close()"></div>
+  <div class="overlay-backdrop preview-drawer__backdrop" (click)="onBackdrop()"></div>
   <aside
     class="preview-drawer__panel"
     [class.preview-drawer__panel--wide]="wide()"
@@ -8,6 +8,8 @@
     [attr.aria-label]="title()"
     cdkTrapFocus
     cdkTrapFocusAutoCapture
+    (input)="noter($event)"
+    (change)="noter($event)"
   >
     <div class="overlay-header">
       <h2 class="text-lg">{{ title() }}</h2>

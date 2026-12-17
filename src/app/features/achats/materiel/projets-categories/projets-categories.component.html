@@ -14,7 +14,9 @@
   </div>
 </div>
 
-@if (loading() && !data()) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger ce tableau" (retry)="load()" />
+} @else if (loading() && !data()) {
   <p class="text-sm">Chargement…</p>
 } @else if (data(); as d) {
   @if (d.projets.length === 0) {

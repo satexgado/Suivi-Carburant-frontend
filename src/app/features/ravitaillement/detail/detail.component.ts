@@ -133,9 +133,13 @@ export class DetailComponent implements OnInit {
     );
   }
 
+  /** DC-12 — the demande was just created from the Saisie: offer to enter the next one straight away. */
+  protected readonly justCreated = signal(false);
+
   ngOnInit(): void {
     const state = history.state as DemandeNavState | undefined;
-    this.navState = state;
+    this.navState = state ? { ...state, justCreated: undefined } : state;
+    this.justCreated.set(state?.justCreated === true);
     if (state?.from === 'vehicule' && state.vehicleId) {
       this.backTo.set({ path: `/vehicles/${state.vehicleId}`, label: 'Véhicule' });
     } else if (state?.from === 'chauffeur' && state.chauffeurId) {

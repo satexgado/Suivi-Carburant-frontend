@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, filter, of, switchMap, tap } from 'rxjs';
@@ -43,7 +44,7 @@ const currentMonth = () => localIso(new Date()).slice(0, 7);
 @Component({
   selector: 'app-export-ravitaillement',
   standalone: true,
-  imports: [DsCardComponent, DsDropdownMenuComponent, PeriodPillComponent, PreviewDrawerComponent],
+  imports: [LoadErrorComponent, DsCardComponent, DsDropdownMenuComponent, PeriodPillComponent, PreviewDrawerComponent],
   templateUrl: './export-ravitaillement.component.html',
   styleUrl: './export-ravitaillement.component.scss',
 })
@@ -242,7 +243,8 @@ export class ExportRavitaillementComponent {
     return name !== '' && this.pickerItems().some((item) => item.label.toLowerCase() === name && item.choice.key !== editing);
   });
 
-  constructor() {
+  protected chargerCatalogue(): void {
+    this.catalogueFailed.set(false);
     this.service
       .catalogue()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -253,6 +255,10 @@ export class ExportRavitaillementComponent {
         },
         error: () => this.catalogueFailed.set(true),
       });
+  }
+
+  constructor() {
+    this.chargerCatalogue();
 
     this.referenceData
       .get()

@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,11 +25,12 @@ const ETATS: Record<MaterielEtat, string> = { bon: 'Bon', moyen: 'Moyen', mauvai
  */
 @Component({
   selector: 'app-parc-existant',
-  imports: [FormsModule, RouterLink, DecimalPipe, DsBadgeComponent, DsCardComponent],
+  imports: [UnsavedGuardDirective, FormsModule, RouterLink, DecimalPipe, DsBadgeComponent, DsCardComponent],
   templateUrl: './parc-existant.component.html',
   styleUrls: ['../materiel.shared.scss', './parc-existant.component.scss'],
 })
 export class ParcExistantComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly service = inject(MaterielService);
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
@@ -169,6 +172,7 @@ export class ParcExistantComponent implements OnInit {
         this.resultat.set(r);
         this.phase.set('fini');
         this.chargerAjouts();
+        this.unsaved.markSaved();
         this.notifications.success(`${r.pieces} pièce(s) et ${r.stocks} stock(s) ajouté(s) à l’inventaire.`);
       },
       error: () => this.busy.set(false),
@@ -248,6 +252,7 @@ export class ParcExistantComponent implements OnInit {
     this.service.importerParc([ligne], this.photos()).subscribe({
       next: (r) => {
         this.busy.set(false);
+        this.unsaved.markSaved();
         this.notifications.success(r.pieces > 0 ? `${r.pieces} pièce${r.pieces > 1 ? 's' : ''} ajoutée${r.pieces > 1 ? 's' : ''} à l’inventaire.` : 'Stock ajouté à l’inventaire.');
         if (ensuite === 'voir') {
           void this.router.navigate(['/achats/inventaire']);

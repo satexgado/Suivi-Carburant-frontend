@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -25,7 +26,7 @@ const RECENTS_MAX = 5;
  */
 @Component({
   selector: 'app-par-article',
-  imports: [ApercuLinkDirective, FormsModule, DsSearchableSelectComponent, EmptyStateComponent, FcfaPipe],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsSearchableSelectComponent, EmptyStateComponent, FcfaPipe],
   templateUrl: './par-article.component.html',
   styleUrl: './par-article.component.scss',
 })
@@ -35,6 +36,7 @@ export class ParArticleComponent implements OnInit {
 
   protected readonly data = signal<MaterielParArticle | null>(null);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly switching = signal(false);
   protected readonly exporting = signal(false);
 
@@ -113,8 +115,9 @@ export class ParArticleComponent implements OnInit {
     this.load(this.recents()[0] ?? null);
   }
 
-  private load(articleId: number | null): void {
+  protected load(articleId: number | null): void {
     this.switching.set(true);
+    this.loadFailed.set(false);
     this.service.parArticle(articleId).subscribe({
       next: (d) => {
         this.data.set(d);
@@ -123,6 +126,7 @@ export class ParArticleComponent implements OnInit {
         this.switching.set(false);
       },
       error: () => {
+        this.loadFailed.set(true);
         this.loading.set(false);
         this.switching.set(false);
       },

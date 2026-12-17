@@ -11,7 +11,7 @@
     @if (loading() && rows().length === 0) {
       <p class="state text-sm">Chargement…</p>
     } @else if (failed()) {
-      <p class="state text-sm">Impossible de charger les demandes. Réessayez dans un instant.</p>
+      <app-load-error title="Impossible de charger les demandes" (retry)="reload()" />
     } @else if (rows().length === 0) {
       <app-empty-state icon="fas fa-check-circle" title="Rien à traiter" message="Aucune demande ne correspond : tout est à jour, ou les filtres sont trop serrés." />
     } @else {

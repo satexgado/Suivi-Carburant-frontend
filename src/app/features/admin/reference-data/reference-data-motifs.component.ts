@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MotifService } from './data/motif.service';
@@ -23,7 +24,7 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
  */
 @Component({
   selector: 'app-reference-data-motifs',
-  imports: [FormsModule, DsCardComponent],
+  imports: [LoadErrorComponent, FormsModule, DsCardComponent],
   templateUrl: './reference-data-motifs.component.html',
   styleUrl: './reference-data-motifs.component.scss',
 })
@@ -40,6 +41,7 @@ export class ReferenceDataMotifsComponent implements OnInit {
   protected readonly projets = signal<AdminProjet[]>([]);
   protected readonly typesVehicule = signal<AdminTypeVehicule[]>([]);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
 
   protected readonly newMotifName = signal('');
   protected readonly newProjetName = signal('');
@@ -56,14 +58,18 @@ export class ReferenceDataMotifsComponent implements OnInit {
     this.reload();
   }
 
-  private reload(): void {
+  protected reload(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.motifService.list().subscribe({
       next: (motifs) => {
         this.motifs.set(motifs.filter((m) => !this.undoToast.isPending(`motifs:${m.id}`)));
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
     this.projetsService.list().subscribe((projets) => this.projets.set(projets.filter((p) => !this.undoToast.isPending(`projets:${p.id}`))));
     this.typeVehiculeService

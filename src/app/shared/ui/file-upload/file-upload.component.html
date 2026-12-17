@@ -27,7 +27,7 @@
   >
     <i class="fas fa-cloud-upload-alt file-upload__icon"></i>
     <p class="file-upload__label">{{ fileLabel() }}</p>
-    <p class="file-upload__hint">{{ hint() }}</p>
+    <p class="file-upload__hint">{{ hintText() }}</p>
     @if (selectedFile(); as file) {
       @if (isImagePreview() && previewUrl(); as url) {
         <img [src]="url" [alt]="file.name" class="file-upload__thumbnail" />

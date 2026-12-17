@@ -11,7 +11,7 @@
   <p class="text-sm">Chargement…</p>
 } @else {
   <ds-card class="settings-card">
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form [formGroup]="form" (ngSubmit)="submit()" appUnsavedGuard>
       <div class="settings-grid">
         <label class="settings-field">
           Plafond autorisé (FCFA)

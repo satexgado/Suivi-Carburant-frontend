@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -55,7 +56,7 @@ const GROUP_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-activity-log-list',
-  imports: [
+  imports: [LoadErrorComponent, 
     DatePipe,
     EmptyStateComponent,
     DsCardComponent,
@@ -83,6 +84,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
   protected readonly rows = signal<ActivityLog[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
   protected readonly search = signal('');
   protected readonly actorFilter = signal('');
   protected readonly actionFilter = signal('');
@@ -160,6 +162,7 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
     }
 
     this.loading.set(true);
+    this.loadFailed.set(false);
     forkJoin({
       logs: this.activityLogService.list(this.filter),
       actors: this.userService.list({ per_page: 100 }),
@@ -176,7 +179,10 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
           setTimeout(() => window.scrollTo({ top: savedScrollTop }));
         }
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
     this.loadSparkline();
   }
@@ -282,15 +288,19 @@ export class ActivityLogListComponent implements OnInit, OnDestroy {
     }));
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.activityLogService.list(this.filter).subscribe({
       next: (response) => {
         this.rows.set(response.data);
         this.meta.set(response.meta);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
     this.loadSparkline();
   }

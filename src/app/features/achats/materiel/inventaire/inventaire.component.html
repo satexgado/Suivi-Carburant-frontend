@@ -23,8 +23,8 @@
 <ds-card class="inv-card">
   <div class="bar" role="search">
     <div class="seg" role="tablist" aria-label="Type de matériel">
-      <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'unite'" [attr.aria-selected]="onglet() === 'unite'" (click)="setOnglet('unite')">À l’unité · {{ total() }}</button>
-      <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'consommables'" [attr.aria-selected]="onglet() === 'consommables'" (click)="setOnglet('consommables')">Consommables · {{ stocks().length }}</button>
+      <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'unite'" [attr.aria-selected]="onglet() === 'unite'" (click)="setOnglet('unite')">À l’unité{{ loadFailed() ? '' : ' · ' + total() }}</button>
+      <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'consommables'" [attr.aria-selected]="onglet() === 'consommables'" (click)="setOnglet('consommables')">Consommables{{ loadFailed() ? '' : ' · ' + stocks().length }}</button>
     </div>
 
     <label class="search">
@@ -78,7 +78,9 @@
     <app-materiel-mouvement-form mode="remise" [materiel]="r.materiel" [stock]="r.stock" (done)="remiseDone()" (cancelled)="remise.set(null)" />
   }
 
-  @if (loading()) {
+  @if (loadFailed()) {
+  <app-load-error title="Impossible de charger l’inventaire" (retry)="reload(); loadTableau()" />
+} @else if (loading()) {
     <p class="text-sm pad">Chargement…</p>
   } @else if (onglet() === 'unite') {
     @if (rows().length === 0) {
@@ -163,7 +165,7 @@
                 <td class="num c-qte">{{ s.quantite }} {{ s.unite }}</td>
                 <td class="num c-act">
                   @if (canManage() && s.enStock) {
-                    <button type="button" class="btn btn--secondary btn--small" (click)="remise.set({ materiel: null, stock: s })">Remettre</button>
+                    <button type="button" class="btn btn--secondary btn--small" (click)="remettreStock(s)">Remettre</button>
                   }
                 </td>
               </tr>

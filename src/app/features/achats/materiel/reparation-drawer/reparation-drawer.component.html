@@ -1,4 +1,4 @@
-<app-preview-drawer [open]="!!mode() && !!materiel()" [title]="title()" [fill]="true" (closed)="close()">
+<app-preview-drawer guard [open]="!!mode() && !!materiel()" [title]="title()" [fill]="true" (closed)="close()">
   @if (materiel(); as m) {
     <form class="rep" (ngSubmit)="send()">
       <div class="rep__body">

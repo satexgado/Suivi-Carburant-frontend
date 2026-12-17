@@ -1,4 +1,4 @@
-<app-preview-drawer [open]="open()" [title]="action() ? titles[action()!] : ''" [wide]="action() === 'estimation' || action() === 'livraison'" [fill]="true" (closed)="close()">
+<app-preview-drawer guard [open]="open()" [title]="action() ? titles[action()!] : ''" [wide]="action() === 'estimation' || action() === 'livraison'" [fill]="true" (closed)="close()">
   @if (demande(); as d) {
     <form class="act" (ngSubmit)="$event.preventDefault()">
       <datalist id="act-fournisseurs">

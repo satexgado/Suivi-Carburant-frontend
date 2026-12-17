@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,11 +12,12 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 
 @Component({
   selector: 'app-chauffeur-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './chauffeur-form.component.html',
   styleUrl: './chauffeur-form.component.scss',
 })
 export class ChauffeurFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly chauffeurService = inject(ChauffeurService);
   private readonly demandeCarburantService = inject(DemandeCarburantService);
@@ -91,6 +94,7 @@ export class ChauffeurFormComponent implements OnInit {
 
     request.subscribe({
       next: (chauffeur) => {
+        this.unsaved.markSaved();
         this.notifications.success(id ? 'Chauffeur modifié.' : 'Chauffeur créé.');
         // Creating a chauffeur can retroactively relink orphan demandes — keep the sidebar badge honest (audit B-08).
         if (!id) this.badges.refreshUnlinked();

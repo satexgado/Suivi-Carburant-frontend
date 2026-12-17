@@ -1,4 +1,4 @@
-<app-preview-drawer [open]="open() && !!materiel()" title="Signaler l’état" [fill]="true" (closed)="close()">
+<app-preview-drawer guard [open]="open() && !!materiel()" title="Signaler l’état" [fill]="true" (closed)="close()">
   @if (materiel(); as m) {
   <form class="etat" (ngSubmit)="send()">
       <div class="etat__body">

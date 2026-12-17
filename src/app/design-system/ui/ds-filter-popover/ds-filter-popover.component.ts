@@ -1,4 +1,6 @@
-import { Component, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, contentChild, inject, input, output, signal } from '@angular/core';
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedEntry } from '../../../core/unsaved/unsaved-entry';
 
 /**
  * Generic "Filtres" trigger + popover panel — generalizes the hand-rolled
@@ -17,6 +19,23 @@ import { Component, ElementRef, HostListener, inject, input, output, signal } fr
 })
 export class DsFilterPopoverComponent {
   private readonly elementRef = inject(ElementRef);
+  private readonly unsaved = inject(UnsavedChangesService);
+  /** A form in the panel, if it holds one: closing it then asks first. */
+  private readonly entry = contentChild(UnsavedEntry);
+  private asking = false;
+
+  constructor() {
+    // In the capture phase: with something typed, a click beside the panel only asks — it does not also do what it landed on.
+    const beside = (event: Event) => {
+      const target = event.target as Element;
+      if (!this.open() || !this.entry()?.isDirty() || this.elementRef.nativeElement.contains(target) || target.closest('app-confirm-dialog')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.requestClose();
+    };
+    document.addEventListener('click', beside, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('click', beside, true));
+  }
 
   readonly icon = input('fas fa-sliders-h');
   readonly label = input('Filtres');
@@ -41,12 +60,30 @@ export class DsFilterPopoverComponent {
   protected readonly open = signal(false);
 
   protected toggle(): void {
-    this.setOpen(!this.open());
+    if (this.open()) this.requestClose();
+    else this.setOpen(true);
   }
 
   /** Closes the panel (a form inside it that is done or cancelled). */
   close(): void {
     this.setOpen(false);
+  }
+
+  private requestClose(): void {
+    const entry = this.entry();
+    if (!entry?.isDirty()) {
+      this.setOpen(false);
+      return;
+    }
+    if (this.asking) return;
+    this.asking = true;
+    this.unsaved.askDiscard().subscribe((yes) => {
+      // Released after the answering click or key has finished travelling, so that it does not ask again.
+      setTimeout(() => (this.asking = false));
+      if (!yes) return;
+      entry.discard();
+      this.setOpen(false);
+    });
   }
 
   private setOpen(value: boolean): void {
@@ -57,13 +94,17 @@ export class DsFilterPopoverComponent {
 
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
+    // Answering a question (here or elsewhere) is not a click « beside » the panel.
+    if (target instanceof Element && target.closest('app-confirm-dialog')) return;
     if (this.open() && target instanceof Node && !this.elementRef.nativeElement.contains(target)) {
-      this.setOpen(false);
+      this.requestClose();
     }
   }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.setOpen(false);
+    // Escape first answers the question on screen.
+    if (document.querySelector('.confirm-dialog__panel')) return;
+    this.requestClose();
   }
 }

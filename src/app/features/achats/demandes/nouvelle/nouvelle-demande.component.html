@@ -6,10 +6,12 @@
   </p>
 </div>
 
-@if (!options()) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger le formulaire" (retry)="chargerOptions()" />
+} @else if (!options()) {
   <p class="text-sm">Chargement…</p>
 } @else {
-  <form class="layout" (ngSubmit)="submit()">
+  <form class="layout" (ngSubmit)="submit()" appUnsavedGuard>
     <div class="main">
       <ds-card>
         <h2 class="block-title">Projet et besoin</h2>

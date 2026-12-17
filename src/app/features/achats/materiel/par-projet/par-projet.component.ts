@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -16,7 +17,7 @@ import { Filtres, Mode, SANS_SITE, filtrerPieces, filtrerStocks, grouperParDeten
  */
 @Component({
   selector: 'app-par-projet',
-  imports: [ApercuLinkDirective, FormsModule, EmptyStateComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, EmptyStateComponent],
   templateUrl: './par-projet.component.html',
   styleUrl: './par-projet.component.scss',
 })
@@ -25,6 +26,7 @@ export class ParProjetComponent implements OnInit {
 
   protected readonly data = signal<MaterielParProjet | null>(null);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly switching = signal(false);
   protected readonly exporting = signal(false);
 
@@ -65,8 +67,9 @@ export class ParProjetComponent implements OnInit {
     this.load(null);
   }
 
-  private load(projetId: number | null): void {
+  protected load(projetId: number | null): void {
     this.switching.set(true);
+    this.loadFailed.set(false);
     this.service.parProjet(projetId).subscribe({
       next: (d) => {
         this.data.set(d);
@@ -74,6 +77,7 @@ export class ParProjetComponent implements OnInit {
         this.switching.set(false);
       },
       error: () => {
+        this.loadFailed.set(true);
         this.loading.set(false);
         this.switching.set(false);
       },

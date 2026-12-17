@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from '../../core/unsaved/unsaved-changes.service';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
@@ -30,6 +31,7 @@ export const ACHATS_ROUTES: Routes = [
   },
   {
     path: 'demandes/nouvelle',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./demandes/nouvelle/nouvelle-demande.component').then((m) => m.NouvelleDemandeComponent),
     canActivate: [permissionGuard],
     data: { title: 'Nouvelle demande de matériel', permissions: [Permission.MaterielDemander] },
@@ -66,6 +68,7 @@ export const ACHATS_ROUTES: Routes = [
   },
   {
     path: 'inventaire',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./materiel/inventaire/inventaire.component').then((m) => m.InventaireComponent),
     canActivate: [permissionGuard],
     data: { title: 'Inventaire du matériel', permissions: VIEWERS_ALL },
@@ -90,12 +93,14 @@ export const ACHATS_ROUTES: Routes = [
   },
   {
     path: 'inventaire/ajouter',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./materiel/parc-existant/parc-existant.component').then((m) => m.ParcExistantComponent),
     canActivate: [permissionGuard],
     data: { title: 'Ajouter du matériel existant', permissions: [Permission.MaterielApprovisionner] },
   },
   {
     path: 'inventaire/:id',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./materiel/fiche/fiche-materiel.component').then((m) => m.FicheMaterielComponent),
     canActivate: [permissionGuard],
     // The holder of a piece opens it from « Mon matériel » without seeing the whole inventory (the server narrows the file).

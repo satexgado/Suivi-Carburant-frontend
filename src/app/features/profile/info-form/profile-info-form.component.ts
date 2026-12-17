@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,11 +10,12 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 
 @Component({
   selector: 'app-profile-info-form',
-  imports: [ReactiveFormsModule, DsCardComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, DsCardComponent],
   templateUrl: './profile-info-form.component.html',
   styleUrl: './profile-info-form.component.scss',
 })
 export class ProfileInfoFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly authService = inject(AuthService);
   private readonly notifications = inject(NotificationService);
@@ -87,6 +90,7 @@ export class ProfileInfoFormComponent implements OnInit {
       })
       .subscribe({
         next: () => {
+          this.unsaved.markSaved();
           this.notifications.success('Profil mis à jour.');
           this.saving.set(false);
           this.form.patchValue({ currentPassword: '', password: '', passwordConfirmation: '' });

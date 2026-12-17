@@ -61,6 +61,11 @@ export class DemandeDossierComponent {
   /** The side panel open on this request (estimate, decide, real prices, delivery…). */
   protected readonly drawer = signal<DemandeAction | null>(null);
 
+  /** Opens one of the action forms from outside (the side panel's action bar). */
+  ouvrirAction(action: NonNullable<DemandeAction>): void {
+    this.drawer.set(action);
+  }
+
   protected readonly badge = computed<{ label: string; variant: DsBadgeVariant }>(() => statutBadge(this.demande()));
   protected readonly showPrices = computed(() => this.demande().totalEstime !== undefined);
 

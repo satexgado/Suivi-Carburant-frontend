@@ -16,7 +16,7 @@
 </div>
 
 @if (failed() && !data()) {
-  <div class="ad-card"><app-empty-state icon="fas fa-chart-line" title="Tableau de bord indisponible" message="Les chiffres n’ont pas pu être chargés. Réessayez dans un instant." /></div>
+  <div class="ad-card"><app-load-error title="Tableau de bord indisponible" (retry)="recharger()" /></div>
 } @else if (data(); as d) {
   <div class="ad-body" [class.ad-body--loading]="loading()">
     <div class="ad-kpis">

@@ -32,7 +32,7 @@
   }
 
   <div class="mvt__actions">
-    <button type="button" class="btn btn--secondary" (click)="cancelled.emit()">Annuler</button>
+    <button type="button" class="btn btn--secondary" (click)="annuler()">Annuler</button>
     <button type="submit" class="btn btn--primary" [disabled]="!valid()">{{ mode() === 'retour' ? 'Remettre au stock' : 'Envoyer' }}</button>
   </div>
 </form>

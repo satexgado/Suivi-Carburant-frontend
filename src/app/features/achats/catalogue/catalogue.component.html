@@ -15,7 +15,7 @@
   </div>
 }
 
-<app-preview-drawer [open]="linking()" title="Rattacher au catalogue" [fill]="true" (closed)="closeLinking()">
+<app-preview-drawer guard [open]="linking()" title="Rattacher au catalogue" [fill]="true" (closed)="closeLinking()">
   <div class="drw">
     <div class="drw__body">
       <p class="text-sm catalogue-hint">Choisissez l'article du catalogue qui correspond à chaque nom. Toutes les lignes de demande qui portent ce nom y sont rattachées ; seuls les articles du même mode de suivi sont proposés.</p>
@@ -52,7 +52,7 @@
   </div>
 </app-preview-drawer>
 
-<app-preview-drawer [open]="editing() === 'new'" title="Nouvel article" [fill]="true" (closed)="closeForm()">
+<app-preview-drawer guard [open]="editing() === 'new'" title="Nouvel article" [fill]="true" (closed)="closeForm()">
   <form class="drw" (ngSubmit)="save()">
     <div class="drw__body">
       <div class="field">
@@ -126,7 +126,9 @@
     }
   </div>
 
-  @if (loading()) {
+  @if (loadFailed()) {
+  <app-load-error title="Impossible de charger le catalogue" (retry)="reload()" />
+} @else if (loading()) {
     <p class="text-sm catalogue-pad">Chargement…</p>
   } @else if (articles().length === 0) {
     <p class="text-sm catalogue-empty catalogue-pad">

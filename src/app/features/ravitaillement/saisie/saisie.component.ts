@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -78,7 +80,7 @@ const FIELD_STEP: Record<string, 0 | 1 | 2> = {
 
 @Component({
   selector: 'app-saisie',
-  imports: [
+  imports: [UnsavedGuardDirective, 
     ReactiveFormsModule,
     NgTemplateOutlet,
     DsCardComponent,
@@ -93,6 +95,7 @@ const FIELD_STEP: Record<string, 0 | 1 | 2> = {
   styleUrl: './saisie.component.scss',
 })
 export class SaisieComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly referenceDataService = inject(ReferenceDataService);
@@ -269,6 +272,10 @@ export class SaisieComponent implements OnInit {
   // « Refaire » value.
   protected readonly autofillSources = signal<Partial<Record<AutofillField, AutofillSource>>>({});
   protected readonly vehicleContext = signal<SaisieContext | null>(null);
+  /** True while the history of the typed matricule is being fetched. */
+  private readonly vehicleContextLoading = signal(false);
+  /** DC-06 — a matricule is typed and the vehicle lookup / its history has not answered yet: the « Référence véhicule » panel says so instead of announcing « non reconnu » or « aucun historique ». */
+  protected readonly vehicleChecking = computed(() => !!this.formValue().matricule && (!this.matriculeResolutionDone() || this.vehicleContextLoading()));
   protected readonly chauffeurContext = signal<SaisieContext | null>(null);
   private readonly contextCache = new Map<string, SaisieContext>();
   /** Re-arms the pickers' suggestions (ds-searchable-select's suggestionsKey) whenever the context they rank by changes. */
@@ -323,7 +330,12 @@ export class SaisieComponent implements OnInit {
       if (attempted && this.invalidFieldsCountForStep(index as 0 | 1 | 2) > 0) {
         return { label, state: 'error' as const };
       }
-      return { label, state: index === step ? 'current' : index < step ? 'done' : ('upcoming' as const) };
+      // DC-01 — a step is only « done » when it really is complete: a passed step that still has
+      // required fields (draft restored, field cleared afterwards) goes back to « upcoming ».
+      if (index < step) {
+        return { label, state: this.invalidFieldsCountForStep(index as 0 | 1 | 2) === 0 ? ('done' as const) : ('upcoming' as const) };
+      }
+      return { label, state: index === step ? 'current' : ('upcoming' as const) };
     });
   });
 
@@ -348,8 +360,9 @@ export class SaisieComponent implements OnInit {
       return `${remaining} champ${remaining > 1 ? 's' : ''} requis restant${remaining > 1 ? 's' : ''}`;
     }
     if (this.previewLoading()) return 'Vérification…';
-    const count = this.previewAnomalies().length;
-    if (count === 0) return 'Aucune anomalie détectée';
+    const count = this.previewAlerts().length;
+    const photos = this.previewPhotoTodos().length;
+    if (count === 0) return photos > 0 ? `Aucune anomalie · ${photos} photo${photos > 1 ? 's' : ''} à joindre` : 'Aucune anomalie détectée';
     return `${count} anomalie${count > 1 ? 's' : ''} détectée${count > 1 ? 's' : ''}`;
   });
 
@@ -490,6 +503,14 @@ export class SaisieComponent implements OnInit {
 
   // "Contrôle automatique" live preview.
   protected readonly previewAnomalies = signal<Anomalie[]>([]);
+  /** DC-07 — real signals (régression, plafond, doublon…): what the user can do nothing about by filling the form further. */
+  protected readonly previewAlerts = computed(() => this.previewAnomalies().filter((a) => !this.isMissingPhotoAnomaly(a)));
+  /** DC-07 — a photo not attached yet is a task, not an anomaly: listed apart, in neutral colours. */
+  protected readonly previewPhotoTodos = computed(() =>
+    this.previewAnomalies()
+      .filter((a) => this.isMissingPhotoAnomaly(a))
+      .map((a) => (a.type === AnomalyType.MissingInvoice ? 'la photo de la facture' : 'la photo du compteur')),
+  );
   protected readonly previewLoading = signal(false);
   protected readonly previousKm = signal<number | null>(null);
 
@@ -598,6 +619,9 @@ export class SaisieComponent implements OnInit {
 
     return completed;
   });
+
+  /** DC-08 — what is left to do (a blank form already counts its pre-filled fields as « complétés », which flattered the progress). */
+  protected readonly progressRemaining = computed(() => Math.max(0, this.progressTotal() - this.progressCompleted()));
 
   protected readonly progressPercent = computed(() => {
     const total = this.progressTotal();
@@ -933,6 +957,16 @@ export class SaisieComponent implements OnInit {
   }
 
   protected nextStep(): void {
+    // DC-01 — « Suivant » no longer lets a step through while its required fields are empty: the
+    // errors of the current step show up and the first one takes focus.
+    const current = this.currentStep();
+    if (this.invalidFieldsCountForStep(current) > 0) {
+      (Object.keys(FIELD_STEP) as (keyof typeof this.form.controls)[])
+        .filter((name) => FIELD_STEP[name] === current)
+        .forEach((name) => this.form.controls[name].markAsTouched());
+      this.focusFirstErrorInStep(current);
+      return;
+    }
     this.currentStep.update((step) => (step < 2 ? ((step + 1) as 0 | 1 | 2) : step));
   }
 
@@ -964,15 +998,18 @@ export class SaisieComponent implements OnInit {
 
   private refreshVehicleContext(matricule: string): void {
     if (!matricule) {
+      this.vehicleContextLoading.set(false);
       this.vehicleContext.set(null);
       this.applyContext(null, 'vehicule');
       return;
     }
+    this.vehicleContextLoading.set(true);
     this.fetchContext({ matricule })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ctx) => {
         // The matricule changed again while the history was loading: that answer is stale.
         if (this.form.controls.matricule.value !== matricule) return;
+        this.vehicleContextLoading.set(false);
         this.vehicleContext.set(ctx);
         this.rememberContextSites(ctx);
         if (this.applyContext(ctx, 'vehicule')) this.focusNextEmpty();
@@ -1037,8 +1074,12 @@ export class SaisieComponent implements OnInit {
   }
 
   protected autofillHint(field: AutofillField): string | null {
-    const source = this.autofillSources()[field];
-    return source ? `Pré-rempli · ${AUTOFILL_HINTS[source]}` : null;
+    const marks = this.autofillSources();
+    const source = marks[field];
+    if (!source) return null;
+    // DC-07 — the origin is said once per origin (on the first pre-filled field in reading order); the others just say « Pré-rempli ».
+    const firstOfSource = AUTOFILL_FIELDS.find((f) => marks[f] === source);
+    return firstOfSource === field ? `Pré-rempli · ${AUTOFILL_HINTS[source]}` : 'Pré-rempli';
   }
 
   /** The history gives no value, the field is a one-click away: the usual montant of the vehicle. */
@@ -1159,6 +1200,7 @@ export class SaisieComponent implements OnInit {
       this.demandeService.updateOne(this.editingId!, payload, this.editingDemande()?.updatedAt).subscribe({
         next: (demande) => {
           this.saving.set(false);
+          this.unsaved.markSaved();
           this.notifications.success('Demande modifiée.');
           if (this.authService.hasPermission(Permission.RavitaillementValidate)) {
             this.badges.refreshPending();
@@ -1192,7 +1234,7 @@ export class SaisieComponent implements OnInit {
           }
           // Opening the new demande needs to be allowed to read it; a write-only account stays on the (now empty) form.
           if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-            this.router.navigate(['/demandes', demande.id]);
+            this.router.navigate(['/demandes', demande.id], { state: { justCreated: true } });
           }
         },
         error: () => this.saving.set(false),

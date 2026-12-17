@@ -34,7 +34,9 @@
   </div>
 </div>
 
-@if (!loading() && rows().length === 0) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger les types de documents" (retry)="load()" />
+} @else if (!loading() && rows().length === 0) {
   <app-empty-state
     icon="fas fa-file-alt"
     title="Aucun type de document"

@@ -5,7 +5,9 @@
   </div>
 </div>
 
-@if (loading()) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger votre matériel" (retry)="reload()" />
+} @else if (loading()) {
   <p class="text-sm">Chargement…</p>
 } @else if (data(); as d) {
   <nav class="historique-tabs" aria-label="Sections">

@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogueService } from '../catalogue.service';
@@ -12,7 +13,7 @@ import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.co
  */
 @Component({
   selector: 'app-achats-categories',
-  imports: [FormsModule, DsCardComponent],
+  imports: [LoadErrorComponent, FormsModule, DsCardComponent],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss',
 })
@@ -23,6 +24,7 @@ export class CategoriesArticlesComponent implements OnInit {
 
   protected readonly categories = signal<AchatCategorie[]>([]);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly newCategorie = signal('');
   protected readonly renamingId = signal<number | null>(null);
   protected readonly renameValue = signal('');
@@ -31,13 +33,17 @@ export class CategoriesArticlesComponent implements OnInit {
     this.reload();
   }
 
-  private reload(): void {
+  protected reload(): void {
+    this.loadFailed.set(false);
     this.service.categories().subscribe({
       next: (categories) => {
         this.categories.set(categories);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 

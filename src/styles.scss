@@ -24,3 +24,17 @@ body {
   line-height: var(--text-base-lh);
 }
 /* You can add global styles to this file, and also import other style files */
+
+// « Réduire les animations » du système : plus de glissements ni de fondus. Les indicateurs d'attente qui tournent
+// (.fa-spin, .fa-pulse) restent, sans quoi un chargement paraîtrait figé.
+@media (prefers-reduced-motion: reduce) {
+  *:not(.fa-spin):not(.fa-pulse),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

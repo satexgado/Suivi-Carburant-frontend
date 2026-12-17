@@ -1,7 +1,9 @@
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MaterielService } from '../materiel.service';
@@ -24,7 +26,7 @@ type Onglet = 'unite' | 'consommables';
  */
 @Component({
   selector: 'app-inventaire-materiel',
-  imports: [ApercuLinkDirective, FormsModule, RouterLink, DsBadgeComponent, DsCardComponent, EmptyStateComponent, MouvementFormComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, RouterLink, DsBadgeComponent, DsCardComponent, EmptyStateComponent, MouvementFormComponent],
   templateUrl: './inventaire.component.html',
   styleUrls: ['../materiel.shared.scss', './inventaire.component.scss'],
 })
@@ -41,6 +43,7 @@ export class InventaireComponent implements OnInit {
   protected readonly total = signal(0);
   protected readonly lastPage = signal(1);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly exporting = signal(false);
 
   protected readonly onglet = signal<Onglet>('unite');
@@ -59,6 +62,8 @@ export class InventaireComponent implements OnInit {
 
   /** The item being handed over from the stock. */
   protected readonly remise = signal<{ materiel: Materiel | null; stock: StockLigne | null } | null>(null);
+  private readonly saisieRemise = viewChild(MouvementFormComponent);
+  private readonly unsaved = inject(UnsavedChangesService);
 
   protected readonly canManage = computed(() => this.auth.hasPermission(Permission.MaterielApprovisionner));
   protected readonly hasFilters = computed(() => !!(this.search() || this.etat() || this.projetId() || this.detenteur() || this.categorieId() || this.horsService() || this.sansReponse() || this.enReparation() || this.garantieBientot()));
@@ -90,7 +95,7 @@ export class InventaireComponent implements OnInit {
     this.loadTableau();
   }
 
-  private loadTableau(): void {
+  protected loadTableau(): void {
     this.service.tableau().subscribe((t) => this.tableau.set(t));
   }
 
@@ -110,6 +115,7 @@ export class InventaireComponent implements OnInit {
 
   protected reload(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.service.inventaire(this.filters()).subscribe({
       next: (r) => {
         this.rows.set(r.data);
@@ -120,7 +126,10 @@ export class InventaireComponent implements OnInit {
         this.lastPage.set(r.meta.last_page);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 
@@ -130,8 +139,30 @@ export class InventaireComponent implements OnInit {
   }
 
   protected setOnglet(onglet: Onglet): void {
-    this.onglet.set(onglet);
-    this.remise.set(null);
+    if (onglet === this.onglet()) return;
+    this.sansPerdreLaSaisie(() => {
+      this.onglet.set(onglet);
+      this.remise.set(null);
+    });
+  }
+
+  protected remettreStock(stock: StockLigne): void {
+    if (this.remise()?.stock?.id === stock.id) return;
+    this.sansPerdreLaSaisie(() => this.remise.set({ materiel: null, stock }));
+  }
+
+  /** What was typed in the hand-over form is for one line: asks before another one takes its place. */
+  private sansPerdreLaSaisie(suite: () => void): void {
+    const saisie = this.saisieRemise();
+    if (!saisie?.isDirty()) {
+      suite();
+      return;
+    }
+    this.unsaved.askDiscard().subscribe((oui) => {
+      if (!oui) return;
+      saisie.discard();
+      suite();
+    });
   }
 
   protected onSearch(value: string): void {

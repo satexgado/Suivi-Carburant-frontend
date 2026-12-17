@@ -15,6 +15,7 @@
   <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'saisie'" [attr.aria-selected]="onglet() === 'saisie'" (click)="setOnglet('saisie')">Saisir à la main</button>
 </div>
 
+<div appUnsavedGuard>
 @if (onglet() === 'import') {
   <div class="pe-grid">
     <ds-card class="pe-main">
@@ -252,3 +253,4 @@
     </ds-card>
   </div>
 }
+</div>

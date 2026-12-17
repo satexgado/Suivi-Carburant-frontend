@@ -21,9 +21,7 @@
   </div>
 
   @if (catalogueFailed()) {
-    <ds-card>
-      <p class="export-empty" role="alert">Les modèles d'export n'ont pas pu être chargés. Rechargez la page.</p>
-    </ds-card>
+    <app-load-error title="Impossible de charger les modèles d’export" (retry)="chargerCatalogue()" />
   } @else if (catalogue(); as cat) {
     @if (savingModel()) {
       <form class="model-form" (submit)="$event.preventDefault(); saveModel()">

@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from '../../core/unsaved/unsaved-changes.service';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
@@ -5,6 +6,7 @@ import { Permission } from '../../core/models/auth/permission.enum';
 export const RAVITAILLEMENT_ROUTES: Routes = [
   {
     path: 'saisie',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./saisie/saisie.component').then((m) => m.SaisieComponent),
     canActivate: [permissionGuard],
     data: { title: 'Saisie', permissions: [Permission.RavitaillementWrite] },
@@ -37,6 +39,7 @@ export const RAVITAILLEMENT_ROUTES: Routes = [
     path: 'demandes/:id/modifier',
     // The Saisie form in edit mode. Who may modify which demande is decided by the server (administrator: always; author: while
     // pending) and by the form itself (`canEdit`); the route only asks for the right to enter demandes, which an administrator holds.
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./saisie/saisie.component').then((m) => m.SaisieComponent),
     canActivate: [permissionGuard],
     data: { title: 'Modifier la demande', permissions: [Permission.RavitaillementWrite] },

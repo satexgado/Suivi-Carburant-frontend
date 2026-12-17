@@ -281,7 +281,9 @@
 
 <h3 class="text-xl import-history__title">Historique des imports (véhicules)</h3>
 <ds-card class="list-card">
-  @if (logs().length === 0) {
+  @if (logsFailed()) {
+  <app-load-error title="Impossible de charger l’historique" (retry)="loadLogs()" />
+} @else if (logs().length === 0) {
     <app-empty-state
       icon="fas fa-history"
       title="Aucun import"

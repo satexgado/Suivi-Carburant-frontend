@@ -5,7 +5,7 @@
   <div class="page-header">
     <h1 class="text-3xl">{{ editingId() ? 'Modifier le chauffeur' : 'Nouveau chauffeur' }}</h1>
   </div>
-  <form [formGroup]="form" (ngSubmit)="submit()" class="chauffeur-form">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="chauffeur-form" appUnsavedGuard>
     <div class="form-sections">
       <ds-card class="form-section">
         <div class="form-section__header form-section__header--divided">

@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -43,7 +44,7 @@ const STATUT_FILTER_PARAM: Record<StatutFilter, string | undefined> = {
 
 @Component({
   selector: 'app-anomalies',
-  imports: [DatePipe, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe],
+  imports: [LoadErrorComponent, DatePipe, DsBadgeComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe],
   templateUrl: './anomalies.component.html',
   styleUrl: './anomalies.component.scss',
 })
@@ -66,6 +67,7 @@ export class AnomaliesComponent implements OnInit, OnDestroy {
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly counts = signal<AnomalyCounts | null>(null);
   protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
   protected readonly skeletonRows = Array.from({ length: 6 }, (_, i) => i);
   protected readonly activeFilter = signal<AnomalyType | 'tous'>('tous');
   protected readonly statutFilter = signal<StatutFilter>('en_attente');
@@ -193,9 +195,10 @@ export class AnomaliesComponent implements OnInit, OnDestroy {
     this.router.navigate(['/demandes', demande.id], { state: { from: 'anomalies', label: 'Anomalies', query } });
   }
 
-  private load(): void {
+  protected load(): void {
     this.loading.set(true);
     const filter = this.activeFilter();
+    this.loadFailed.set(false);
     this.anomalieService
       .index({
         type: filter === 'tous' ? undefined : filter,
@@ -215,10 +218,12 @@ export class AnomaliesComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading.set(false);
         if (!isNetworkFailure(err)) {
+          this.loadFailed.set(true);
           return;
         }
         const snapshot = this.offlineCache.get<AnomaliesListSnapshot>(OFFLINE_CACHE_KEY);
         if (!snapshot) {
+          this.loadFailed.set(true);
           return;
         }
         this.rows.set(snapshot.data.rows);

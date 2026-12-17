@@ -1,11 +1,13 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subject, Subscription, debounceTime, switchMap } from 'rxjs';
+import { EMPTY, Subject, Subscription, catchError, debounceTime, switchMap, tap } from 'rxjs';
 import { Permission } from '../../../core/models/auth/permission.enum';
 import { AuthService } from '../../../core/services/auth.service';
 import { RouterLink } from '@angular/router';
+import { ApercuService } from '../apercu/apercu.service';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
@@ -20,7 +22,7 @@ import { FicheFournisseur, Fournisseur, FournisseurFiltres, FournisseurStatut, F
  */
 @Component({
   selector: 'app-fournisseurs',
-  imports: [FormsModule, DecimalPipe, DsCardComponent, DsBadgeComponent, RouterLink, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
+  imports: [LoadErrorComponent, FormsModule, DecimalPipe, DsCardComponent, DsBadgeComponent, RouterLink, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
   templateUrl: './fournisseurs.component.html',
   styleUrl: './fournisseurs.component.scss',
 })
@@ -28,6 +30,7 @@ export class FournisseursComponent implements OnInit {
   private readonly service = inject(FournisseursService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly codes = inject(ApercuService);
 
   protected readonly canWrite = this.auth.hasPermission(Permission.MaterielCatalogue);
   protected readonly canSeePrices = this.auth.hasPermission(Permission.MaterielPrix);
@@ -35,6 +38,7 @@ export class FournisseursComponent implements OnInit {
   protected readonly fournisseurs = signal<Fournisseur[]>([]);
   protected readonly categories = signal<{ id: number; nom: string }[]>([]);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly exporting = signal(false);
   protected readonly q = signal('');
   protected readonly categorie = signal<number | ''>('');
@@ -49,10 +53,26 @@ export class FournisseursComponent implements OnInit {
   private readonly recharger = new Subject<number>();
 
   ngOnInit(): void {
+    this.codes.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.reload();
+      // The supplier panel still open behind shows the same order: read it again too.
+      const ouvert = this.apercuFiche()?.fournisseur.id;
+      if (ouvert) this.service.fiche(ouvert).subscribe((fiche) => this.apercuFiche.set(fiche));
+    });
     this.recharger
       .pipe(
         debounceTime(0),
-        switchMap(() => this.service.liste(this.filtres())),
+        tap(() => this.loadFailed.set(false)),
+        // Caught inside: a failed request must not end the stream, or no later reload would run.
+        switchMap(() =>
+          this.service.liste(this.filtres()).pipe(
+            catchError(() => {
+              this.loadFailed.set(true);
+              this.loading.set(false);
+              return EMPTY;
+            }),
+          ),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -61,7 +81,6 @@ export class FournisseursComponent implements OnInit {
           this.categories.set(liste.categories);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
       });
     this.reload();
   }

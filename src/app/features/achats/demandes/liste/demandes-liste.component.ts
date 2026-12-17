@@ -243,7 +243,7 @@ export class DemandesListeComponent implements OnInit {
   constructor() {
     inject(ApercuService)
       .changed$.pipe(takeUntilDestroyed())
-      .subscribe(() => this.reload());
+      .subscribe(() => this.actualiser());
   }
 
   ngOnInit(): void {
@@ -280,6 +280,25 @@ export class DemandesListeComponent implements OnInit {
         this.total.set(0);
       },
     });
+  }
+
+  /** After an action in the side panel: the same pages are read again, without blanking the list, so the place is kept. */
+  private actualiser(): void {
+    const seq = ++this.loadSeq;
+    this.loadingMore.set(false);
+    const pages = Array.from({ length: Math.max(this.page(), 1) }, (_, i) => this.service.list(this.params(i + 1)));
+    forkJoin(pages).subscribe({
+      next: (results) => {
+        if (seq !== this.loadSeq) return;
+        const last = results[results.length - 1];
+        this.rows.set([...new Map(results.flatMap((r) => r.data).map((row) => [row.id, row])).values()]);
+        this.total.set(last.meta.total);
+        this.page.set(Math.min(last.meta.current_page, last.meta.last_page));
+        this.lastPage.set(last.meta.last_page);
+      },
+      error: () => undefined,
+    });
+    this.refreshViewCounts();
   }
 
   /** Infinite scroll: appends the next page of the current selection when the sentinel under the table comes into view. */

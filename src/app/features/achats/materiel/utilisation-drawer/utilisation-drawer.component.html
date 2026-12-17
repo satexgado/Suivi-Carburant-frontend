@@ -1,4 +1,4 @@
-<app-preview-drawer [open]="open() && !!stock()" title="Déclarer une utilisation" [fill]="true" (closed)="close()">
+<app-preview-drawer guard [open]="open() && !!stock()" title="Déclarer une utilisation" [fill]="true" (closed)="close()">
   @if (stock(); as s) {
     <form class="ut" (ngSubmit)="send()">
       <div class="ut__body">

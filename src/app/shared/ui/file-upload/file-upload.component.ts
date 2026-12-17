@@ -24,6 +24,8 @@ export interface FileUploadValue {
   type: string;
 }
 
+const DEFAULT_HINT = 'Glissez-déposez ou cliquez pour sélectionner';
+
 @Component({
   selector: 'app-file-upload',
   imports: [ModalShellComponent, DocumentScannerComponent],
@@ -39,13 +41,20 @@ export interface FileUploadValue {
 })
 export class FileUploadComponent implements ControlValueAccessor {
   readonly label = input('Choisir un fichier');
-  readonly hint = input('Glissez-déposez ou cliquez pour sélectionner');
+  readonly hint = input(DEFAULT_HINT);
   readonly accept = input('*/*');
   readonly maxSizeMo = input(10);
   readonly disabled = input(false);
   /** Set to false to hide the "Scanner un document" affordance — e.g. a spreadsheet import slot,
    * where photographing a document makes no sense. */
   readonly allowScanner = input(true);
+
+  /** DC-10 — on a touch screen there is no drag-and-drop: the default hint talks about touching, not dragging. */
+  private readonly touchDevice = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+  protected readonly hintText = computed(() => {
+    if (this.hint() !== DEFAULT_HINT || !this.touchDevice) return this.hint();
+    return this.accept().startsWith('image') ? 'Touchez pour prendre ou choisir une photo' : 'Touchez pour choisir un fichier';
+  });
 
   protected readonly scannerOpen = signal(false);
 

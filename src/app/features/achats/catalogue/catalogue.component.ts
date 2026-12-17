@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogueService } from './catalogue.service';
@@ -13,7 +14,7 @@ import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/previe
  */
 @Component({
   selector: 'app-achats-catalogue',
-  imports: [FormsModule, DsCardComponent, PreviewDrawerComponent],
+  imports: [LoadErrorComponent, FormsModule, DsCardComponent, PreviewDrawerComponent],
   templateUrl: './catalogue.component.html',
   styleUrl: './catalogue.component.scss',
 })
@@ -27,6 +28,7 @@ export class CatalogueComponent implements OnInit {
   protected readonly total = signal(0);
   protected readonly lastPage = signal(1);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
 
   protected readonly search = signal('');
   protected readonly filterCategorie = signal<number | ''>('');
@@ -72,8 +74,9 @@ export class CatalogueComponent implements OnInit {
     this.service.options().subscribe((options) => this.options.set(options));
   }
 
-  private reload(): void {
+  protected reload(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.service
       .articles({
         search: this.search().trim(),
@@ -91,7 +94,10 @@ export class CatalogueComponent implements OnInit {
           this.aRattacher.set(response.meta.aRattacher ?? 0);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
       });
   }
 

@@ -28,7 +28,9 @@
     <span class="text-xs bar__note">{{ canSeePrices ? 'Montants' : 'Chiffres' }} sur les 12 derniers mois</span>
   </div>
 
-  @if (loading()) {
+  @if (loadFailed()) {
+  <app-load-error title="Impossible de charger les fournisseurs" (retry)="reload()" />
+} @else if (loading()) {
     <p class="text-sm pad" role="status">Chargement…</p>
   } @else if (fournisseurs().length === 0) {
     <p class="text-sm pad">{{ filtered() ? 'Aucun fournisseur ne correspond à ces filtres.' : 'Aucun fournisseur pour le moment.' }}</p>

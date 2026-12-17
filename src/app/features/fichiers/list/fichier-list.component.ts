@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -39,7 +40,7 @@ interface DeleteBlockedUsage {
  */
 @Component({
   selector: 'app-fichier-list',
-  imports: [PluralPipe, 
+  imports: [LoadErrorComponent, PluralPipe, 
     RouterLink,
     DatePipe,
     ReactiveFormsModule,
@@ -69,6 +70,7 @@ export class FichierListComponent implements OnInit, OnDestroy {
   protected readonly rows = signal<Fichier[]>([]);
   protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
   protected readonly search = signal('');
   protected readonly sortField = signal<string | null>(null);
   protected readonly sortDirection = signal<'asc' | 'desc'>('asc');
@@ -274,8 +276,9 @@ export class FichierListComponent implements OnInit, OnDestroy {
       });
   }
 
-  private load(restoreScroll = false): void {
+  protected load(restoreScroll = false): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.fichierService.list(this.filter).subscribe({
       next: (response) => {
         const visible = response.data.filter((r) => !this.undoToast.isPending(`fichiers:${r.id}`));
@@ -289,7 +292,10 @@ export class FichierListComponent implements OnInit, OnDestroy {
           }
         }
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 }

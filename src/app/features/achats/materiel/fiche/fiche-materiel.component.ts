@@ -1,8 +1,13 @@
-import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { isRefusal } from '../../../../core/utils/is-refusal.util';
+import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
 import { MaterielService } from '../materiel.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -47,7 +52,7 @@ export interface Periode {
 /** The file of a piece of equipment: where it is, its state, what can be done with it, and its whole history (the journal). */
 @Component({
   selector: 'app-fiche-materiel',
-  imports: [ApercuLinkDirective, FormsModule, RouterLink, DatePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPopoverComponent, EtatDrawerComponent, ReparationDrawerComponent, MouvementFormComponent, ImageLightboxComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, RouterLink, DatePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPopoverComponent, EtatDrawerComponent, ReparationDrawerComponent, MouvementFormComponent, ImageLightboxComponent],
   templateUrl: './fiche-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './fiche-materiel.component.scss'],
 })
@@ -56,6 +61,7 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly confirmation = inject(ConfirmDialogService);
   private readonly fichiers = inject(FichierService);
   private readonly auth = inject(AuthService);
 
@@ -67,9 +73,12 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
   readonly removed = output<void>();
 
   protected readonly causes = SORTIE_CAUSES;
+  private readonly apercu = inject(ApercuService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly materiel = signal<Materiel | null>(null);
   protected readonly loading = signal(true);
+  protected readonly panne = signal(false);
   protected readonly busy = signal(false);
   /** The movement form open in its dropdown (built only while the dropdown is open). */
   protected readonly form = signal<MouvementMode | null>(null);
@@ -107,13 +116,16 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.id = String(this.pieceId() ?? this.route.snapshot.paramMap.get('id') ?? '');
     this.load();
+    // As a page, it reloads after an action done in a panel opened from it.
+    if (!this.pieceId()) this.apercu.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
   ngOnDestroy(): void {
     Object.values(this.thumbs()).forEach((u) => URL.revokeObjectURL(u));
   }
 
-  private load(): void {
+  protected load(): void {
+    this.panne.set(false);
     this.service.get(this.id).subscribe({
       next: (m) => {
         if (this.materiel()) this.changed.emit();
@@ -121,9 +133,11 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
         this.loading.set(false);
         this.loadThumbs(m);
       },
-      error: () => {
+      error: (e) => {
         this.loading.set(false);
-        if (this.pieceId()) this.removed.emit();
+        // A network or server failure keeps the person where they are, with a way to try again.
+        if (!isRefusal(e)) this.panne.set(true);
+        else if (this.pieceId()) this.removed.emit();
         else void this.router.navigate(['/achats/mon-materiel']);
       },
     });
@@ -238,7 +252,13 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
   /** A piece added by mistake (« matériel existant ») is taken back, as long as nothing happened to it. */
   protected retirer(): void {
     const m = this.materiel();
-    if (!m || this.busy() || !window.confirm(`Retirer ${m.code} de l’inventaire ? Cette pièce a été ajoutée par erreur et n’a eu aucun mouvement.`)) return;
+    if (!m || this.busy()) return;
+    this.confirmation
+      .confirm({ title: `Retirer ${m.code} de l’inventaire ?`, message: 'Cette pièce a été ajoutée par erreur et n’a eu aucun mouvement.', confirmLabel: 'Retirer', danger: true })
+      .subscribe((oui) => oui && this.retirerEntree(m));
+  }
+
+  private retirerEntree(m: Materiel): void {
     this.busy.set(true);
     this.service.retirerEntree(m.id).subscribe({
       next: () => {

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, viewChild } from '@angular/core';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { FicheMaterielComponent } from '../materiel/fiche/fiche-materiel.component';
 import { ApercuDemandeComponent } from './apercu-demande.component';
@@ -10,7 +10,7 @@ import { ApercuService } from './apercu.service';
   imports: [PreviewDrawerComponent, ApercuDemandeComponent, FicheMaterielComponent],
   template: `
     @if (apercu.courant(); as a) {
-      <app-preview-drawer [open]="true" [title]="a.type === 'demande' ? 'Demande' : 'Matériel'" [wide]="true" [fill]="true" (closed)="apercu.fermer()">
+      <app-preview-drawer guard [open]="true" [title]="a.type === 'demande' ? 'Demande' : 'Matériel'" [wide]="true" [fill]="true" (closed)="apercu.fermer()">
         <div class="apercu__body">
           @for (c of [a]; track c.type + c.id) {
             @if (c.type === 'demande') {
@@ -38,4 +38,9 @@ import { ApercuService } from './apercu.service';
 })
 export class ApercuHostComponent {
   protected readonly apercu = inject(ApercuService);
+  private readonly panneau = viewChild(PreviewDrawerComponent);
+
+  constructor() {
+    effect(() => (this.apercu.saisie = this.panneau() ?? null));
+  }
 }

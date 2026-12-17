@@ -123,6 +123,8 @@
   </div>
 
   <app-fournisseur-panneaux [fiche]="f" [canWrite]="canWrite" [canSeePrices]="canSeePrices" [saving]="saving()" (modifier)="modifier()" (basculerActif)="basculerActif()" />
+} @else if (panne()) {
+  <app-load-error title="Impossible de charger le fournisseur" (retry)="reload()" />
 } @else if (failed()) {
   <a class="lien" routerLink="/achats/fournisseurs">Tous les fournisseurs</a>
   <p>Ce fournisseur est introuvable ou vous n’y avez pas accès.</p>

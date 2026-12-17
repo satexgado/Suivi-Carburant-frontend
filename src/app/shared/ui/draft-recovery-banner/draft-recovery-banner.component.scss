@@ -1,5 +1,6 @@
 .draft-recovery-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -15,7 +16,9 @@
   }
 
   span {
-    flex: 1;
+    // DC-04 — the message keeps a readable width (12rem at least): below that the buttons drop to their own line.
+    flex: 1 1 12rem;
+    min-width: 0;
   }
 }
 
@@ -23,4 +26,16 @@
   display: flex;
   gap: var(--space-2);
   flex-shrink: 0;
+}
+
+// DC-04 — on a phone the two buttons take the full width under the message instead of squeezing it
+// into a 7-line column and overflowing the banner.
+@media (max-width: 480px) {
+  .draft-recovery-banner__actions {
+    width: 100%;
+
+    .btn {
+      flex: 1;
+    }
+  }
 }

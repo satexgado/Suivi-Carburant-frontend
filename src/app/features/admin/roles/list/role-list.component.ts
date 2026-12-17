@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -21,7 +22,7 @@ import { matchesSearch } from '../../../../core/utils/normalize-for-search.util'
 
 @Component({
   selector: 'app-role-list',
-  imports: [RouterLink, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
+  imports: [LoadErrorComponent, RouterLink, EmptyStateComponent, PreviewDrawerComponent, DsCardComponent, DsBadgeComponent, DsAvatarComponent],
   templateUrl: './role-list.component.html',
   styleUrl: './role-list.component.scss',
 })
@@ -38,6 +39,7 @@ export class RoleListComponent implements OnInit, OnDestroy {
 
   protected readonly rows = signal<Role[]>([]);
   protected readonly loading = signal(false);
+  protected readonly loadFailed = signal(false);
   protected readonly search = signal('');
 
   /** Client-side filter — RoleService.list() is unpaginated (small catalog by design), no need for a backend round-trip. */
@@ -121,8 +123,9 @@ export class RoleListComponent implements OnInit, OnDestroy {
       });
   }
 
-  private load(restoreScroll = false): void {
+  protected load(restoreScroll = false): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.roleService.list().subscribe({
       next: (roles) => {
         this.rows.set(roles.filter((r) => !this.undoToast.isPending(`roles:${r.id}`)));
@@ -134,7 +137,10 @@ export class RoleListComponent implements OnInit, OnDestroy {
           }
         }
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 }

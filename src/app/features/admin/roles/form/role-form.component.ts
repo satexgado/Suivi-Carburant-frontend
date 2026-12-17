@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,11 +14,12 @@ import { SCREEN_OPENING_PERMISSIONS } from '../../../../core/guards/permission.g
 
 @Component({
   selector: 'app-role-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, HelpTooltipComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent, HelpTooltipComponent],
   templateUrl: './role-form.component.html',
   styleUrl: './role-form.component.scss',
 })
 export class RoleFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly roleService = inject(RoleService);
   private readonly permissionCatalogService = inject(PermissionCatalogService);
@@ -129,6 +132,7 @@ export class RoleFormComponent implements OnInit {
 
     request.subscribe({
       next: () => {
+        this.unsaved.markSaved();
         this.notifications.success(id ? 'Rôle modifié.' : 'Rôle créé.');
         this.router.navigate(['/admin/roles']);
       },

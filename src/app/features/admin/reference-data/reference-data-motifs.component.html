@@ -2,7 +2,9 @@
   <h1 class="text-3xl">Motifs, projets et types de véhicule</h1>
 </div>
 
-@if (loading()) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger les motifs et projets" (retry)="reload()" />
+} @else if (loading()) {
   <p class="text-sm">Chargement…</p>
 } @else {
   <div class="ref-data-grid">

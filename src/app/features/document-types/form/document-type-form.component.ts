@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,11 +13,12 @@ import { vibrateTap } from '../../../core/utils/haptics.util';
 
 @Component({
   selector: 'app-document-type-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsCheckboxGroupComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent, DsCheckboxGroupComponent],
   templateUrl: './document-type-form.component.html',
   styleUrl: './document-type-form.component.scss',
 })
 export class DocumentTypeFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly documentTypeService = inject(DocumentTypeService);
   private readonly notifications = inject(NotificationService);
@@ -114,6 +117,7 @@ export class DocumentTypeFormComponent implements OnInit {
 
     request.subscribe({
       next: () => {
+        this.unsaved.markSaved();
         this.notifications.success(id ? 'Type de document modifié.' : 'Type de document créé.');
         this.router.navigate(['/admin/document-types']);
       },

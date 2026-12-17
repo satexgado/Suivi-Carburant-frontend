@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -23,11 +25,12 @@ import { FormDraftHandle, FormDraftService } from '../../../core/services/form-d
 
 @Component({
   selector: 'app-vehicle-form',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent, DsSearchableSelectComponent, DraftRecoveryBannerComponent],
   templateUrl: './vehicle-form.component.html',
   styleUrl: './vehicle-form.component.scss',
 })
 export class VehicleFormComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly vehicleService = inject(VehicleService);
   private readonly demandeCarburantService = inject(DemandeCarburantService);
@@ -187,6 +190,7 @@ export class VehicleFormComponent implements OnInit {
 
     request.subscribe({
       next: (vehicle) => {
+        this.unsaved.markSaved();
         this.notifications.success(id ? 'Véhicule modifié.' : 'Véhicule créé.');
         this.draft.clear();
         // Creating a vehicle can retroactively relink orphan demandes — keep the sidebar badge honest (audit B-08).

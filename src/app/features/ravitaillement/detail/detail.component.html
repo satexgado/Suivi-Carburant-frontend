@@ -106,6 +106,12 @@
         </p>
       </div>
 
+      @if (justCreated() && authService.hasPermission(Permission.RavitaillementWrite)) {
+        <a routerLink="/saisie" class="btn btn--secondary dossier__another">
+          <i class="fas fa-plus" aria-hidden="true"></i> Saisir une autre demande
+        </a>
+      }
+
       @if (d.canEdit || (d.statut === StatutDemande.Rejete && authService.hasPermission(Permission.RavitaillementWrite)) || (d.vehicleId && authService.hasPermission(Permission.VehiclesRead)) || (d.chauffeurId && authService.hasAnyPermission([Permission.ChauffeursRead, Permission.ChauffeursManage])) || authService.isFullAccess) {
         <ds-dropdown-menu ariaLabel="Actions sur cette demande">
           @if (d.canEdit) {

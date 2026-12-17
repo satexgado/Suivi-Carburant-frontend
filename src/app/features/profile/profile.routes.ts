@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from '../../core/unsaved/unsaved-changes.service';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 
@@ -7,6 +8,7 @@ import { permissionGuard } from '../../core/guards/permission.guard';
 export const PROFILE_ROUTES: Routes = [
   {
     path: '',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./profile.component').then((m) => m.ProfileComponent),
     canActivate: [permissionGuard],
     data: { title: 'Mon profil' },

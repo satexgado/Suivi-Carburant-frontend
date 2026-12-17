@@ -6,7 +6,9 @@
   <button type="button" class="btn btn--secondary" [disabled]="exporting() || !projet()" (click)="exportXlsx()">Exporter en Excel</button>
 </div>
 
-@if (loading()) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger le matériel par projet" (retry)="load(projet()?.id ?? null)" />
+} @else if (loading()) {
   <p class="text-sm">Chargement…</p>
 } @else if (data(); as d) {
   @if (d.projets.length === 0) {

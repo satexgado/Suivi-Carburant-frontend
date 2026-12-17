@@ -128,6 +128,11 @@
   gap: var(--space-3);
 }
 
+.dossier__another {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .dossier__title-line {
   display: flex;
   align-items: center;

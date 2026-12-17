@@ -98,7 +98,9 @@
     </div>
   }
 
-  @if (!loading() && rows().length === 0) {
+  @if (loadFailed()) {
+  <app-load-error title="Impossible de charger le journal" (retry)="load()" />
+} @else if (!loading() && rows().length === 0) {
     <app-empty-state
       icon="fas fa-clipboard-list"
       title="Aucune activité"

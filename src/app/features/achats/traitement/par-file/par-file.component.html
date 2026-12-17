@@ -26,7 +26,7 @@
     @if (loading()) {
       <p class="state text-sm">Chargement…</p>
     } @else if (failed()) {
-      <p class="state text-sm">Impossible de charger la file. Réessayez dans un instant.</p>
+      <app-load-error title="Impossible de charger la file" (retry)="load()" />
     } @else if (rows().length === 0) {
       <app-empty-state icon="fas fa-check-circle" title="Rien à traiter" [message]="current()?.empty ?? ''" />
     } @else {

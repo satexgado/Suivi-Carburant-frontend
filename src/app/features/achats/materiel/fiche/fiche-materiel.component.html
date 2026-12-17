@@ -1,4 +1,6 @@
-@if (loading()) {
+@if (panne() && !materiel()) {
+  <app-load-error title="Impossible de charger la pièce" (retry)="load()" />
+} @else if (loading()) {
   <p class="text-sm">Chargement…</p>
 } @else if (materiel(); as m) {
   @if (!pieceId()) {

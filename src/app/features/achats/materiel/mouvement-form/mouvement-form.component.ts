@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, forwardRef, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { UnsavedEntry } from '../../../../core/unsaved/unsaved-entry';
 import { MaterielService } from '../materiel.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Destinataire, Materiel, Mouvement, StockLigne } from '../../../../core/models/achats/materiel.model';
@@ -15,10 +17,11 @@ export type MouvementMode = 'remise' | 'transfert' | 'retour';
 @Component({
   selector: 'app-materiel-mouvement-form',
   imports: [FormsModule],
+  providers: [{ provide: UnsavedEntry, useExisting: forwardRef(() => MouvementFormComponent) }],
   templateUrl: './mouvement-form.component.html',
   styleUrl: './mouvement-form.component.scss',
 })
-export class MouvementFormComponent implements OnInit {
+export class MouvementFormComponent extends UnsavedEntry implements OnInit {
   private readonly service = inject(MaterielService);
   private readonly notifications = inject(NotificationService);
 
@@ -53,6 +56,28 @@ export class MouvementFormComponent implements OnInit {
     return !this.busy();
   });
 
+  constructor() {
+    super();
+    // Leaving the page asks too.
+    inject(DestroyRef).onDestroy(inject(UnsavedChangesService).register({ isDirty: () => this.isDirty(), markSaved: () => this.discard() }));
+  }
+
+  isDirty(): boolean {
+    return this.versId() !== null || String(this.quantite() ?? '') !== '' || this.motif().trim() !== '';
+  }
+
+  discard(): void {
+    this.versId.set(null);
+    this.quantite.set('');
+    this.motif.set('');
+  }
+
+  /** « Annuler » is a decision: nothing is asked. */
+  protected annuler(): void {
+    this.discard();
+    this.cancelled.emit();
+  }
+
   ngOnInit(): void {
     if (this.needsRecipient()) {
       this.service.destinataires().subscribe((r) => this.destinataires.set(r.data));
@@ -73,6 +98,7 @@ export class MouvementFormComponent implements OnInit {
       next: (mouvement) => {
         this.busy.set(false);
         this.notifications.success(this.mode() === 'retour' ? 'Remis au stock du projet.' : 'Proposition envoyée : elle attend la réponse de la personne.');
+        this.discard();
         this.done.emit(mouvement);
       },
       error: () => this.busy.set(false),

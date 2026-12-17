@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { DemandesService } from '../../demandes/demandes.service';
 import { DemandeMateriel, FileTraitement, TraitementCompteurs } from '../../../../core/models/achats/demande-materiel.model';
@@ -14,7 +15,7 @@ import type { Queue } from '../traitement.component';
  */
 @Component({
   selector: 'app-par-file',
-  imports: [EmptyStateComponent, TraiterPanelComponent],
+  imports: [LoadErrorComponent, EmptyStateComponent, TraiterPanelComponent],
   templateUrl: './par-file.component.html',
   styleUrl: './par-file.component.scss',
 })
@@ -90,7 +91,7 @@ export class ParFileComponent {
   }
 
   /** Reads the queue; keeps `preferId` selected when it is still there. `acted` is the request just treated (counted when it left). */
-  private load(preferId?: number, acted?: number, openDetail = false): void {
+  protected load(preferId?: number, acted?: number, openDetail = false): void {
     const queue = this.current();
     if (!queue) return;
     const seq = ++this.loadSeq;

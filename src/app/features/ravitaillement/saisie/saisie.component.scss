@@ -145,6 +145,8 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
   width: 100%;
+  // DC-08 — a real 44px touch target (it jumps to the first missing field) instead of the 16px text line.
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -289,6 +291,49 @@ ds-process-stepper {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  // DC-03 — the control panel follows the user down the form (the km / montant / photos fields are far below
+  // the top of the page, where the anomalies used to scroll out of sight). Taller than the screen → it scrolls itself.
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+
+  @include bp.until(lg) {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+// DC-09 — the unit stays visible once a value is typed (a placeholder vanished on the first keystroke).
+.input-suffix {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .input {
+    padding-right: 3.5rem;
+  }
+}
+
+.input-suffix__unit {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+
+// No up/down spinner on the km and montant fields: a wheel scroll over a focused number field changed the value.
+.input--no-spin {
+  appearance: textfield;
+  -moz-appearance: textfield;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
 }
 
 // A3 — normal case, weight 600 (font-size 13px already via the .text-sm class on the <h2>).
@@ -376,15 +421,32 @@ ds-process-stepper {
     color: var(--color-text-tertiary);
 
     i {
-      color: var(--color-border-strong);
+      color: var(--color-text-tertiary);
+      opacity: 0.55;
     }
   }
 }
 
-.control-checklist__item--done {
+.control-checklist li.control-checklist__item--done {
+  // DC-02 — same specificity as the `li` / `li i` rules above, declared after them: the « done » state
+  // really turns green with primary text (it used to lose to `.control-checklist li i`).
   color: var(--color-text-primary);
 
   i {
     color: var(--color-success);
+    opacity: 1;
+  }
+}
+
+
+// DC-07 — remaining photos: a plain to-do line, not an amber alert card.
+.control-todo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+
+  i {
+    color: var(--color-text-tertiary);
   }
 }

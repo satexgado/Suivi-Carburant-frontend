@@ -1,7 +1,10 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { isRefusal } from '../../../../core/utils/is-refusal.util';
+import { ApercuService } from '../../apercu/apercu.service';
 import { Permission } from '../../../../core/models/auth/permission.enum';
 import { AuthService } from '../../../../core/services/auth.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -21,7 +24,7 @@ const APERCU = 5;
  */
 @Component({
   selector: 'app-fiche-fournisseur',
-  imports: [DecimalPipe, RouterLink, DsAvatarComponent, DsBadgeComponent, DsCardComponent, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
+  imports: [LoadErrorComponent, DecimalPipe, RouterLink, DsAvatarComponent, DsBadgeComponent, DsCardComponent, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
   templateUrl: './fiche-fournisseur.component.html',
   styleUrl: './fiche-fournisseur.component.scss',
 })
@@ -39,6 +42,7 @@ export class FicheFournisseurComponent implements OnInit {
 
   protected readonly fiche = signal<FicheFournisseur | null>(null);
   protected readonly failed = signal(false);
+  protected readonly panne = signal(false);
   protected readonly categories = signal<{ id: number; nom: string }[]>([]);
   protected readonly toutesCommandes = signal(false);
   protected readonly saving = signal(false);
@@ -54,9 +58,11 @@ export class FicheFournisseurComponent implements OnInit {
   protected readonly livraisonVariant = livraisonVariant;
   protected readonly resume = resume;
 
+  private readonly apercu = inject(ApercuService);
   private id = 0;
 
   ngOnInit(): void {
+    this.apercu.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.id = Number(params.get('id'));
       this.fiche.set(null);
@@ -69,7 +75,8 @@ export class FicheFournisseurComponent implements OnInit {
 
   protected reload(): void {
     this.failed.set(false);
-    this.service.fiche(this.id).subscribe({ next: (f) => this.fiche.set(f), error: () => this.failed.set(true) });
+    this.panne.set(false);
+    this.service.fiche(this.id).subscribe({ next: (f) => this.fiche.set(f), error: (e) => (isRefusal(e) ? this.failed : this.panne).set(true) });
   }
 
   protected ecartTexte(ecart: number): string {

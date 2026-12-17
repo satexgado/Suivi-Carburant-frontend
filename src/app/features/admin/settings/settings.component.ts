@@ -1,3 +1,5 @@
+import { UnsavedChangesService } from '../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.directive';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,11 +13,12 @@ import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.compo
 /** Global anomaly-detection thresholds admin screen (see plan §3/§9). */
 @Component({
   selector: 'app-ravitaillement-settings',
-  imports: [ReactiveFormsModule, RouterLink, DsCardComponent],
+  imports: [UnsavedGuardDirective, ReactiveFormsModule, RouterLink, DsCardComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly settingsService = inject(RavitaillementSettingsService);
   private readonly notifications = inject(NotificationService);
@@ -70,6 +73,7 @@ export class SettingsComponent implements OnInit {
       next: (settings) => {
         this.form.setValue(settings);
         this.saving.set(false);
+        this.unsaved.markSaved();
         this.notifications.success('Paramètres enregistrés.');
       },
       error: () => this.saving.set(false),

@@ -1,3 +1,4 @@
+import { unsavedChangesGuard } from '../../core/unsaved/unsaved-changes.service';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { Permission } from '../../core/models/auth/permission.enum';
@@ -11,6 +12,7 @@ export const VEHICLES_ROUTES: Routes = [
   },
   {
     path: 'new',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./form/vehicle-form.component').then((m) => m.VehicleFormComponent),
     canActivate: [permissionGuard],
     data: { title: 'Nouveau véhicule', permissions: [Permission.VehiclesWrite] },
@@ -23,6 +25,7 @@ export const VEHICLES_ROUTES: Routes = [
   },
   {
     path: ':id/edit',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./form/vehicle-form.component').then((m) => m.VehicleFormComponent),
     canActivate: [permissionGuard],
     data: { title: 'Modifier véhicule', permissions: [Permission.VehiclesWrite] },

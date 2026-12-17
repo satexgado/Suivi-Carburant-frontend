@@ -1,6 +1,8 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { isRefusal } from '../../../../core/utils/is-refusal.util';
 import { DemandesService } from '../demandes.service';
 import { DemandeMateriel } from '../../../../core/models/achats/demande-materiel.model';
 import { DemandeNavState } from '../../../../core/models/ravitaillement/demande-nav-state.model';
@@ -12,7 +14,7 @@ import { DemandeDossierComponent } from './demande-dossier.component';
  */
 @Component({
   selector: 'app-achats-demande-page',
-  imports: [RouterLink, DemandeDossierComponent],
+  imports: [LoadErrorComponent, RouterLink, DemandeDossierComponent],
   template: `
     @if (demande(); as d) {
       <div class="top">
@@ -39,6 +41,8 @@ import { DemandeDossierComponent } from './demande-dossier.component';
         }
       </div>
       <app-demande-dossier [demande]="d" [page]="true" (changed)="demande.set($event)" />
+    } @else if (panne()) {
+      <app-load-error title="Impossible de charger la demande" (retry)="recharger()" />
     } @else if (failed()) {
       <a class="back text-sm" routerLink="/achats/demandes"><i class="fas fa-arrow-left"></i> Toutes les demandes</a>
       <p class="text-sm">Cette demande est introuvable ou vous n'y avez pas accès.</p>
@@ -138,6 +142,8 @@ export class DemandePageComponent implements OnInit {
 
   protected readonly demande = signal<DemandeMateriel | null>(null);
   protected readonly failed = signal(false);
+  /** The loading failed for another reason than « not found / not allowed ». */
+  protected readonly panne = signal(false);
   /** The view of the list this request was opened from (« Toutes », « En attente »…), second step of the breadcrumb. */
   protected readonly originLabel = signal<string | null>(null);
 
@@ -181,11 +187,16 @@ export class DemandePageComponent implements OnInit {
       const id = params.get('id') ?? '';
       this.currentId.set(Number(id));
       this.demande.set(null);
-      this.failed.set(false);
-      this.service.get(id).subscribe({
-        next: (d) => this.demande.set(d),
-        error: () => this.failed.set(true),
-      });
+      this.recharger();
+    });
+  }
+
+  protected recharger(): void {
+    this.failed.set(false);
+    this.panne.set(false);
+    this.service.get(String(this.currentId())).subscribe({
+      next: (d) => this.demande.set(d),
+      error: (e) => (isRefusal(e) ? this.failed : this.panne).set(true),
     });
   }
 

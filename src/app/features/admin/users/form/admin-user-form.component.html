@@ -14,7 +14,7 @@
     (discard)="draft.discard()"
   />
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
+  <form [formGroup]="form" (ngSubmit)="submit()" appUnsavedGuard>
     <ds-card class="form-section">
       <div class="form-grid">
         <div class="field">

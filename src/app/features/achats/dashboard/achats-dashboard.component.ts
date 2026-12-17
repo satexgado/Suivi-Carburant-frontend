@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../apercu/apercu.service';
 import { ApercuLinkDirective } from '../apercu/apercu-link.directive';
@@ -8,7 +9,6 @@ import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { DashboardAchats } from '../../../core/models/achats/materiel.model';
 import { FR_MONTHS_SHORT, PeriodSelection, parseIso, resolvePeriod } from '../../../core/utils/period.util';
 import { PeriodPillComponent } from '../../../shared/ui/period-pill/period-pill.component';
-import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { montantCourt } from '../materiel/par-projet/par-projet.util';
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -19,7 +19,7 @@ const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
  */
 @Component({
   selector: 'app-achats-dashboard',
-  imports: [ApercuLinkDirective, FormsModule, PeriodPillComponent, EmptyStateComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, PeriodPillComponent],
   templateUrl: './achats-dashboard.component.html',
   styleUrl: './achats-dashboard.component.scss',
 })
@@ -67,6 +67,12 @@ export class AchatsDashboardComponent {
       const projet = this.projetId();
       untracked(() => this.load(from, to, projet || null));
     });
+  }
+
+  protected recharger(): void {
+    const { from, to } = this.resolved();
+    this.failed.set(false);
+    this.load(from, to, this.projetId() || null);
   }
 
   private load(from: string | null, to: string | null, projet: number | null): void {

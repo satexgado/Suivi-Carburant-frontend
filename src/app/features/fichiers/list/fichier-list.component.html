@@ -55,7 +55,9 @@
 </div>
 
 <ds-card class="list-card">
-  @if (!loading() && rows().length === 0) {
+  @if (loadFailed()) {
+  <app-load-error title="Impossible de charger les fichiers" (retry)="load()" />
+} @else if (!loading() && rows().length === 0) {
     @if (activeFilterCount() > 0 || search()) {
       <app-empty-state
         icon="fas fa-folder-open"

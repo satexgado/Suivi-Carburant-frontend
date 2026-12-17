@@ -1,3 +1,6 @@
+import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
+import { UnsavedGuardDirective } from '../../../../core/unsaved/unsaved-guard.directive';
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -23,17 +26,19 @@ interface LigneForm {
 /** « Nouvelle demande de matériel ». The requester enters NO price: the buyer estimates, the DG decides. */
 @Component({
   selector: 'app-achats-nouvelle-demande',
-  imports: [FormsModule, RouterLink, DsCardComponent, ImageLightboxComponent],
+  imports: [UnsavedGuardDirective, LoadErrorComponent, FormsModule, RouterLink, DsCardComponent, ImageLightboxComponent],
   templateUrl: './nouvelle-demande.component.html',
   styleUrl: './nouvelle-demande.component.scss',
 })
 export class NouvelleDemandeComponent implements OnInit, OnDestroy {
+  private readonly unsaved = inject(UnsavedChangesService);
   private readonly service = inject(DemandesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(NotificationService);
 
   protected readonly options = signal<DemandeOptions | null>(null);
+  protected readonly loadFailed = signal(false);
   protected readonly urgenceLabels = URGENCE_LABELS;
   protected readonly today = new Date().toISOString().slice(0, 10);
 
@@ -123,7 +128,14 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
       this.justification.set(`Remplacement de ${remplace} (mauvais état)`);
       this.lignes.set([{ ...this.blankLigne(), libelle: query.get('libelle') ?? '' }]);
     }
-    this.service.options().subscribe((options) => {
+    this.chargerOptions();
+  }
+
+  protected chargerOptions(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const remplace = query.get('remplace');
+    this.loadFailed.set(false);
+    this.service.options().subscribe({ error: () => this.loadFailed.set(true), next: (options) => {
       this.options.set(options);
       // « Demander cet article » from « Matériel par article »: the request opens with that catalogue article on its first line.
       const demande = options.articles.find((a) => a.id === Number(query.get('article')));
@@ -131,7 +143,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
       const projet = Number(query.get('projet'));
       if (remplace && projet && options.projets.some((p) => p.id === projet)) this.projetId.set(projet);
       else if (options.projets.length === 1) this.projetId.set(options.projets[0].id);
-    });
+    } });
   }
 
   private blankLigne(): LigneForm {
@@ -322,6 +334,7 @@ export class NouvelleDemandeComponent implements OnInit, OnDestroy {
     this.service.create(body).subscribe({
       next: (demande) => {
         this.sending.set(false);
+        this.unsaved.markSaved();
         this.notifications.success(`Demande ${demande.numero} envoyée : la direction va valider le besoin.`);
         this.router.navigate(['/achats/demandes', demande.id]);
       },

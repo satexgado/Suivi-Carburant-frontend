@@ -1,4 +1,4 @@
-<app-preview-drawer [open]="editing() !== null" [title]="editing() ? 'Modifier le fournisseur' : 'Nouveau fournisseur'" [fill]="true" (closed)="editing.set(null)">
+<app-preview-drawer guard [open]="editing() !== null" [title]="editing() ? 'Modifier le fournisseur' : 'Nouveau fournisseur'" [fill]="true" (closed)="editing.set(null)">
   @if (editing() !== null) {
     <form class="fiche" (ngSubmit)="enregistrer()">
       <label class="field">

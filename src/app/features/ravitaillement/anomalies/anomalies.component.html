@@ -8,13 +8,13 @@
 <div class="anomalies-controls">
   <div class="segmented-control" role="group" aria-label="Filtrer par statut">
     <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'en_attente'" [attr.aria-pressed]="statutFilter() === 'en_attente'" (click)="setStatutFilter('en_attente')">
-      En attente <span class="anomalies-tab-count">{{ counts()?.byStatut?.en_attente ?? 0 }}</span>
+      En attente <span class="anomalies-tab-count">{{ loadFailed() ? '—' : (counts()?.byStatut?.en_attente ?? 0) }}</span>
     </button>
     <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'traitees'" [attr.aria-pressed]="statutFilter() === 'traitees'" (click)="setStatutFilter('traitees')">
-      Traitées <span class="anomalies-tab-count">{{ counts()?.byStatut?.traitees ?? 0 }}</span>
+      Traitées <span class="anomalies-tab-count">{{ loadFailed() ? '—' : (counts()?.byStatut?.traitees ?? 0) }}</span>
     </button>
     <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="statutFilter() === 'toutes'" [attr.aria-pressed]="statutFilter() === 'toutes'" (click)="setStatutFilter('toutes')">
-      Toutes <span class="anomalies-tab-count">{{ counts()?.byStatut?.toutes ?? 0 }}</span>
+      Toutes <span class="anomalies-tab-count">{{ loadFailed() ? '—' : (counts()?.byStatut?.toutes ?? 0) }}</span>
     </button>
   </div>
 
@@ -33,7 +33,9 @@
   </select>
 </div>
 
-@if (!loading() && rows().length === 0) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger les anomalies" (retry)="load()" />
+} @else if (!loading() && rows().length === 0) {
   <app-empty-state icon="fas fa-check-circle" title="Aucune demande pour ce filtre" message="Aucune anomalie ne correspond à ce filtre." />
 } @else {
   <div class="anomaly-table" role="table" [attr.aria-busy]="loading()">

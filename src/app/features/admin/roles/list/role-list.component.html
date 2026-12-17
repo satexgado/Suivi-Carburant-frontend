@@ -12,7 +12,9 @@
   </form>
 </div>
 
-@if (!loading() && filteredRows().length === 0) {
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger les rôles" (retry)="load()" />
+} @else if (!loading() && filteredRows().length === 0) {
   @if (search()) {
     <app-empty-state
       icon="fas fa-shield-alt"

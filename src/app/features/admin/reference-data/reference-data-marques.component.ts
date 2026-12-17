@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MarqueService } from './data/marque.service';
@@ -28,7 +29,7 @@ import { PluralPipe } from '../../../shared/pipes/plural.pipe';
  */
 @Component({
   selector: 'app-reference-data-marques',
-  imports: [PluralPipe, FormsModule, DsCardComponent, DsPaginationComponent],
+  imports: [LoadErrorComponent, PluralPipe, FormsModule, DsCardComponent, DsPaginationComponent],
   templateUrl: './reference-data-marques.component.html',
   styleUrl: './reference-data-marques.component.scss',
 })
@@ -43,6 +44,8 @@ export class ReferenceDataMarquesComponent implements OnInit {
   protected readonly marques = signal<AdminMarque[]>([]);
   protected readonly marquesMeta = signal<PaginationMeta | null>(null);
   protected readonly marquesLoading = signal(true);
+  protected readonly marquesFailed = signal(false);
+  protected readonly modelesFailed = signal(false);
   protected readonly marqueSearch = signal('');
   protected readonly marqueSortField = signal<string | null>(null);
   protected readonly marqueSortDirection = signal<'asc' | 'desc'>('asc');
@@ -124,15 +127,19 @@ export class ReferenceDataMarquesComponent implements OnInit {
     this.loadModeles();
   }
 
-  private loadMarques(): void {
+  protected loadMarques(): void {
     this.marquesLoading.set(true);
+    this.marquesFailed.set(false);
     this.marqueService.listPaginated(this.marqueFilter).subscribe({
       next: (response) => {
         this.marques.set(response.data.filter((m) => !this.undoToast.isPending(`marques:${m.id}`)));
         this.marquesMeta.set(response.meta);
         this.marquesLoading.set(false);
       },
-      error: () => this.marquesLoading.set(false),
+      error: () => {
+        this.marquesFailed.set(true);
+        this.marquesLoading.set(false);
+      },
     });
   }
 
@@ -143,15 +150,19 @@ export class ReferenceDataMarquesComponent implements OnInit {
     });
   }
 
-  private loadModeles(): void {
+  protected loadModeles(): void {
     this.modelesLoading.set(true);
+    this.modelesFailed.set(false);
     this.modeleService.listPaginated(this.modeleFilter).subscribe({
       next: (response) => {
         this.modeles.set(response.data.filter((m) => !this.undoToast.isPending(`modeles:${m.id}`)));
         this.modelesMeta.set(response.meta);
         this.modelesLoading.set(false);
       },
-      error: () => this.modelesLoading.set(false),
+      error: () => {
+        this.modelesFailed.set(true);
+        this.modelesLoading.set(false);
+      },
     });
   }
 

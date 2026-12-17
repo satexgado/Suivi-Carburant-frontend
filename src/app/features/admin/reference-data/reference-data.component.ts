@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RegionService } from './data/region.service';
@@ -24,7 +25,7 @@ import { PluralPipe } from '../../../shared/pipes/plural.pipe';
  */
 @Component({
   selector: 'app-reference-data',
-  imports: [PluralPipe, FormsModule, DsCardComponent],
+  imports: [LoadErrorComponent, PluralPipe, FormsModule, DsCardComponent],
   templateUrl: './reference-data.component.html',
   styleUrl: './reference-data.component.scss',
 })
@@ -39,6 +40,7 @@ export class ReferenceDataComponent implements OnInit {
   protected readonly regions = signal<AdminRegion[]>([]);
   protected readonly sites = signal<AdminSite[]>([]);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
 
   protected readonly newRegionName = signal('');
   protected readonly newSiteName = signal('');
@@ -53,15 +55,19 @@ export class ReferenceDataComponent implements OnInit {
     this.reload();
   }
 
-  private reload(): void {
+  protected reload(): void {
     this.loading.set(true);
+    this.loadFailed.set(false);
     this.regionService.list().subscribe({
       next: (regions) => {
         this.regions.set(regions.filter((r) => !this.undoToast.isPending(`regions:${r.id}`)));
         this.newSiteRegionId.set(this.newSiteRegionId() ?? regions[0]?.id ?? null);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
     this.siteService.list().subscribe((sites) => this.sites.set(sites.filter((s) => !this.undoToast.isPending(`sites:${s.id}`))));
   }

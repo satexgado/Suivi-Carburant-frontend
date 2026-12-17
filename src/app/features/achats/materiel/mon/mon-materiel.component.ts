@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -30,7 +31,7 @@ interface OpenForm {
 /** « Mon matériel » — what I hold, what is offered to me (to accept or refuse), what I offered and nobody answered yet. */
 @Component({
   selector: 'app-mon-materiel',
-  imports: [ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, ImageLightboxComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, ImageLightboxComponent],
   templateUrl: './mon-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './mon-materiel.component.scss'],
 })
@@ -42,6 +43,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
 
   protected readonly data = signal<MonMateriel | null>(null);
   protected readonly loading = signal(true);
+  protected readonly loadFailed = signal(false);
   protected readonly form = signal<OpenForm | null>(null);
   /** The offer being refused, with the reason typed so far. */
   protected readonly refusing = signal<number | null>(null);
@@ -85,6 +87,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   }
 
   protected reload(): void {
+    this.loadFailed.set(false);
     this.service.mon().subscribe({
       next: (d) => {
         this.data.set(d);
@@ -96,7 +99,10 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
         }
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loadFailed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 

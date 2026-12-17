@@ -4,11 +4,11 @@
       <h1 class="text-3xl">{{ isEditing ? 'Modifier la demande' : 'Nouvelle demande de ravitaillement' }}</h1>
       <p class="text-sm form-section__subtitle">
         @if (isEditing) {
-          Tous les champs sont obligatoires{{ hasOptionalDocuments() ? ', sauf les justificatifs marqués « facultatif »' : '' }}. Une photo déjà jointe est conservée tant que vous n'en choisissez pas une nouvelle.
+          Les champs marqués d'un * sont obligatoires{{ hasOptionalDocuments() ? ', ainsi que les justificatifs sauf ceux marqués « facultatif »' : ', ainsi que les justificatifs' }}. Une photo déjà jointe est conservée tant que vous n'en choisissez pas une nouvelle.
         } @else if (hasOptionalDocuments()) {
-          Tous les champs sont obligatoires avant envoi pour validation, sauf les justificatifs marqués « facultatif ».
+          Les champs marqués d'un * sont obligatoires avant envoi pour validation, ainsi que les justificatifs sauf ceux marqués « facultatif ».
         } @else {
-          Tous les champs sont obligatoires avant envoi pour validation.
+          Les champs marqués d'un * sont obligatoires avant envoi pour validation, ainsi que les justificatifs.
         }
       </p>
       <button
@@ -24,7 +24,13 @@
         <span class="saisie-progress__track">
           <span class="saisie-progress__fill" [style.width.%]="progressPercent()"></span>
         </span>
-        <span class="text-xs saisie-progress__label">{{ progressCompleted() }} / {{ progressTotal() }} champs complétés</span>
+        <span class="text-xs saisie-progress__label">
+          @if (progressRemaining() > 0) {
+            {{ progressRemaining() }} {{ progressRemaining() > 1 ? 'champs à compléter' : 'champ à compléter' }} <i class="fas fa-chevron-right" aria-hidden="true"></i>
+          } @else {
+            <i class="fas fa-check-circle" aria-hidden="true"></i> Prêt à envoyer
+          }
+        </span>
       </button>
     </div>
 
@@ -75,25 +81,10 @@
       <ds-process-stepper [steps]="stepViews()" layout="horizontal" />
     }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="saisie-form" [appUnsavedGuard]="isEditing">
       <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 0">
         <legend class="saisie-group__title">Véhicule et mission</legend>
         <div class="form-grid">
-          <div class="field">
-            <label for="date">Date</label>
-            <input
-              id="date"
-              type="date"
-              class="input mono"
-              formControlName="date"
-              [attr.aria-invalid]="form.controls.date.invalid && form.controls.date.touched ? true : null"
-              [attr.aria-describedby]="form.controls.date.invalid && form.controls.date.touched ? 'date-error' : null"
-            />
-            @if (form.controls.date.invalid && form.controls.date.touched) {
-              <span id="date-error" class="field-error" role="alert">Date requise.</span>
-            }
-          </div>
-
           <div class="field">
             <ds-searchable-select
               id="matricule"
@@ -114,6 +105,21 @@
               <span class="text-xs field-hint" role="status">
                 Véhicule non reconnu : la demande sera envoyée « à régulariser ». Précisez le type de carburant.
               </span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="date">Date <span class="required" aria-hidden="true">*</span></label>
+            <input
+              id="date"
+              type="date"
+              class="input mono"
+              formControlName="date"
+              [attr.aria-invalid]="form.controls.date.invalid && form.controls.date.touched ? true : null"
+              [attr.aria-describedby]="form.controls.date.invalid && form.controls.date.touched ? 'date-error' : null"
+            />
+            @if (form.controls.date.invalid && form.controls.date.touched) {
+              <span id="date-error" class="field-error" role="alert">Date requise.</span>
             }
           </div>
 
@@ -165,7 +171,7 @@
           </div>
 
           <div class="field">
-            <label for="regionId">Région</label>
+            <label for="regionId">Région <span class="required" aria-hidden="true">*</span></label>
             <select
               id="regionId"
               class="select"
@@ -221,7 +227,7 @@
           </div>
 
           <div class="field">
-            <label for="projetId">Projet</label>
+            <label for="projetId">Projet <span class="required" aria-hidden="true">*</span></label>
             <select
               id="projetId"
               class="select"
@@ -280,57 +286,62 @@
         <legend class="saisie-group__title">Relevés et montant</legend>
         <div class="form-grid">
           <div class="field">
-            <label for="kmAvant">{{ fieldLabels.kmCompteur }}</label>
-            <input
-              id="kmAvant"
-              type="number"
-              min="0"
-              class="input mono"
-              [placeholder]="lastKnownKm() !== null ? '> ' + lastKnownKm() + ' km' : 'km'"
-              formControlName="kmAvant"
-              [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
-              [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
-            />
+            <label for="kmAvant">{{ fieldLabels.kmCompteur }} <span class="required" aria-hidden="true">*</span></label>
+            <div class="input-suffix">
+              <input
+                id="kmAvant"
+                type="number"
+                min="0"
+                class="input mono input--no-spin"
+                [placeholder]="lastKnownKm() !== null ? '> ' + (lastKnownKm() | fcfa: false) : ''"
+                formControlName="kmAvant"
+                [attr.aria-invalid]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? true : null"
+                [attr.aria-describedby]="form.controls.kmAvant.invalid && form.controls.kmAvant.touched ? 'kmAvant-error' : null"
+              />
+              <span class="input-suffix__unit" aria-hidden="true">km</span>
+            </div>
             @if (form.controls.kmAvant.invalid && form.controls.kmAvant.touched) {
               <span id="kmAvant-error" class="field-error" role="alert">Kilométrage requis (0 ou plus).</span>
             }
             @if (previousKm(); as km) {
               <span class="text-xs field-hint">
-                Dernier relevé : {{ km }} km
+                Dernier relevé : {{ km | fcfa: false }} km
                 @if (kmSincePreviousReading(); as delta) {
                   · {{ delta > 0 ? '+' : '' }}{{ delta }} km
                 }
               </span>
             } @else if (lastKnownKm(); as lastKm) {
               <span class="text-xs field-hint">
-                Dernier relevé connu : {{ lastKm }} km@if (lastKnownKmDate(); as lastDate) { (le {{ shortDate(lastDate, true) }}) }
+                Dernier relevé connu : {{ lastKm | fcfa: false }} km@if (lastKnownKmDate(); as lastDate) { (le {{ shortDate(lastDate, true) }}) }
               </span>
             }
             @if (hasPreviewAnomaly(AnomalyType.KmRegression)) {
-              <span class="text-xs field-error" role="status">Inférieur au dernier relevé : la demande sera signalée (kilométrage en régression).</span>
+              <span class="text-xs field-error" role="status">Inférieur au dernier relevé.</span>
             } @else if (kmBelowLastKnown()) {
-              <span class="text-xs field-error" role="status">Inférieur au dernier relevé connu ({{ lastKnownKm() }} km) : vérifiez le chiffre lu sur le compteur.</span>
+              <span class="text-xs field-error" role="status">Inférieur au dernier relevé connu ({{ lastKnownKm() | fcfa: false }} km) : vérifiez le chiffre lu sur le compteur.</span>
             }
           </div>
 
           <div class="field">
-            <label for="montant">{{ fieldLabels.montant }}</label>
-            <input
-              id="montant"
-              type="number"
-              min="0"
-              step="0.01"
-              class="input mono"
-              placeholder="FCFA"
-              formControlName="montant"
-              [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
-              [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
-            />
+            <label for="montant">{{ fieldLabels.montant }} <span class="required" aria-hidden="true">*</span></label>
+            <div class="input-suffix">
+              <input
+                id="montant"
+                type="number"
+                min="0"
+                step="0.01"
+                class="input mono input--no-spin"
+                                formControlName="montant"
+                [attr.aria-invalid]="form.controls.montant.invalid && form.controls.montant.touched ? true : null"
+                [attr.aria-describedby]="form.controls.montant.invalid && form.controls.montant.touched ? 'montant-error' : null"
+              />
+              <span class="input-suffix__unit" aria-hidden="true">FCFA</span>
+            </div>
             @if (form.controls.montant.invalid && form.controls.montant.touched) {
               <span id="montant-error" class="field-error" role="alert">Saisissez un montant supérieur à 0 FCFA.</span>
             }
             @if (hasPreviewAnomaly(AnomalyType.AmountOverCeiling)) {
-              <span class="text-xs field-error" role="status">Au-dessus du plafond autorisé : la demande sera signalée.</span>
+              <span class="text-xs field-error" role="status">Au-dessus du plafond autorisé.</span>
             }
             @if (usualMontant(); as usual) {
               <span class="text-xs field-hint montant-usual">
@@ -476,12 +487,14 @@
       <h2 class="text-sm saisie-side__title">Référence véhicule</h2>
       @if (resolvedVehicle(); as v) {
         <div class="text-sm">Véhicule reconnu — <span class="mono saisie-side__value">{{ v.typeCarburant === 'essence' ? 'Essence' : 'Gasoil' }}</span></div>
+      } @else if (vehicleChecking()) {
+        <div class="text-sm saisie-side__note" role="status"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Vérification du véhicule…</div>
       } @else if (form.controls.matricule.value) {
         <div class="text-sm saisie-side__note">Véhicule non reconnu — précisez le type de carburant.</div>
       }
-      @if (previousKm(); as km) {
-        <div class="text-sm">Dernier relevé connu : <span class="mono saisie-side__value">{{ km }} km</span></div>
-      } @else if (form.controls.matricule.value) {
+      @if (previousKm() ?? lastKnownKm(); as km) {
+        <div class="text-sm">Dernier relevé connu : <span class="mono saisie-side__value">{{ km | fcfa: false }} km</span></div>
+      } @else if (!vehicleChecking() && form.controls.matricule.value) {
         <div class="text-sm saisie-side__note">Aucun historique pour ce véhicule.</div>
       }
       <div class="text-sm">Plafond autorisé : <span class="mono saisie-side__value">{{ referenceData()?.plafondMontant | fcfa }}</span></div>
@@ -505,25 +518,28 @@
     </ul>
   } @else if (previewLoading()) {
     <p class="text-sm saisie-side__note"><i class="fas fa-circle-notch fa-spin"></i> Vérification…</p>
-  } @else if (previewAnomalies().length === 0) {
-    <div class="control-row control-row--ok">
-      <i class="fas fa-check-circle" aria-hidden="true"></i>
-      <span class="text-sm">Aucune anomalie détectée sur cette saisie.</span>
-    </div>
   } @else {
-    @for (anomalie of previewAnomalies(); track anomalie.type) {
+    @if (previewAlerts().length === 0) {
+      <div class="control-row control-row--ok">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span class="text-sm">Aucune anomalie détectée sur cette saisie.</span>
+      </div>
+    }
+    @for (anomalie of previewAlerts(); track anomalie.type) {
       <div class="control-row" [class.control-row--haute]="anomalie.severite === 'haute'" [class.control-row--moyenne]="anomalie.severite === 'moyenne'">
         <ds-badge [variant]="severiteVariant(anomalie.severite)">Gravité {{ anomalie.severite }}</ds-badge>
         <div>
           <div class="text-sm control-row__label">{{ anomalie.label }}</div>
           <div class="text-xs control-row__text">{{ anomalie.description }}</div>
-          @if (isMissingPhotoAnomaly(anomalie)) {
-            <div class="text-xs control-row__consequence">Cette photo est requise : ajoutez-la à l'étape « Justificatifs » pour pouvoir envoyer.</div>
-          } @else {
-            <div class="text-xs control-row__consequence">Votre demande sera envoyée avec ce signalement ; le valideur le verra.</div>
-          }
+          <div class="text-xs control-row__consequence">Votre demande sera envoyée avec ce signalement ; le valideur le verra.</div>
         </div>
       </div>
+    }
+    @if (previewPhotoTodos().length > 0) {
+      <p class="text-sm saisie-side__note control-todo">
+        <i class="fas fa-camera" aria-hidden="true"></i>
+        Reste à joindre à l'étape « Justificatifs » : {{ previewPhotoTodos().join(' et ') }}.
+      </p>
     }
   }
 </ng-template>
