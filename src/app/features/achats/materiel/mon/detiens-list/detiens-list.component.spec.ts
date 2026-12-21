@@ -26,10 +26,9 @@ describe('DetiensListComponent', () => {
   const REPARATION = piece({ id: 3, code: 'MAT-3', libelle: 'Perforateur', statut: 'reparation', projet: { id: 2, nom: 'Expresso' }, reparation: { prestataire: 'Bosch', retourPrevu: '2026-12-20', depuis: '2026-12-09T08:00:00Z', enRetard: false } as never });
   const ATTENTE = piece({ id: 4, code: 'MAT-4', libelle: 'Échelle', mouvementEnAttente: { id: 9, type: 'transfert', de: null, vers: 'Ibrahima Fall', depuis: new Date().toISOString(), enRetard: false } });
 
-  it('counts the pieces by situation and lists what needs the holder first', () => {
+  it('counts the pieces by situation', () => {
     const { c } = build([piece({}), MAUVAISE, REPARATION, ATTENTE], [9]);
     expect(c['compteurs']()).toEqual({ toutes: 4, mauvais: 1, reparation: 1, attente: 1 });
-    expect(c['points']().map((p: { kind: string }) => p.kind)).toEqual(['mauvais', 'transfert']);
   });
 
   it('gives one main action per row: replace a bad piece, transfer a good one, none at the repairer or while an offer waits', () => {
@@ -48,11 +47,11 @@ describe('DetiensListComponent', () => {
     expect(build([ATTENTE], []).c['peutAnnuler'](ATTENTE)).toBe(false);
   });
 
-  it('filters by counter and by search (name, code or serial)', () => {
+  it('filters by situation and by search (name, code or serial)', () => {
     const { c } = build([piece({ serie: 'FJ-77' }), MAUVAISE]);
-    c['setFiltre']('mauvais');
+    c['filtre'].set('mauvais');
     expect(c['filtrees']().map((p: Materiel) => p.id)).toEqual([2]);
-    c['setFiltre']('mauvais'); // a second click clears it
+    c['filtre'].set('toutes');
     c['recherche'].set('fj-77');
     expect(c['filtrees']().map((p: Materiel) => p.id)).toEqual([1]);
   });
@@ -73,13 +72,19 @@ describe('DetiensListComponent', () => {
     expect(el.querySelector('.dl-group__n')?.textContent).toContain('1 consommable');
     expect(el.querySelector('.dl-row--stock')?.textContent).toContain('il vous reste 8 rouleaux');
 
-    c['setFiltre']('mauvais'); // a consumable has no state
+    c['filtre'].set('mauvais'); // a consumable has no state
     expect(c['stocksFiltres']()).toEqual([]);
   });
 
-  it('shows the calm line when nothing needs attention', () => {
-    const { el } = build([piece({})]);
-    expect(el.textContent).toContain('Rien à signaler');
-    expect(el.querySelector('.dl-points')).toBeNull();
+  it('offers the cancel button on the row of a proposal of mine, and only then', () => {
+    const boutons = (annulables: number[]) => [...build([ATTENTE], annulables).el.querySelectorAll('.dl-row__actions button')].map((b) => b.textContent?.trim());
+    expect(boutons([9])).toEqual(['Annuler la proposition']);
+    TestBed.resetTestingModule();
+    expect(boutons([])).toEqual([]);
+  });
+
+  it('says when a bad piece is still under warranty', () => {
+    const { el } = build([{ ...MAUVAISE, garantie: { statut: 'sous_garantie', joursRestants: 12, bientot: true } as never }]);
+    expect(el.querySelector('.dl-warranty')?.textContent).toContain('sous garantie 12 jours');
   });
 });

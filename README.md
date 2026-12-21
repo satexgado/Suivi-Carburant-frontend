@@ -70,6 +70,12 @@ Les anomalies sont **recalculées** à chaque écriture (création, modification
 - **Export ravitaillement** : canevas FUEL et Team, ou export personnalisé avec **colonnes calculées par formule** (traduites en vraies formules Excel).
 - Tableau de bord personnalisable par utilisateur.
 
+### Achats et matériel
+- Demandes de matériel : estimation, décision, commande, réceptions (partielles comprises), bon de commande et facture.
+- Catalogue d’articles, catégories et fournisseurs ; tableau de bord des achats.
+- **Matériel suivi pièce par pièce** (code, état, garantie, réparations) et stocks de consommables : remise, transfert avec acceptation, retour, utilisation déclarée.
+- « Mon matériel » pour le détenteur, inventaire et vues par projet ou par article pour les responsables.
+
 ### Administration
 - Véhicules et chauffeurs (actifs / inactifs), import Excel par lots avec aperçu et reprise.
 - Données de référence (régions, sites, projets, motifs, marques, modèles, types de documents).

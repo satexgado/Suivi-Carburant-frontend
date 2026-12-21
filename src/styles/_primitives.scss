@@ -1209,6 +1209,11 @@ input.input[type='file'] {
 
 // ---- Screen-reader-only text — visually hidden but still announced by
 // assistive tech (unread indicators, icon-only control context, etc.). ----
+// A hidden column title is absolutely positioned: without a positioned cell it escapes a horizontally scrolling table and widens the whole page on a phone.
+th:has(> .sr-only) {
+  position: relative;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

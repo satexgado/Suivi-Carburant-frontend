@@ -10,42 +10,30 @@
 } @else if (loading()) {
   <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
-  <nav class="historique-tabs" aria-label="Sections">
-    <div class="historique-tabs__list" role="tablist" appScrollHint>
-      @for (tab of tabs(); track tab.id) {
-        <button type="button" role="tab" class="historique-tab" [class.historique-tab--active]="activeTab() === tab.id" [attr.aria-selected]="activeTab() === tab.id" (click)="activeTab.set(tab.id)">
-          {{ tab.label }}
-          <span class="historique-tab__count">{{ tab.count }}</span>
+  @if (d.entrants.length > 0 || d.sortants.length > 0) {
+    <div class="mm-top">
+      @if (d.entrants.length > 0) {
+        <button type="button" class="mm-tile mm-tile--accepter" aria-haspopup="dialog" (click)="panneau.set('accepter')">
+          <span class="mm-tile__titre">À accepter <span class="mm-count">{{ d.entrants.length }}</span></span>
+          <span class="mm-tile__note">{{ noteEntrants() }}</span>
+          <span class="mm-tile__action">Répondre ›</span>
+        </button>
+      }
+      @if (d.sortants.length > 0) {
+        <button type="button" class="mm-tile mm-tile--attente" aria-haspopup="dialog" (click)="panneau.set('attente')">
+          <span class="mm-tile__titre">J’attends une réponse <span class="mm-count">{{ d.sortants.length }}</span></span>
+          <span class="mm-tile__note">{{ noteSortants() }}</span>
+          <span class="mm-tile__action">Voir ›</span>
         </button>
       }
     </div>
-  </nav>
-
-  @if (activeTab() === 'accepter') {
-    @if (d.entrants.length === 0) {
-      <ds-card><app-empty-state icon="fas fa-inbox" title="Rien à accepter" message="Le matériel qu’on vous remet ou vous transfère apparaît ici, en attente de votre réponse." /></ds-card>
-    } @else {
-    <app-entrants-list [entrants]="d.entrants" [focusId]="focusOffre()" (answered)="reload()" />
-    }
   }
 
-  <app-image-lightbox [open]="viewer() !== null" [src]="viewer()?.url ?? null" [alt]="viewer()?.alt ?? ''" (closed)="viewer.set(null)" />
-
-  <app-materiel-utilisation-drawer [open]="utilisationPour() !== null" [stock]="utilisationPour()" [sites]="d.sites ?? []" (closed)="utilisationPour.set(null)" (saved)="utilisationPour.set(null); reload()" />
-  <app-materiel-etat-drawer [open]="etatPour() !== null" [materiel]="etatPour()" (closed)="etatPour.set(null)" (saved)="etatEnregistre($event)" />
-
-  <app-materiel-transfert-drawer
-    [open]="form() !== null"
-    [pieces]="d.pieces"
-    [stocks]="d.stocks"
-    [initialPiece]="form()?.materiel?.id ?? null"
-    [initialStock]="form()?.stock?.id ?? null"
-    [initialCible]="form()?.cible ?? 'technicien'"
-    (closed)="form.set(null)"
-    (done)="formDone()"
-  />
-
-  @if (activeTab() === 'detiens') {
+  <section class="mm-section" aria-labelledby="mm-detiens-titre">
+    <div class="mm-section__head">
+      <h2 id="mm-detiens-titre">Je détiens <span class="mm-count">{{ d.pieces.length + d.stocks.length }}</span></h2>
+      @if (detail(); as texte) { <p>{{ texte }}</p> }
+    </div>
     @if (d.pieces.length === 0 && d.stocks.length === 0) {
       <ds-card><app-empty-state icon="fas fa-toolbox" title="Rien à votre nom" message="Le matériel qu’on vous remet et que vous acceptez apparaît ici." /></ds-card>
     } @else {
@@ -63,12 +51,20 @@
         (transfererStock)="open('technicien', null, $event)"
       />
     }
-  }
+  </section>
 
-  @if (activeTab() === 'confies') {
-    <ds-card>
-      <h2 class="section-title">Matériel confié</h2>
-      <p class="text-sm muted">Ce que vous avez transféré et qui est toujours chez la personne qui l’a accepté. Vous pouvez en signaler l’état.</p>
+  <!-- The section only exists for somebody who handed equipment over and may report its state. -->
+  @if (d.confies.length > 0) {
+    <section class="mm-panel">
+      <h2 class="mm-fold">
+        <button type="button" [attr.aria-expanded]="confiesOuvert()" aria-controls="mm-confies-corps" (click)="confiesOuvert.set(!confiesOuvert())">
+          <span>Confié à mon équipe <span class="mm-count">{{ d.confies.length }}</span></span>
+          <span class="mm-fold__resume">{{ confiesResume() }}</span>
+          <span class="mm-fold__action">{{ confiesOuvert() ? 'Masquer ▴' : 'Afficher ▾' }}</span>
+        </button>
+      </h2>
+      <div id="mm-confies-corps" class="mm-fold__corps" [hidden]="!confiesOuvert()">
+        <p class="text-sm muted">Ce que vous avez transféré et qui est toujours chez la personne qui l’a accepté. Vous pouvez en signaler l’état.</p>
       <div class="table-wrap">
         <table class="liste">
           <thead>
@@ -94,70 +90,71 @@
           </tbody>
         </table>
       </div>
-    </ds-card>
+      </div>
+    </section>
   }
 
-  @if (activeTab() === 'attente') {
-    @if (d.sortants.length === 0) {
-      <ds-card><app-empty-state icon="fas fa-hourglass-half" title="Aucune réponse attendue" message="Ce que vous remettez ou transférez, tant que le destinataire n’a pas répondu, apparaît ici." /></ds-card>
-    } @else {
+  <app-preview-drawer [open]="panneau() === 'accepter' && d.entrants.length > 0" title="À accepter" [guard]="true" (closed)="panneau.set(null)">
+    @if (panneau() === 'accepter') {
+      <p class="text-sm muted mm-aide">Tant que vous n’avez pas répondu, la pièce reste au nom de la personne qui la remet.</p>
+      <app-entrants-list [entrants]="d.entrants" [focusId]="focusOffre()" (answered)="reload()" />
+    }
+  </app-preview-drawer>
+
+  <app-preview-drawer [open]="panneau() === 'attente' && d.sortants.length > 0" title="J’attends une réponse" (closed)="panneau.set(null)">
+    <p class="text-sm muted mm-aide">Vous restez responsable tant que la personne n’a pas accepté.</p>
     <ul class="in-list">
       @for (m of d.sortants; track m.id) {
         <li class="in-card" [class.in-card--late]="m.enRetard">
-          <header class="in-card__head">
-            <div class="in-card__title">
-              <strong>{{ m.libelle }}</strong>
-              @if (m.materielCode) { <span class="in-card__code">{{ m.materielCode }}</span> }
-              @if (m.quantite) { <span class="in-card__qty">× {{ m.quantite }}</span> }
-            </div>
-            <div class="in-card__badges">
-              <ds-badge variant="neutral">{{ m.type === 'remise' ? 'Remise' : 'Transfert' }}</ds-badge>
-              @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
-            </div>
-          </header>
-
-          <div class="in-card__from">
+          <div class="in-card__row">
             <span class="in-card__avatar" aria-hidden="true">{{ initialsOf(m.vers) }}</span>
-            <span class="in-card__from-text">
-              <span class="in-card__muted">Proposé à</span>
-              <strong>{{ m.vers }}</strong>
-              <span class="in-card__muted">@if (m.versRole) { {{ m.versRole }} · }{{ since(m.createdAt) }}</span>
-            </span>
-          </div>
-
-          @if (m.etatPiece || m.projet) {
-            <dl class="in-card__facts">
-              @if (m.etatPiece) {
-                <div><dt>État</dt><dd><ds-badge [variant]="etatVariant(m.etatPiece)">{{ m.etatPieceLabel }}</ds-badge></dd></div>
+            <div class="in-card__main">
+              <div class="in-card__title">
+                <strong>{{ m.libelle }}</strong>
+                @if (m.materielCode) { <span class="in-card__code">{{ m.materielCode }}</span> }
+                @if (m.quantite) { <span class="in-card__qty">× {{ m.quantite }}</span> }
+              </div>
+              <div class="in-card__muted">{{ m.type === 'remise' ? 'Remise proposée' : 'Transfert proposé' }} à <strong>{{ m.vers }}</strong>@if (m.versRole) { <span> ({{ m.versRole }})</span> } · {{ since(m.createdAt) }}</div>
+              @if (m.enRetard || m.etatPiece || m.projet) {
+                <div class="in-card__facts">
+                  @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
+                  @if (m.etatPiece) { <ds-badge [variant]="etatVariant(m.etatPiece)">{{ m.etatPieceLabel }}</ds-badge> }
+                  @if (m.projet) { <span class="in-card__muted">Projet {{ m.projet }}</span> }
+                </div>
               }
-              @if (m.projet) {
-                <div><dt>Projet</dt><dd>{{ m.projet }}</dd></div>
-              }
-            </dl>
-          }
-
-          @if (m.motif) {
-            <blockquote class="in-card__quote">{{ m.motif }}</blockquote>
-          }
-
-          @if (m.fichiers.length > 0) {
-            <div class="in-card__photos">
-              @for (f of m.fichiers; track f.id) {
-                <button type="button" class="in-card__thumb" (click)="openFile(f.id, 'Photo jointe au départ')" aria-label="Voir la photo jointe">
-                  @if (thumbs()[f.id]) { <img [src]="thumbs()[f.id]" alt="" /> } @else { <i class="fas fa-image" aria-hidden="true"></i> }
-                </button>
+              @if (m.motif) { <blockquote class="in-card__quote">{{ m.motif }}</blockquote> }
+              @if (m.fichiers.length > 0) {
+                <div class="in-card__photos">
+                  @for (f of m.fichiers; track f.id) {
+                    <button type="button" class="in-card__thumb" (click)="openFile(f.id, 'Photo jointe au départ')" aria-label="Voir la photo jointe">
+                      @if (thumbs()[f.id]) { <img [src]="thumbs()[f.id]" alt="" /> } @else { <i class="fas fa-image" aria-hidden="true"></i> }
+                    </button>
+                  }
+                </div>
               }
             </div>
-          }
-
-          <p class="in-card__wait">En attente de la réponse de {{ m.vers }}. Le matériel reste à votre nom d’ici là.</p>
-
-          <div class="in-card__actions">
-            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="cancel(m)">Annuler la proposition</button>
+            <div class="in-card__actions">
+              <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="cancel(m)">Annuler la proposition</button>
+            </div>
           </div>
         </li>
       }
     </ul>
-    }
-  }
+  </app-preview-drawer>
+
+  <app-image-lightbox [open]="viewer() !== null" [src]="viewer()?.url ?? null" [alt]="viewer()?.alt ?? ''" (closed)="viewer.set(null)" />
+
+  <app-materiel-utilisation-drawer [open]="utilisationPour() !== null" [stock]="utilisationPour()" [sites]="d.sites ?? []" (closed)="utilisationPour.set(null)" (saved)="utilisationPour.set(null); reload()" />
+  <app-materiel-etat-drawer [open]="etatPour() !== null" [materiel]="etatPour()" (closed)="etatPour.set(null)" (saved)="etatEnregistre($event)" />
+
+  <app-materiel-transfert-drawer
+    [open]="form() !== null"
+    [pieces]="d.pieces"
+    [stocks]="d.stocks"
+    [initialPiece]="form()?.materiel?.id ?? null"
+    [initialStock]="form()?.stock?.id ?? null"
+    [initialCible]="form()?.cible ?? 'technicien'"
+    (closed)="form.set(null)"
+    (done)="formDone()"
+  />
 }

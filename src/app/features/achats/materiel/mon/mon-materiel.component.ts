@@ -1,5 +1,4 @@
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
-import { ScrollHintDirective } from '../../../../shared/directives/scroll-hint.directive';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
@@ -18,11 +17,12 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-sta
 import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/image-lightbox.component';
 import { DetiensListComponent } from './detiens-list/detiens-list.component';
 import { EntrantsListComponent } from './entrants-list/entrants-list.component';
+import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { TransfertCible, TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
 
-type MonTab = 'accepter' | 'detiens' | 'confies' | 'attente';
+type Panneau = 'accepter' | 'attente';
 
 interface OpenForm {
   cible: TransfertCible;
@@ -33,7 +33,7 @@ interface OpenForm {
 /** « Mon matériel » — what I hold, what is offered to me (to accept or refuse), what I offered and nobody answered yet. */
 @Component({
   selector: 'app-mon-materiel',
-  imports: [LoadErrorComponent, ScrollHintDirective, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, EntrantsListComponent, ImageLightboxComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsBadgeComponent, DsCardComponent, EmptyStateComponent, TransfertDrawerComponent, EtatDrawerComponent, UtilisationDrawerComponent, DetiensListComponent, EntrantsListComponent, ImageLightboxComponent, PreviewDrawerComponent],
   templateUrl: './mon-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './in-card.scss', './mon-materiel.component.scss'],
 })
@@ -56,23 +56,37 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   protected readonly thumbs = signal<Record<number, string>>({});
   /** The image shown full size in the viewer. */
   protected readonly viewer = signal<{ url: string; alt: string } | null>(null);
-  protected readonly activeTab = signal<MonTab>('detiens');
-  private tabChosen = false;
-  /** `?mouvement=` — the offer a notification points to. */
+  /** `?mouvement=` — the offer a notification points to: the list outlines it and scrolls to it. */
   protected readonly focusOffre = signal<number | null>(null);
+  protected readonly confiesOuvert = signal(false);
 
-  /** The three sections, each with its size — same underlined tabs as the lists of requests. */
-  protected readonly tabs = computed<{ id: MonTab; label: string; count: number }[]>(() => {
+  /** The offers stay off the page until asked for: one side panel for each direction. */
+  protected readonly panneau = signal<Panneau | null>(null);
+  /** A notification named an offer: its panel opens once the data is read. */
+  private aOuvrir = false;
+
+  protected readonly noteEntrants = computed(() => this.note(this.data()?.entrants ?? [], 'En attente de votre réponse'));
+  protected readonly noteSortants = computed(() => this.note(this.data()?.sortants ?? [], 'En attente du destinataire'));
+
+  private note(offres: Mouvement[], sinon: string): string {
+    const retard = offres.filter((m) => m.enRetard).length;
+    return retard > 0 ? `${retard} sans réponse depuis 48 h` : sinon;
+  }
+
+  /** « 7 pièces et 2 consommables », only when both kinds are there. */
+  protected readonly detail = computed(() => {
     const d = this.data();
-    const tabs: { id: MonTab; label: string; count: number }[] = [
-      { id: 'accepter', label: 'À accepter', count: d?.entrants.length ?? 0 },
-      { id: 'detiens', label: 'Ce que je détiens', count: (d?.pieces.length ?? 0) + (d?.stocks.length ?? 0) },
-    ];
-    // The section only exists for somebody who handed equipment over and may report its state.
-    if ((d?.confies.length ?? 0) > 0) tabs.push({ id: 'confies', label: 'Matériel confié', count: d?.confies.length ?? 0 });
-    tabs.push({ id: 'attente', label: 'J’attends une réponse', count: d?.sortants.length ?? 0 });
+    if (!d || d.pieces.length === 0 || d.stocks.length === 0) return null;
+    return `${d.pieces.length} pièce${d.pieces.length > 1 ? 's' : ''} et ${d.stocks.length} consommable${d.stocks.length > 1 ? 's' : ''}`;
+  });
 
-    return tabs;
+  /** One line about the folded section: who has the pieces, and whether one is in bad state. */
+  protected readonly confiesResume = computed(() => {
+    const confies = this.data()?.confies ?? [];
+    const noms = [...new Set(confies.map((p) => p.detenteur?.name).filter((n): n is string => !!n))];
+    const mauvais = confies.filter((p) => p.etat === 'mauvais').length;
+    const chez = noms.length > 1 ? `Chez ${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}` : noms.length === 1 ? `Chez ${noms[0]}` : '';
+    return [chez, mauvais > 0 ? `${mauvais} en mauvais état` : ''].filter((t) => t).join(' · ');
   });
 
   constructor() {
@@ -85,10 +99,8 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
       .subscribe((params) => {
         const id = Number(params.get('mouvement')) || null;
         this.focusOffre.set(id);
-        if (id === null) return;
-        this.activeTab.set('accepter');
-        this.tabChosen = true;
-        if (this.data()) this.reload();
+        this.aOuvrir = id !== null;
+        if (id !== null && this.data()) this.reload();
       });
   }
 
@@ -101,12 +113,14 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
     this.service.mon().subscribe({
       next: (d) => {
         this.data.set(d);
-        this.loadThumbs([...d.entrants, ...d.sortants]);
-        // First load: open on what needs an answer from me, else on what I hold.
-        if (!this.tabChosen) {
-          this.tabChosen = true;
-          this.activeTab.set(d.entrants.length > 0 ? 'accepter' : 'detiens');
+        this.loadThumbs(d.sortants);
+        if (this.aOuvrir) {
+          this.aOuvrir = false;
+          if (d.entrants.some((m) => m.id === this.focusOffre())) this.panneau.set('accepter');
         }
+        // A panel emptied by the last answer does not come back by itself with the next offer.
+        if (this.panneau() === 'accepter' && d.entrants.length === 0) this.panneau.set(null);
+        if (this.panneau() === 'attente' && d.sortants.length === 0) this.panneau.set(null);
         this.loading.set(false);
       },
       error: () => {
