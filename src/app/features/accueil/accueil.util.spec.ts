@@ -89,7 +89,7 @@ describe('accueil util', () => {
     );
     const r = phraseResume(vue);
     expect(r.nombre).toBe(2);
-    expect(r.debut).toBe('2 choses');
+    expect(r.debut).toBe('2 tâches');
     expect(r.suite).toContain('Commencez par les pièces qu’on vous remet, en retard depuis le 12 déc.');
     expect(r.suite.endsWith('déc.')).toBe(true);
     expect(ligneDepart(vue)).toBe('pieces_a_accepter');
@@ -97,7 +97,7 @@ describe('accueil util', () => {
 
   it('says « vous attendent » to a requester (no shared queue) and « à jour » when nothing waits', () => {
     const solo = construireVue(accueil({ pourVous: [{ key: 'question_achat', count: 1, id: 9, numero: 'DM-2026-0049', message: 'Quelle taille ?', depuis: '2026-12-16T08:00:00Z', ageJours: 1, enRetard: false }] }), null, NOW);
-    expect(phraseResume(solo)).toMatchObject({ nombre: 1, debut: '1 chose', suite: 'vous attend.' });
+    expect(phraseResume(solo)).toMatchObject({ nombre: 1, debut: '1 tâche', suite: 'vous attend.' });
 
     const rien = phraseResume(construireVue(accueil(), null, NOW));
     expect(rien.nombre).toBe(0);

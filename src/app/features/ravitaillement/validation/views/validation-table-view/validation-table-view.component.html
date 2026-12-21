@@ -107,6 +107,9 @@
                 <p class="tv__context">
                   {{ row.site }}@if (row.region) { · {{ row.region }} } · {{ row.projet }} · {{ row.motif }} · saisie à {{ row.createdAt | date: 'HH:mm' }}@if (d?.createdByName) { par {{ d!.createdByName }} }
                 </p>
+                @if (row.justification) {
+                  <p class="tv__context"><strong>Justification du demandeur :</strong> {{ row.justification }}</p>
+                }
                 <div class="tv__actions">
                   <button type="button" class="btn btn--success" [disabled]="processingId() === row.id" (click)="onApprove(row)">
                     <i class="fas fa-check" aria-hidden="true"></i> Valider <kbd class="btn__kbd">V</kbd>

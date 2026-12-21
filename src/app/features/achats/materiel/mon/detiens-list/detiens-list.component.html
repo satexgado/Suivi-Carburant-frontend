@@ -1,6 +1,6 @@
 <div class="dl">
   <div class="dl__counters" role="group" aria-label="Filtrer mes pièces">
-    <button type="button" class="dl-counter" [attr.aria-pressed]="filtre() === 'toutes'" (click)="setFiltre('toutes')"><span class="dl-counter__n">{{ compteurs().toutes }}</span>Toutes mes pièces</button>
+    <button type="button" class="dl-counter" [attr.aria-pressed]="filtre() === 'toutes'" (click)="setFiltre('toutes')"><span class="dl-counter__n">{{ compteurs().toutes }}</span>Tout ce que je détiens</button>
     <button type="button" class="dl-counter dl-counter--bad" [attr.aria-pressed]="filtre() === 'mauvais'" (click)="setFiltre('mauvais')"><span class="dl-counter__n">{{ compteurs().mauvais }}</span>En mauvais état</button>
     <button type="button" class="dl-counter dl-counter--warn" [attr.aria-pressed]="filtre() === 'reparation'" (click)="setFiltre('reparation')"><span class="dl-counter__n">{{ compteurs().reparation }}</span>En réparation</button>
     <button type="button" class="dl-counter dl-counter--info" [attr.aria-pressed]="filtre() === 'attente'" (click)="setFiltre('attente')"><span class="dl-counter__n">{{ compteurs().attente }}</span>Transfert en attente</button>
@@ -20,11 +20,11 @@
               <span><strong>{{ pt.titre }}</strong><br /><span class="text-xs muted">{{ pt.detail }}</span></span>
             </span>
             @if (pt.kind === 'mauvais' && pt.piece.can.demanderRemplacement) {
-              <button type="button" class="btn btn--primary btn--small" (click)="remplacer.emit(pt.piece)">Demander un remplacement</button>
+              <button type="button" class="btn btn--primary btn--sm" (click)="remplacer.emit(pt.piece)">Demander un remplacement</button>
             } @else if (pt.kind === 'transfert' && peutAnnuler(pt.piece)) {
-              <button type="button" class="btn btn--secondary btn--small" [disabled]="busy()" (click)="annuler.emit(pt.piece.mouvementEnAttente!.id)">Annuler la proposition</button>
+              <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="annuler.emit(pt.piece.mouvementEnAttente!.id)">Annuler la proposition</button>
             } @else if (pt.kind === 'mauvais' && pt.piece.can.signalerEtat) {
-              <button type="button" class="btn btn--secondary btn--small" (click)="signaler.emit(pt.piece)">Signaler l’état</button>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="signaler.emit(pt.piece)">Signaler l’état</button>
             }
           </li>
         }
@@ -37,7 +37,7 @@
   <div class="dl__tools">
     <label class="dl-search">
       <i class="fas fa-search" aria-hidden="true"></i>
-      <input type="search" class="sr-focus" placeholder="Nom, code MAT ou n° de série" aria-label="Rechercher dans mes pièces" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      <input type="search" class="sr-focus" placeholder="Nom, code ou n° de série" aria-label="Rechercher dans ce que je détiens" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
     </label>
     @if (projets().length > 1) {
       <select class="input dl-select" aria-label="Projet" [ngModel]="projet()" (ngModelChange)="projet.set($event)">
@@ -51,8 +51,8 @@
     </div>
   </div>
 
-  @if (filtrees().length === 0) {
-    <p class="dl-none">Aucune pièce ne correspond à ces filtres.</p>
+  @if (groupes().length === 0) {
+    <p class="dl-none">Rien ne correspond à ces filtres.</p>
   } @else {
     <section class="dl-card">
       @for (g of groupes(); track g.nom) {
@@ -60,7 +60,7 @@
           <button type="button" class="dl-group" [attr.aria-expanded]="ouvert(g.nom)" (click)="toggleGroupe(g.nom)">
             <span class="dl-group__chev" aria-hidden="true">{{ ouvert(g.nom) ? '▾' : '▸' }}</span>
             <strong>Projet {{ g.nom }}</strong>
-            <span class="dl-group__n">{{ g.pieces.length }} pièce{{ g.pieces.length > 1 ? 's' : '' }}</span>
+            <span class="dl-group__n">@if (g.pieces.length > 0) {<span>{{ g.pieces.length }} pièce{{ g.pieces.length > 1 ? 's' : '' }}</span>}@if (g.pieces.length > 0 && g.stocks.length > 0) {<span> · </span>}@if (g.stocks.length > 0) {<span>{{ g.stocks.length }} consommable{{ g.stocks.length > 1 ? 's' : '' }}</span>}</span>
           </button>
         }
         @if (affichage() === 'liste' || ouvert(g.nom)) {
@@ -98,8 +98,8 @@
                 </div>
                 <div class="dl-row__actions">
                   @switch (principale(p)) {
-                    @case ('remplacer') { <button type="button" class="btn btn--primary btn--small" (click)="remplacer.emit(p)">Demander un remplacement</button> }
-                    @case ('transferer') { <button type="button" class="btn btn--secondary btn--small" (click)="transferer.emit(p)">Transférer</button> }
+                    @case ('remplacer') { <button type="button" class="btn btn--primary btn--sm" (click)="remplacer.emit(p)">Demander un remplacement</button> }
+                    @case ('transferer') { <button type="button" class="btn btn--secondary btn--sm" (click)="transferer.emit(p)">Transférer</button> }
                     @default { <a class="dl-link" [appApercuPiece]="p.id">Voir la fiche</a> }
                   }
                   @if (aMenu(p)) {
@@ -122,6 +122,30 @@
                       }
                     </span>
                   }
+                </div>
+              </li>
+            }
+            @for (s of g.stocks; track s.id) {
+              <li class="dl-row dl-row--stock">
+                <span class="dl-row__icon" aria-hidden="true"><i class="fas fa-box-open"></i></span>
+                <div class="dl-row__main">
+                  <div class="dl-row__title">
+                    <strong>{{ s.libelle }}</strong>
+                    @if (s.code) { <span class="dl-code-plain text-xs muted">{{ s.code }}</span> }
+                    @if (affichage() === 'liste' && s.projet) { <span class="dl-proj">{{ s.projet.nom }}</span> }
+                  </div>
+                  <div class="text-xs muted">Consommable · il vous reste <strong class="dl-reste">{{ s.quantite }} {{ uniteAccordee(s.unite, s.quantite) }}</strong></div>
+                </div>
+                <div class="dl-row__actions">
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="utiliser.emit(s)">Déclarer une utilisation</button>
+                  <span class="dl-menu">
+                    <button type="button" class="dl-menu__btn" [attr.aria-label]="'Autres actions : ' + s.libelle" aria-haspopup="menu" [attr.aria-expanded]="menuStock() === s.id" (click)="toggleMenuStock($event, s.id)">⋯</button>
+                    @if (menuStock() === s.id) {
+                      <div class="dl-menu__panel" role="menu" aria-label="Autres actions" (click)="$event.stopPropagation()">
+                        <button type="button" role="menuitem" (click)="menuStock.set(null); transfererStock.emit(s)">Transférer<span>À un collègue ou à son chef de projet</span></button>
+                      </div>
+                    }
+                  </span>
                 </div>
               </li>
             }

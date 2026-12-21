@@ -122,29 +122,22 @@ ds-card.regul-card {
   color: var(--color-text-secondary);
 }
 
-// The green « checked » disc of the mockup: a real checkbox, so keyboard and screen readers work.
-.regul-row__check {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-success);
-  font-size: 1.4rem;
+.regul-row--check {
+  justify-content: flex-start;
   cursor: pointer;
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--shadow-focus-thin);
-  }
+  border-bottom: 1px solid var(--color-border);
 }
 
-.regul-row__check--off {
-  color: var(--color-text-tertiary);
+.regul-list li:last-child .regul-row--check {
+  border-bottom: none;
+}
+
+.regul-check {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 
 .regul-chips {
@@ -298,4 +291,31 @@ ds-card.regul-card {
 .skeleton--meta {
   width: 160px;
   height: 12px;
+}
+
+.regul-review__intro {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.regul-review__group {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.regul-review__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.regul-review__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
 }

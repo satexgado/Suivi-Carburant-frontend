@@ -67,11 +67,29 @@
       />
     }
 
+    @if (serie().length > 0) {
+      <div class="serie" role="status">
+        <strong class="text-sm">{{ serie().length }} {{ serie().length > 1 ? 'pleins envoyés' : 'plein envoyé' }} à la suite :</strong>
+        <ul class="serie__list">
+          @for (p of serie(); track p.id) {
+            <li class="text-sm">
+              @if (peutOuvrirDemande) {
+                <a class="entity-link mono" [routerLink]="['/demandes', p.id]">{{ p.matricule }}</a>
+              } @else {
+                <span class="mono">{{ p.matricule }}</span>
+              }
+              · {{ p.montant | fcfa }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     @if (redoSource(); as redo) {
       <div class="redo-banner" role="status">
         <i class="fas fa-undo" aria-hidden="true"></i>
         <div class="redo-banner__text text-sm">
-          Nouvelle demande à partir de celle de <strong class="mono">{{ redo.matricule }}</strong>, rejetée{{ redoReason(redo) }}. Vérifiez les relevés, le montant et les photos avant d'envoyer.
+          Nouvelle demande à partir de celle de <strong class="mono">{{ redo.matricule }}</strong>, rejetée{{ redoReason(redo) }}. Tout est repris de la demande rejetée : vérifiez le kilométrage, le montant et les photos, et expliquez-vous dans « Justification ».
         </div>
         <button type="button" class="btn btn--ghost btn--sm" (click)="redoSource.set(null)">Masquer</button>
       </div>
@@ -367,6 +385,12 @@
             }
           </div>
         </div>
+        @if (justificationAsked() || form.controls.justification.value) {
+          <div class="field">
+            <label for="justification">Justification <span class="text-xs field-hint">(facultatif, lue par le responsable)</span></label>
+            <textarea id="justification" class="input" rows="2" maxlength="500" formControlName="justification" placeholder="Ex. : trajet plus long que d'habitude, déviation…"></textarea>
+          </div>
+        }
       </fieldset>
 
       <fieldset class="saisie-group" [hidden]="isMobile() && currentStep() !== 2">
@@ -469,6 +493,9 @@
               <i class="fas fa-save"></i> {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
             </button>
           } @else {
+            <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="submitAndContinue()">
+              <i class="fas fa-redo" aria-hidden="true"></i> Envoyer et saisir un autre plein
+            </button>
             <button type="submit" class="btn btn--primary" [disabled]="saving()">
               <i class="fas fa-paper-plane"></i> {{ saving() ? 'Envoi…' : 'Envoyer pour validation' }}
             </button>
@@ -527,11 +554,11 @@
     }
     @for (anomalie of previewAlerts(); track anomalie.type) {
       <div class="control-row" [class.control-row--haute]="anomalie.severite === 'haute'" [class.control-row--moyenne]="anomalie.severite === 'moyenne'">
-        <ds-badge [variant]="severiteVariant(anomalie.severite)">Gravité {{ anomalie.severite }}</ds-badge>
+        <ds-badge [variant]="severiteVariant(anomalie.severite)">{{ anomalie.severite === 'haute' ? 'À contrôler' : 'À noter' }}</ds-badge>
         <div>
           <div class="text-sm control-row__label">{{ anomalie.label }}</div>
           <div class="text-xs control-row__text">{{ anomalie.description }}</div>
-          <div class="text-xs control-row__consequence">Votre demande sera envoyée avec ce signalement ; le valideur le verra.</div>
+          <div class="text-xs control-row__consequence">Ce n'est pas une faute : votre demande part quand même et le responsable la regardera.</div>
         </div>
       </div>
     }

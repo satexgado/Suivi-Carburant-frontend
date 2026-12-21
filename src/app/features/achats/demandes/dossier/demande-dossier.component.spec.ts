@@ -98,7 +98,7 @@ describe('DemandeDossierComponent', () => {
     const { c } = build(demande());
     const steps = c['steps']() as { label: string; state: string; sub: string }[];
     expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done', 'current', 'current', 'todo']);
-    expect(steps[1].sub).toContain('DG');
+    expect(steps[1].sub).toContain('direction');
     expect(steps[4].sub).toBe('en cours');
     expect(steps[5].sub).toBe('2 / 3 articles');
   });

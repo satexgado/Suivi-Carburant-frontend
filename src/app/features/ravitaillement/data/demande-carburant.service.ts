@@ -12,7 +12,7 @@ import {
 } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { Anomalie } from '../../../core/models/ravitaillement/anomalie.model';
 import { SaisieContext } from '../../../core/models/ravitaillement/saisie-context.model';
-import { RegularisationLink, RegularisationProposals, RegularisationResult } from '../../../core/models/ravitaillement/regularisation.model';
+import { RegularisationLink, RegularisationPreview, RegularisationProposals, RegularisationResult } from '../../../core/models/ravitaillement/regularisation.model';
 import { ValidationInsight } from '../../../core/models/ravitaillement/validation-insight.model';
 import { PaginatedResponse } from '../../../core/models/common/pagination.model';
 import { ApiError } from '../../../core/models/common/api-response.model';
@@ -181,6 +181,10 @@ export class DemandeCarburantService extends BaseApiService {
     formData.append('motif', payload.motif);
     formData.append('kmAvant', String(payload.kmAvant));
     formData.append('montant', String(payload.montant));
+    // Sent even when empty: that is how an edit clears it.
+    if (payload.justification !== undefined) {
+      formData.append('justification', payload.justification);
+    }
     if (payload.typeCarburant) {
       formData.append('typeCarburant', payload.typeCarburant);
     }
@@ -255,6 +259,10 @@ export class DemandeCarburantService extends BaseApiService {
   /** Régularisation « en un geste »: the record that clearly matches each free-text matricule / name, and the ones to choose. */
   regularisationProposals(): Observable<RegularisationProposals> {
     return this.http.get<RegularisationProposals>(`${this.resourceUrl()}/regularisation`, { headers: { [SKIP_ERROR_HANDLING]: '1' } });
+  }
+
+  regularisationPreview(links: { kind: string; value: string }[]): Observable<RegularisationPreview> {
+    return this.http.post<RegularisationPreview>(`${this.resourceUrl()}/regularisation/preview`, { links });
   }
 
   /** Links every unlinked demande typed with each value to the chosen record, all or nothing. */

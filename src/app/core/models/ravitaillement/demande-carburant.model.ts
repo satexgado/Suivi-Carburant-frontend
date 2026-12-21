@@ -59,6 +59,8 @@ export interface DemandeCarburant {
   motifRejet?: string;
   motifRejetLabel?: string;
   motifRejetPrecision?: string;
+  /** What the requester told the responsable (« montant à justifier »…). */
+  justification?: string | null;
   motifValidation?: string;
   motifValidationLabel?: string;
   motifValidationPrecision?: string;
@@ -128,6 +130,7 @@ export interface DemandeCarburantPayload {
   motif: string;
   kmAvant: number;
   montant: number;
+  justification?: string;
   typeCarburant?: TypeCarburant;
   photoCompteur?: File;
   photoFacture?: File;

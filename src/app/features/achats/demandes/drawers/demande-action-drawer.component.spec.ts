@@ -74,6 +74,26 @@ describe('DemandeActionDrawerComponent', () => {
     vi.clearAllMocks();
   });
 
+  it('closes after a decision, unless the host walks a queue', () => {
+    const alone = build(demande([ligne({})]), 'besoin');
+    alone.c['run'](of({ id: 7 }), 'ok', true);
+    expect(alone.closed).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+
+    const walking = build(demande([ligne({})]), 'besoin');
+    walking.fixture.componentRef.setInput('chained', true);
+    const decided = vi.fn();
+    walking.fixture.componentInstance.decided.subscribe(decided);
+    walking.c['run'](of({ id: 7 }), 'ok', true);
+    expect(decided).toHaveBeenCalledTimes(1);
+    expect(walking.closed).not.toHaveBeenCalled();
+    expect(walking.c['busy']()).toBe(true);
+
+    // An action that is not a decision still closes the panel.
+    walking.c['run'](of({ id: 7 }), 'ok');
+    expect(walking.closed).toHaveBeenCalledTimes(1);
+  });
+
   it('is shut without a request or without an action', () => {
     const { c } = build(demande([ligne({})]), 'besoin');
     expect(c['open']()).toBe(true);

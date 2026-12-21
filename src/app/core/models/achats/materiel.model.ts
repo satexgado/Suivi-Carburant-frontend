@@ -1,3 +1,4 @@
+import { PaginationMeta } from '../common/pagination.model';
 export type MaterielEtat = 'bon' | 'moyen' | 'mauvais';
 export type MaterielStatut = 'en_service' | 'reparation' | 'hors_service';
 export type MouvementType = 'reception' | 'remise' | 'transfert' | 'retour_stock' | 'etat' | 'sortie' | 'annulation' | 'reparation_debut' | 'reparation_fin' | 'entree_parc' | 'utilisation' | 'perte';
@@ -26,6 +27,7 @@ export interface Mouvement {
   auteurRole?: string | null;
   /** A transfer left unanswered for 48 hours — computed by the server. */
   enRetard: boolean;
+  sansAccord?: boolean;
   createdAt: string;
   reponduLe: string | null;
   fichiers: { id: number }[];
@@ -98,7 +100,7 @@ export interface Materiel {
   dernierMouvement: { type: MouvementType; typeLabel: string; at: string; /** Who the piece came from (only in « Mon matériel »). */ de?: string | null } | null;
   /** Only present with `materiel:prix`. */
   prixAchat?: number | null;
-  can: { transferer: boolean; remettre: boolean; signalerEtat: boolean; sortir: boolean; demanderRemplacement: boolean; envoyerEnReparation?: boolean; retirer?: boolean; retourReparation?: boolean; modifierGarantie?: boolean };
+  can: { transferer: boolean; remettre: boolean; signalerEtat: boolean; sortir: boolean; demanderRemplacement: boolean; envoyerEnReparation?: boolean; retirer?: boolean; retourReparation?: boolean; modifierGarantie?: boolean; repondre?: boolean };
   /** Only on the file of a piece. */
   mouvements?: Mouvement[];
 }
@@ -111,6 +113,9 @@ export interface StockLigne {
   projet: { id: number; nom: string } | null;
   detenteur: { id: number; name: string } | null;
   enStock: boolean;
+  /** Catalogue article code; null for a line typed freely. */
+  code: string | null;
+  can?: { remettre: boolean; transferer: boolean; retourner: boolean; utiliser: boolean };
 }
 
 export interface MonMateriel {
@@ -130,7 +135,10 @@ export interface InventaireResponse {
   projets: { id: number; nom: string }[];
   /** Who holds something right now (options of the holder filter). */
   detenteurs: Destinataire[];
-  meta: { current_page: number; last_page: number; total: number };
+  /** Every movement nobody answered, and the sites of a use: only for who manages the equipment. */
+  enAttente?: (Mouvement & { projet: string | null })[];
+  sites?: SiteOption[];
+  meta: PaginationMeta;
 }
 
 export interface InventaireFilters {
@@ -323,7 +331,22 @@ export interface ProjetsCategories {
 }
 
 /** « Tableau de bord achats » (`materiel:prix` + sight of every request). */
+export interface LigneCommandee {
+  ligneId: number;
+  demandeId: number;
+  numero: string;
+  date: string;
+  projet: string | null;
+  article: string;
+  quantite: number;
+  unite: string;
+  prixUnitaire: number | null;
+  total: number | null;
+}
+
 export interface DashboardAchats {
+  /** « Détail des achats commandés »: `lignes` add up to `total`, `horsTotal` are orders missing a price. */
+  detail: { total: number; lignes: LigneCommandee[]; horsTotal: LigneCommandee[] };
   periode: { from: string | null; to: string | null };
   projets: { id: number; nom: string }[];
   kpis: {

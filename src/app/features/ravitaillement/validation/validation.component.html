@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page__header">
-    <h1 class="text-2xl">Validation</h1>
+    <h1 class="text-3xl">Validation</h1>
     @if (meta() || (viewMode() !== 'dossier' && !loading())) {
       <ds-badge variant="info">{{ queueCounts().toutes }} en attente</ds-badge>
       @if (decidedCount() > 0) {

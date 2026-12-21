@@ -26,7 +26,7 @@ export const QUEUES: Queue[] = [
   { key: 'a_estimer', label: 'À estimer', hint: 'Chiffrer chaque article', icon: 'fa-calculator', permission: Permission.MaterielEstimer, empty: 'Aucune demande n’attend d’estimation de prix.' },
   { key: 'a_valider', label: 'À valider', hint: 'Décider du besoin ou du prix', icon: 'fa-gavel', permission: Permission.MaterielValider, empty: 'Aucune demande n’attend votre décision.' },
   { key: 'a_approvisionner', label: 'À approvisionner', hint: 'Commander au prix réel', icon: 'fa-shopping-cart', permission: Permission.MaterielApprovisionner, empty: 'Aucune demande validée n’attend d’être commandée.' },
-  { key: 'a_livrer', label: 'À livrer', hint: 'Enregistrer les réceptions', icon: 'fa-truck', permission: Permission.MaterielApprovisionner, empty: 'Aucune livraison en cours.' },
+  { key: 'a_livrer', label: 'À livrer', hint: 'Réceptionner, puis clôturer', icon: 'fa-truck', permission: Permission.MaterielApprovisionner, empty: 'Aucune livraison en cours.' },
 ];
 
 export type TraitementMode = 'file' | 'demande';

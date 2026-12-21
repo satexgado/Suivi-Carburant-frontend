@@ -7,6 +7,7 @@ import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/pre
 
 export type UtilisationType = 'utilisation' | 'perte';
 
+import { AuthService } from '../../../../core/services/auth.service';
 /** « 3 bobines », « 5 rouleaux », « 1 paire »: the unit of a consumable agrees with its quantity. */
 export function uniteAccordee(unite: string, quantite: number): string {
   if (quantite <= 1 || /[sx]$/.test(unite)) return unite;
@@ -40,6 +41,14 @@ export class UtilisationDrawerComponent {
 
   readonly open = input(false);
   readonly stock = input<StockLigne | null>(null);
+  private readonly auth = inject(AuthService);
+  /** Somebody else's consumable, or the project's: declared in their place. */
+  private readonly autre = computed(() => {
+    const s = this.stock();
+    if (!s) return false;
+    return s.enStock || (!!s.detenteur && s.detenteur.id !== this.auth.currentUser?.id);
+  });
+  protected readonly chez = computed(() => (!this.autre() ? 'chez vous' : this.stock()?.enStock ? 'au stock du projet' : `chez ${this.stock()!.detenteur!.name}`));
   readonly sites = input<SiteOption[]>([]);
 
   readonly closed = output<void>();
@@ -93,7 +102,7 @@ export class UtilisationDrawerComponent {
   protected restantLabel(): string {
     const r = this.restant();
     if (r < 0) return `Vous n’en avez que ${this.stock()?.quantite ?? 0}.`;
-    return `Il vous restera ${r} ${uniteAccordee(this.unite(), r)}`;
+    return `${this.autre() ? 'Il restera' : 'Il vous restera'} ${r} ${uniteAccordee(this.unite(), r)}`;
   }
 
   protected quantiteLabel(): string {

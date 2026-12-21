@@ -24,7 +24,7 @@
     </header>
 
     @if (loading()) {
-      <p class="state text-sm">Chargement…</p>
+      <p class="state text-sm" role="status">Chargement…</p>
     } @else if (failed()) {
       <app-load-error title="Impossible de charger la file" (retry)="load()" />
     } @else if (rows().length === 0) {

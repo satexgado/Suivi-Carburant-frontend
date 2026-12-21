@@ -112,10 +112,9 @@ export class DemandeActionsService {
   }
 
   /**
-   * "Refaire cette demande" — a rejected demande stays as history; the technicien starts a NEW one
-   * with the same identity fields already filled (matricule, chauffeur, lieu, projet, motif) and
-   * the rejection reason shown above the form. Km, montant and photos are deliberately left empty:
-   * the rejection is usually about exactly those.
+   * "Refaire cette demande" — a rejected demande stays as history; the technicien starts a NEW one with
+   * everything already filled (identity, readings, amount, justificatifs) and the rejection reason shown
+   * above the form: they correct what was refused, and can explain it in « Justification ».
    */
   redo(demande: DemandeCarburant): void {
     this.router.navigate(['/saisie'], {
@@ -129,6 +128,12 @@ export class DemandeActionsService {
           projetId: demande.projetId,
           motif: demande.motif,
           typeCarburant: demande.typeCarburant,
+          kmAvant: demande.kmAvant,
+          montant: demande.montant,
+          justification: demande.justification ?? null,
+          photoCompteurFichierId: demande.photoCompteurFichierId ?? null,
+          photoFactureFichierId: demande.photoFactureFichierId ?? null,
+          documents: (demande.documents ?? []).map(({ documentTypeId, fichierId }) => ({ documentTypeId, fichierId })),
           motifRejetLabel: demande.motifRejetLabel ?? null,
           motifRejetPrecision: demande.motifRejetPrecision ?? null,
         },

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MaterielService } from '../materiel.service';
@@ -19,10 +19,10 @@ import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/ima
 import { DetiensListComponent } from './detiens-list/detiens-list.component';
 import { EntrantsListComponent } from './entrants-list/entrants-list.component';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
-import { UtilisationDrawerComponent, uniteAccordee } from '../utilisation-drawer/utilisation-drawer.component';
+import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { TransfertCible, TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
 
-type MonTab = 'accepter' | 'detiens' | 'consommables' | 'confies' | 'attente';
+type MonTab = 'accepter' | 'detiens' | 'confies' | 'attente';
 
 interface OpenForm {
   cible: TransfertCible;
@@ -52,22 +52,22 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   protected readonly etatPour = signal<Materiel | null>(null);
   /** The consumable whose use (or loss) is being declared. */
   protected readonly utilisationPour = signal<StockLigne | null>(null);
-  protected readonly uniteAccordee = uniteAccordee;
   /** Previews of the photos joined to the offers (object URLs of the stored images). */
   protected readonly thumbs = signal<Record<number, string>>({});
   /** The image shown full size in the viewer. */
   protected readonly viewer = signal<{ url: string; alt: string } | null>(null);
   protected readonly activeTab = signal<MonTab>('detiens');
   private tabChosen = false;
+  /** `?mouvement=` — the offer a notification points to. */
+  protected readonly focusOffre = signal<number | null>(null);
 
   /** The three sections, each with its size — same underlined tabs as the lists of requests. */
   protected readonly tabs = computed<{ id: MonTab; label: string; count: number }[]>(() => {
     const d = this.data();
     const tabs: { id: MonTab; label: string; count: number }[] = [
       { id: 'accepter', label: 'À accepter', count: d?.entrants.length ?? 0 },
-      { id: 'detiens', label: 'Ce que je détiens', count: d?.pieces.length ?? 0 },
+      { id: 'detiens', label: 'Ce que je détiens', count: (d?.pieces.length ?? 0) + (d?.stocks.length ?? 0) },
     ];
-    if ((d?.stocks.length ?? 0) > 0) tabs.push({ id: 'consommables', label: 'Consommables', count: d?.stocks.length ?? 0 });
     // The section only exists for somebody who handed equipment over and may report its state.
     if ((d?.confies.length ?? 0) > 0) tabs.push({ id: 'confies', label: 'Matériel confié', count: d?.confies.length ?? 0 });
     tabs.push({ id: 'attente', label: 'J’attends une réponse', count: d?.sortants.length ?? 0 });
@@ -79,6 +79,17 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
     inject(ApercuService)
       .changed$.pipe(takeUntilDestroyed())
       .subscribe(() => this.reload());
+    // A notification clicked while already on this screen only changes the query string: the data is read again.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const id = Number(params.get('mouvement')) || null;
+        this.focusOffre.set(id);
+        if (id === null) return;
+        this.activeTab.set('accepter');
+        this.tabChosen = true;
+        if (this.data()) this.reload();
+      });
   }
 
   ngOnInit(): void {
@@ -94,7 +105,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
         // First load: open on what needs an answer from me, else on what I hold.
         if (!this.tabChosen) {
           this.tabChosen = true;
-          this.activeTab.set(d.entrants.length > 0 ? 'accepter' : d.pieces.length === 0 && d.stocks.length > 0 ? 'consommables' : 'detiens');
+          this.activeTab.set(d.entrants.length > 0 ? 'accepter' : 'detiens');
         }
         this.loading.set(false);
       },

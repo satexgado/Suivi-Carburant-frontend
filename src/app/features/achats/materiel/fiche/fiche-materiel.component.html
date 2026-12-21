@@ -1,7 +1,7 @@
 @if (panne() && !materiel()) {
   <app-load-error title="Impossible de charger la pièce" (retry)="load()" />
 } @else if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else if (materiel(); as m) {
   @if (!pieceId()) {
     <nav class="crumbs" aria-label="Fil d’Ariane">
@@ -16,7 +16,7 @@
     <p class="head__line">
       @if (m.statut === 'hors_service') {
         <ds-badge variant="neutral">Hors service</ds-badge>
-        <span class="muted">Sorti de l’inventaire le {{ m.sortieLe | date: 'dd/MM/yyyy' }} · {{ m.sortieMotif }}</span>
+        <span class="muted">Sorti de l’inventaire le {{ m.sortieLe | date: 'd MMM y' }} · {{ m.sortieMotif }}</span>
       } @else {
         @if (m.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }
         <ds-badge [variant]="etatVariant(m.etat)">État {{ m.etatLabel.toLowerCase() }}</ds-badge>
@@ -72,7 +72,7 @@
         <span class="sortie">
           <ds-filter-popover label="Sortir de l’inventaire ▾" icon="">
             <div class="sortie__panel">
-              <p class="sortie__reserve">Réservé au responsable achat</p>
+              <p class="sortie__reserve">Réservé au responsable achat et au gestionnaire de matériel</p>
               <fieldset class="sortie__causes">
                 <legend>Motif</legend>
                 @for (c of causes; track c) {
@@ -102,6 +102,19 @@
 
   @if (m.mouvementEnAttente; as w) {
     <p class="banner" [class.banner--late]="w.enRetard">Une proposition est en attente de réponse de {{ w.vers ?? 'son destinataire' }}@if (w.enRetard) { — sans réponse depuis plus de 48 h}.</p>
+    @if (m.can.repondre) {
+      <div class="actions">
+        <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="repondre(w.id, true)">Accepter à sa place</button>
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="refusOuvert.set(!refusOuvert())" [attr.aria-expanded]="refusOuvert()">Refuser</button>
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="annulerProposition(w.id)">Annuler la proposition</button>
+      </div>
+      @if (refusOuvert()) {
+        <div class="actions">
+          <input class="input" type="text" maxlength="1000" aria-label="Motif du refus" placeholder="Pourquoi ce refus ?" [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event)" name="motifRefus" />
+          <button type="button" class="btn btn--danger" [disabled]="busy() || !motifRefus().trim()" (click)="repondre(w.id, false)">Confirmer le refus</button>
+        </div>
+      }
+    }
   }
 
   <div class="cols">
@@ -141,7 +154,7 @@
           <div><dt>Code</dt><dd class="mono">{{ m.code }}</dd></div>
           <div><dt>N° de série</dt><dd class="mono">{{ m.serie ?? '—' }}</dd></div>
           <div><dt>Catégorie</dt><dd>{{ m.categorie ?? '—' }}</dd></div>
-          <div><dt>Reçu le</dt><dd>{{ m.recuLe | date: 'dd/MM/yyyy' }}</dd></div>
+          <div><dt>Reçu le</dt><dd>{{ m.recuLe | date: 'd MMM y' }}</dd></div>
           <div>
             <dt>Garantie</dt>
             <dd>

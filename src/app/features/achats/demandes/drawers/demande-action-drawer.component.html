@@ -26,16 +26,26 @@
                       <input class="input" type="text" maxlength="150" list="act-fournisseurs" [attr.aria-label]="'Fournisseur de ' + ligne.libelle" [ngModel]="drafts()[ligne.id]?.fournisseur" (ngModelChange)="setDraft(ligne.id, { fournisseur: $event })" [name]="'four' + ligne.id" />
                     </label>
                   </div>
+                  @if (ligne.prixReference; as ref) {
+                    <p class="text-xs muted">Dernier prix payé : <span class="mono">{{ ref.prix | fcfa }}</span> le {{ ref.date | date: 'd MMM y' }}@if (ref.fournisseur) { · {{ ref.fournisseur }} } <button type="button" class="btn btn--ghost btn--sm" (click)="setDraft(ligne.id, { prix: '' + ref.prix })">Reprendre</button></p>
+                  }
                   @if (ligne.nouvelArticle) {
-                    <label class="field">
+                    <div class="field">
                       <span class="text-xs muted">Rattacher au catalogue @if (ligne.modeSuivi === 'quantite') { <span class="req">· obligatoire pour un consommable</span> }</span>
-                      <select class="input" [attr.aria-label]="'Article du catalogue pour ' + ligne.libelle" [ngModel]="drafts()[ligne.id]?.articleId" (ngModelChange)="setDraft(ligne.id, { articleId: $event })" [name]="'art' + ligne.id">
-                        <option [ngValue]="null">{{ ligne.modeSuivi === 'quantite' ? 'Choisir un article…' : 'Pas de rattachement' }}</option>
-                        @for (article of catalogueArticles(); track article.id) {
-                          <option [ngValue]="article.id">{{ article.code }} — {{ article.nom }}</option>
-                        }
-                      </select>
-                    </label>
+                      <ds-searchable-select
+                        [ariaLabel]="'Article du catalogue pour ' + ligne.libelle"
+                        placeholder="Chercher un article (nom ou code)"
+                        [options]="articleOptions()"
+                        [getSuggestions]="suggestionsFor().get(ligne.id)"
+                        [suggestionsKey]="ligne.id + ':' + articleOptions().length"
+                        [ngModel]="drafts()[ligne.id]?.articleId ?? null"
+                        (ngModelChange)="setDraft(ligne.id, { articleId: $event === null || $event === '' ? null : +$event })"
+                        [name]="'art' + ligne.id"
+                      />
+                      @if (ligne.modeSuivi !== 'quantite' && drafts()[ligne.id]?.articleId) {
+                        <button type="button" class="btn btn--ghost btn--sm" (click)="setDraft(ligne.id, { articleId: null })">Retirer le rattachement</button>
+                      }
+                    </div>
                   } @else {
                     <p class="text-xs muted">Catalogue : {{ ligne.articleCode }}</p>
                   }
@@ -141,7 +151,7 @@
                   @for (r of l.receptions; track r.id) {
                     <li class="rec" [class.rec--annulee]="r.annulee">
                       <span class="rec__main">
-                        <strong>{{ r.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</strong> le {{ r.date | date: 'dd/MM/yyyy' }}
+                        <strong>{{ r.quantite | number: '1.0-2' : 'fr' }} {{ l.unite }}</strong> le {{ r.date | date: 'd MMM y' }}
                         <span class="rec__etats">
                           @if (r.bon > 0) { <span class="etat etat--bon">{{ r.bon | number: '1.0-2' : 'fr' }} bon</span> }
                           @if (r.moyen > 0) { <span class="etat etat--moyen">{{ r.moyen | number: '1.0-2' : 'fr' }} moyen</span> }
@@ -224,7 +234,10 @@
       <footer class="act__foot">
         @switch (action()) {
           @case ('estimation') {
-            <button type="button" class="btn btn--primary" [disabled]="!canSendEstimate()" (click)="sendEstimate()">Envoyer au DG</button>
+            @if (estimateBlocker(); as why) {
+              <span class="text-xs act__hint" role="status">{{ why }}</span>
+            }
+            <button type="button" class="btn btn--primary" [disabled]="!canSendEstimate()" (click)="sendEstimate()">Envoyer à la direction</button>
           }
           @case ('besoin') {
             <button type="button" class="btn btn--danger act__reject" [disabled]="busy()" (click)="decideBesoin('rejeter')"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
@@ -232,7 +245,7 @@
           }
           @case ('prix') {
             <button type="button" class="btn btn--danger act__reject" [disabled]="busy()" (click)="decidePrix('rejeter')"><i class="fas fa-times" aria-hidden="true"></i> Rejeter</button>
-            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="decidePrix('renvoyer')"><i class="fas fa-undo" aria-hidden="true"></i> Renvoyer</button>
+            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="decidePrix('renvoyer')" title="Redemande une estimation à l’achat. « Rejeter » refuse la demande."><i class="fas fa-undo" aria-hidden="true"></i> Renvoyer à l’achat</button>
             <button type="button" class="btn btn--success" [disabled]="busy()" (click)="decidePrix('valider')"><i class="fas fa-check" aria-hidden="true"></i> Valider le prix</button>
           }
           @case ('prix-reels') {

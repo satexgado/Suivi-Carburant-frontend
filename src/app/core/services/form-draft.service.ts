@@ -50,6 +50,12 @@ export class FormDraftService {
     const draftSavedAt = signal<Date | null>(existing ? new Date(existing.savedAt) : null);
 
     form.valueChanges.pipe(debounceTime(2000), takeUntilDestroyed(destroyRef)).subscribe((value) => {
+      // While a stored draft is on offer and nobody has typed yet, the changes are the screen's own
+      // (autofill from the last entry, defaults…): writing them would replace the very draft the
+      // banner is about to restore. Once the user types, they carry on fresh — the offer is withdrawn.
+      // The same holds with no draft on offer: a form nobody typed in (autofill, the reset after sending) is not work to recover.
+      if (!form.dirty) return;
+      draftAvailable.set(false);
       const sanitized = excludeKeys.length ? { ...(value as object) } : value;
       excludeKeys.forEach((k) => delete (sanitized as Record<string, unknown>)[k]);
       const record: DraftRecord = { value: sanitized, savedAt: new Date().toISOString() };

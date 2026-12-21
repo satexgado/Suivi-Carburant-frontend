@@ -61,7 +61,7 @@
           @if (kpi.meta.key === 'kpi-monthly-spend' && monthlySpendDeltaPercent() !== null) {
             <span class="text-xs dashboard__kpi-delta" [class.dashboard__kpi-delta--down]="monthlySpendDeltaPercent()! <= 0">
               <i [class]="monthlySpendDeltaPercent()! <= 0 ? 'fas fa-arrow-down' : 'fas fa-arrow-up'"></i>
-              {{ monthlySpendDeltaPercent()! <= 0 ? -monthlySpendDeltaPercent()! : monthlySpendDeltaPercent() }}% vs mois dernier
+              {{ monthlySpendDeltaPercent()! <= 0 ? -monthlySpendDeltaPercent()! : monthlySpendDeltaPercent() }}% vs même période le mois dernier
             </span>
           }
         </a>

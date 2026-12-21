@@ -8,6 +8,8 @@ import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { RattacherDrawerComponent } from './rattacher-drawer/rattacher-drawer.component';
+import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
+import { PaginationMeta } from '../../../core/models/common/pagination.model';
 
 /**
  * Catalogue d'articles de « Achats et matériel » (Administration, `materiel:catalogue`; the categories have their own page). An article is never deleted — it is
@@ -15,7 +17,7 @@ import { RattacherDrawerComponent } from './rattacher-drawer/rattacher-drawer.co
  */
 @Component({
   selector: 'app-achats-catalogue',
-  imports: [LoadErrorComponent, FormsModule, DsCardComponent, PreviewDrawerComponent, RattacherDrawerComponent],
+  imports: [DsPaginationComponent, LoadErrorComponent, FormsModule, DsCardComponent, PreviewDrawerComponent, RattacherDrawerComponent],
   templateUrl: './catalogue.component.html',
   styleUrls: ['./drw.scss', './catalogue.component.scss'],
 })
@@ -28,6 +30,7 @@ export class CatalogueComponent implements OnInit {
   protected readonly articles = signal<AchatArticle[]>([]);
   protected readonly total = signal(0);
   protected readonly lastPage = signal(1);
+  protected readonly meta = signal<PaginationMeta | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
 
@@ -96,6 +99,7 @@ export class CatalogueComponent implements OnInit {
           this.articles.set(response.data);
           this.total.set(response.meta.total);
           this.lastPage.set(response.meta.last_page);
+          this.meta.set(response.meta);
           this.aRattacher.set(response.meta.aRattacher ?? 0);
           this.loading.set(false);
         },

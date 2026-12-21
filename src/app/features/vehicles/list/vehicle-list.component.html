@@ -188,7 +188,7 @@
               </td>
               <td>
                 @if (vehicle.derniereDemandeDate) {
-                  {{ vehicle.derniereDemandeDate | date: 'dd/MM/yyyy' }}
+                  {{ vehicle.derniereDemandeDate | date: 'd MMM y' }}
                 } @else {
                   <span class="entity-table__empty">Aucun</span>
                 }

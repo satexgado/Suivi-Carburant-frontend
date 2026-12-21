@@ -45,6 +45,10 @@ export class MaterielService {
     return this.http.get(`${environment.apiUrl}/achats/dashboard/export`, { params: this.dashParams(from, to, projetId), responseType: 'blob' });
   }
 
+  exportCommandes(from: string | null, to: string | null, projetId: number | null) {
+    return this.http.get(`${environment.apiUrl}/achats/dashboard/export-commandes`, { params: this.dashParams(from, to, projetId), responseType: 'blob' });
+  }
+
   private dashParams(from: string | null, to: string | null, projetId: number | null): Record<string, string> {
     const params: Record<string, string> = {};
     if (from) params['from'] = from;

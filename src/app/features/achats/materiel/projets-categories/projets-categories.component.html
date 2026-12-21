@@ -17,7 +17,7 @@
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger ce tableau" (retry)="load()" />
 } @else if (loading() && !data()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
   @if (d.projets.length === 0) {
     <div class="pc-panel"><app-empty-state icon="fas fa-th" title="Aucune pièce à afficher" message="Dès qu’une pièce suivie à l’unité est livrée, elle apparaît ici, par projet et par catégorie." /></div>

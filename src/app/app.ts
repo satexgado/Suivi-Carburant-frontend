@@ -10,6 +10,7 @@ import { ChauffeurPreviewDrawerComponent } from './shared/ui/chauffeur-preview-d
 import { DsCubeLoaderComponent } from './design-system/ui/ds-cube-loader/ds-cube-loader.component';
 import { ThemeService } from './core/services/theme.service';
 import { AppUpdateService } from './core/services/app-update.service';
+import { NotificationService } from './core/services/notification.service';
 
 @Component({
   selector: 'app-root',
@@ -30,12 +31,21 @@ import { AppUpdateService } from './core/services/app-update.service';
   // <router-outlet>, outside any shell's own [attr.data-theme] — without this host binding
   // they always fall back to the light-mode :root tokens regardless of the user's theme
   // preference, since the dark variant in _tokens.scss is scoped to [data-theme="dark"], not :root.
-  host: { '[attr.data-theme]': 'themeService.theme()' },
+  host: {
+    '[attr.data-theme]': 'themeService.theme()',
+    '(window:app:file-downloaded)': 'onFileDownloaded($event)',
+  },
 })
 export class App {
   protected readonly title = signal('gestion-activites-frontend');
   protected readonly themeService = inject(ThemeService);
   protected readonly appUpdate = inject(AppUpdateService);
+  private readonly notifications = inject(NotificationService);
+
+  protected onFileDownloaded(event: Event): void {
+    const name = (event as CustomEvent<string>).detail;
+    this.notifications.success(`Fichier téléchargé : ${name}. Retrouvez-le dans les téléchargements de votre navigateur.`);
+  }
 
   constructor(private router: Router) {}
 

@@ -52,6 +52,9 @@
         <strong class="mono">{{ row.montant | fcfa }}</strong> · {{ row.litres }} L ·
         <span class="mono" [class.av__km-alert]="kmAlert()">{{ row.kmAvant | fcfa: false }} km</span>
       </p>
+      @if (row.justification) {
+        <p class="av__context"><strong>Justification du demandeur :</strong> {{ row.justification }}</p>
+      }
 
       @if (anomalies().length > 1) {
         <div class="av__tabs" role="tablist" aria-label="Anomalies de la demande">

@@ -44,6 +44,7 @@ export type FileKey =
   | 'achats_a_estimer'
   | 'achats_a_commander'
   | 'achats_a_receptionner'
+  | 'achats_a_cloturer'
   | 'articles_a_rattacher'
   | 'a_regulariser';
 
@@ -57,6 +58,8 @@ export interface AccueilFile {
   avecAnomalieHaute?: number;
   /** The queues of requests (purchases or fuel): the ids of the requests in the queue, oldest first (at most 50), for the previous / next walk of the side panel. */
   ids?: number[];
+  /** achats_a_receptionner: the articles still awaited (moves on a partial delivery, unlike the number of orders). */
+  articlesAttendus?: number;
   /** achats_a_estimer: how many were sent back to the purchasing. */
   renvoyees?: number;
 }

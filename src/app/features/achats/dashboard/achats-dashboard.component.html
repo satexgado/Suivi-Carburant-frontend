@@ -11,7 +11,7 @@
         @for (p of d.projets; track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
       </select>
     }
-    <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exporter()">Exporter</button>
+    <button type="button" class="btn btn--secondary" [disabled]="exporting()" (click)="exporter()" title="Une ligne par demande créée dans la période : ses totaux ne se comparent pas à « Achats commandés »">Demandes créées (CSV)</button>
   </div>
 </div>
 
@@ -21,19 +21,19 @@
   <div class="ad-body" [class.ad-body--loading]="loading()">
     <div class="ad-kpis">
       <div class="ad-kpi">
-        <span class="ad-kpi__label">Achats réels</span>
-        <strong class="ad-kpi__value">{{ montantCourt(d.kpis.achatsReels.montant) }}</strong>
+        <span class="ad-kpi__label">Achats commandés</span>
+        <strong class="ad-kpi__value" [title]="d.kpis.achatsReels.montant | fcfa">{{ montantCourt(d.kpis.achatsReels.montant) }}</strong>
         <span class="ad-kpi__sub">{{ d.kpis.achatsReels.demandes }} demande{{ d.kpis.achatsReels.demandes > 1 ? 's' : '' }}@if (d.kpis.achatsReels.ecartPct !== null) { · écart {{ signe(d.kpis.achatsReels.ecartPct, ' %') }} sur l’estimé ({{ d.kpis.achatsReels.ecartMontant > 0 ? '+' : '' }}{{ montantCourt(d.kpis.achatsReels.ecartMontant) }}) }</span>
       </div>
       <div class="ad-kpi">
         <span class="ad-kpi__label">Besoin à valider</span>
         <strong class="ad-kpi__value ad-kpi__value--wait">{{ d.kpis.besoinAValider.demandes }}</strong>
-        <span class="ad-kpi__sub">décision du DG@if (d.kpis.besoinAValider.plusAncienneJours !== null) { · plus ancienne : {{ d.kpis.besoinAValider.plusAncienneJours }} j }</span>
+        <span class="ad-kpi__sub">décision de la direction@if (d.kpis.besoinAValider.plusAncienneJours !== null) { · plus ancienne : {{ d.kpis.besoinAValider.plusAncienneJours }} j }</span>
       </div>
       <div class="ad-kpi">
         <span class="ad-kpi__label">Prix à valider</span>
         <strong class="ad-kpi__value ad-kpi__value--wait">{{ d.kpis.prixAValider.demandes }}</strong>
-        <span class="ad-kpi__sub">{{ montantCourt(d.kpis.prixAValider.estime) }} estimés · décision du DG</span>
+        <span class="ad-kpi__sub">{{ montantCourt(d.kpis.prixAValider.estime) }} estimés · décision de la direction</span>
       </div>
       <div class="ad-kpi">
         <span class="ad-kpi__label">Prix validé, pas encore acheté</span>
@@ -46,11 +46,12 @@
         <span class="ad-kpi__sub">sur {{ nb(d.kpis.nonLivres.commandes) }} commandés@if (d.kpis.nonLivres.pct !== null) { · {{ nb(d.kpis.nonLivres.pct) }} % }</span>
       </div>
       <div class="ad-kpi">
-        <span class="ad-kpi__label">Valeur du parc</span>
-        <strong class="ad-kpi__value">{{ montantCourt(d.kpis.valeurParc.montant) }}</strong>
+        <span class="ad-kpi__label">Valeur du parc en service</span>
+        <strong class="ad-kpi__value" [title]="d.kpis.valeurParc.montant | fcfa">{{ montantCourt(d.kpis.valeurParc.montant) }}</strong>
         <span class="ad-kpi__sub">{{ d.kpis.valeurParc.pieces }} pièce{{ d.kpis.valeurParc.pieces > 1 ? 's' : '' }} en service</span>
       </div>
     </div>
+    <p class="text-xs ad-sub">« Achats commandés » : ce qui a été commandé pendant la période, au prix réel. « Valeur du parc en service » : le prix d’achat du matériel utilisé aujourd’hui, quelle que soit sa date.</p>
 
     <div class="ad-row ad-row--top">
       <section class="ad-card">
@@ -108,7 +109,7 @@
         </ul>
         <p class="ad-delai-total"><span>Total, de la demande à la remise</span><strong>{{ nb(d.delais.total) }} jours</strong></p>
         @if (d.delais.renvoyees.pct !== null) {
-          <p class="ad-renvoyees"><span>Renvoyées à l’achat par le DG</span><strong>{{ d.delais.renvoyees.demandes }} sur {{ d.delais.renvoyees.sur }} ({{ d.delais.renvoyees.pct }} %)</strong></p>
+          <p class="ad-renvoyees"><span>Renvoyées à l’achat par la direction</span><strong>{{ d.delais.renvoyees.demandes }} sur {{ d.delais.renvoyees.sur }} ({{ d.delais.renvoyees.pct }} %)</strong></p>
         }
       </section>
 
@@ -130,7 +131,45 @@
         }
       </section>
     </div>
+
+    <section class="ad-card ad-detail">
+      <header class="ad-card__head">
+        <h2>Détail des achats commandés</h2>
+        @if (d.detail.lignes.length + d.detail.horsTotal.length > 0) {
+          <button type="button" class="btn btn--secondary btn--sm" [disabled]="exporting()" (click)="exporterCommandes()">Exporter en Excel</button>
+        }
+      </header>
+      @if (d.detail.lignes.length === 0) {
+        <p class="ad-empty">Aucun achat compté sur cette période.</p>
+      } @else {
+        <div class="ad-scroll">
+          <table class="ad-table">
+            <thead><tr><th>Demande</th><th>Commandée le</th><th>Projet</th><th>Article</th><th class="ad-num">Quantité</th><th class="ad-num">Prix unitaire</th><th class="ad-num">Total</th></tr></thead>
+            <tbody>
+              @for (l of d.detail.lignes; track l.ligneId) {
+                <tr>
+                  <td><a class="ad-late__num" [appApercuDemande]="l.demandeId">{{ l.numero }}</a></td>
+                  <td>{{ l.date }}</td><td>{{ l.projet }}</td><td>{{ l.article }}</td>
+                  <td class="ad-num">{{ nb(l.quantite) }} {{ l.unite }}</td>
+                  <td class="ad-num">{{ l.prixUnitaire | fcfa }}</td>
+                  <td class="ad-num">{{ l.total | fcfa }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot><tr><th colspan="6">Total des achats commandés</th><th class="ad-num">{{ d.detail.total | fcfa }}</th></tr></tfoot>
+          </table>
+        </div>
+      }
+      @if (d.detail.horsTotal.length > 0) {
+        <p class="text-sm ad-horstotal"><strong>{{ d.detail.horsTotal.length }} ligne{{ d.detail.horsTotal.length > 1 ? 's' : '' }} non comptée{{ d.detail.horsTotal.length > 1 ? 's' : '' }}</strong> : il manque un prix réel dans la commande.</p>
+        <ul class="ad-horstotal__list text-sm">
+          @for (l of d.detail.horsTotal; track l.ligneId) {
+            <li><a class="ad-late__num" [appApercuDemande]="l.demandeId">{{ l.numero }}</a> · {{ l.article }} · {{ nb(l.quantite) }} {{ l.unite }} · @if (l.prixUnitaire === null) { prix manquant } @else { {{ l.prixUnitaire | fcfa }} l’unité }</li>
+          }
+        </ul>
+      }
+    </section>
   </div>
 } @else {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 }

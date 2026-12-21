@@ -64,6 +64,19 @@ describe('DetiensListComponent', () => {
     expect(c['origine'](piece({ dernierMouvement: { type: 'remise', typeLabel: 'Remise', at, de: null } }))).toContain('Remise du magasin');
   });
 
+  it('lists the consumables with the pieces, under their project', () => {
+    const { fixture, c, el } = build([piece({})]);
+    fixture.componentRef.setInput('stocks', [{ id: 1, code: 'CON-0004', libelle: 'Ruban adhésif', unite: 'rouleau', quantite: 8, projet: { id: 1, nom: 'Wave' }, detenteur: null, enStock: false }]);
+    fixture.detectChanges();
+
+    expect(c['compteurs']().toutes).toBe(2);
+    expect(el.querySelector('.dl-group__n')?.textContent).toContain('1 consommable');
+    expect(el.querySelector('.dl-row--stock')?.textContent).toContain('il vous reste 8 rouleaux');
+
+    c['setFiltre']('mauvais'); // a consumable has no state
+    expect(c['stocksFiltres']()).toEqual([]);
+  });
+
   it('shows the calm line when nothing needs attention', () => {
     const { el } = build([piece({})]);
     expect(el.textContent).toContain('Rien à signaler');

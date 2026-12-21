@@ -9,7 +9,7 @@
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger le matériel par projet" (retry)="load(projet()?.id ?? null)" />
 } @else if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
   @if (d.projets.length === 0) {
     <div class="pp-panel"><app-empty-state icon="fas fa-sitemap" title="Aucun matériel en service" message="Dès qu’une livraison est réceptionnée, le matériel apparaît ici, projet par projet." /></div>
@@ -32,8 +32,8 @@
                   <span class="pp-bar__mauvais" [style.width.%]="part(p, 'mauvais')"></span>
                 </span>
                 <span class="pp-proj__meta">
-                  <span>{{ plural(p.sites, 'site', 'sites') }} · {{ plural(p.detenteurs, 'détenteur', 'détenteurs') }}</span>
-                  @if (p.valeur !== null) { <span class="pp-proj__value">{{ montantCourt(p.valeur) }}</span> }
+                  <span>{{ p.sites > 0 ? plural(p.sites, 'site', 'sites') : 'site non renseigné' }} · {{ plural(p.detenteurs, 'détenteur', 'détenteurs') }}</span>
+                  @if (p.valeur !== null) { <span class="pp-proj__value" [title]="p.valeur | fcfa">{{ montantCourt(p.valeur) }}</span> }
                 </span>
                 @if (p.mauvais > 0) {
                   <span class="pp-badge-bad">{{ p.mauvais }} en mauvais état</span>
@@ -42,7 +42,7 @@
             </li>
           }
         </ul>
-        <p class="pp-note">Une pièce compte dans le projet qui l’a achetée. Elle reste attribuée à la personne qui la détient.</p>
+        <p class="pp-note">Une pièce compte dans le projet qui l’a achetée. Elle reste attribuée à la personne qui la détient. La valeur est celle du parc en service, pas les achats commandés sur une période.</p>
       </aside>
 
       <section class="pp-main" [class.pp-main--loading]="switching()">
@@ -54,7 +54,7 @@
               <div class="pp-tile"><span class="pp-tile__label">Pièces utilisées</span><strong class="pp-tile__value">{{ p.pieces }}</strong></div>
               <div class="pp-tile"><span class="pp-tile__label">Détenteurs</span><strong class="pp-tile__value">{{ p.detenteurs }}</strong></div>
               @if (p.valeur !== null) {
-                <div class="pp-tile"><span class="pp-tile__label">Valeur</span><strong class="pp-tile__value">{{ montantCourt(p.valeur) }} FCFA</strong></div>
+                <div class="pp-tile"><span class="pp-tile__label">Valeur du parc en service</span><strong class="pp-tile__value" [title]="p.valeur | fcfa">{{ montantCourt(p.valeur) }} FCFA</strong></div>
               }
               <div class="pp-tile"><span class="pp-tile__label">En mauvais état</span><strong class="pp-tile__value pp-tile__value--bad">{{ p.mauvais }}</strong></div>
               <div class="pp-tile"><span class="pp-tile__label">Transferts en cours</span><strong class="pp-tile__value pp-tile__value--wait">{{ p.transferts }}</strong></div>

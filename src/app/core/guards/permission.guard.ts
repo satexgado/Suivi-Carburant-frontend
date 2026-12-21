@@ -33,6 +33,7 @@ const LANDING_BY_PERMISSION: readonly { permission: Permission; route: string }[
   { permission: Permission.MaterielValider, route: '/achats/traitement' },
   { permission: Permission.MaterielEstimer, route: '/achats/traitement' },
   { permission: Permission.MaterielApprovisionner, route: '/achats/traitement' },
+  { permission: Permission.MaterielGerer, route: '/achats/inventaire' },
   { permission: Permission.MaterielDemander, route: '/achats/demandes' },
   { permission: Permission.MaterielConsulter, route: '/achats/demandes' },
   { permission: Permission.MaterielEtat, route: '/achats/mon-materiel' },

@@ -351,9 +351,8 @@ export class StatisticsPageComponent implements OnInit {
   });
 
   // Progressive disclosure: both panels sit behind app-preview-drawer (already used for quick previews of a vehicle, a chauffeur or a
-  // demande). The report picker starts OPEN on a wide screen — it is the fastest path to a first chart — but closed on a phone, where
-  // it would cover the whole page before the user has seen anything; the builder starts closed, and both close once a chart shows.
-  protected readonly reportsDrawerOpen = signal(!(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches));
+  // demande). Both start closed — an open panel covered the page before anything had been seen; the empty state says what to do.
+  protected readonly reportsDrawerOpen = signal(false);
   protected readonly builderDrawerOpen = signal(false);
 
   protected readonly exportProgress = signal<{ processedRows: number; totalRows: number } | null>(null);

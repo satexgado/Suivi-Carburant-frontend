@@ -11,4 +11,5 @@ export const NOTIFICATION_PERMISSIONS: Permission[] = [
   Permission.MaterielApprovisionner,
   Permission.MaterielConsulter,
   Permission.MaterielEtat,
+  Permission.MaterielGerer,
 ];

@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
-import { DecimalPipe, LowerCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { DemandesService } from '../../demandes/demandes.service';
@@ -18,7 +18,7 @@ import { actionKind } from '../traitement.util';
  */
 @Component({
   selector: 'app-traiter-panel',
-  imports: [FormsModule, DecimalPipe, LowerCasePipe, FcfaPipe, DemandeActionDrawerComponent],
+  imports: [FormsModule, DatePipe, DecimalPipe, LowerCasePipe, FcfaPipe, DemandeActionDrawerComponent],
   templateUrl: './traiter-panel.component.html',
   styleUrl: './traiter-panel.component.scss',
 })
@@ -49,7 +49,7 @@ export class TraiterPanelComponent {
   protected readonly kind = computed(() => actionKind(this.demande()));
   protected readonly showPrices = computed(() => this.demande().totalEstime !== undefined);
   protected readonly primaryLabel = computed(
-    () => ({ estimer: 'Envoyer au DG et suivante', besoin: 'Valider le besoin et suivante', prix: 'Valider le prix et suivante', commande: 'Commander et suivante', livraison: 'Réceptionner' })[this.kind() ?? 'estimer'],
+    () => ({ estimer: 'Envoyer à la direction et suivante', besoin: 'Valider le besoin et suivante', prix: 'Valider le prix et suivante', commande: 'Commander et suivante', livraison: 'Réceptionner' })[this.kind() ?? 'estimer'],
   );
   /** Lines still to receive: nothing received yet, received in part, or declared « non livré » but still expected. */
   protected readonly pending = computed(() => this.demande().lignes.filter((l) => l.livraison === 'en_attente' || l.livraison === 'partiel' || (l.livraison === 'non_livre' && l.resteOuvert)));

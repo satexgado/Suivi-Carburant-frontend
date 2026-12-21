@@ -146,8 +146,12 @@ export class VehicleFormComponent implements OnInit {
           this.form.patchValue({ immatriculation });
         }
 
-        const state = history.state as { returnToDemande?: number } | undefined;
+        const state = history.state as { returnToDemande?: number; typeCarburant?: string | null } | undefined;
         this.returnToDemande = state?.returnToDemande ?? null;
+        // The fuel typed on that demande: still a choice, just not an empty one.
+        if (state?.typeCarburant) {
+          this.form.patchValue({ typeCarburant: state.typeCarburant });
+        }
         return;
       }
 

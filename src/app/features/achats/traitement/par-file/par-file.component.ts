@@ -47,7 +47,7 @@ export class ParFileComponent {
   protected readonly index = computed(() => this.rows().findIndex((r) => r.id === this.selectedId()));
   protected readonly sessionTotal = computed(() => this.processed() + this.rows().length);
   protected readonly progress = computed(() => (this.sessionTotal() ? (this.processed() / this.sessionTotal()) * 100 : 0));
-  protected readonly shortcut = computed(() => ({ estimer: 'Envoyer au DG et suivante', besoin: 'Valider et suivante', prix: 'Valider et suivante', commande: 'Commander et suivante', livraison: 'Enregistrer et suivante' })[this.kindHint()]);
+  protected readonly shortcut = computed(() => ({ estimer: 'Envoyer à la direction et suivante', besoin: 'Valider et suivante', prix: 'Valider et suivante', commande: 'Commander et suivante', livraison: 'Enregistrer et suivante' })[this.kindHint()]);
   private readonly kindHint = computed<'estimer' | 'besoin' | 'prix' | 'commande' | 'livraison'>(() => {
     switch (this.current()?.key) {
       case 'a_valider':

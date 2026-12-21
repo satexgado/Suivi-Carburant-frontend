@@ -22,7 +22,7 @@
 
   <div class="documents__viewer" role="tabpanel" [attr.aria-label]="current.label">
     @if (current.loading && current.present) {
-      <div class="documents__placeholder"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement…</div>
+      <div class="documents__placeholder" role="status"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Chargement…</div>
     } @else if (unreadable()) {
       <div class="documents__placeholder documents__placeholder--missing">
         <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Fichier illisible

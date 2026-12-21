@@ -65,13 +65,11 @@ describe('FinancesComponent', () => {
   // Each test answers what it is about; the other requests of the page (breakdown, table) are simply dropped.
   afterEach(() => http.match(() => true));
 
-  it('opens on « Toutes les dates »: no lower bound is sent', () => {
+  it('opens on the current month, compared with the one before', () => {
     const [summary] = summaryRequests();
 
-    expect(summary.request.params.has('date_from')).toBe(false);
-    expect(summary.request.params.has('prev_from')).toBe(false);
-    expect(root.querySelector('.page-header__subtitle')!.textContent).toContain('Toutes les dates');
-    expect(root.querySelector('ds-filter-pill button')!.textContent).toContain('Période');
+    expect(summary.request.params.get('date_from')).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(summary.request.params.has('prev_from')).toBe(true);
     summary.flush(SUMMARY);
   });
 

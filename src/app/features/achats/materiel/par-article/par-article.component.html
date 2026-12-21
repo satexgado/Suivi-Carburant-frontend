@@ -9,7 +9,7 @@
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger le matériel par article" (retry)="load(detail()?.id ?? null)" />
 } @else if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
   @if (d.articles.length === 0) {
     <div class="pa-panel"><app-empty-state icon="fas fa-cubes" title="Aucun article en stock" message="Dès qu’un article du catalogue est livré, il apparaît ici avec son état et ses détenteurs." /></div>

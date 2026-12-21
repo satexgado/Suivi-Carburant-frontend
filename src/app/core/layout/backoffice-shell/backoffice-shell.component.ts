@@ -162,7 +162,7 @@ export class BackofficeShellComponent {
     // « Traitement » badge (module « Achats et matériel »): only for an account that acts on a queue, and re-read after each navigation
     // (an action taken on another screen, or by a colleague, changes it — no polling needed for a count this cheap).
     const actsOnQueue = () =>
-      this.authService.hasAnyPermission([Permission.MaterielEstimer, Permission.MaterielValider, Permission.MaterielApprovisionner]);
+      this.authService.hasAnyPermission([Permission.MaterielEstimer, Permission.MaterielValider, Permission.MaterielApprovisionner, Permission.MaterielGerer]);
     // The first read at start-up and the one at the end of the first navigation are the same read: `readOnce` drops the second
     // when it follows the first by less than 2 s (it was sent twice on every page load).
     const readOnce = (read: () => void) => {

@@ -179,7 +179,7 @@
               <td>{{ chauffeur.site?.nom || '—' }}</td>
               <td>
                 @if (chauffeur.derniereDemandeDate) {
-                  {{ chauffeur.derniereDemandeDate | date: 'dd/MM/yyyy' }}
+                  {{ chauffeur.derniereDemandeDate | date: 'd MMM y' }}
                 } @else {
                   <span class="entity-table__empty">Aucun</span>
                 }

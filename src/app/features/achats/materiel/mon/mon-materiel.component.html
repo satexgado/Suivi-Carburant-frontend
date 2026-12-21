@@ -8,7 +8,7 @@
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger votre matériel" (retry)="reload()" />
 } @else if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
   <nav class="historique-tabs" aria-label="Sections">
     <div class="historique-tabs__list" role="tablist" appScrollHint>
@@ -25,7 +25,7 @@
     @if (d.entrants.length === 0) {
       <ds-card><app-empty-state icon="fas fa-inbox" title="Rien à accepter" message="Le matériel qu’on vous remet ou vous transfère apparaît ici, en attente de votre réponse." /></ds-card>
     } @else {
-    <app-entrants-list [entrants]="d.entrants" (answered)="reload()" />
+    <app-entrants-list [entrants]="d.entrants" [focusId]="focusOffre()" (answered)="reload()" />
     }
   }
 
@@ -46,11 +46,12 @@
   />
 
   @if (activeTab() === 'detiens') {
-    @if (d.pieces.length === 0) {
+    @if (d.pieces.length === 0 && d.stocks.length === 0) {
       <ds-card><app-empty-state icon="fas fa-toolbox" title="Rien à votre nom" message="Le matériel qu’on vous remet et que vous acceptez apparaît ici." /></ds-card>
     } @else {
       <app-materiel-detiens-list
         [pieces]="d.pieces"
+        [stocks]="d.stocks"
         [annulables]="annulables()"
         [busy]="busy()"
         (transferer)="open('technicien', $event, null)"
@@ -58,26 +59,10 @@
         (signaler)="etatPour.set($event)"
         (remplacer)="remplacer($event)"
         (annuler)="annulerProposition($event)"
+        (utiliser)="utilisationPour.set($event)"
+        (transfererStock)="open('technicien', null, $event)"
       />
     }
-  }
-
-  @if (activeTab() === 'consommables') {
-    <ul class="conso-grid">
-      @for (s of d.stocks; track s.id) {
-        <li class="conso-card">
-          <div class="conso-card__head">
-            <strong>{{ s.libelle }}</strong>
-            <span class="conso-card__qty">{{ s.quantite }} {{ uniteAccordee(s.unite, s.quantite) }}</span>
-          </div>
-          <span class="text-xs muted">Projet {{ s.projet?.nom }}</span>
-          <div class="conso-card__actions">
-            <button type="button" class="btn btn--primary" (click)="utilisationPour.set(s)">Déclarer une utilisation</button>
-            <button type="button" class="btn btn--secondary" (click)="open('technicien', null, s)">Transférer</button>
-          </div>
-        </li>
-      }
-    </ul>
   }
 
   @if (activeTab() === 'confies') {
@@ -100,7 +85,7 @@
                 <td>
                   <div class="row-actions">
                     @if (p.can.signalerEtat) {
-                      <button type="button" class="btn btn--secondary btn--small" (click)="etatPour.set(p)">Signaler l’état</button>
+                      <button type="button" class="btn btn--secondary btn--sm" (click)="etatPour.set(p)">Signaler l’état</button>
                     }
                   </div>
                 </td>

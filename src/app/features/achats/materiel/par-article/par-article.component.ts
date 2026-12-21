@@ -169,7 +169,7 @@ export class ParArticleComponent implements OnInit {
   }
 
   protected date(iso: string | null): string {
-    return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+    return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   }
 
   protected demander(): void {

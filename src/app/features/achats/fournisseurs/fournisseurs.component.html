@@ -1,12 +1,12 @@
 <div class="page-header four-header">
   <div>
-    <h1 class="text-2xl">Fournisseurs</h1>
+    <h1 class="text-3xl">Fournisseurs</h1>
     <p class="text-xs four-sub">Les fournisseurs choisis à l’estimation et à la commande, avec ce qu’ils ont livré.</p>
   </div>
   <div class="four-header__actions">
     <button type="button" class="btn btn--secondary btn--sm" [disabled]="exporting()" (click)="exportXlsx()">Exporter en Excel</button>
     @if (canWrite) {
-      <button type="button" class="btn btn--primary btn--sm" (click)="nouveau()">+ Nouveau fournisseur</button>
+      <button type="button" class="btn btn--primary" (click)="nouveau()"><i class="fas fa-plus" aria-hidden="true"></i> Nouveau fournisseur</button>
     }
   </div>
 </div>

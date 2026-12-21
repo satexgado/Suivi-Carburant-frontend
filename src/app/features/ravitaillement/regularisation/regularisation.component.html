@@ -25,40 +25,38 @@
         <h2 class="regul-card__title">À rattacher</h2>
         <p class="text-sm regul-card__subtitle">{{ sureSubtitle() }}</p>
       </div>
-      <button type="button" class="btn btn--primary regul-card__action" [disabled]="checked().length === 0 || applying()" (click)="applyChecked()">
+      <button type="button" class="btn btn--primary regul-card__action" [disabled]="checked().length === 0 || applying() || reviewLoading()" (click)="applyChecked()">
         <i class="fas fa-link" aria-hidden="true"></i>
         @if (progress(); as p) {
           {{ p.done }} sur {{ p.total }}…
           <span class="sr-only" role="status">Rattachement en cours : {{ p.done }} sur {{ p.total }}</span>
         } @else {
-          {{ checked().length === 1 ? 'Rattacher' : 'Rattacher les ' + checked().length }}
+          {{ applyLabel() }}
         }
       </button>
     </div>
     <ul class="regul-list">
       @for (item of sure(); track keyOf(item)) {
-        <li class="regul-row">
-          <div class="regul-row__body">
-            <span class="regul-row__line">
-              <span class="regul-row__typed">« {{ item.value }} »</span>
-              <i class="fas fa-arrow-right regul-row__arrow" aria-hidden="true"></i>
-              <strong class="regul-row__target">{{ item.target.label }}@if (item.target.detail) { · {{ item.target.detail }} }</strong>
+        <li>
+          <label class="regul-row regul-row--check">
+            <input
+              type="checkbox"
+              class="regul-check"
+              [checked]="isChecked(item)"
+              [attr.aria-label]="'Rattacher le ' + kindLabel(item.kind) + ' « ' + item.value + ' » à ' + item.target.label"
+              (change)="toggleChecked(item)"
+            />
+            <span class="regul-row__body">
+              <span class="regul-row__line">
+                <span class="regul-row__typed">« {{ item.value }} »</span>
+                <i class="fas fa-arrow-right regul-row__arrow" aria-hidden="true"></i>
+                <strong class="regul-row__target">{{ item.target.label }}@if (item.target.detail) { · {{ item.target.detail }} }</strong>
+              </span>
+              <span class="text-xs regul-row__reason">
+                {{ item.reason }}@if (item.demandeCount > 1) { · {{ demandesLabel(item.demandeCount) }} }
+              </span>
             </span>
-            <span class="text-xs regul-row__reason">
-              {{ item.reason }}@if (item.demandeCount > 1) { · {{ demandesLabel(item.demandeCount) }} }
-            </span>
-          </div>
-          <button
-            type="button"
-            role="checkbox"
-            class="regul-row__check"
-            [class.regul-row__check--off]="!isChecked(item)"
-            [attr.aria-checked]="isChecked(item)"
-            [attr.aria-label]="'Rattacher le ' + kindLabel(item.kind) + ' « ' + item.value + ' » à ' + item.target.label"
-            (click)="toggleChecked(item)"
-          >
-            <i [class]="isChecked(item) ? 'fas fa-check-circle' : 'far fa-circle'" aria-hidden="true"></i>
-          </button>
+          </label>
         </li>
       }
     </ul>
@@ -85,6 +83,9 @@
               <button type="button" class="regul-chip" [disabled]="applying()" (click)="choose(item, candidate)">
                 <span class="regul-chip__label">{{ candidate.label }}@if (candidate.detail) { · {{ candidate.detail }} }</span>
                 <span class="regul-chip__reason">{{ candidate.reason }}</span>
+                @if (candidate.vehicles?.length) {
+                  <span class="regul-chip__reason">A conduit récemment : {{ candidate.vehicles!.join(', ') }}</span>
+                }
               </button>
             }
           </div>
@@ -177,7 +178,7 @@
                   </div>
                 } @else if (!detail) {
                   <div class="regularisation-panel__loading" role="status" aria-busy="true">
-                    <span class="sr-only">Chargement…</span>
+                    <span class="sr-only" role="status">Chargement…</span>
                     <span class="skeleton regularisation-panel__sk"></span>
                   </div>
                 } @else {
@@ -196,3 +197,22 @@
     <ds-pagination [meta]="m" itemLabel="demandes" (pageChange)="onPageChange($event)" />
   }
 }
+
+<app-modal-shell [open]="review() !== null" title="Demandes à rattacher" (closed)="closeReview()">
+  <p class="text-sm regul-review__intro">Décochez les demandes à laisser de côté. Le rattachement ne peut pas être annulé.</p>
+  @for (group of review(); track group.link.kind + group.link.value; let i = $index) {
+    <fieldset class="regul-review__group">
+      <legend class="text-sm">« {{ group.link.value }} » → <strong>{{ group.target }}</strong></legend>
+      @for (d of group.demandes; track d.id) {
+        <label class="regul-review__row text-sm">
+          <input type="checkbox" class="regul-check" [checked]="isKept(i, d.id)" (change)="toggleKept(i, d.id)" />
+          <span>{{ d.date | date: 'd MMM y' }} · <span class="mono">{{ d.matricule }}</span> · {{ d.site }}@if (d.montant !== null) { · {{ d.montant | fcfa }} }</span>
+        </label>
+      }
+    </fieldset>
+  }
+  <div class="regul-review__footer">
+    <button type="button" class="btn btn--secondary" (click)="closeReview()">Annuler</button>
+    <button type="button" class="btn btn--primary" [disabled]="keptCount() === 0" (click)="confirmReview()">{{ confirmLabel() }}</button>
+  </div>
+</app-modal-shell>

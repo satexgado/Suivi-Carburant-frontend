@@ -7,6 +7,7 @@ import { DemandeCarburant } from '../../../core/models/ravitaillement/demande-ca
 import {
   RegularisationAmbiguous,
   RegularisationLink,
+  RegularisationPreviewDemande,
   RegularisationProposals,
   RegularisationSure,
 } from '../../../core/models/ravitaillement/regularisation.model';
@@ -18,13 +19,20 @@ import { Permission } from '../../../core/models/auth/permission.enum';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/ds-pagination.component';
 import { EmptyStateComponent, FcfaPipe } from '../../../shared';
-import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
+import { ModalShellComponent } from '../../../shared/ui/modal-shell/modal-shell.component';
 import { EntityPreviewService } from '../../../core/services/entity-preview.service';
 import { PluralPipe } from '../../../shared/pipes/plural.pipe';
 import { DossierUnlinkedComponent } from '../dossier/dossier-unlinked/dossier-unlinked.component';
 
 type DetailState = 'loading' | 'error';
 type ProposalsState = 'loading' | 'ready' | 'error';
+
+/** One match on the confirmation screen, with the demandes it would update. */
+interface ReviewGroup {
+  link: RegularisationLink;
+  target: string;
+  demandes: RegularisationPreviewDemande[];
+}
 
 /** Links sent per request: each one rewrites every demande typed the same way, so a big batch is cut into short, safe requests. */
 export const REGULARISATION_CHUNK_SIZE = 20;
@@ -47,7 +55,7 @@ const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' :
  */
 @Component({
   selector: 'app-regularisation',
-  imports: [PluralPipe, DatePipe, RouterLink, DsCardComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe, DossierUnlinkedComponent],
+  imports: [PluralPipe, DatePipe, RouterLink, DsCardComponent, DsPaginationComponent, EmptyStateComponent, FcfaPipe, DossierUnlinkedComponent, ModalShellComponent],
   templateUrl: './regularisation.component.html',
   styleUrl: './regularisation.component.scss',
 })
@@ -55,7 +63,6 @@ export class RegularisationComponent implements OnInit {
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly notifications = inject(NotificationService);
   private readonly badges = inject(RavitaillementBadgeService);
-  private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly authService = inject(AuthService);
   protected readonly entityPreview = inject(EntityPreviewService);
   protected readonly Permission = Permission;
@@ -85,6 +92,24 @@ export class RegularisationComponent implements OnInit {
   protected readonly ambiguous = computed(() => this.proposals()?.ambiguous ?? []);
   protected readonly checked = computed(() => this.sure().filter((s) => !this.unchecked().has(this.keyOf(s))));
   protected readonly checkedDemandes = computed(() => this.checked().reduce((total, s) => total + s.demandeCount, 0));
+  protected readonly applyLabel = computed(() => this.labelFor(this.checked().length, this.checkedDemandes()));
+
+  // ---- confirmation: the demandes each match would update ----
+  protected readonly review = signal<ReviewGroup[] | null>(null);
+  protected readonly reviewLoading = signal(false);
+  /** Demandes unchecked on the confirmation screen (`groupIndex:demandeId`). */
+  private readonly excluded = signal<ReadonlySet<string>>(new Set());
+  private readonly kept = computed<RegularisationLink[]>(() =>
+    (this.review() ?? [])
+      .map((group, i) => ({ ...group.link, demandeIds: group.demandes.filter((d) => !this.excluded().has(`${i}:${d.id}`)).map((d) => d.id) }))
+      .filter((link) => link.demandeIds.length > 0),
+  );
+  protected readonly confirmLabel = computed(() =>
+    this.labelFor(
+      this.kept().length,
+      this.kept().reduce((total, link) => total + (link.demandeIds?.length ?? 0), 0),
+    ),
+  );
   protected readonly sureSubtitle = computed(() => {
     const parts = [`${plural(this.sure().length, 'correspondance')} ${this.sure().length > 1 ? 'sûres' : 'sûre'}`];
     if (this.ambiguous().length > 0) parts.push(`${this.ambiguous().length} à choisir`);
@@ -139,33 +164,66 @@ export class RegularisationComponent implements OnInit {
     });
   }
 
-  /** « Rattacher les N »: the checked sure matches, all or nothing, after a confirmation (there is no way to unlink). */
+  private labelFor(links: number, demandes: number): string {
+    if (links === 0) return 'Rattacher';
+    return `Rattacher ${plural(links, 'correspondance')} · ${plural(demandes, 'demande')}`;
+  }
+
+  /** The checked sure matches: the demandes they cover are listed first (there is no way to unlink). */
   protected applyChecked(): void {
-    const items = this.checked();
-    if (items.length === 0 || this.applying()) return;
-    this.confirmDialog
-      .confirm({
-        title: `Rattacher ${plural(items.length, 'correspondance')}`,
-        message: `${plural(items.length, 'rattachement')}, ${plural(this.checkedDemandes(), 'demande')} mise${this.checkedDemandes() > 1 ? 's' : ''} à jour. Cette action ne peut pas être annulée.`,
-        confirmLabel: items.length > 1 ? `Rattacher les ${items.length}` : 'Rattacher',
-      })
-      .subscribe((confirmed) => {
-        if (confirmed) this.apply(items.map((s) => ({ kind: s.kind, value: s.value, targetId: s.target.id })));
-      });
+    this.openReview(this.checked().map((s) => ({ link: { kind: s.kind, value: s.value, targetId: s.target.id }, target: s.target.label })));
   }
 
   /** A « à choisir » value: the user picked one of its candidates. */
   protected choose(item: RegularisationAmbiguous, candidate: RegularisationAmbiguous['candidates'][number]): void {
-    if (this.applying()) return;
-    this.confirmDialog
-      .confirm({
-        title: item.kind === 'vehicle' ? 'Lier le véhicule' : 'Lier le chauffeur',
-        message: `Lier « ${item.value} » à ${candidate.label} ? ${plural(item.demandeCount, 'demande')} portant ce ${this.kindLabel(item.kind)} ${item.demandeCount > 1 ? 'seront mises' : 'sera mise'} à jour.`,
-        confirmLabel: 'Lier',
-      })
-      .subscribe((confirmed) => {
-        if (confirmed) this.apply([{ kind: item.kind, value: item.value, targetId: candidate.id }]);
-      });
+    this.openReview([{ link: { kind: item.kind, value: item.value, targetId: candidate.id }, target: candidate.label }]);
+  }
+
+  private openReview(matches: Omit<ReviewGroup, 'demandes'>[]): void {
+    if (matches.length === 0 || this.applying() || this.reviewLoading()) return;
+    this.reviewLoading.set(true);
+    this.demandeService.regularisationPreview(matches.map((m) => ({ kind: m.link.kind, value: m.link.value }))).subscribe({
+      next: ({ groups }) => {
+        this.reviewLoading.set(false);
+        this.excluded.set(new Set());
+        const review = matches.map((m, i) => ({ ...m, demandes: groups[i]?.demandes ?? [] })).filter((g) => g.demandes.length > 0);
+        if (review.length === 0) {
+          // Someone else linked them in the meantime.
+          this.finishApply({ linkedGroups: 0, updatedDemandes: 0 }, true);
+          return;
+        }
+        this.review.set(review);
+      },
+      error: () => this.reviewLoading.set(false),
+    });
+  }
+
+  protected isKept(group: number, demandeId: number): boolean {
+    return !this.excluded().has(`${group}:${demandeId}`);
+  }
+
+  protected toggleKept(group: number, demandeId: number): void {
+    const key = `${group}:${demandeId}`;
+    this.excluded.update((set) => {
+      const next = new Set(set);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
+  protected keptCount(): number {
+    return this.kept().length;
+  }
+
+  protected closeReview(): void {
+    this.review.set(null);
+  }
+
+  protected confirmReview(): void {
+    const links = this.kept();
+    if (links.length === 0) return;
+    this.review.set(null);
+    this.apply(links);
   }
 
   /**

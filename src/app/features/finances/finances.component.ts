@@ -83,8 +83,8 @@ export class FinancesComponent {
   protected readonly statuts = STATUTS;
 
   // ---- What the reader chose ----
-  // « Toutes les dates » to begin with: the page opens on the whole history, the reader narrows it down from there.
-  protected readonly period = signal<PeriodSelection>({ key: 'all' });
+  // The current month to begin with (what is followed day to day); « Toutes les dates » is one click away.
+  protected readonly period = signal<PeriodSelection>({ key: 'month' });
   protected readonly resolved = computed(() => resolvePeriod(this.period()));
 
   protected readonly search = signal('');

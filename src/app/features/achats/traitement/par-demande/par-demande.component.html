@@ -9,7 +9,7 @@
 <div class="work" [class.work--detail]="mobileDetail()" (keydown)="onKeydown($event)">
   <div class="list">
     @if (loading() && rows().length === 0) {
-      <p class="state text-sm">Chargement…</p>
+      <p class="state text-sm" role="status">Chargement…</p>
     } @else if (failed()) {
       <app-load-error title="Impossible de charger les demandes" (retry)="reload()" />
     } @else if (rows().length === 0) {
@@ -155,7 +155,7 @@
         </dl>
       </section>
     } @else if (loadingDetail()) {
-      <p class="state text-sm">Chargement…</p>
+      <p class="state text-sm" role="status">Chargement…</p>
     } @else {
       <p class="state text-sm">Sélectionnez une demande pour en voir le résumé.</p>
     }

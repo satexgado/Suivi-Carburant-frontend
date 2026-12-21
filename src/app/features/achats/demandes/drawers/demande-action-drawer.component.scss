@@ -142,6 +142,11 @@
   white-space: nowrap;
 }
 
+.act__hint {
+  flex: 1 1 100%;
+  color: var(--color-text-muted);
+}
+
 .act__foot {
   display: flex;
   flex-wrap: wrap;

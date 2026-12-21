@@ -106,9 +106,9 @@ export class DemandeDossierComponent {
     const done = (i: number): string =>
       [
         d.createdAt ? day(d.createdAt) : '',
-        `${this.eventDay(d, 'besoin_valide')} · DG`,
+        `${this.eventDay(d, 'besoin_valide')} · direction`,
         `${this.eventDay(d, 'prix_estimes')} · achat`,
-        `${this.eventDay(d, 'prix_valide')} · DG`,
+        `${this.eventDay(d, 'prix_valide')} · direction`,
         this.eventDay(d, 'prix_reels'),
         `${d.livraison.livrees} / ${d.livraison.total} articles${d.livraison.partielles ? ` · ${d.livraison.partielles} partiel${d.livraison.partielles > 1 ? 's' : ''}` : ''}`,
         d.clotureeLe ? day(d.clotureeLe) : this.eventDay(d, 'cloturee'),
@@ -160,14 +160,14 @@ export class DemandeDossierComponent {
     return DemandeDossierComponent.ACTIONS[e.type] ?? e.label;
   }
 
-  /** Who estimated / validated, as in the header of the table: « Estimé par l'achat le 10 déc., validé par le DG le 11 déc. ». */
+  /** Who estimated / validated, as in the header of the table: « Estimé par l'achat le 10 déc., validé par la direction le 11 déc. ». */
   protected readonly priceStory = computed(() => {
     const d = this.demande();
     const parts: string[] = [];
     const est = this.eventDay(d, 'prix_estimes');
     const val = this.eventDay(d, 'prix_valide');
     if (est) parts.push(`Estimé par l’achat le ${est}`);
-    if (val) parts.push(`${est ? 'validé' : 'Validé'} par le DG le ${val}`);
+    if (val) parts.push(`${est ? 'validé' : 'Validé'} par la direction le ${val}`);
     return parts.join(', ');
   });
 

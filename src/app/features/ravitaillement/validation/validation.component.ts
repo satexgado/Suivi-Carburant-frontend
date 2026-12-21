@@ -535,7 +535,8 @@ export class ValidationComponent implements OnInit, OnDestroy {
     this.undoToast.showUndo({
       message,
       key: `validation-${ids.length === 1 ? ids[0] : `batch-${ids[0]}-${ids.length}`}`,
-      durationMs: 8000,
+      // A batch gets a longer « Annuler » window: undoing 76 decisions must not be a race.
+      durationMs: ids.length > 1 ? 15000 : 8000,
       onExpire: () => {
         run().subscribe({
           next: (result) => {
@@ -730,8 +731,22 @@ export class ValidationComponent implements OnInit, OnDestroy {
 
   /** Analyse: « Valider les N » validates every anomaly-free demande of the queue. */
   protected validateReady(): void {
-    this.selectedIds.set(new Set(this.readyIds()));
-    this.validateSelection();
+    const ids = this.readyIds();
+    if (ids.length === 0) return;
+    // One click decides on many demandes at once: say how many and how much before doing it.
+    const total = this.readyTotal();
+    const amount = total === null ? '' : `, soit ${new Intl.NumberFormat('fr-FR').format(total)} FCFA`;
+    this.confirmDialog
+      .confirm({
+        title: ids.length === 1 ? 'Valider cette demande ?' : `Valider ${ids.length} demandes d'un coup ?`,
+        message: `${ids.length === 1 ? 'Une demande sans anomalie sera validée' : `${ids.length} demandes sans anomalie seront validées`}${amount}. Vous pourrez annuler pendant quelques secondes.`,
+        confirmLabel: ids.length === 1 ? 'Valider' : `Valider les ${ids.length}`,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.selectedIds.set(new Set(ids));
+        this.validateSelection();
+      });
   }
 
   /** Tableau / Analyse list the whole queue at once: the demandes with anomalies and the ready ones, by gravity. */

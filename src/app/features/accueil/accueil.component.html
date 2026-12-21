@@ -9,6 +9,9 @@
       </p>
     }
     <div class="acc__actions">
+      @if (peutVoirMonMateriel) {
+        <a class="btn btn--ghost" routerLink="/achats/mon-materiel"><i class="fas fa-toolbox" aria-hidden="true"></i> Mon matériel</a>
+      }
       @if (peutDemanderMateriel) {
         <a class="btn btn--secondary" routerLink="/achats/demandes/nouvelle" [class.acc__dup]="boutonFixe()?.route === '/achats/demandes/nouvelle'"><i class="fas fa-plus" aria-hidden="true"></i> Demander du matériel</a>
       }
@@ -157,7 +160,7 @@
 <app-rattacher-drawer [open]="rattacherOuvert()" (closed)="rattacherOuvert.set(false)" (changed)="charger()" (createRequested)="creerArticle($event)" />
 <app-carburant-drawer [open]="carburantOuvert()" [mode]="carburantMode()" [ids]="carburantIds()" (closed)="carburantOuvert.set(false)" (changed)="charger()" />
 <app-pieces-drawer [open]="piecesOuvertes()" (closed)="piecesOuvertes.set(false)" (changed)="charger()" />
-<app-demande-action-drawer [demande]="demandeOuverte()" [action]="demandeAction()" [position]="demandePosition()" (previous)="voisine(-1)" (next)="voisine(1)" (closed)="fermerDemande()" (changed)="charger()" />
+<app-demande-action-drawer [demande]="demandeOuverte()" [action]="demandeAction()" [position]="demandePosition()" (previous)="voisine(-1)" (next)="voisine(1)" (closed)="fermerDemande()" (changed)="charger()" [chained]="true" (decided)="decidee($event)" />
 
 <ng-template #ligne let-l let-perso="perso">
   <li class="acc-row" [class.acc-row--start]="depart() === l.id" [class.acc-row--perso]="perso">

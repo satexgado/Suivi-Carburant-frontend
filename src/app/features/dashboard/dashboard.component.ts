@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { AuthService } from '../../core/services/auth.service';
+import { resolvePeriod } from '../../core/utils/period.util';
 import { typeCarburantLabel } from '../../core/models/vehicle/vehicle.model';
 import { RavitaillementBadgeService } from '../../core/services/ravitaillement-badge.service';
 import {
@@ -416,8 +417,7 @@ export class DashboardComponent implements OnInit {
     const now = new Date();
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
-    const prevMonth = month === 1 ? 12 : month - 1;
-    const prevYear = month === 1 ? year - 1 : year;
+    const prev = resolvePeriod({ key: 'month' }, now);
 
     this.statisticsService
       .analyze({
@@ -439,10 +439,9 @@ export class DashboardComponent implements OnInit {
             libelle: 'Mois précédent',
             couleur: '#94A3B8',
             chartType: 'bar',
-            filters: [
-              { type: 'annee', value: [String(prevYear)] },
-              { type: 'mois', value: [String(prevMonth)] },
-            ],
+            // The same number of days as elapsed this month (what Finances compares with): a whole previous
+            // month against a month half over would show « −36 % » where Finances shows something else.
+            filters: [{ type: 'periode', value: [prev.prevFrom as string, prev.prevTo as string] }],
             sort: null,
             limit: null,
           },

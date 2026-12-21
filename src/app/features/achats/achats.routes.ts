@@ -13,7 +13,7 @@ const PARTICIPANTS = [
 ];
 
 /** Who sees every request and the whole inventory. */
-const VIEWERS_ALL = [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner];
+const VIEWERS_ALL = [Permission.MaterielConsulter, Permission.MaterielValider, Permission.MaterielEstimer, Permission.MaterielApprovisionner, Permission.MaterielGerer];
 
 export const ACHATS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'demandes' },
@@ -96,7 +96,7 @@ export const ACHATS_ROUTES: Routes = [
     canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./materiel/parc-existant/parc-existant.component').then((m) => m.ParcExistantComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Ajouter du matériel existant', permissions: [Permission.MaterielApprovisionner] },
+    data: { title: 'Ajouter du matériel existant', permissions: [Permission.MaterielApprovisionner, Permission.MaterielGerer] },
   },
   {
     path: 'inventaire/:id',

@@ -5,7 +5,7 @@
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger les motifs et projets" (retry)="reload()" />
 } @else if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else {
   <div class="ref-data-grid">
     <ds-card class="ref-data-section">

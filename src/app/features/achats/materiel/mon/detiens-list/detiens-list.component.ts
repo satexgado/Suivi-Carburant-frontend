@@ -1,8 +1,9 @@
 import { ApercuLinkDirective } from '../../../apercu/apercu-link.directive';
 import { Component, HostListener, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Materiel } from '../../../../../core/models/achats/materiel.model';
+import { Materiel, StockLigne } from '../../../../../core/models/achats/materiel.model';
 import { relativeDate, shortDate } from '../../materiel.util';
+import { uniteAccordee } from '../../utilisation-drawer/utilisation-drawer.component';
 
 type Filtre = 'toutes' | 'mauvais' | 'reparation' | 'attente';
 type Affichage = 'projet' | 'liste';
@@ -17,6 +18,7 @@ interface Point {
 interface Groupe {
   nom: string;
   pieces: Materiel[];
+  stocks: StockLigne[];
 }
 
 const ICONES: { re: RegExp; icone: string }[] = [
@@ -28,7 +30,7 @@ const ICONES: { re: RegExp; icone: string }[] = [
 ];
 
 /**
- * « Ce que je détiens » — the pieces in my name. Counters double as filters, the points that need me come first with their own
+ * « Ce que je détiens » — the pieces and the consumables in my name, in one list. Counters double as filters, the points that need me come first with their own
  * action, and each row carries ONE main action (the rest sits in the « ⋯ » menu). Everything shown comes from the server's
  * own fields and rights (`can.*`): the screen never re-derives who may do what.
  */
@@ -40,6 +42,7 @@ const ICONES: { re: RegExp; icone: string }[] = [
 })
 export class DetiensListComponent {
   readonly pieces = input.required<Materiel[]>();
+  readonly stocks = input<StockLigne[]>([]);
   /** Ids of the pending movements I proposed myself (the only ones I may cancel). */
   readonly annulables = input<number[]>([]);
   readonly busy = input(false);
@@ -49,12 +52,18 @@ export class DetiensListComponent {
   readonly signaler = output<Materiel>();
   readonly remplacer = output<Materiel>();
   readonly annuler = output<number>();
+  /** A consumable: declare what was used (or lost), or hand part of it over. */
+  readonly utiliser = output<StockLigne>();
+  readonly transfererStock = output<StockLigne>();
+  protected readonly uniteAccordee = uniteAccordee;
 
   protected readonly filtre = signal<Filtre>('toutes');
   protected readonly recherche = signal('');
   protected readonly projet = signal('');
   protected readonly affichage = signal<Affichage>('projet');
   protected readonly menuOuvert = signal<number | null>(null);
+  /** The consumable whose menu is open (stock ids and piece ids overlap). */
+  protected readonly menuStock = signal<number | null>(null);
   protected readonly replies = signal<Record<string, boolean>>({});
 
   private enReparation(p: Materiel): boolean {
@@ -68,14 +77,14 @@ export class DetiensListComponent {
   protected readonly compteurs = computed(() => {
     const l = this.pieces();
     return {
-      toutes: l.length,
+      toutes: l.length + this.stocks().length,
       mauvais: l.filter((p) => this.mauvais(p)).length,
       reparation: l.filter((p) => this.enReparation(p)).length,
       attente: l.filter((p) => !!p.mouvementEnAttente).length,
     };
   });
 
-  protected readonly projets = computed(() => [...new Set(this.pieces().map((p) => p.projet?.nom).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b, 'fr')));
+  protected readonly projets = computed(() => [...new Set([...this.pieces(), ...this.stocks()].map((p) => p.projet?.nom).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b, 'fr')));
 
   /** What asks for something from me: a piece in bad state, a transfer nobody answered yet. */
   protected readonly points = computed<Point[]>(() => {
@@ -111,13 +120,25 @@ export class DetiensListComponent {
     });
   });
 
+  /** Consumables have no state, repair or pending offer: any filter other than « Tout » leaves them out. */
+  protected readonly stocksFiltres = computed(() => {
+    if (this.filtre() !== 'toutes') return [];
+    const q = this.recherche().trim().toLowerCase();
+    const projet = this.projet();
+    return this.stocks().filter((s) => (!projet || s.projet?.nom === projet) && (!q || [s.libelle, s.code ?? ''].some((v) => v.toLowerCase().includes(q))));
+  });
+
   protected readonly groupes = computed<Groupe[]>(() => {
-    const map = new Map<string, Materiel[]>();
-    for (const p of this.filtrees()) {
-      const nom = p.projet?.nom ?? 'Sans projet';
-      map.set(nom, [...(map.get(nom) ?? []), p]);
-    }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'fr')).map(([nom, pieces]) => ({ nom, pieces }));
+    const map = new Map<string, Groupe>();
+    const groupe = (projet: string | undefined): Groupe => {
+      const nom = projet ?? 'Sans projet';
+      const g = map.get(nom) ?? { nom, pieces: [], stocks: [] };
+      map.set(nom, g);
+      return g;
+    };
+    for (const p of this.filtrees()) groupe(p.projet?.nom).pieces.push(p);
+    for (const s of this.stocksFiltres()) groupe(s.projet?.nom).stocks.push(s);
+    return [...map.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   });
 
   protected toggleGroupe(nom: string): void {
@@ -185,6 +206,7 @@ export class DetiensListComponent {
 
   protected toggleMenu(event: Event, id: number): void {
     event.stopPropagation();
+    this.menuStock.set(null);
     this.menuOuvert.set(this.menuOuvert() === id ? null : id);
   }
 
@@ -195,13 +217,20 @@ export class DetiensListComponent {
     else this.transferer.emit(piece);
   }
 
+  protected toggleMenuStock(event: Event, id: number): void {
+    event.stopPropagation();
+    this.menuOuvert.set(null);
+    this.menuStock.set(this.menuStock() === id ? null : id);
+  }
+
   @HostListener('document:click')
   protected fermerMenu(): void {
+    this.menuStock.set(null);
     this.menuOuvert.set(null);
   }
 
   @HostListener('document:keydown.escape')
   protected fermerMenuClavier(): void {
-    this.menuOuvert.set(null);
+    this.fermerMenu();
   }
 }

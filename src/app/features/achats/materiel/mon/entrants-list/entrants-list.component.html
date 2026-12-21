@@ -1,6 +1,6 @@
 <ul class="in-list">
   @for (m of entrants(); track m.id) {
-    <li class="in-card" [class.in-card--late]="m.enRetard">
+    <li class="in-card" [id]="'offre-' + m.id" [class.in-card--late]="m.enRetard" [class.in-card--focus]="m.id === focusId()">
       <header class="in-card__head">
         <div class="in-card__title">
           <strong>{{ m.libelle }}</strong>

@@ -241,6 +241,21 @@
   }
 }
 
+// The « Remettre » panel drops out of the table: the horizontal scroll box would cut it (cards take over before the table gets too wide).
+.table-wrap--stocks {
+  overflow: visible;
+}
+
+// Phone: the panel hangs from the whole row (or card), so it stays inside the screen.
+.inv--stocks tbody tr {
+  position: relative;
+}
+
+.inv--stocks .c-act ::ng-deep .filters__panel {
+  text-align: left;
+  white-space: normal;
+}
+
 .inv__code {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -347,9 +362,12 @@
       display: flex;
     }
 
+    // Three tabs on a phone: each may shrink and take two lines rather than widen the page.
     .seg__btn {
       flex: 1;
-      padding: var(--space-3);
+      min-width: 0;
+      padding: var(--space-2) var(--space-1);
+      white-space: normal;
     }
   }
 
@@ -465,7 +483,7 @@
     .c-qte { grid-area: qte; font-weight: var(--font-weight-semibold); }
     .c-det { grid-area: det; }
     .c-projet { grid-area: projet; }
-    .c-act { grid-area: act; text-align: left; }
+    .c-act { grid-area: act; }
 
     .c-act:empty {
       display: none;
@@ -492,4 +510,78 @@
     outline: none;
     box-shadow: var(--shadow-focus-thin);
   }
+}
+
+// The menu of a consumable line, for who manages the equipment.
+.actions-stock {
+  display: flex;
+  flex-direction: column;
+}
+
+.actions-stock__item {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-thin);
+  }
+}
+
+// Movements nobody answered.
+.attente {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attente__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.attente__main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.attente__main > strong,
+.attente__main > .mono {
+  margin-right: var(--space-2);
+}
+
+.attente__actions,
+.attente__refus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.attente__refus {
+  margin-top: var(--space-2);
+
+  .input {
+    flex: 1 1 200px;
+  }
+}
+
+.attente__late {
+  color: var(--color-warning-text);
 }

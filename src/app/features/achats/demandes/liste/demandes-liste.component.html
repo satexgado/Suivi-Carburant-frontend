@@ -288,7 +288,7 @@
             </div>
             <div class="text-sm historique-card__line">{{ demande.objet }}</div>
             <div class="text-sm historique-card__line">
-              {{ demande.demandeur ?? '—' }} · {{ demande.projet?.nom }} · {{ demande.nbLignes }} article{{ demande.nbLignes > 1 ? 's' : '' }} · {{ demande.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+              {{ demande.demandeur ?? '—' }} · {{ demande.projet?.nom }} · {{ demande.nbLignes }} article{{ demande.nbLignes > 1 ? 's' : '' }} · {{ demande.createdAt | date: 'd MMM y, HH:mm' }}
             </div>
             @if (showPrices() && (demande.totalReel ?? demande.totalEstime) != null) {
               <div class="text-sm mono historique-card__line">{{ (demande.totalReel ?? demande.totalEstime) | fcfa }}{{ demande.totalReel == null ? ' (estimé)' : '' }}</div>

@@ -36,6 +36,15 @@ Chaque article **livré** est reçu automatiquement dans le **stock du projet** 
 - **Inventaire** — toutes les pièces (détenteur, état, statut), les fournitures en stock, les chiffres du parc, la valeur d'achat (avec la permission « montants ») et l'**export CSV** des filtres affichés.
 - **Fiche d'une pièce** — son historique complet : réception, remises, transferts, états signalés, sortie.
 
+## Gérer à la place des agents
+
+La permission « Matériel — gérer à la place des détenteurs » (rôle **Gestionnaire de matériel**, et l'administrateur) permet d'agir sur le matériel de n'importe qui, quand les agents ne se servent pas de l'application.
+
+- **Appliqué tout de suite** — une remise ou un transfert fait à la place d'un agent n'attend pas son accord : l'ancien et le nouveau détenteur sont prévenus, et l'historique dit qui a agi.
+- **Depuis la fiche d'une pièce** — transférer, remettre au stock, signaler l'état, réparation, sortie, et répondre à une proposition en attente.
+- **Depuis l'Inventaire › Consommables** — le bouton « Actions » d'une ligne : remettre ou transférer, remettre au stock, déclarer une utilisation ou une perte.
+- **Depuis l'Inventaire › En attente** — toutes les propositions sans réponse, à accepter, refuser ou annuler.
+
 ## Les montants
 
 Les prix et totaux ne sont montrés qu'aux comptes qui détiennent « Matériel — voir les montants ». Sans elle, les colonnes et les montants sont absents, **y compris** de l'historique et des notifications, qui ne contiennent jamais de montant.

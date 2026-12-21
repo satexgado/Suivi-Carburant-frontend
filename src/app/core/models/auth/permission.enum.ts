@@ -16,6 +16,7 @@ export enum Permission {
   MaterielEstimer = 'materiel:estimer',
   MaterielValider = 'materiel:valider',
   MaterielApprovisionner = 'materiel:approvisionner',
+  MaterielGerer = 'materiel:gerer',
   MaterielConsulter = 'materiel:consulter',
   MaterielPrix = 'materiel:prix',
   MaterielEtat = 'materiel:etat',

@@ -318,6 +318,16 @@
   }
 }
 
+// A consumable has no state column: its actions keep the right-hand side.
+.dl-row--stock .dl-row__actions {
+  grid-column: 3 / -1;
+}
+
+.dl-reste {
+  font-family: var(--font-mono);
+  color: var(--color-text-primary);
+}
+
 .dl-code-plain {
   font-family: var(--font-mono);
 }
@@ -517,7 +527,8 @@
   }
 
   .dl-row__state,
-  .dl-row__actions {
+  .dl-row__actions,
+  .dl-row--stock .dl-row__actions {
     grid-column: 1 / -1;
   }
 

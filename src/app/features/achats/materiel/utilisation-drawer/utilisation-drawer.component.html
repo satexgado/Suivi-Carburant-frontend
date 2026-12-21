@@ -5,7 +5,7 @@
         <div class="ut__who">
           <div>
             <strong>{{ s.libelle }}</strong>
-            <span class="text-xs muted">Projet {{ s.projet?.nom }} · chez vous</span>
+            <span class="text-xs muted">Projet {{ s.projet?.nom }} · {{ chez() }}</span>
           </div>
           <span class="ut__qty"><strong>{{ s.quantite }}</strong> <span class="mono">{{ quantiteLabel() }}</span></span>
         </div>

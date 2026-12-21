@@ -135,7 +135,7 @@ export class DossierUnlinkedComponent {
     if (this.kind() === 'chauffeur') {
       this.router.navigate(['/chauffeurs/new'], { queryParams: { nom: demande.chauffeur }, state: { returnToDemande: demande.id } });
     } else {
-      this.router.navigate(['/vehicles/new'], { queryParams: { immatriculation: demande.matricule }, state: { returnToDemande: demande.id } });
+      this.router.navigate(['/vehicles/new'], { queryParams: { immatriculation: demande.matricule }, state: { returnToDemande: demande.id, typeCarburant: demande.typeCarburant } });
     }
   }
 }

@@ -1,6 +1,9 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { of } from 'rxjs';
+import { DsSearchableSelectComponent, SearchableSelectOption, SearchableSelectSuggestions } from '../../../../design-system/ui/ds-searchable-select/ds-searchable-select.component';
+import { suggestionsArticles } from './article-suggestions.util';
 import { DemandesService } from '../demandes.service';
 import { CatalogueService } from '../../catalogue/catalogue.service';
 import { FournisseursService } from '../../fournisseurs/fournisseurs.service';
@@ -37,7 +40,7 @@ const TITLES: Record<DemandeAction, string> = {
  */
 @Component({
   selector: 'app-demande-action-drawer',
-  imports: [FormsModule, DatePipe, DecimalPipe, FcfaPipe, PreviewDrawerComponent, DrawerWalkComponent],
+  imports: [DsSearchableSelectComponent, FormsModule, DatePipe, DecimalPipe, FcfaPipe, PreviewDrawerComponent, DrawerWalkComponent],
   templateUrl: './demande-action-drawer.component.html',
   styleUrl: './demande-action-drawer.component.scss',
 })
@@ -62,6 +65,8 @@ export class DemandeActionDrawerComponent {
   readonly changed = output<DemandeMateriel>();
   /** After a decision that takes the request out of the caller's queue. */
   readonly decided = output<DemandeMateriel>();
+  /** The host walks a queue: after a decision the panel stays open and the host hands it the next request. */
+  readonly chained = input(false);
 
   protected readonly titles = TITLES;
   protected readonly busy = signal(false);
@@ -79,6 +84,17 @@ export class DemandeActionDrawerComponent {
   protected readonly docNumero = signal('');
   protected readonly docDate = signal('');
   protected readonly catalogueArticles = signal<AchatArticle[]>([]);
+  protected readonly articleOptions = computed<SearchableSelectOption[]>(() => this.catalogueArticles().map((a) => ({ id: a.id, label: a.nom, hint: a.code, keywords: a.code })));
+  /** Per free-typed line, what the picker proposes before anything is typed: the articles whose name looks like it. */
+  protected readonly suggestionsFor = computed(() => {
+    const options = this.articleOptions();
+    return new Map(
+      (this.demande()?.lignes ?? []).map((ligne) => {
+        const vide: SearchableSelectSuggestions = { recents: [], frequents: [], contextual: { label: `Proches de « ${ligne.libelle} »`, options: suggestionsArticles(ligne.libelle, options) } };
+        return [ligne.id, () => of(vide)] as const;
+      }),
+    );
+  });
   /** Suggestions for the two supplier fields; any other name can still be typed. */
   protected readonly fournisseursConnus = signal<string[]>([]);
   protected readonly livraisonLigne = signal<number | null>(null);
@@ -100,6 +116,15 @@ export class DemandeActionDrawerComponent {
     const d = this.demande();
     return !!d && d.lignes.every((l) => !Number.isNaN(parseFloat(this.drafts()[l.id]?.prix ?? '')) && !this.needsArticle(l)) && !this.busy();
   });
+  /** Why « Envoyer à la direction » is greyed out — said next to the button instead of leaving a dead button. */
+  protected readonly estimateBlocker = computed(() => {
+    const d = this.demande();
+    if (!d || this.busy()) return null;
+    const missingPrice = d.lignes.filter((l) => Number.isNaN(parseFloat(this.drafts()[l.id]?.prix ?? ''))).length;
+    if (missingPrice > 0) return `Il manque le prix unitaire de ${missingPrice} ${missingPrice > 1 ? 'lignes' : 'ligne'}.`;
+    if (d.lignes.some((l) => this.needsArticle(l))) return 'Rattachez d’abord chaque article libre au catalogue.';
+    return null;
+  });
   protected readonly canSendReels = computed(() => {
     const d = this.demande();
     return !!d && d.lignes.some((l) => !Number.isNaN(parseFloat(this.reels()[l.id] ?? ''))) && !this.busy();
@@ -116,6 +141,7 @@ export class DemandeActionDrawerComponent {
   }
 
   private reset(d: DemandeMateriel, action: DemandeAction): void {
+    this.busy.set(false);
     this.commentaire.set('');
     this.precision.set('');
     const drafts: Record<number, LigneDraft> = {};
@@ -264,11 +290,13 @@ export class DemandeActionDrawerComponent {
     this.busy.set(true);
     request$.subscribe({
       next: (updated) => {
-        this.busy.set(false);
         this.notifications.success(success);
         this.changed.emit(updated);
+        // Chained: stays busy until the next request arrives, so the decided one can't be sent twice.
+        const next = decided && this.chained();
+        if (!next) this.busy.set(false);
         if (decided) this.decided.emit(updated);
-        this.closed.emit();
+        if (!next) this.closed.emit();
       },
       error: () => this.busy.set(false),
     });

@@ -6,6 +6,8 @@ import { UnsavedEntry } from '../../../../core/unsaved/unsaved-entry';
 import { MaterielService } from '../materiel.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Destinataire, Materiel, Mouvement, StockLigne } from '../../../../core/models/achats/materiel.model';
+import { AuthService } from '../../../../core/services/auth.service';
+import { Permission } from '../../../../core/models/auth/permission.enum';
 
 export type MouvementMode = 'remise' | 'transfert' | 'retour';
 
@@ -24,6 +26,7 @@ export type MouvementMode = 'remise' | 'transfert' | 'retour';
 export class MouvementFormComponent extends UnsavedEntry implements OnInit {
   private readonly service = inject(MaterielService);
   private readonly notifications = inject(NotificationService);
+  private readonly auth = inject(AuthService);
 
   readonly mode = input.required<MouvementMode>();
   /** A piece followed one by one, or a line of consumables. */
@@ -43,6 +46,16 @@ export class MouvementFormComponent extends UnsavedEntry implements OnInit {
 
   protected readonly libelle = computed(() => this.materiel()?.libelle ?? this.stock()?.libelle ?? '');
   protected readonly isStock = computed(() => !!this.stock());
+  /** Who holds it now: null for the project's stock (or when the screen only lists one's own). */
+  private readonly detenteurId = computed(() => this.materiel()?.detenteur?.id ?? this.stock()?.detenteur?.id ?? null);
+  /** Moving what is not one's own with `materiel:gerer`: applied at once, nobody is waited for. */
+  protected readonly immediat = computed(() => {
+    const moi = this.auth.currentUser?.id;
+    const chezMoi = !!this.stock() && !this.stock()!.enStock && this.detenteurId() === null;
+    return this.auth.hasPermission(Permission.MaterielGerer) && !chezMoi && this.detenteurId() !== moi;
+  });
+  /** The current holder cannot receive what they already have. */
+  protected readonly choix = computed(() => this.destinataires().filter((d) => d.id !== this.detenteurId()));
   protected readonly needsRecipient = computed(() => this.mode() !== 'retour');
   protected readonly title = computed(() => ({ remise: 'Remettre', transfert: 'Transférer', retour: 'Remettre au stock du projet' })[this.mode()]);
 
@@ -97,7 +110,7 @@ export class MouvementFormComponent extends UnsavedEntry implements OnInit {
     request$.subscribe({
       next: (mouvement) => {
         this.busy.set(false);
-        this.notifications.success(this.mode() === 'retour' ? 'Remis au stock du projet.' : 'Proposition envoyée : elle attend la réponse de la personne.');
+        this.notifications.success(this.mode() === 'retour' ? 'Remis au stock du projet.' : mouvement.statut === 'accepte' ? 'Matériel remis : la personne est prévenue.' : 'Proposition envoyée : elle attend la réponse de la personne.');
         this.discard();
         this.done.emit(mouvement);
       },

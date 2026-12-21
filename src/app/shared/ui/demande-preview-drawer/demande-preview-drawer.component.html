@@ -8,7 +8,7 @@
     <dl class="info-list">
       <div class="info-list__row">
         <dt class="text-xs">Date</dt>
-        <dd class="text-sm mono">{{ d.date | date: 'dd/MM/yyyy' }}</dd>
+        <dd class="text-sm mono">{{ d.date | date: 'd MMM y' }}</dd>
       </div>
       <div class="info-list__row">
         <dt class="text-xs">Chauffeur</dt>
@@ -22,6 +22,12 @@
         <dt class="text-xs">Projet · Motif</dt>
         <dd class="text-sm">{{ d.projet }} · {{ d.motif }}</dd>
       </div>
+      @if (d.justification) {
+        <div class="info-list__row">
+          <dt class="text-xs">Justification du demandeur</dt>
+          <dd class="text-sm">{{ d.justification }}</dd>
+        </div>
+      }
       <div class="info-list__row">
         <dt class="text-xs">Type de carburant</dt>
         <dd class="text-sm">{{ d.typeCarburant === 'essence' ? 'Essence' : d.typeCarburant === 'gasoil' ? 'Gasoil' : '—' }}</dd>
@@ -41,7 +47,7 @@
       @if (d.responsableName) {
         <div class="info-list__row">
           <dt class="text-xs">Responsable</dt>
-          <dd class="text-sm">{{ d.responsableName }}@if (d.decidedAt) { · {{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }} }</dd>
+          <dd class="text-sm">{{ d.responsableName }}@if (d.decidedAt) { · {{ d.decidedAt | date: 'd MMM y, HH:mm' }} }</dd>
         </div>
       }
       @if (d.statut === StatutDemande.Rejete && d.motifRejetLabel) {

@@ -54,6 +54,7 @@ const MODULE_DE: Record<FileKey, 'carburant' | 'achats'> = {
   achats_a_estimer: 'achats',
   achats_a_commander: 'achats',
   achats_a_receptionner: 'achats',
+  achats_a_cloturer: 'achats',
   articles_a_rattacher: 'achats',
 };
 
@@ -66,6 +67,7 @@ export const FILE_VIDE: Record<FileKey, string> = {
   achats_a_estimer: 'Aucun prix à estimer.',
   achats_a_commander: 'Rien à commander.',
   achats_a_receptionner: 'Aucune commande à réceptionner.',
+  achats_a_cloturer: 'Aucune commande à clôturer.',
   articles_a_rattacher: 'Aucun article à rattacher au catalogue.',
 };
 
@@ -148,11 +150,21 @@ function ligneFile(file: AccueilFile): TacheLigne {
         ...base,
         icon: 'fas fa-truck',
         titre: `Réceptionner ou remettre ${n} ${pluriel(n, 'commande', 'commandes')}`,
-        detail: `La plus ancienne : ${ancienne}${file.plusAncienne?.depuis ? `, commandée le ${dateCourte(file.plusAncienne.depuis)}` : ''}`,
+        detail: `${file.articlesAttendus ? `${file.articlesAttendus} ${pluriel(file.articlesAttendus, 'article encore attendu', 'articles encore attendus')} · ` : ''}la plus ancienne : ${ancienne}${file.plusAncienne?.depuis ? `, commandée le ${dateCourte(file.plusAncienne.depuis)}` : ''}`,
         action: { label: 'Ouvrir', route: '/achats/traitement', kind: 'demande' },
         cible: file.plusAncienne?.id ?? undefined,
         cibles: file.ids,
         court: 'les réceptions de matériel',
+      };
+    case 'achats_a_cloturer':
+      return {
+        ...base,
+        icon: 'fas fa-check-double',
+        titre: `Clôturer ${n} ${pluriel(n, 'commande reçue', 'commandes reçues')}`,
+        detail: `Plus rien n’est attendu · la plus ancienne : ${ancienne}`,
+        // The page of the request: the delivery panel has no « Clôturer ».
+        action: { label: 'Clôturer', route: file.plusAncienne?.id ? `/achats/demandes/${file.plusAncienne.id}` : '/achats/traitement', kind: 'lien' },
+        court: 'les commandes à clôturer',
       };
     case 'articles_a_rattacher':
       return {
@@ -205,7 +217,8 @@ function lignePourVous(item: AccueilPourVous): TacheLigne {
         ...base,
         icon: 'fas fa-redo',
         titre: 'Refaire une demande rejetée',
-        detail: `${item.matricule}${item.date ? ` · ${dateCourte(item.date)}` : ''} · ${new Intl.NumberFormat('fr-FR').format(item.montant)} FCFA${motif ? ` — « ${motif} »` : ''}`,
+        // With several of them, say which one this is.
+        detail: `${item.count > 1 ? `La plus récente des ${item.count} à refaire : ` : ''}${item.matricule}${item.date ? ` · ${dateCourte(item.date)}` : ''} · ${new Intl.NumberFormat('fr-FR').format(item.montant)} FCFA${motif ? ` — « ${motif} »` : ''}`,
         action: { label: 'Refaire', route: '/saisie', kind: 'refaire' },
         court: 'la demande rejetée à refaire',
         cible: item.id,
@@ -258,7 +271,7 @@ export function phraseResume(vue: AccueilVue): { nombre: number; debut: string; 
   const toutes = [...vue.pourVous, ...vue.files];
   const nombre = toutes.length;
   if (nombre === 0) return { nombre, debut: '', suite: 'Tout est à jour : rien n’attend une action de votre part.' };
-  const debut = `${nombre} ${pluriel(nombre, 'chose', 'choses')}`;
+  const debut = `${nombre} ${pluriel(nombre, 'tâche', 'tâches')}`;
   if (!vue.aDesFiles) return { nombre, debut, suite: `${pluriel(nombre, 'vous attend', 'vous attendent')}.` };
   const premiere = toutes.find((t) => t.enRetard) ?? toutes[0];
   // « 12 déc. » already ends with a dot: the sentence's own full stop must not double it.

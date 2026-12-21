@@ -41,6 +41,12 @@
       <div class="identity__label">Motif</div>
       <div class="identity__value">{{ d.motif }}</div>
     </div>
+    @if (d.justification) {
+      <div>
+        <div class="identity__label">Justification du demandeur</div>
+        <div class="identity__value">{{ d.justification }}</div>
+      </div>
+    }
     <div>
       <div class="identity__label">Responsable</div>
       <div class="identity__value">{{ d.responsableName || '—' }}</div>
@@ -51,7 +57,7 @@
         @if (d.statut === StatutDemande.EnAttente) {
           En attente depuis {{ waitingDays(d) }} j
         } @else if (d.decidedAt) {
-          {{ statutLabel(d.statut) }} le {{ d.decidedAt | date: 'dd/MM/yyyy HH:mm' }}
+          {{ statutLabel(d.statut) }} le {{ d.decidedAt | date: 'd MMM y, HH:mm' }}
         } @else {
           {{ statutLabel(d.statut) }}
         }

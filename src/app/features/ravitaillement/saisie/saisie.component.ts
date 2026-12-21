@@ -3,7 +3,7 @@ import { UnsavedGuardDirective } from '../../../core/unsaved/unsaved-guard.direc
 import { Component, DestroyRef, Injector, OnInit, Signal, computed, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, merge, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -22,6 +22,7 @@ import { Anomalie, AnomalyType } from '../../../core/models/ravitaillement/anoma
 import { DemandeCarburant, StatutDemande } from '../../../core/models/ravitaillement/demande-carburant.model';
 import { ApiError } from '../../../core/models/common/api-response.model';
 import { SaisieContext } from '../../../core/models/ravitaillement/saisie-context.model';
+import { FichierService } from '../../fichiers/data/fichier.service';
 import { DocumentTypeDynamique, ReferenceData } from '../../../core/models/ravitaillement/reference-data.model';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { DsBadgeComponent, DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
@@ -51,6 +52,12 @@ interface RedoSource {
   typeCarburant: TypeCarburant | null;
   motifRejetLabel: string | null;
   motifRejetPrecision: string | null;
+  kmAvant?: number;
+  montant?: number;
+  justification?: string | null;
+  photoCompteurFichierId?: number | null;
+  photoFactureFichierId?: number | null;
+  documents?: { documentTypeId: number; fichierId: number }[];
 }
 
 /** The fields the history can pre-select, in the order they are applied (région before site — a site brings its région). */
@@ -74,13 +81,14 @@ const FIELD_STEP: Record<string, 0 | 1 | 2> = {
   siteId: 0,
   projetId: 0,
   motif: 0,
+  justification: 1,
   kmAvant: 1,
   montant: 1,
 };
 
 @Component({
   selector: 'app-saisie',
-  imports: [UnsavedGuardDirective, 
+  imports: [RouterLink, UnsavedGuardDirective, 
     ReactiveFormsModule,
     NgTemplateOutlet,
     DsCardComponent,
@@ -96,6 +104,7 @@ const FIELD_STEP: Record<string, 0 | 1 | 2> = {
 })
 export class SaisieComponent implements OnInit {
   private readonly unsaved = inject(UnsavedChangesService);
+  private readonly fichiers = inject(FichierService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly referenceDataService = inject(ReferenceDataService);
@@ -242,6 +251,7 @@ export class SaisieComponent implements OnInit {
     motif: this.fb.control<string>('', Validators.required),
     kmAvant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
     montant: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    justification: this.fb.control<string>('', Validators.maxLength(500)),
   });
 
   // FormControl.value is a plain property, not a signal — computed() can't tell it changed
@@ -311,6 +321,8 @@ export class SaisieComponent implements OnInit {
 
   /** Set when this form was opened from a rejected demande ("Refaire cette demande"). */
   protected readonly redoSource = signal<RedoSource | null>(null);
+  /** « Justification » is offered on a redo and an edit; it also stays when it already holds a text (restored draft). */
+  protected readonly justificationAsked = signal(false);
 
   // S1 mobile / S2 — 3-step wizard, only active under the md breakpoint (768px,
   // _breakpoints.scss); desktop always renders all 3 saisie-group sections at once.
@@ -790,7 +802,9 @@ export class SaisieComponent implements OnInit {
       motif: demande.motif,
       kmAvant: demande.kmAvant,
       montant: demande.montant,
+      justification: demande.justification ?? '',
     });
+    this.justificationAsked.set(true);
     this.form.controls.siteId.setValue(demande.siteId);
     // A recognized matricule re-locks the fuel type from its vehicle (matricule pipeline); an unknown one keeps the stored value.
     if (demande.typeCarburant) {
@@ -837,12 +851,41 @@ export class SaisieComponent implements OnInit {
       regionId: redo.regionId,
       projetId: redo.projetId,
       motif: redo.motif,
+      kmAvant: redo.kmAvant ?? null,
+      montant: redo.montant ?? null,
+      justification: redo.justification ?? '',
     });
+    this.justificationAsked.set(true);
     this.form.controls.siteId.setValue(redo.siteId);
+    this.reprendreJustificatifs(redo);
     // A matricule that matched no vehicle keeps a manually chosen fuel type; a recognized one
     // gets it from the vehicle (matricule pipeline below), which overrides this.
     if (redo.typeCarburant) {
       this.form.controls.typeCarburant.setValue(redo.typeCarburant);
+    }
+  }
+
+  /** The photos and documents of the rejected demande, put back in their fields (never over a file picked meanwhile). */
+  private reprendreJustificatifs(redo: RedoSource): void {
+    const reprendre = (fichierId: number | null | undefined, nom: string, control: FormControl<FileUploadValue | null>) => {
+      if (!fichierId) return;
+      this.fichiers.fetchBlob(fichierId).subscribe({
+        next: (blob) => {
+          if (this.redoSource()?.id !== redo.id || control.value) return;
+          // Neither a picture nor a PDF (a damaged file): better asked again than sent back.
+          if (!/^(image\/|application\/pdf)/.test(blob.type)) return;
+          const name = `${nom}.${blob.type.split('/')[1] ?? 'jpg'}`;
+          const file = new File([blob], name, { type: blob.type });
+          control.setValue({ file, name, size: file.size, type: file.type });
+        },
+        // A file that cannot be read back is simply asked again (the interceptor has said why).
+        error: () => undefined,
+      });
+    };
+    reprendre(redo.photoCompteurFichierId, 'photo-compteur', this.photoCompteurControl);
+    reprendre(redo.photoFactureFichierId, 'photo-facture', this.photoFactureControl);
+    for (const document of redo.documents ?? []) {
+      reprendre(document.fichierId, `document-${document.documentTypeId}`, this.documentControlFor(document.documentTypeId));
     }
   }
 
@@ -1021,7 +1064,7 @@ export class SaisieComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ctx) => {
         const mine = ctx?.mine;
-        if (!mine) return;
+        if (!mine?.duJour) return;
         this.rememberSites([{ id: mine.siteId, label: `${mine.siteNom} · ${mine.regionNom}`, regionId: mine.regionId }]);
         this.applyField('regionId', mine.regionId, 'derniere');
         this.applyField('siteId', mine.siteId, 'derniere');
@@ -1162,6 +1205,34 @@ export class SaisieComponent implements OnInit {
     });
   }
 
+  /** The fills sent one after the other with « Envoyer et saisir un autre plein ». */
+  protected readonly serie = signal<{ id: number; matricule: string; montant: number }[]>([]);
+  private keepForNext = false;
+  protected readonly peutOuvrirDemande = this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate]);
+
+  /** Same checks as « Envoyer »; the mission stays on screen for the next vehicle. */
+  protected submitAndContinue(): void {
+    this.keepForNext = true;
+    this.submit();
+    // Refused by the form's own checks: nothing was sent.
+    if (!this.saving()) this.keepForNext = false;
+  }
+
+  /**
+   * After a fill of a series: an empty form, except what the next one shares. The kept values are not « pré-rempli », so
+   * the next vehicle's history leaves them alone; the two photos are asked again for every fill.
+   */
+  private startNextOfSeries(kept: { date: string; chauffeur: string; regionId: number | null; siteId: number | string | null; projetId: number | null; motif: string }): void {
+    this.resetForm();
+    this.redoSource.set(null);
+    this.form.patchValue(kept);
+    setTimeout(() => {
+      const field = document.getElementById('matricule');
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus();
+    });
+  }
+
   protected submit(): void {
     if (this.form.invalid || this.documentsMissing()) {
       this.form.markAllAsTouched();
@@ -1188,6 +1259,7 @@ export class SaisieComponent implements OnInit {
       motif: raw.motif,
       kmAvant: raw.kmAvant!,
       montant: raw.montant!,
+      justification: raw.justification.trim(),
       typeCarburant: (raw.typeCarburant as TypeCarburant) || undefined,
       photoCompteur: this.photoCompteurControl.value?.file,
       photoFacture: this.photoFactureControl.value?.file,
@@ -1222,7 +1294,15 @@ export class SaisieComponent implements OnInit {
           this.notifications.success(`Demande envoyée pour validation.`);
           this.saving.set(false);
           this.draft.clear();
-          this.resetForm();
+          const continuer = this.keepForNext;
+          this.keepForNext = false;
+          if (continuer) {
+            this.serie.update((sent) => [...sent, { id: demande.id, matricule: raw.matricule, montant: raw.montant! }]);
+            this.startNextOfSeries({ date: raw.date, chauffeur: raw.chauffeur, regionId: raw.regionId, siteId: raw.siteId, projetId: raw.projetId, motif: raw.motif });
+          } else {
+            this.serie.set([]);
+            this.resetForm();
+          }
           // Gated individually — refreshAll() would 403 (and toast "Accès interdit") for a
           // technicien-shaped account, which typically holds neither RavitaillementValidate
           // nor AnomaliesRead (confirmed live: the exact same bug found on the dashboard).
@@ -1233,11 +1313,14 @@ export class SaisieComponent implements OnInit {
             this.badges.refreshAnomalies();
           }
           // Opening the new demande needs to be allowed to read it; a write-only account stays on the (now empty) form.
-          if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
+          if (!continuer && this.peutOuvrirDemande) {
             this.router.navigate(['/demandes', demande.id], { state: { justCreated: true } });
           }
         },
-        error: () => this.saving.set(false),
+        error: () => {
+          this.keepForNext = false;
+          this.saving.set(false);
+        },
       });
   }
 
@@ -1253,7 +1336,9 @@ export class SaisieComponent implements OnInit {
       motif: '',
       kmAvant: null,
       montant: null,
+      justification: '',
     });
+    this.justificationAsked.set(false);
     // form.reset() doesn't reliably restore a manually-disabled child control's enabled
     // state, so the matricule-resolution lock is undone explicitly here.
     this.resolvedVehicle.set(null);

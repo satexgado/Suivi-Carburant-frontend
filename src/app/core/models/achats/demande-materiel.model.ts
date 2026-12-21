@@ -40,6 +40,8 @@ export interface LigneDemande {
   receptions: ReceptionLigne[];
   /** Present only for who holds `materiel:prix`. */
   prixEstime?: number | null;
+  /** While the request waits for its estimate: the last real price paid for this article. */
+  prixReference?: { prix: number; date: string; fournisseur: string | null } | null;
   fournisseur?: string | null;
   prixReel?: number | null;
 }

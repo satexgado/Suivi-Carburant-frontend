@@ -92,6 +92,35 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
   protected readonly sortieCause = signal<SortieCause>('Perdue');
   protected readonly sortieCommentaire = signal('');
 
+  /** Answering a waiting proposal in somebody's place (`materiel:gerer`). */
+  protected readonly refusOuvert = signal(false);
+  protected readonly motifRefus = signal('');
+
+  protected repondre(mouvementId: number, accepter: boolean): void {
+    this.agir(this.service.repondre(mouvementId, accepter, accepter ? null : this.motifRefus().trim()), accepter ? 'Accepté à sa place.' : 'Refusé à sa place.');
+  }
+
+  protected annulerProposition(mouvementId: number): void {
+    this.agir(this.service.annuler(mouvementId), 'Proposition annulée.');
+  }
+
+  private agir(request$: Observable<Mouvement>, message: string): void {
+    this.busy.set(true);
+    const suite = () => {
+      this.busy.set(false);
+      this.refusOuvert.set(false);
+      this.motifRefus.set('');
+      this.load();
+    };
+    request$.subscribe({
+      next: () => {
+        this.notifications.success(message);
+        suite();
+      },
+      error: suite,
+    });
+  }
+
   protected readonly canSortir = computed(() => !this.busy() && this.sortieCommentaire().trim().length > 0);
 
   /** The history, newest first. */
@@ -175,11 +204,11 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
         break;
       case 'remise':
         titre = m.statut === 'accepte' ? `Remis à ${m.vers ?? '—'}` : m.statut === 'en_attente' ? `Remise proposée à ${m.vers ?? '—'}` : m.statut === 'refuse' ? 'Remise refusée' : 'Remise annulée';
-        sousTitre = [par, reponse].filter(Boolean).join(' · ');
+        sousTitre = [par, m.sansAccord ? 'sans attendre son accord' : reponse].filter(Boolean).join(' · ');
         break;
       case 'transfert':
-        titre = m.statut === 'accepte' ? 'Transfert accepté' : m.statut === 'en_attente' ? 'Transfert en attente de réponse' : m.statut === 'refuse' ? 'Transfert refusé' : 'Transfert annulé';
-        sousTitre = [`${m.de ?? '—'} → ${m.vers ?? '—'}`, m.statut === 'refuse' ? `refusé par ${m.vers ?? '—'}` : reponse].filter(Boolean).join(' · ');
+        titre = m.statut === 'accepte' ? (m.sansAccord ? `Transféré à ${m.vers ?? '—'}` : 'Transfert accepté') : m.statut === 'en_attente' ? 'Transfert en attente de réponse' : m.statut === 'refuse' ? 'Transfert refusé' : 'Transfert annulé';
+        sousTitre = [`${m.de ?? '—'} → ${m.vers ?? '—'}`, m.statut === 'refuse' ? `refusé par ${m.vers ?? '—'}` : m.sansAccord ? `sans attendre son accord · ${par.charAt(0).toLowerCase()}${par.slice(1)}` : reponse].filter(Boolean).join(' · ');
         citation = m.statut === 'refuse' ? (m.motif ?? m.note) : (m.motif ?? m.note);
         break;
       case 'retour_stock':

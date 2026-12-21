@@ -8,7 +8,7 @@
 </div>
 
 @if (loading()) {
-  <p class="text-sm">Chargement…</p>
+  <p class="text-sm" role="status">Chargement…</p>
 } @else {
   <ds-card class="settings-card">
     <form [formGroup]="form" (ngSubmit)="submit()" appUnsavedGuard>

@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
 import { NotificationCenterService } from '../../../core/services/notification-center.service';
 import { AppNotification } from '../../../core/models/notification.model';
 import { PaginationMeta } from '../../../core/models/common/pagination.model';
@@ -16,7 +15,6 @@ import { DsPaginationComponent } from '../../../design-system/ui/ds-pagination/d
   styleUrl: './notification-list.component.scss',
 })
 export class NotificationListComponent implements OnInit {
-  private readonly router = inject(Router);
   protected readonly center = inject(NotificationCenterService);
 
   protected readonly rows = signal<AppNotification[]>([]);
@@ -41,7 +39,7 @@ export class NotificationListComponent implements OnInit {
       this.center.markRead(notification.id);
       this.rows.update((rows) => rows.map((r) => (r.id === notification.id ? { ...r, readAt: new Date().toISOString() } : r)));
     }
-    this.router.navigate(['/demandes', notification.data.demandeId]);
+    this.center.openTarget(notification);
   }
 
   protected markAllRead(): void {

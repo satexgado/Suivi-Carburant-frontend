@@ -94,7 +94,7 @@
   @if (loadFailed()) {
   <app-load-error title="Impossible de charger le catalogue" (retry)="reload()" />
 } @else if (loading()) {
-    <p class="text-sm catalogue-pad">Chargement…</p>
+    <p class="text-sm catalogue-pad" role="status">Chargement…</p>
   } @else if (articles().length === 0) {
     <p class="text-sm catalogue-empty catalogue-pad">
       {{ hasFilters() ? 'Aucun article ne correspond à ces filtres.' : "Le catalogue est vide. Ajoutez le premier article avec « Nouvel article »." }}
@@ -166,15 +166,10 @@
         </tbody>
       </table>
     </div>
-    <div class="catalogue-pager text-sm">
-      <span>{{ total() }} article{{ total() > 1 ? 's' : '' }}</span>
-      @if (lastPage() > 1) {
-        <div class="catalogue-pager__nav">
-          <button type="button" class="btn btn--secondary" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Précédent</button>
-          <span>Page {{ page() }} / {{ lastPage() }}</span>
-          <button type="button" class="btn btn--secondary" [disabled]="page() >= lastPage()" (click)="goToPage(page() + 1)">Suivant</button>
-        </div>
-      }
-    </div>
+    @if (meta(); as m) {
+      <div class="catalogue-pager">
+        <ds-pagination [meta]="m" itemLabel="articles" (pageChange)="goToPage($event)" />
+      </div>
+    }
   }
 </ds-card>

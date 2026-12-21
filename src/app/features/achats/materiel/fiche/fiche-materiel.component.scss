@@ -33,6 +33,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin-bottom: var(--space-4);
 
   h1 {
     margin: 0;
@@ -174,7 +175,7 @@
 }
 
 .banner {
-  margin: 0;
+  margin: 0 0 var(--space-4);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-info-tint);
@@ -185,6 +186,11 @@
     background: var(--color-warning-tint);
     color: var(--color-warning-text);
   }
+}
+
+// Answering a waiting proposal: the buttons follow their banner, and leave room before the cards.
+.banner + .actions {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
 }
 
 .cols {

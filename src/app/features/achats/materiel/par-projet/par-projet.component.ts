@@ -15,9 +15,11 @@ import { Filtres, Mode, SANS_SITE, filtrerPieces, filtrerStocks, grouperParDeten
  * the left, the chosen project on the right (key figures, filters, then the blocks). The server sends the whole chosen project; the
  * filters and the grouping are done here, so typing in the search never calls the server.
  */
+import { FcfaPipe } from '../../../../shared';
+
 @Component({
   selector: 'app-par-projet',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, EmptyStateComponent],
+  imports: [FcfaPipe, LoadErrorComponent, ApercuLinkDirective, FormsModule, EmptyStateComponent],
   templateUrl: './par-projet.component.html',
   styleUrl: './par-projet.component.scss',
 })

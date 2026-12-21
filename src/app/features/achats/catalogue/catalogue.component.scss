@@ -75,21 +75,6 @@
   margin: 0;
 }
 
-.catalogue-pager {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  color: var(--color-text-secondary);
-}
-
-.catalogue-pager__nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;

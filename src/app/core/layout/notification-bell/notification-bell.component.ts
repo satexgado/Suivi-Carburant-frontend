@@ -1,10 +1,8 @@
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NotificationCenterService } from '../../services/notification-center.service';
 import { AppNotification } from '../../models/notification.model';
-import { AuthService } from '../../services/auth.service';
-import { Permission } from '../../models/auth/permission.enum';
 
 /**
  * Topbar bell — unread badge + dropdown list (see plan §C). Mirrors the
@@ -20,9 +18,7 @@ import { Permission } from '../../models/auth/permission.enum';
 })
 export class NotificationBellComponent implements OnInit {
   private readonly elementRef = inject(ElementRef);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly authService = inject(AuthService);
   protected readonly center = inject(NotificationCenterService);
 
   protected readonly open = signal(false);
@@ -45,15 +41,7 @@ export class NotificationBellComponent implements OnInit {
     if (!notification.readAt) {
       this.center.markRead(notification.id);
     }
-    // A notification may carry its own route (module « Achats et matériel »).
-    if (notification.data.route) {
-      this.router.navigateByUrl(notification.data.route);
-      return;
-    }
-    // A saisie-only account receives notifications about its own demandes but cannot open the detail page.
-    if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
-      this.router.navigate(['/demandes', notification.data.demandeId]);
-    }
+    this.center.openTarget(notification);
   }
 
   protected markAllRead(): void {

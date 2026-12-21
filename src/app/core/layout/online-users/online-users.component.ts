@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DsAvatarComponent } from '../../../design-system/ui/ds-avatar/ds-avatar.component';
 import { AuthService } from '../../services/auth.service';
 import { OnlineUsersService } from '../../services/online-users.service';
@@ -11,7 +12,7 @@ import { relativeTime } from '../../utils/relative-time.util';
  */
 @Component({
   selector: 'app-online-users',
-  imports: [DsAvatarComponent],
+  imports: [DsAvatarComponent, RouterLink],
   templateUrl: './online-users.component.html',
   styleUrl: './online-users.component.scss',
 })

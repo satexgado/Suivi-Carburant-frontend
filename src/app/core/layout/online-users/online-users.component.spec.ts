@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { OnlineUsersComponent } from './online-users.component';
@@ -31,7 +32,7 @@ describe('OnlineUsersComponent', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { currentUser: { id: 1 } } }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { currentUser: { id: 1 } } }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OnlineUsersComponent);

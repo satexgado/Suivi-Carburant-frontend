@@ -10,6 +10,7 @@ import { DashboardAchats } from '../../../core/models/achats/materiel.model';
 import { FR_MONTHS_SHORT, PeriodSelection, parseIso, resolvePeriod } from '../../../core/utils/period.util';
 import { PeriodPillComponent } from '../../../shared/ui/period-pill/period-pill.component';
 import { montantCourt } from '../materiel/par-projet/par-projet.util';
+import { FcfaPipe } from '../../../shared/pipes/fcfa.pipe';
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
@@ -19,7 +20,7 @@ const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
  */
 @Component({
   selector: 'app-achats-dashboard',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, PeriodPillComponent],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, PeriodPillComponent, FcfaPipe],
   templateUrl: './achats-dashboard.component.html',
   styleUrl: './achats-dashboard.component.scss',
 })
@@ -106,6 +107,18 @@ export class AchatsDashboardComponent {
       next: (blob) => {
         this.exporting.set(false);
         downloadBlob(blob, `achats-${new Date().toISOString().slice(0, 10)}.csv`);
+      },
+      error: () => this.exporting.set(false),
+    });
+  }
+
+  protected exporterCommandes(): void {
+    const { from, to } = this.resolved();
+    this.exporting.set(true);
+    this.service.exportCommandes(from, to, this.projetId() || null).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        downloadBlob(blob, `achats-commandes-${new Date().toISOString().slice(0, 10)}.xlsx`);
       },
       error: () => this.exporting.set(false),
     });

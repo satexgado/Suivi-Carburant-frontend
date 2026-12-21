@@ -25,6 +25,8 @@ export class EntrantsListComponent implements OnDestroy {
   private readonly fichiers = inject(FichierService);
 
   readonly entrants = input.required<Mouvement[]>();
+  /** The offer a notification pointed to: outlined and scrolled into view. */
+  readonly focusId = input<number | null>(null);
   /** An offer was answered (accepted or refused), or found already answered: the caller reloads. */
   readonly answered = output<void>();
 
@@ -38,6 +40,12 @@ export class EntrantsListComponent implements OnDestroy {
 
   constructor() {
     effect(() => this.loadThumbs(this.entrants()));
+    effect(() => {
+      const id = this.focusId();
+      if (id === null || !this.entrants().some((m) => m.id === id)) return;
+      // The card only exists once this change has been rendered.
+      setTimeout(() => document.getElementById(`offre-${id}`)?.scrollIntoView({ block: 'center' }));
+    });
   }
 
   ngOnDestroy(): void {

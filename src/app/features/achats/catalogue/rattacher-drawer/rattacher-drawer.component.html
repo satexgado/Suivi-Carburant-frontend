@@ -3,7 +3,7 @@
     <div class="drw__body">
       <p class="text-sm catalogue-hint">Choisissez l'article du catalogue qui correspond à chaque nom, ou créez-le. Toutes les lignes de demande qui portent ce nom y sont rattachées et prennent son mode de suivi. Un nouvel article n'a pas encore de mode de suivi : tant qu'il n'est pas rattaché, sa réception est bloquée.</p>
       @if (loading()) {
-        <p class="text-sm">Chargement…</p>
+        <p class="text-sm" role="status">Chargement…</p>
       } @else if (noms().length === 0) {
         <p class="text-sm catalogue-hint">Plus aucun nom à rattacher.</p>
       } @else {

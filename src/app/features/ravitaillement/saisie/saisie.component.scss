@@ -236,6 +236,7 @@ ds-process-stepper {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap; // « Précédent » + the two send buttons do not fit on one line of a phone.
   gap: var(--space-3);
   margin-top: var(--space-2);
 }
@@ -449,4 +450,24 @@ ds-process-stepper {
   i {
     color: var(--color-text-tertiary);
   }
+}
+
+.serie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-3);
+}
+
+.serie__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

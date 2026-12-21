@@ -36,6 +36,9 @@
               <input class="input mono" type="number" min="0" step="any" placeholder="Prix u." [attr.aria-label]="'Prix unitaire de ' + l.libelle" [ngModel]="prices()[l.id]" (ngModelChange)="setPrice(l.id, $event)" [name]="'prix' + l.id" />
               <output class="line__total mono" [attr.aria-label]="'Total de ' + l.libelle">{{ lineTotal(l) !== null ? (lineTotal(l) | fcfa: false) : '—' }}</output>
             </div>
+            @if (l.prixReference; as ref) {
+              <p class="muted text-xs">Dernier prix payé : <span class="mono">{{ ref.prix | fcfa }}</span> le {{ ref.date | date: 'd MMM y' }}@if (ref.fournisseur) { · {{ ref.fournisseur }} } <button type="button" class="btn btn--ghost btn--sm" (click)="setPrice(l.id, '' + ref.prix)">Reprendre</button></p>
+            }
           </div>
         }
         <p class="sum"><span class="muted">Total estimé</span><strong class="mono">{{ totalDraft() !== null ? (totalDraft() | fcfa) : '—' }}</strong></p>

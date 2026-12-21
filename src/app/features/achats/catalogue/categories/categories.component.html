@@ -9,7 +9,7 @@
   @if (loadFailed()) {
   <app-load-error title="Impossible de charger les catégories" (retry)="reload()" />
 } @else if (loading()) {
-    <p class="text-sm">Chargement…</p>
+    <p class="text-sm" role="status">Chargement…</p>
   } @else if (categories().length === 0) {
     <p class="text-sm cat-empty">Aucune catégorie. Ajoutez la première ci-dessous.</p>
   } @else {

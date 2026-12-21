@@ -99,6 +99,7 @@ export class AccueilComponent {
   });
 
   protected readonly peutDemanderMateriel = this.authService.hasPermission(Permission.MaterielDemander);
+  protected readonly peutVoirMonMateriel = this.authService.hasAnyPermission([Permission.MaterielDemander, Permission.MaterielEtat]);
   protected readonly peutSaisir = this.authService.hasPermission(Permission.RavitaillementWrite);
   protected readonly peutVoirHistorique = this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate]);
   /** The primary button pinned to the bottom of a phone: for whoever has no shared queue (a requester), the most frequent creation. */
@@ -202,6 +203,40 @@ export class AccueilComponent {
         this.redoing.set(false);
         void this.router.navigateByUrl(repli);
       },
+    });
+  }
+
+  /** A decision was taken in the panel: that request leaves the walk and the one that follows opens (the previous one when it was the last). */
+  protected decidee(demande: DemandeMateriel): void {
+    const ids = this.demandeIds();
+    const index = ids.indexOf(demande.id);
+    const restantes = ids.filter((id) => id !== demande.id);
+    this.demandeIds.set(restantes);
+    this.ouvrirSuivante(index < 0 ? 0 : index);
+  }
+
+  /** Opens the request at `index` in the walk; those this user can no longer act on leave it, and the panel closes when none is left. */
+  private ouvrirSuivante(index: number): void {
+    const ids = this.demandeIds();
+    const cible = ids[Math.min(index, ids.length - 1)];
+    if (cible === undefined) {
+      this.fermerDemande();
+      return;
+    }
+    this.demandesService.get(cible).subscribe({
+      next: (demande) => {
+        // The user shut the panel while the next one was loading.
+        if (!this.demandeOuverte()) return;
+        const action = this.actionDe(demande);
+        if (!action) {
+          this.demandeIds.update((all) => all.filter((id) => id !== cible));
+          this.ouvrirSuivante(index);
+          return;
+        }
+        this.demandeOuverte.set(demande);
+        this.demandeAction.set(action);
+      },
+      error: () => this.fermerDemande(),
     });
   }
 

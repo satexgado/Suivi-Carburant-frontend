@@ -1,11 +1,14 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { filter, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AppNotification } from '../models/notification.model';
 import { PaginatedResponse } from '../models/common/pagination.model';
+import { Permission } from '../models/auth/permission.enum';
+import { AuthService } from './auth.service';
 
 /**
  * Per-user notification bell (see plan §C) — unread count polled every ~30s
@@ -19,6 +22,8 @@ export class NotificationCenterService {
 
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   readonly unreadCount = signal(0);
   readonly items = signal<AppNotification[]>([]);
@@ -52,6 +57,19 @@ export class NotificationCenterService {
       },
       error: () => {},
     });
+  }
+
+  /** Where a notification leads — one rule for the bell and the « Notifications » page. */
+  openTarget(notification: AppNotification): void {
+    // A notification may carry its own route (module « Achats et matériel »).
+    if (notification.data.route) {
+      void this.router.navigateByUrl(notification.data.route);
+      return;
+    }
+    // A saisie-only account receives notifications about its own demandes but cannot open the detail page.
+    if (this.authService.hasAnyPermission([Permission.RavitaillementRead, Permission.RavitaillementValidate])) {
+      void this.router.navigate(['/demandes', notification.data.demandeId]);
+    }
   }
 
   markAllRead(): void {

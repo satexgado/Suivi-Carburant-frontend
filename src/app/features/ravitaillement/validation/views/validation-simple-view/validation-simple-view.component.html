@@ -32,6 +32,9 @@
             @if (top) {
               <p class="sv__reason">{{ top.detail || top.description }}@if ((row.anomalies?.length ?? 0) > 1) { <span class="sv__more">+{{ (row.anomalies?.length ?? 1) - 1 }}</span> }</p>
             }
+            @if (row.justification) {
+              <p class="sv__reason"><strong>Justification :</strong> {{ row.justification }}</p>
+            }
           </div>
           <span class="mono sv__amount">{{ row.montant | fcfa }}</span>
           <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
@@ -59,7 +62,7 @@
       @for (row of visibleSans(); track row.id) {
         <div class="sv__row sv__row--ready">
           <span class="mono sv__plate">{{ row.matricule }}</span>
-          <span class="sv__driver">{{ row.chauffeur }} · {{ row.date | date: 'dd/MM' }}</span>
+          <span class="sv__driver">{{ row.chauffeur }} · {{ row.date | date: 'dd/MM' }}@if (row.justification) { · « {{ row.justification }} » }</span>
           <span class="mono sv__amount">{{ row.montant | fcfa }}</span>
           <ng-container *ngTemplateOutlet="actions; context: { $implicit: row }" />
         </div>

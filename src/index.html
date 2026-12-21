@@ -30,8 +30,21 @@
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <!-- AutoSuivi redesign tokens (Fondations): UI sans-serif + monospace for identifiers -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- What is on screen while the application itself is still downloading (13 s on a slow phone network). Replaced by Angular. -->
+  <style>
+    .boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f5f6f8; color: #123458; font: 500 15px system-ui, sans-serif; }
+    .boot__ring { width: 40px; height: 40px; border-radius: 50%; border: 4px solid rgba(18, 52, 88, .18); border-top-color: #123458; animation: boot-turn .9s linear infinite; }
+    @keyframes boot-turn { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .boot__ring { animation-duration: 3s; } }
+    @media (prefers-color-scheme: dark) { .boot { background: #14171c; color: #cdd9ea; } .boot__ring { border-color: rgba(205, 217, 234, .2); border-top-color: #cdd9ea; } }
+  </style>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="boot" role="status">
+      <div class="boot__ring" aria-hidden="true"></div>
+      <span>Chargement de Suivi Carburant…</span>
+    </div>
+  </app-root>
 </body>
 </html>

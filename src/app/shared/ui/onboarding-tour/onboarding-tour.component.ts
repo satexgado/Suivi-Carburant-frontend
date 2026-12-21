@@ -17,6 +17,13 @@ const POPOVER_WIDTH = 300;
  * opposite side instead of opening into too little space. */
 const POPOVER_MAX_HEIGHT_ESTIMATE = 220;
 const VIEWPORT_MARGIN = 12;
+const BUSY_CHECK_MS = 300;
+
+/** Something is being done on the screen: a panel or a window is open, a field has the focus, a form has been changed. */
+function userBusy(): boolean {
+  const actif = document.activeElement;
+  return !!document.querySelector('.overlay-backdrop, form.ng-dirty') || (!!actif && actif.matches('input, textarea, select') && !actif.closest('.onboarding-tour__popover'));
+}
 
 /**
  * Sequential popover tour — mounted once per shell (BackofficeShellComponent /
@@ -52,6 +59,8 @@ export class OnboardingTourComponent implements OnInit {
   protected readonly currentStep = computed<OnboardingStep | null>(() => this.visibleSteps()[this.currentIndex()] ?? null);
   protected readonly targetRect = signal<DOMRect | null>(null);
   protected readonly ready = signal(false);
+  /** The tour steps aside while the user is doing something, and comes back afterwards: it never covers an action. */
+  protected readonly deferred = signal(userBusy());
 
   private currentTarget: Element | null = null;
   private locateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -67,6 +76,10 @@ export class OnboardingTourComponent implements OnInit {
 
   ngOnInit(): void {
     this.locateInitialTarget();
+
+    // Panels and typing are DOM facts no signal announces: looked at a few times a second while the tour is on.
+    const watch = setInterval(() => this.deferred.set(userBusy()), BUSY_CHECK_MS);
+    this.destroyRef.onDestroy(() => clearInterval(watch));
 
     this.router.events
       .pipe(
@@ -130,7 +143,8 @@ export class OnboardingTourComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.currentStep()) {
+    // An Escape meant for an open panel does not dismiss the tour for good.
+    if (this.currentStep() && !this.deferred() && !userBusy()) {
       this.skip();
     }
   }

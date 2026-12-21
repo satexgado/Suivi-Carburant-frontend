@@ -31,5 +31,5 @@ export interface SaisieContext {
     motif?: SaisieSuggestion<string>;
   };
   /** The current user's own last demande. */
-  mine: { siteId: number; siteNom: string | null; regionId: number; regionNom: string | null; projetId: number; motif: string; chauffeur: string } | null;
+  mine: { siteId: number; siteNom: string | null; regionId: number; regionNom: string | null; projetId: number; motif: string; chauffeur: string; duJour: boolean } | null;
 }

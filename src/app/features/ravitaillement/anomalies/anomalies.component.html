@@ -78,7 +78,7 @@
 
         @for (demande of group.rows; track demande.id) {
           <div class="anomaly-table__row" role="row">
-            <span role="cell" class="text-sm mono anomaly-table__date" [attr.title]="demande.date | date: 'dd/MM/yyyy'">{{ demande.date | date: 'dd/MM' }}</span>
+            <span role="cell" class="text-sm mono anomaly-table__date" [attr.title]="demande.date | date: 'd MMM y'">{{ demande.date | date: 'dd/MM' }}</span>
             <span role="cell" class="anomaly-table__demande">
               <span class="text-sm mono anomaly-table__plate">
                 @if (demande.vehicleId) {

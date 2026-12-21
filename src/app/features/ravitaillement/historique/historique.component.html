@@ -275,7 +275,7 @@
       @if (demande) {
         <td class="mono historique-row__time">
           @if (!grouped) {
-            <span class="historique-row__day">{{ demande.date | date: 'dd/MM/yyyy' }}</span>
+            <span class="historique-row__day">{{ demande.date | date: 'd MMM y' }}</span>
           }
           {{ demande.createdAt | date: 'HH:mm' }}
         </td>
@@ -387,7 +387,7 @@
           } @else {
             {{ demande.chauffeur }}
           }
-          · {{ demande.date | date: 'dd/MM/yyyy' }} {{ demande.createdAt | date: 'HH:mm' }}
+          · {{ demande.date | date: 'd MMM y' }} {{ demande.createdAt | date: 'HH:mm' }}
         </div>
         <div class="text-sm historique-card__line">{{ demande.site }} · {{ demande.projet }} · {{ demande.motif }}</div>
         <div class="text-sm mono historique-card__line">Km au compteur : {{ demande.kmAvant | fcfa:false }} km · {{ demande.montant | fcfa }} · {{ demande.litres | fcfa:false }} L</div>

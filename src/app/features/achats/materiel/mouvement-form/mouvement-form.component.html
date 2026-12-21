@@ -8,7 +8,7 @@
       <span class="field__label">À qui</span>
       <select class="input" name="vers" [ngModel]="versId()" (ngModelChange)="versId.set($event)" required>
         <option [ngValue]="null">Choisir une personne</option>
-        @for (d of destinataires(); track d.id) {
+        @for (d of choix(); track d.id) {
           <option [ngValue]="d.id">{{ d.name }}</option>
         }
       </select>
@@ -28,7 +28,7 @@
   </label>
 
   @if (mode() !== 'retour') {
-    <p class="text-xs mvt__hint">La personne doit accepter : tant qu’elle n’a pas répondu, le matériel reste à son emplacement actuel.</p>
+    <p class="text-xs mvt__hint">{{ immediat() ? 'Appliqué tout de suite : la personne est prévenue, son accord n’est pas demandé.' : 'La personne doit accepter : tant qu’elle n’a pas répondu, le matériel reste à son emplacement actuel.' }}</p>
   }
 
   <div class="mvt__actions">

@@ -26,7 +26,7 @@
     <tbody>
       @if (loading()) {
         <tr>
-          <td [attr.colspan]="columns().length + (actionsTemplate() ? 1 : 0)" class="state-row">
+          <td [attr.colspan]="columns().length + (actionsTemplate() ? 1 : 0)" class="state-row" role="status">
             Chargement…
           </td>
         </tr>

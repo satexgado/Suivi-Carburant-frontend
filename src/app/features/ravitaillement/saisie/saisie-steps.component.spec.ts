@@ -96,6 +96,16 @@ describe('SaisieComponent — steps and control panel (design critique DC-01, DC
     expect(view.progressRemaining()).toBeGreaterThanOrEqual(10);
   });
 
+  it('keeps the mission and empties the vehicle, readings and photos for the next fill of a series', () => {
+    const c = fixture.componentInstance as unknown as { startNextOfSeries(kept: object): void; form: { getRawValue(): Record<string, unknown>; dirty: boolean }; photoCompteurControl: { value: unknown } };
+
+    c.startNextOfSeries({ date: '2026-12-21', chauffeur: 'Chauffeur', regionId: 1, siteId: 2, projetId: 3, motif: 'Mission' });
+
+    expect(c.form.getRawValue()).toMatchObject({ date: '2026-12-21', chauffeur: 'Chauffeur', siteId: 2, projetId: 3, motif: 'Mission', matricule: '', kmAvant: null, montant: null });
+    expect(c.photoCompteurControl.value).toBeNull();
+    expect(c.form.dirty).toBe(false);
+  });
+
   it('lists a missing photo as a to-do, not as an anomaly', () => {
     view.previewAnomalies.set([
       { type: 'km_regression', severite: 'haute', label: 'Kilométrage en régression', description: '' },
