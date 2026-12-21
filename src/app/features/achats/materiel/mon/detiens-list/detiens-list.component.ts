@@ -2,8 +2,7 @@ import { ApercuLinkDirective } from '../../../apercu/apercu-link.directive';
 import { Component, HostListener, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Materiel, StockLigne } from '../../../../../core/models/achats/materiel.model';
-import { relativeDate, shortDate } from '../../materiel.util';
-import { uniteAccordee } from '../../utilisation-drawer/utilisation-drawer.component';
+import { relativeDate, shortDate, uniteAccordee } from '../../materiel.util';
 
 type Filtre = 'toutes' | 'mauvais' | 'reparation' | 'attente';
 type Affichage = 'projet' | 'liste';

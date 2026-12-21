@@ -3,7 +3,7 @@
     <h1 class="text-3xl">Inventaire du matériel</h1>
     <p class="text-sm liste-sub">Où se trouve chaque pièce, chez qui, et dans quel état.</p>
   </div>
-  <div class="liste-header__actions">
+  <div class="liste-header__actions inv-actions">
     @if (canManage()) {
       <a class="btn btn--primary" routerLink="/achats/inventaire/ajouter">Ajouter du matériel existant</a>
     }
@@ -12,16 +12,21 @@
 </div>
 
 @if (tableau(); as t) {
-  <div class="kpis" aria-label="Chiffres du parc">
-    <div class="kpi"><span class="kpi__label">Pièces suivies</span><span class="kpi__value">{{ t.parc.enService }}</span></div>
-    <div class="kpi"><span class="kpi__label">Transferts à confirmer</span><span class="kpi__value">{{ t.mouvements.enAttente }}</span></div>
-    <div class="kpi"><span class="kpi__label">En mauvais état</span><span class="kpi__value" [class.kpi__value--alert]="t.parc.mauvaisEtat > 0">{{ t.parc.mauvaisEtat }}</span></div>
-    <div class="kpi"><span class="kpi__label">En stock projet (non attribuées)</span><span class="kpi__value">{{ t.parc.enStock }}</span></div>
+  <div class="kpis" role="group" aria-label="Chiffres du parc">
+    <button type="button" class="kpi" [class.kpi--on]="tuile() === 'parc'" [attr.aria-pressed]="tuile() === 'parc'" (click)="ouvrirTuile('parc')"><span class="kpi__label">Pièces suivies</span><span class="kpi__value">{{ t.parc.enService }}</span></button>
+    @if (canGerer()) {
+      <button type="button" class="kpi" [class.kpi--on]="tuile() === 'attente'" [attr.aria-pressed]="tuile() === 'attente'" (click)="ouvrirTuile('attente')"><span class="kpi__label">Transferts à confirmer</span><span class="kpi__value">{{ t.mouvements.enAttente }}</span></button>
+    } @else {
+      <!-- Without the right to manage, the list behind this figure is not available: it is only a figure. -->
+      <div class="kpi kpi--fixe"><span class="kpi__label">Transferts à confirmer</span><span class="kpi__value">{{ t.mouvements.enAttente }}</span></div>
+    }
+    <button type="button" class="kpi" [class.kpi--on]="tuile() === 'mauvais'" [attr.aria-pressed]="tuile() === 'mauvais'" (click)="ouvrirTuile('mauvais')"><span class="kpi__label">En mauvais état</span><span class="kpi__value" [class.kpi__value--alert]="t.parc.mauvaisEtat > 0">{{ t.parc.mauvaisEtat }}</span></button>
+    <button type="button" class="kpi" [class.kpi--on]="tuile() === 'stock'" [attr.aria-pressed]="tuile() === 'stock'" (click)="ouvrirTuile('stock')"><span class="kpi__label">En stock projet (non attribuées)</span><span class="kpi__value">{{ t.parc.enStock }}</span></button>
   </div>
 }
 
 <ds-card class="inv-card">
-  <div class="bar" role="search" [class.bar--collapsed]="!filtersOpen()">
+  <div class="tabs">
     <div class="seg" role="tablist" aria-label="Type de matériel">
       <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'unite'" [attr.aria-selected]="onglet() === 'unite'" (click)="setOnglet('unite')">À l’unité{{ loadFailed() ? '' : ' · ' + total() }}</button>
       @if (canGerer()) {
@@ -29,49 +34,51 @@
       }
       <button type="button" role="tab" class="seg__btn" [class.seg__btn--on]="onglet() === 'consommables'" [attr.aria-selected]="onglet() === 'consommables'" (click)="setOnglet('consommables')">Consommables{{ loadFailed() ? '' : ' · ' + stocks().length }}</button>
     </div>
+  </div>
 
-    @if (onglet() !== 'attente') {
-      <label class="search">
-        <i class="fas fa-search" aria-hidden="true"></i>
-        <input type="search" [placeholder]="onglet() === 'unite' ? 'Code, matériel, n° de série' : 'Matériel'" aria-label="Rechercher du matériel" [ngModel]="search()" (ngModelChange)="onSearch($event)" name="q" />
-      </label>
+  @if (onglet() !== 'attente') {
+  <div class="bar" role="search" [class.bar--collapsed]="!filtersOpen()">
+    <label class="search">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" [placeholder]="onglet() === 'unite' ? 'Code, matériel, n° de série' : 'Matériel'" aria-label="Rechercher du matériel" [ngModel]="search()" (ngModelChange)="onSearch($event)" name="q" />
+    </label>
 
-      <!-- Narrow card / phone only (DC-28): the selects fold behind one button, so the first piece is not pushed below the first screen. -->
-      <button type="button" class="bar__toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
-        <i class="fas fa-sliders-h" aria-hidden="true"></i>
-        Filtres
-        @if (selectFilterCount() > 0) { <span class="bar__count">{{ selectFilterCount() }}</span> }
-        <i class="fas" [class.fa-chevron-down]="!filtersOpen()" [class.fa-chevron-up]="filtersOpen()" aria-hidden="true"></i>
-      </button>
+    <!-- Narrow card / phone only (DC-28): the selects fold behind one button, so the first piece is not pushed below the first screen. -->
+    <button type="button" class="bar__toggle" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+      <i class="fas fa-sliders-h" aria-hidden="true"></i>
+      Filtres
+      @if (selectFilterCount() > 0) { <span class="bar__count">{{ selectFilterCount() }}</span> }
+      <i class="fas" [class.fa-chevron-down]="!filtersOpen()" [class.fa-chevron-up]="filtersOpen()" aria-hidden="true"></i>
+    </button>
 
-      <select class="input bar__filter" aria-label="Projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event); apply()" name="projet">
-        <option value="">Tous les projets</option>
-        @for (p of projets(); track p.id) {
-          <option [ngValue]="p.id">{{ p.nom }}</option>
+    <select class="input bar__filter" aria-label="Projet" [ngModel]="projetId()" (ngModelChange)="projetId.set($event); apply()" name="projet">
+      <option value="">Tous les projets</option>
+      @for (p of projets(); track p.id) {
+        <option [ngValue]="p.id">{{ p.nom }}</option>
+      }
+    </select>
+    @if (categorieId()) {
+      <span class="chip bar__filter">Catégorie : {{ categorieNom() || 'choisie' }}
+        <button type="button" class="chip__x" aria-label="Retirer le filtre de catégorie" (click)="categorieId.set(''); categorieNom.set(''); apply()"><i class="fas fa-times" aria-hidden="true"></i></button>
+      </span>
+    }
+    @if (onglet() === 'unite') {
+      <select class="input bar__filter" aria-label="Détenteur" [ngModel]="detenteur()" (ngModelChange)="detenteur.set($event); apply()" name="detenteur">
+        <option value="">Tous les détenteurs</option>
+        <option value="stock">Stock du projet</option>
+        @for (d of detenteurs(); track d.id) {
+          <option [value]="d.id">{{ d.name }}</option>
         }
       </select>
-      @if (categorieId()) {
-        <span class="chip bar__filter">Catégorie : {{ categorieNom() || 'choisie' }}
-          <button type="button" class="chip__x" aria-label="Retirer le filtre de catégorie" (click)="categorieId.set(''); categorieNom.set(''); apply()"><i class="fas fa-times" aria-hidden="true"></i></button>
-        </span>
-      }
-      @if (onglet() === 'unite') {
-        <select class="input bar__filter" aria-label="Détenteur" [ngModel]="detenteur()" (ngModelChange)="detenteur.set($event); apply()" name="detenteur">
-          <option value="">Tous les détenteurs</option>
-          <option value="stock">Stock du projet</option>
-          @for (d of detenteurs(); track d.id) {
-            <option [value]="d.id">{{ d.name }}</option>
-          }
-        </select>
-        <select class="input bar__filter" aria-label="État" [ngModel]="etat()" (ngModelChange)="etat.set($event); apply()" name="etat">
-          <option value="">Tous les états</option>
-          <option value="bon">Bon</option>
-          <option value="moyen">Moyen</option>
-          <option value="mauvais">Mauvais</option>
-        </select>
-      }
+      <select class="input bar__filter" aria-label="État" [ngModel]="etat()" (ngModelChange)="etat.set($event); apply()" name="etat">
+        <option value="">Tous les états</option>
+        <option value="bon">Bon</option>
+        <option value="moyen">Moyen</option>
+        <option value="mauvais">Mauvais</option>
+      </select>
     }
   </div>
+  }
 
   @if (onglet() === 'unite') {
     <div class="chips" appScrollHint>
@@ -153,10 +160,14 @@
         @for (m of enAttente(); track m.id) {
           <li class="attente__row">
             <div class="attente__main">
-              <strong>{{ m.libelle }}</strong>
-              @if (m.materielCode) { <span class="mono text-xs">{{ m.materielCode }}</span> }
-              @if (m.quantite) { <span class="text-sm">× {{ m.quantite }}</span> }
-              <div class="text-xs muted">{{ m.de ?? 'Stock du projet' }} → {{ m.vers }}@if (m.projet) { · {{ m.projet }} } · proposé le {{ m.createdAt | date: 'd MMM y' }} par {{ m.auteur }}@if (m.enRetard) { · <span class="attente__late">sans réponse depuis 48 h</span> }</div>
+              <div class="attente__objet">
+                <strong>{{ m.libelle }}</strong>
+                @if (m.materielCode) { <span class="mono">{{ m.materielCode }}</span> }
+                @if (m.quantite) { <span class="text-sm">× {{ m.quantite }}</span> }
+                @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
+              </div>
+              <div class="attente__trajet text-sm">{{ m.de ?? 'Stock du projet' }} → {{ m.vers }}</div>
+              <div class="text-xs muted">@if (m.projet) { {{ m.projet }} · }proposé le {{ m.createdAt | date: 'd MMM y' }} par {{ m.auteur }}</div>
               @if (refus() === m.id) {
                 <div class="attente__refus">
                   <input class="input" type="text" maxlength="1000" [attr.aria-label]="'Motif du refus : ' + m.libelle" placeholder="Pourquoi ce refus ?" [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event)" name="motif" />
@@ -165,9 +176,9 @@
               }
             </div>
             <div class="attente__actions">
-              <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="repondre(m, true)">Accepter à sa place</button>
-              <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" [attr.aria-expanded]="refus() === m.id" (click)="ouvrirRefus(m.id)">Refuser</button>
-              <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="annulerMouvement(m)">Annuler</button>
+              <button type="button" class="btn btn--success btn--sm" [disabled]="busy()" (click)="repondre(m, true)"><i class="fas fa-check" aria-hidden="true"></i> Accepter à sa place</button>
+              <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" [attr.aria-expanded]="refus() === m.id" (click)="ouvrirRefus(m.id)"><i class="fas fa-times" aria-hidden="true"></i> Refuser</button>
+              <button type="button" class="btn btn--secondary btn--sm" [disabled]="busy()" (click)="annulerMouvement(m)">Annuler la proposition</button>
             </div>
           </li>
         }
@@ -197,7 +208,7 @@
                 </td>
                 <td class="c-det" data-label="Détenteur">{{ s.detenteur?.name ?? 'Stock du projet' }}</td>
                 <td class="c-projet" data-label="Projet">{{ s.projet?.nom }}</td>
-                <td class="num c-qte">{{ s.quantite }} {{ s.unite }}</td>
+                <td class="num c-qte">{{ s.quantite }} {{ uniteAccordee(s.unite, s.quantite) }}</td>
                 <td class="num c-act">
                   @if (s.can?.remettre && !s.can?.utiliser) {
                     <ds-filter-popover #remise label="Remettre" icon="" panelWidth="340px" (openChange)="setRemise(s.id, $event)">
@@ -206,7 +217,7 @@
                       }
                     </ds-filter-popover>
                   } @else if (canGerer() && (s.can?.utiliser || s.can?.remettre)) {
-                    <ds-filter-popover #menu label="Actions" icon="" panelWidth="340px" (openChange)="setRemise(s.id, $event)">
+                    <ds-filter-popover #menu class="menu-points" label="" icon="fas fa-ellipsis-h" [ariaLabel]="'Actions : ' + s.libelle + ', ' + (s.detenteur?.name ?? 'stock du projet')" panelWidth="340px" (openChange)="setRemise(s.id, $event)">
                       @if (remiseOuverte() === s.id) {
                         @switch (action()) {
                           @case ('menu') {

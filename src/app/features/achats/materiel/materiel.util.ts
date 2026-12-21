@@ -36,17 +36,23 @@ export function sansReponseLabel(depuis: string, now: number = Date.now()): stri
 }
 
 /** Initials of the journal line (« ÉT », « TR », « RM », « RÇ »…): what kind of event it is, at a glance. */
-export const MOUVEMENT_BADGE: Record<Mouvement['type'], string> = {
-  reception: 'RÇ',
-  remise: 'RM',
-  transfert: 'TR',
-  retour_stock: 'RS',
-  etat: 'ÉT',
-  sortie: 'SO',
-  annulation: 'AN',
-  reparation_debut: 'RP',
-  reparation_fin: 'RR',
-  entree_parc: 'EP',
-  utilisation: 'UT',
-  perte: 'PE',
+export const MOUVEMENT_ICONE: Record<Mouvement['type'], string> = {
+  reception: 'fa-box-open',
+  remise: 'fa-hand-holding',
+  transfert: 'fa-exchange-alt',
+  retour_stock: 'fa-warehouse',
+  etat: 'fa-heartbeat',
+  sortie: 'fa-sign-out-alt',
+  annulation: 'fa-ban',
+  reparation_debut: 'fa-tools',
+  reparation_fin: 'fa-wrench',
+  entree_parc: 'fa-plus',
+  utilisation: 'fa-clipboard-check',
+  perte: 'fa-exclamation-triangle',
 };
+
+/** « 3 bobines », « 5 rouleaux », « 1 paire »: the unit of a consumable agrees with its quantity. */
+export function uniteAccordee(unite: string, quantite: number): string {
+  if (quantite <= 1 || /[sx]$/.test(unite)) return unite;
+  return unite.endsWith('eau') ? `${unite}x` : `${unite}s`;
+}

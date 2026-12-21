@@ -8,12 +8,7 @@ import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/pre
 export type UtilisationType = 'utilisation' | 'perte';
 
 import { AuthService } from '../../../../core/services/auth.service';
-/** « 3 bobines », « 5 rouleaux », « 1 paire »: the unit of a consumable agrees with its quantity. */
-export function uniteAccordee(unite: string, quantite: number): string {
-  if (quantite <= 1 || /[sx]$/.test(unite)) return unite;
-  return unite.endsWith('eau') ? `${unite}x` : `${unite}s`;
-}
-
+import { uniteAccordee } from '../materiel.util';
 /** An unit ending in « e » is feminine (bobine, boîte, paire, pièce) except the usual masculine ones (mètre, tube, câble…). */
 function estFeminine(unite: string): boolean {
   return /e$/i.test(unite) && !/^(m[eè]tre|tube|c[aâ]ble|module|kilogramme|litre|sac|pack|lot|kit)/i.test(unite);

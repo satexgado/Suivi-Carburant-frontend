@@ -24,7 +24,7 @@ import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/ima
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { MouvementFormComponent, MouvementMode } from '../mouvement-form/mouvement-form.component';
 import { ReparationDrawerComponent, ReparationMode } from '../reparation-drawer/reparation-drawer.component';
-import { MOUVEMENT_BADGE, shortDate } from '../materiel.util';
+import { MOUVEMENT_ICONE, shortDate } from '../materiel.util';
 
 export const SORTIE_CAUSES = ['Perdue', 'Volée', 'Réformée'] as const;
 export type SortieCause = (typeof SORTIE_CAUSES)[number];
@@ -32,7 +32,7 @@ export type SortieCause = (typeof SORTIE_CAUSES)[number];
 /** One line of the history as the screen draws it. */
 export interface Etape {
   id: number;
-  badge: string;
+  icone: string;
   tone: 'bon' | 'moyen' | 'mauvais' | 'neutre';
   titre: string;
   sousTitre: string;
@@ -120,6 +120,13 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
       error: suite,
     });
   }
+
+  /** The journal line of the proposal still waiting: who made it, when and why. */
+  protected readonly proposition = computed(() => {
+    const m = this.materiel();
+    const id = m?.mouvementEnAttente?.id;
+    return (m?.mouvements ?? []).find((x) => x.id === id) ?? null;
+  });
 
   protected readonly canSortir = computed(() => !this.busy() && this.sortieCommentaire().trim().length > 0);
 
@@ -239,7 +246,7 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
 
     return {
       id: m.id,
-      badge: MOUVEMENT_BADGE[m.type],
+      icone: MOUVEMENT_ICONE[m.type],
       tone: m.type === 'etat' && m.etat ? m.etat : 'neutre',
       titre,
       sousTitre,

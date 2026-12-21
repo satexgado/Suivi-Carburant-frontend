@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { UtilisationDrawerComponent, uniteAccordee } from './utilisation-drawer.component';
+import { uniteAccordee } from '../materiel.util';
+import { UtilisationDrawerComponent } from './utilisation-drawer.component';
 import { MaterielService } from '../materiel.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { StockLigne } from '../../../../core/models/achats/materiel.model';

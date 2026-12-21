@@ -4,7 +4,8 @@
     class="btn btn--secondary"
     [class.btn--active]="open()"
     (click)="toggle()"
-    [title]="label()"
+    [title]="ariaLabel() ?? label()"
+    [attr.aria-label]="ariaLabel()"
     [attr.aria-expanded]="open()"
   >
     <i [class]="icon()"></i> {{ label() }}

@@ -40,6 +40,8 @@ export class DsFilterPopoverComponent {
   readonly icon = input('fas fa-sliders-h');
   readonly label = input('Filtres');
   readonly activeCount = input(0);
+  /** Name of an icon-only trigger (empty `label`). */
+  readonly ariaLabel = input<string | null>(null);
   /**
    * Keeps the panel mounted in the DOM at all times (visibility toggled via a CSS class,
    * not `@if`) instead of destroying/recreating it on every open/close. Needed when the

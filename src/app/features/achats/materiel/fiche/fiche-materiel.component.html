@@ -32,34 +32,7 @@
     </p>
 
     <div class="actions">
-      @if (m.can.signalerEtat) {
-        <button type="button" class="btn btn--secondary" (click)="openEtat()">Signaler l’état</button>
-      }
-      @if (m.can.envoyerEnReparation) {
-        <button type="button" class="btn btn--secondary" (click)="openReparation('envoi')">Envoyer en réparation</button>
-      }
-      @if (m.can.retourReparation) {
-        <button type="button" class="btn btn--primary" (click)="openReparation('retour')">Retour de réparation</button>
-      }
-      @if (m.can.retirer) {
-        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="retirer()">Retirer (ajoutée par erreur)</button>
-      }
-      @if (m.can.demanderRemplacement) {
-        <button type="button" class="btn btn--outline-brand" (click)="demanderRemplacement()">Demander un remplacement</button>
-      }
-      @if (m.can.remettre) {
-        <ds-filter-popover #pRemise label="Remettre à quelqu’un" icon="" align="start" panelWidth="340px" (openChange)="setForm('remise', $event)">
-          @if (form() === 'remise') {
-            <app-materiel-mouvement-form mode="remise" [materiel]="m" [bare]="true" (done)="formDone(pRemise)" (cancelled)="pRemise.close()" />
-          }
-        </ds-filter-popover>
-      }
       @if (m.can.transferer) {
-        <ds-filter-popover #pRetour label="Remettre au stock" icon="" align="start" panelWidth="340px" (openChange)="setForm('retour', $event)">
-          @if (form() === 'retour') {
-            <app-materiel-mouvement-form mode="retour" [materiel]="m" [bare]="true" (done)="formDone(pRetour)" (cancelled)="pRetour.close()" />
-          }
-        </ds-filter-popover>
         <span class="primary">
           <ds-filter-popover #pTransfert label="Transférer" icon="" align="start" panelWidth="340px" (openChange)="setForm('transfert', $event)">
             @if (form() === 'transfert') {
@@ -67,6 +40,37 @@
             }
           </ds-filter-popover>
         </span>
+      }
+      @if (m.can.remettre) {
+        <span [class.primary]="!m.can.transferer && !m.can.retourReparation">
+          <ds-filter-popover #pRemise label="Remettre à quelqu’un" icon="" align="start" panelWidth="340px" (openChange)="setForm('remise', $event)">
+            @if (form() === 'remise') {
+              <app-materiel-mouvement-form mode="remise" [materiel]="m" [bare]="true" (done)="formDone(pRemise)" (cancelled)="pRemise.close()" />
+            }
+          </ds-filter-popover>
+        </span>
+      }
+      @if (m.can.retourReparation) {
+        <button type="button" class="btn btn--primary" (click)="openReparation('retour')">Retour de réparation</button>
+      }
+      @if (m.can.demanderRemplacement) {
+        <button type="button" class="btn btn--outline-brand" (click)="demanderRemplacement()">Demander un remplacement</button>
+      }
+      @if (m.can.transferer) {
+        <ds-filter-popover #pRetour label="Remettre au stock" icon="" align="start" panelWidth="340px" (openChange)="setForm('retour', $event)">
+          @if (form() === 'retour') {
+            <app-materiel-mouvement-form mode="retour" [materiel]="m" [bare]="true" (done)="formDone(pRetour)" (cancelled)="pRetour.close()" />
+          }
+        </ds-filter-popover>
+      }
+      @if (m.can.signalerEtat) {
+        <button type="button" class="btn btn--secondary" (click)="openEtat()">Signaler l’état</button>
+      }
+      @if (m.can.envoyerEnReparation) {
+        <button type="button" class="btn btn--secondary" (click)="openReparation('envoi')">Envoyer en réparation</button>
+      }
+      @if (m.can.retirer) {
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="retirer()">Retirer (ajoutée par erreur)</button>
       }
       @if (m.can.sortir) {
         <span class="sortie">
@@ -101,20 +105,30 @@
   }
 
   @if (m.mouvementEnAttente; as w) {
-    <p class="banner" [class.banner--late]="w.enRetard">Une proposition est en attente de réponse de {{ w.vers ?? 'son destinataire' }}@if (w.enRetard) { — sans réponse depuis plus de 48 h}.</p>
-    @if (m.can.repondre) {
-      <div class="actions">
-        <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="repondre(w.id, true)">Accepter à sa place</button>
-        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="refusOuvert.set(!refusOuvert())" [attr.aria-expanded]="refusOuvert()">Refuser</button>
-        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="annulerProposition(w.id)">Annuler la proposition</button>
+    <section class="attente" [class.attente--late]="w.enRetard" aria-labelledby="attente-titre">
+      <div class="attente__head">
+        <h2 class="attente__titre" id="attente-titre">En attente de la réponse de {{ w.vers ?? 'son destinataire' }}</h2>
+        @if (w.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
       </div>
-      @if (refusOuvert()) {
-        <div class="actions">
-          <input class="input" type="text" maxlength="1000" aria-label="Motif du refus" placeholder="Pourquoi ce refus ?" [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event)" name="motifRefus" />
-          <button type="button" class="btn btn--danger" [disabled]="busy() || !motifRefus().trim()" (click)="repondre(w.id, false)">Confirmer le refus</button>
-        </div>
+      <p class="attente__trajet">{{ w.de ?? 'Stock du projet' }} → {{ w.vers ?? 'Stock du projet' }}</p>
+      @if (proposition(); as p) {
+        @if (p.motif ?? p.note; as texte) { <p class="attente__motif">« {{ texte }} »</p> }
+        <p class="attente__quand">Proposé le {{ p.createdAt | date: 'd MMM y' }}@if (p.auteur) { par {{ p.auteur }}}</p>
       }
-    }
+      @if (m.can.repondre) {
+        <div class="actions attente__actions">
+          <button type="button" class="btn btn--success" [disabled]="busy()" (click)="repondre(w.id, true)"><i class="fas fa-check" aria-hidden="true"></i> Accepter à sa place</button>
+          <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="refusOuvert.set(!refusOuvert())" [attr.aria-expanded]="refusOuvert()"><i class="fas fa-times" aria-hidden="true"></i> Refuser</button>
+          <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="annulerProposition(w.id)">Annuler la proposition</button>
+        </div>
+        @if (refusOuvert()) {
+          <div class="attente__refus">
+            <input class="input" type="text" maxlength="1000" aria-label="Motif du refus" placeholder="Pourquoi ce refus ?" [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event)" name="motifRefus" />
+            <button type="button" class="btn btn--danger" [disabled]="busy() || !motifRefus().trim()" (click)="repondre(w.id, false)">Confirmer le refus</button>
+          </div>
+        }
+      }
+    </section>
   }
 
   <div class="cols">
@@ -126,7 +140,7 @@
       <ol class="hist">
         @for (e of etapes(); track e.id) {
           <li class="hist__item">
-            <span class="hist__badge hist__badge--{{ e.tone }}" aria-hidden="true">{{ e.badge }}</span>
+            <span class="hist__badge hist__badge--{{ e.tone }}" aria-hidden="true"><i class="fas {{ e.icone }}"></i></span>
             <div class="hist__body">
               <div class="hist__row">
                 <strong class="hist__title">{{ e.titre }}</strong>
@@ -170,7 +184,7 @@
             <div><dt>Prix d’achat</dt><dd class="mono">{{ m.prixAchat | fcfa }}</dd></div>
           }
         </dl>
-        <p class="ident__note">Le prix d’achat n’est visible que des personnes qui ont la permission « montants » (achat, direction, comptabilité).</p>
+        <p class="ident__note">Prix d’achat visible avec la permission « montants ».</p>
       </ds-card>
 
       @if ((m.reparations ?? []).length > 0) {

@@ -23,9 +23,11 @@ import { MouvementFormComponent } from '../mouvement-form/mouvement-form.compone
 import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { dernierMouvementLabel, sansReponseLabel } from '../materiel.util';
+import { uniteAccordee } from '../materiel.util';
 
 type Onglet = 'unite' | 'consommables' | 'attente';
 type ActionStock = 'menu' | 'remise' | 'transfert' | 'retour';
+type Tuile = 'parc' | 'attente' | 'mauvais' | 'stock';
 
 /**
  * « Inventaire » — where each piece is, with whom and in what state. The figures of the fleet on top, then one card: the two kinds
@@ -80,6 +82,7 @@ export class InventaireComponent implements OnInit {
   protected readonly enAttente = signal<NonNullable<InventaireResponse['enAttente']>>([]);
   protected readonly sites = signal<SiteOption[]>([]);
   protected readonly action = signal<ActionStock>('menu');
+  protected readonly uniteAccordee = uniteAccordee;
   protected readonly utilisationPour = signal<StockLigne | null>(null);
   protected readonly busy = signal(false);
   /** The waiting movement being refused: its reason is asked on the spot. */
@@ -159,6 +162,32 @@ export class InventaireComponent implements OnInit {
   protected apply(): void {
     this.page.set(1);
     this.reload();
+  }
+
+  /** The figure whose list is on screen (its tile then shows as pressed). */
+  protected readonly tuile = computed<Tuile | null>(() => {
+    if (this.onglet() === 'attente') return 'attente';
+    if (this.onglet() !== 'unite') return null;
+    if (this.search() || this.projetId() || this.categorieId() || this.horsService() || this.enReparation() || this.garantieBientot()) return null;
+    const etat = this.etat();
+    const detenteur = this.detenteur();
+    if (this.sansReponse()) return null;
+    if (etat === 'mauvais' && !detenteur) return 'mauvais';
+    if (detenteur === 'stock' && !etat) return 'stock';
+    return !etat && !detenteur ? 'parc' : null;
+  });
+
+  /** A figure opens the list it counts: the other filters are dropped so that the list and the number agree. */
+  protected ouvrirTuile(tuile: Tuile): void {
+    if (tuile === 'attente') {
+      this.onglet.set('attente');
+      return;
+    }
+    this.onglet.set('unite');
+    this.clearFilters();
+    if (tuile === 'mauvais') this.etat.set('mauvais');
+    if (tuile === 'stock') this.detenteur.set('stock');
+    this.apply();
   }
 
   protected setOnglet(onglet: Onglet): void {
@@ -242,6 +271,12 @@ export class InventaireComponent implements OnInit {
   }
 
   protected reset(): void {
+    this.clearFilters();
+    this.detenteur.set('');
+    this.apply();
+  }
+
+  private clearFilters(): void {
     this.search.set('');
     this.horsService.set(false);
     this.enReparation.set(false);
@@ -251,8 +286,6 @@ export class InventaireComponent implements OnInit {
     this.projetId.set('');
     this.categorieId.set('');
     this.categorieNom.set('');
-    this.detenteur.set('');
-    this.apply();
   }
 
   protected goTo(page: number): void {
