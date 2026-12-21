@@ -10,25 +10,6 @@
 } @else if (loading()) {
   <p class="text-sm" role="status">Chargement…</p>
 } @else if (data(); as d) {
-  @if (d.entrants.length > 0 || d.sortants.length > 0) {
-    <div class="mm-top">
-      @if (d.entrants.length > 0) {
-        <button type="button" class="mm-tile mm-tile--accepter" aria-haspopup="dialog" (click)="panneau.set('accepter')">
-          <span class="mm-tile__titre">À accepter <span class="mm-count">{{ d.entrants.length }}</span></span>
-          <span class="mm-tile__note">{{ noteEntrants() }}</span>
-          <span class="mm-tile__action">Répondre ›</span>
-        </button>
-      }
-      @if (d.sortants.length > 0) {
-        <button type="button" class="mm-tile mm-tile--attente" aria-haspopup="dialog" (click)="panneau.set('attente')">
-          <span class="mm-tile__titre">J’attends une réponse <span class="mm-count">{{ d.sortants.length }}</span></span>
-          <span class="mm-tile__note">{{ noteSortants() }}</span>
-          <span class="mm-tile__action">Voir ›</span>
-        </button>
-      }
-    </div>
-  }
-
   <section class="mm-section" aria-labelledby="mm-detiens-titre">
     <div class="mm-section__head">
       <h2 id="mm-detiens-titre">Je détiens <span class="mm-count">{{ d.pieces.length + d.stocks.length }}</span></h2>
@@ -53,46 +34,41 @@
     }
   </section>
 
-  <!-- The section only exists for somebody who handed equipment over and may report its state. -->
-  @if (d.confies.length > 0) {
-    <section class="mm-panel">
-      <h2 class="mm-fold">
-        <button type="button" [attr.aria-expanded]="confiesOuvert()" aria-controls="mm-confies-corps" (click)="confiesOuvert.set(!confiesOuvert())">
-          <span>Confié à mon équipe <span class="mm-count">{{ d.confies.length }}</span></span>
-          <span class="mm-fold__resume">{{ confiesResume() }}</span>
-          <span class="mm-fold__action">{{ confiesOuvert() ? 'Masquer ▴' : 'Afficher ▾' }}</span>
-        </button>
-      </h2>
-      <div id="mm-confies-corps" class="mm-fold__corps" [hidden]="!confiesOuvert()">
-        <p class="text-sm muted">Ce que vous avez transféré et qui est toujours chez la personne qui l’a accepté. Vous pouvez en signaler l’état.</p>
-      <div class="table-wrap">
-        <table class="liste">
-          <thead>
-            <tr><th scope="col">Code</th><th scope="col">Désignation</th><th scope="col">Détenu par</th><th scope="col">Projet</th><th scope="col">État</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
-          </thead>
-          <tbody>
-            @for (p of d.confies; track p.id) {
-              <tr>
-                <td><a class="code" [appApercuPiece]="p.id">{{ p.code }}</a></td>
-                <td>{{ p.libelle }}</td>
-                <td>{{ p.detenteur?.name }}</td>
-                <td>{{ p.projet?.nom }}</td>
-                <td><ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>@if (p.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }</td>
-                <td>
-                  <div class="row-actions">
-                    @if (p.can.signalerEtat) {
-                      <button type="button" class="btn btn--secondary btn--sm" (click)="etatPour.set(p)">Signaler l’état</button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+  <!-- The bar exists only when something is waiting: offers to answer, offers awaiting an answer, equipment handed to the team. -->
+  @if (d.entrants.length > 0 || d.sortants.length > 0 || d.confies.length > 0) {
+    <div class="mm-bar" role="region" aria-label="Pièces en cours">
+      @if (d.entrants.length > 0) { <span class="mm-bar__note text-sm">{{ noteEntrants() }}</span> }
+      <div class="mm-bar__boutons">
+        @if (d.confies.length > 0) {
+          <button type="button" class="btn btn--secondary" aria-haspopup="dialog" (click)="panneau.set('confies')">Confié à mon équipe <span class="mm-count">{{ d.confies.length }}</span></button>
+        }
+        @if (d.sortants.length > 0) {
+          <button type="button" class="btn btn--secondary" aria-haspopup="dialog" (click)="panneau.set('attente')">J’attends une réponse <span class="mm-count">{{ d.sortants.length }}</span></button>
+        }
+        @if (d.entrants.length > 0) {
+          <button type="button" class="btn btn--primary" aria-haspopup="dialog" (click)="panneau.set('accepter')">À accepter <span class="mm-count">{{ d.entrants.length }}</span></button>
+        }
       </div>
-      </div>
-    </section>
+    </div>
   }
+
+  <app-preview-drawer [open]="panneau() === 'confies' && d.confies.length > 0" title="Confié à mon équipe" (closed)="panneau.set(null)">
+    <p class="text-sm muted mm-aide">Ce que vous avez transféré et qui est toujours chez la personne qui l’a accepté. {{ confiesResume() }}</p>
+    <ul class="mm-confies">
+      @for (p of d.confies; track p.id) {
+        <li class="mm-confie">
+          <div class="mm-confie__main">
+            <div><a class="code" [appApercuPiece]="p.id">{{ p.code }}</a> <strong>{{ p.libelle }}</strong></div>
+            <div class="text-xs muted">Chez {{ p.detenteur?.name }}@if (p.projet) { · Projet {{ p.projet.nom }} }</div>
+            <div class="mm-confie__etat"><ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>@if (p.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }</div>
+          </div>
+          @if (p.can.signalerEtat) {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="panneau.set(null); etatPour.set(p)">Signaler l’état</button>
+          }
+        </li>
+      }
+    </ul>
+  </app-preview-drawer>
 
   <app-preview-drawer [open]="panneau() === 'accepter' && d.entrants.length > 0" title="À accepter" [guard]="true" (closed)="panneau.set(null)">
     @if (panneau() === 'accepter') {

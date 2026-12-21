@@ -22,7 +22,7 @@ import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { TransfertCible, TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
 
-type Panneau = 'accepter' | 'attente';
+type Panneau = 'accepter' | 'attente' | 'confies';
 
 interface OpenForm {
   cible: TransfertCible;
@@ -58,9 +58,8 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   protected readonly viewer = signal<{ url: string; alt: string } | null>(null);
   /** `?mouvement=` — the offer a notification points to: the list outlines it and scrolls to it. */
   protected readonly focusOffre = signal<number | null>(null);
-  protected readonly confiesOuvert = signal(false);
 
-  /** The offers stay off the page until asked for: one side panel for each direction. */
+  /** The offers and what was handed to the team stay off the page until asked for: one side panel each, opened from the bottom bar. */
   protected readonly panneau = signal<Panneau | null>(null);
   /** A notification named an offer: its panel opens once the data is read. */
   private aOuvrir = false;
@@ -121,6 +120,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
         // A panel emptied by the last answer does not come back by itself with the next offer.
         if (this.panneau() === 'accepter' && d.entrants.length === 0) this.panneau.set(null);
         if (this.panneau() === 'attente' && d.sortants.length === 0) this.panneau.set(null);
+        if (this.panneau() === 'confies' && d.confies.length === 0) this.panneau.set(null);
         this.loading.set(false);
       },
       error: () => {
