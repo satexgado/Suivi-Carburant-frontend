@@ -91,7 +91,10 @@ export class EquipesComponent implements OnInit {
   }
 
   protected noms(equipe: Equipe): string {
-    return equipe.membres.map((m) => m.name).join(', ');
+    // A big team shows its first names and the count of the others (the full list is in the edit panel).
+    const MAX = 5;
+    const noms = equipe.membres.slice(0, MAX).map((m) => m.name).join(', ');
+    return equipe.membres.length > MAX ? `${noms} et ${equipe.membres.length - MAX} autres` : noms;
   }
 
   protected estMembre(id: number): boolean {

@@ -54,6 +54,13 @@ describe('EquipesComponent', () => {
     expect(text).toContain('Awa, Moussa');
   });
 
+  it('shortens the member names of a big team', () => {
+    const { c } = build();
+    const grande = { ...EQUIPE, membres: Array.from({ length: 30 }, (_, i) => ({ id: 100 + i, name: `P${i + 1}` })) };
+    expect(c['noms'](grande)).toBe('P1, P2, P3, P4, P5 et 25 autres');
+    expect(c['noms'](EQUIPE)).toBe('Awa, Moussa');
+  });
+
   it('needs a name and a leader before it can save, then sends the chosen members', () => {
     const { c } = build();
     c['nouvelle']();

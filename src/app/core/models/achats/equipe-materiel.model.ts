@@ -5,6 +5,8 @@ export interface EquipeFilters {
   equipeId?: number | null;
   projetId?: number | null;
   surveiller?: boolean;
+  /** Screen only (a name typed in the search box): the PDF follows the three filters above. */
+  recherche?: string;
 }
 
 export interface EquipeRef {

@@ -94,6 +94,12 @@ describe('equipe.util', () => {
     expect(resumePersonne(vue, 10).map((g) => g.cle)).toEqual(['perceuse']);
   });
 
+  it('searches a person by name, ignoring case and accents', () => {
+    expect(filtrer(DATA, { recherche: 'MOUSS' }).personnes.map((p) => p.id)).toEqual([11]);
+    expect(filtrer(DATA, { recherche: 'zzz' }).personnes).toEqual([]);
+    expect(filtrer(DATA, { recherche: '  ' }).personnes).toHaveLength(2);
+  });
+
   it('agrees the title with the number', () => {
     expect(pluriel('Perceuse', 3)).toBe('Perceuses');
     expect(pluriel('Perceuse', 1)).toBe('Perceuse');

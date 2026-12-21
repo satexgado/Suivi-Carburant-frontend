@@ -51,7 +51,9 @@ export interface VueEquipe {
 
 export function filtrer(data: EquipeMateriel, f: EquipeFilters): VueEquipe {
   const equipe = f.equipeId ? data.equipes.find((e) => e.id === f.equipeId) : null;
-  const personnes = equipe ? data.personnes.filter((p) => equipe.membreIds.includes(p.id)) : data.personnes;
+  const parEquipe = equipe ? data.personnes.filter((p) => equipe.membreIds.includes(p.id)) : data.personnes;
+  const q = cleArticle(f.recherche ?? '');
+  const personnes = q ? parEquipe.filter((p) => cleArticle(p.name).includes(q)) : parEquipe;
   const ids = new Set(personnes.map((p) => p.id));
   const projet = f.projetId ?? null;
   const nomProjet = projet ? (data.projets.find((p) => p.id === projet)?.nom ?? null) : null;
@@ -91,6 +93,9 @@ export function totalConsommable(vue: VueEquipe, cle: string): { quantite: numbe
   const lignes = vue.consommables.filter((c) => cleArticle(c.libelle) === cle);
   return { quantite: lignes.reduce((s, c) => s + c.quantite, 0), unite: lignes[0]?.unite ?? '' };
 }
+
+/** Dots drawn in a cell before the count takes over (a cell never grows taller than one line). */
+export const POINTS_MAX = 4;
 
 /** The dots of a cell: one per piece, then one per offer nobody answered. */
 export function pastillesDe(pieces: PieceEquipe[], proposes: ProposeEquipe[]): Pastille[] {

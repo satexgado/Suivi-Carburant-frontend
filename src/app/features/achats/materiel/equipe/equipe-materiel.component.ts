@@ -15,6 +15,9 @@ import { TransfertDrawerComponent, initials } from '../transfert-drawer/transfer
 import { shortDate } from '../materiel.util';
 import {
   PASTILLE_LABEL,
+  aSurveiller,
+  cleArticle,
+  POINTS_MAX,
   Pastille,
   VueEquipe,
   consommableDe,
@@ -60,12 +63,15 @@ export class EquipeMaterielComponent implements OnInit {
   protected readonly equipeId = signal<number | null>(null);
   protected readonly projetId = signal<number | null>(null);
   protected readonly surveiller = signal(false);
+  protected readonly recherche = signal('');
+  /** Phone cards folded or unfolded by hand; absent = the default (a short list is open, a long one is folded). */
+  protected readonly depliees = signal<Record<string, boolean>>({});
   /** Phone only: the cards by person or by article. */
   protected readonly mode = signal<'personne' | 'article'>('personne');
 
   protected readonly vue = computed<VueEquipe | null>(() => {
     const d = this.data();
-    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: this.surveiller() }) : null;
+    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: this.surveiller(), recherche: this.recherche() }) : null;
   });
   protected readonly aucuneEquipe = computed(() => (this.data()?.equipes.length ?? 0) === 0);
   protected readonly rienDuTout = computed(() => {
@@ -133,6 +139,7 @@ export class EquipeMaterielComponent implements OnInit {
   }
 
   // ---- reading the table ----
+  protected readonly pointsMax = POINTS_MAX;
   protected readonly pastilleLabel = PASTILLE_LABEL;
   protected readonly legende: Pastille[] = ['bon', 'moyen', 'mauvais', 'reparation', 'propose'];
   protected readonly initials = initials;
@@ -169,6 +176,20 @@ export class EquipeMaterielComponent implements OnInit {
   protected detenteursDe(cle: string): { id: number; name: string; role: string }[] {
     const v = this.vue()!;
     return v.personnes.filter((p) => piecesDe(v, p.id, cle).length > 0 || proposesDe(v, p.id, cle).length > 0);
+  }
+
+  protected ouverte(cle: string, total: number): boolean {
+    return this.depliees()[cle] ?? total <= 6;
+  }
+
+  protected basculer(cle: string, total: number): void {
+    const courant = this.ouverte(cle, total);
+    this.depliees.update((d) => ({ ...d, [cle]: !courant }));
+  }
+
+  /** Pieces of a person (or of an article) that need a look: the number shown on a folded card. */
+  protected aSurveillerDe(personneId: number | null, articleCle: string | null): number {
+    return this.vue()!.pieces.filter((p) => (personneId === null || p.detenteurId === personneId) && (articleCle === null || cleArticle(p.libelle) === articleCle) && aSurveiller(p)).length;
   }
 
   protected nombrePieces(personneId: number): number {

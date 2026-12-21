@@ -86,7 +86,7 @@
 
 .eq-dots {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.3rem;
   align-items: center;
 }
@@ -137,8 +137,12 @@
 .eq-bureau { display: block; }
 .eq-mobile { display: none; }
 
+.eq-recherche { width: 15rem; max-width: 100%; }
+
+// A long team scrolls inside the table (header and total stay in view), not the whole page.
 .eq-table-wrap {
-  overflow-x: auto;
+  max-height: 70vh;
+  overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -149,9 +153,18 @@
   border-collapse: collapse;
   font-size: var(--text-sm);
 
-  th, td { padding: var(--space-2) var(--space-2); border-bottom: 1px solid var(--color-border); text-align: center; }
+  th, td { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); text-align: center; }
   tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+  // Two header rows stick together: the first has a fixed height so the second knows where to stop.
+  thead th { position: sticky; z-index: 2; background: var(--color-surface); }
+  thead tr:first-child th { top: 0; height: 2.25rem; }
+  thead tr:nth-child(2) th { top: 2.25rem; box-shadow: 0 1px 0 var(--color-border); }
+  thead th.eq-table__personne { z-index: 4; }
+  tfoot th, tfoot td { position: sticky; bottom: 0; z-index: 2; }
 }
+
+.eq-pers { display: flex; align-items: center; gap: var(--space-2); }
 
 .eq-table__personne {
   position: sticky;
@@ -162,8 +175,8 @@
   background: var(--color-surface);
   text-align: left !important;
 
-  .eq-avatar { margin-right: var(--space-2); vertical-align: middle; }
-  .eq-nom { display: inline-flex; vertical-align: middle; }
+  .eq-nom { min-width: 0; }
+  .eq-nom strong, .eq-nom span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 .eq-groupe {
@@ -174,9 +187,13 @@
   text-transform: uppercase;
   color: var(--color-text-secondary);
   border-left: 1px solid var(--color-border);
+  text-align: left !important;
 
   &--conso { border-left: 2px solid var(--color-border); }
 }
+
+// The title follows the reader while the table scrolls sideways.
+.eq-groupe__texte { position: sticky; left: 12rem; display: inline-block; white-space: nowrap; }
 
 .eq-col {
   min-width: 5rem;
@@ -198,12 +215,13 @@
   justify-content: center;
   gap: var(--space-2);
   min-width: 3rem;
-  min-height: 2.75rem;
+  min-height: 2.25rem;
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover { background: var(--color-surface-2); }
@@ -363,7 +381,10 @@
     .btn { flex: 1; justify-content: center; min-height: 44px; }
   }
 
-  .eq-pastilles .chip { min-height: 44px; }
+  // One scrolling line per filter instead of a wall of wrapped chips.
+  .eq-pastilles { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--space-4) * -1); padding-inline: var(--space-4); scrollbar-width: none; }
+  .eq-pastilles .chip { flex: none; min-height: 44px; }
+  .eq-recherche { width: 100%; }
   .eq-legende { gap: var(--space-1) var(--space-3); }
   .eq-bascule-vue { align-self: flex-start; }
   .eq-reaffecter__ligne { flex-direction: column; .btn { min-height: 44px; } }
@@ -392,10 +413,32 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding-bottom: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 }
 
-.eq-carte__total { margin-left: auto; white-space: nowrap; }
+.eq-carte__chevron { color: var(--color-text-tertiary); font-size: var(--text-xs); transition: transform 0.15s; &--ouvert { transform: rotate(180deg); } }
+
+.eq-alerte {
+  display: block;
+  margin-bottom: 2px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  font-weight: 600;
+  text-align: center;
+}
+
+.eq-carte__total { margin-left: auto; white-space: nowrap; text-align: right; }
 .eq-carte__vide { margin: 0; }
 
 .eq-ligne {
@@ -418,3 +461,5 @@
 
 .eq-ligne__nom { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 .eq-ligne__fleche { margin-left: auto; color: var(--color-text-tertiary); font-size: var(--text-xs); }
+
+.eq-unite { display: block; font-weight: 400; color: var(--color-text-tertiary); }

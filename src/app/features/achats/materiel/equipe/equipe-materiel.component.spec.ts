@@ -73,7 +73,7 @@ describe('EquipeMaterielComponent', () => {
     const { el } = build();
     const heads = [...el.querySelectorAll('.eq-table thead th')].map((th) => th.textContent?.trim());
     expect(heads).toContain('Perceuse');
-    expect(heads).toContain('Gants');
+    expect(heads.some((h) => h?.startsWith('Gants'))).toBe(true);
     expect(el.querySelector('.eq-table tfoot')?.textContent).toContain('Toute l’équipe');
     expect(el.querySelectorAll('.eq-table tbody tr')).toHaveLength(2);
     expect(el.querySelectorAll('.eq-dot--bon').length).toBeGreaterThan(0);
@@ -122,6 +122,24 @@ describe('EquipeMaterielComponent', () => {
     expect(service['reaffecter']).toHaveBeenCalledWith(1, 12, null);
     // The holder is never offered as the new holder.
     expect(c['cibles']().map((d: { id: number }) => d.id)).toEqual([12]);
+  });
+
+  it('folds the phone cards of a long list by default and unfolds one on a tap', () => {
+    const { c } = build();
+    expect(c['ouverte']('p10', 3)).toBe(true);
+    expect(c['ouverte']('p10', 30)).toBe(false);
+    c['basculer']('p10', 30);
+    expect(c['ouverte']('p10', 30)).toBe(true);
+    c['basculer']('p10', 3);
+    expect(c['ouverte']('p10', 3)).toBe(false);
+  });
+
+  it('counts what is to be watched per person and per article, and caps the dots of a cell', () => {
+    const { c } = build();
+    expect(c['aSurveillerDe'](10, null)).toBe(1);
+    expect(c['aSurveillerDe'](null, 'perceuse')).toBe(1);
+    expect(c['aSurveillerDe'](11, null)).toBe(0);
+    expect(c['pointsMax']).toBe(4);
   });
 
   it('downloads the list with the filters on screen', () => {
