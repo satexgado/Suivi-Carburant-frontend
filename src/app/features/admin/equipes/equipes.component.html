@@ -1,0 +1,93 @@
+<div class="page-header">
+  <h1 class="text-3xl">Équipes</h1>
+  <button type="button" class="btn btn--primary" (click)="nouvelle()"><i class="fas fa-plus"></i> Nouvelle équipe</button>
+</div>
+
+<p class="text-sm muted eq-aide">
+  Une équipe est un groupe de personnes avec un responsable. Le responsable suit le matériel de ses membres (« Mon équipe »).
+  Une personne peut être dans plusieurs équipes.
+</p>
+
+@if (loadFailed()) {
+  <app-load-error title="Impossible de charger les équipes" (retry)="reload()" />
+} @else if (loading()) {
+  <p class="text-sm" role="status">Chargement…</p>
+} @else if (equipes().length === 0) {
+  <ds-card>
+    <p class="eq-vide">Aucune équipe pour le moment. Créez-en une pour qu’un responsable suive le matériel de ses collègues.</p>
+  </ds-card>
+} @else {
+  <ul class="eq-liste">
+    @for (equipe of equipes(); track equipe.id) {
+      <li>
+        <ds-card>
+          <div class="eq-carte">
+            <div class="eq-carte__main">
+              <h2 class="text-lg eq-carte__nom">{{ equipe.nom }}</h2>
+              <p class="text-sm eq-carte__resp"><i class="fas fa-user-tie" aria-hidden="true"></i> Responsable : <strong>{{ equipe.responsable.name }}</strong></p>
+              <p class="text-sm muted eq-carte__membres">
+                @if (equipe.membres.length === 0) {
+                  Aucun membre
+                } @else {
+                  {{ equipe.membres.length }} {{ equipe.membres.length > 1 ? 'membres' : 'membre' }} :
+                  {{ noms(equipe) }}
+                }
+              </p>
+            </div>
+            <div class="eq-carte__actions">
+              <button type="button" class="icon-btn" title="Modifier" [attr.aria-label]="'Modifier ' + equipe.nom" (click)="modifier(equipe)"><i class="fas fa-pen"></i></button>
+              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" [attr.aria-label]="'Supprimer ' + equipe.nom" (click)="supprimer(equipe)"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </ds-card>
+      </li>
+    }
+  </ul>
+}
+
+<app-preview-drawer [open]="edition() !== null" [title]="titre()" [guard]="true" (closed)="fermer()">
+  @if (edition() !== null) {
+    <form class="eq-form" (ngSubmit)="enregistrer()">
+      <label class="eq-champ">
+        <span class="text-sm eq-champ__label">Nom de l’équipe</span>
+        <input type="text" class="input" name="nom" maxlength="100" required [ngModel]="nom()" (ngModelChange)="nom.set($event)" />
+      </label>
+
+      <label class="eq-champ">
+        <span class="text-sm eq-champ__label">Responsable</span>
+        <select class="input" name="responsable" required [ngModel]="responsableId()" (ngModelChange)="responsableId.set($event)">
+          <option [ngValue]="null" disabled>Choisir une personne</option>
+          @for (p of personnes(); track p.id) {
+            <option [ngValue]="p.id">{{ p.name }} — {{ p.role }}</option>
+          }
+        </select>
+      </label>
+
+      <fieldset class="eq-membres">
+        <legend class="text-sm eq-champ__label">Membres ({{ membreIds().size }})</legend>
+        <input type="search" class="input" name="recherche" placeholder="Chercher une personne" aria-label="Chercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+        <ul class="eq-membres__liste">
+          @for (p of personnesVisibles(); track p.id) {
+            <li>
+              <label class="eq-membre">
+                <input type="checkbox" [name]="'m' + p.id" [checked]="estMembre(p.id)" (change)="basculer(p.id, $any($event.target).checked)" />
+                <span>{{ p.name }} <span class="text-xs muted">· {{ p.role }}</span></span>
+              </label>
+            </li>
+          } @empty {
+            <li class="text-sm muted">Personne ne correspond.</li>
+          }
+        </ul>
+      </fieldset>
+
+      @if (erreur(); as e) {
+        <p class="text-sm eq-erreur" role="alert">{{ e }}</p>
+      }
+
+      <div class="eq-form__actions">
+        <button type="button" class="btn btn--secondary" (click)="fermer()">Annuler</button>
+        <button type="submit" class="btn btn--primary" [disabled]="!valide() || saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  }
+</app-preview-drawer>

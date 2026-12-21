@@ -153,6 +153,10 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/equipes',
+        loadChildren: () => import('./features/admin/equipes/equipes.routes').then((m) => m.ADMIN_EQUIPES_ROUTES),
+      },
+      {
         path: 'admin/settings',
         loadChildren: () => import('./features/admin/settings/settings.routes').then((m) => m.ADMIN_SETTINGS_ROUTES),
       },

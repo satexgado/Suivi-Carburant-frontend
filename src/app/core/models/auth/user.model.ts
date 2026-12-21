@@ -14,6 +14,8 @@ export interface User {
   permissions: string[];
   /** True only for a role with is_full_access — the sole gate for the admin module. */
   isFullAccess: boolean;
+  /** True when the person leads at least one team (shows « Mon équipe » in the menu). */
+  dirigeEquipe?: boolean;
   /** ISO timestamp, null until the user finishes or skips the onboarding tour (see OnboardingService). */
   onboardingCompletedAt: string | null;
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */

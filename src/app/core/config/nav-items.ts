@@ -30,6 +30,8 @@ export interface NavItem {
   permissions?: Permission[];
   /** Admin module's sole gate — see AuthService.isFullAccess / permissionGuard. */
   requiresFullAccess?: boolean;
+  /** Only for a person who leads at least one team. */
+  requiresTeamLead?: boolean;
   /** Renders a count pill next to the label — see RavitaillementBadgeService (plan §5 "Sidebar"). */
   badgeKey?: 'pending' | 'anomalies' | 'unlinked' | 'traitement' | 'materiel';
   children?: NavItem[];
@@ -157,6 +159,14 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     section: 'achats',
   },
   {
+    label: 'Mon équipe',
+    route: '/achats/mon-materiel/equipe',
+    icon: 'fas fa-users',
+    permissions: [Permission.MaterielEtat],
+    requiresTeamLead: true,
+    section: 'achats',
+  },
+  {
     label: 'Inventaire',
     route: '/achats/inventaire',
     icon: 'fas fa-warehouse',
@@ -269,6 +279,12 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
         route: '/admin/reference-data-motifs',
         icon: 'fas fa-tags',
         permissions: [Permission.ReferenceDataManage],
+      },
+      {
+        label: 'Équipes',
+        route: '/admin/equipes',
+        icon: 'fas fa-users',
+        permissions: [Permission.EquipesGerer],
       },
       {
         label: 'Marques et modèles',

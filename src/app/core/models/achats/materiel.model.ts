@@ -1,7 +1,7 @@
 import { PaginationMeta } from '../common/pagination.model';
 export type MaterielEtat = 'bon' | 'moyen' | 'mauvais';
 export type MaterielStatut = 'en_service' | 'reparation' | 'hors_service';
-export type MouvementType = 'reception' | 'remise' | 'transfert' | 'retour_stock' | 'etat' | 'sortie' | 'annulation' | 'reparation_debut' | 'reparation_fin' | 'entree_parc' | 'utilisation' | 'perte';
+export type MouvementType = 'reception' | 'remise' | 'transfert' | 'retour_stock' | 'etat' | 'sortie' | 'annulation' | 'reparation_debut' | 'reparation_fin' | 'entree_parc' | 'utilisation' | 'perte' | 'recuperation';
 export type MouvementStatut = 'en_attente' | 'accepte' | 'refuse' | 'annule';
 
 export interface Mouvement {

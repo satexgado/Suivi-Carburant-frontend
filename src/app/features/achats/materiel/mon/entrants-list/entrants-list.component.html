@@ -2,14 +2,14 @@
   @for (m of entrants(); track m.id) {
     <li class="in-card" [id]="'offre-' + m.id" [class.in-card--late]="m.enRetard" [class.in-card--focus]="m.id === focusId()">
       <div class="in-card__row">
-        <span class="in-card__avatar" aria-hidden="true">{{ initialsOf(m.de ?? m.auteur) }}</span>
+        <span class="in-card__avatar" aria-hidden="true">{{ initialsOf(m.type === 'recuperation' ? m.auteur : (m.de ?? m.auteur)) }}</span>
         <div class="in-card__main">
           <div class="in-card__title">
             <strong>{{ m.libelle }}</strong>
             @if (m.materielCode) { <span class="in-card__code">{{ m.materielCode }}</span> }
             @if (m.quantite) { <span class="in-card__qty">× {{ m.quantite }}</span> }
           </div>
-          <div class="in-card__muted">{{ m.type === 'remise' ? 'Remise' : 'Transfert' }} de <strong>{{ m.de ?? m.auteur }}</strong>@if (m.auteurRole) { <span> ({{ m.auteurRole }})</span> } · {{ since(m.createdAt) }}</div>
+          <div class="in-card__muted">@if (m.type === 'recuperation') { Reprise demandée par <strong>{{ m.auteur }}</strong> } @else { {{ m.type === 'remise' ? 'Remise' : 'Transfert' }} de <strong>{{ m.de ?? m.auteur }}</strong> }@if (m.auteurRole) { <span> ({{ m.auteurRole }})</span> } · {{ since(m.createdAt) }}</div>
           @if (m.enRetard || m.etatPiece || m.projet) {
             <div class="in-card__facts">
               @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }

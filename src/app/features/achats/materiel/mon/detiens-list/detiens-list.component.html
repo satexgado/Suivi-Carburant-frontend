@@ -51,7 +51,7 @@
                   @if (priseEnCharge(p); as texte) { <div class="dl-warranty">{{ texte }}</div> }
                   @if (p.mouvementEnAttente; as m) {
                     <div class="dl-banner dl-banner--info">
-                      <span>{{ m.type === 'remise' ? 'Remise' : 'Transfert' }} proposé à <strong>{{ m.vers ?? 'une personne' }}</strong> {{ depuisRelatif(m.depuis) }} — reste à votre nom tant qu’il n’a pas accepté.</span>
+                      @if (m.type === 'recuperation') { <span><strong>{{ m.vers ?? 'Une personne' }}</strong> vous demande de lui rendre cette pièce {{ depuisRelatif(m.depuis) }} — à accepter ou refuser dans « À accepter ».</span> } @else { <span>{{ m.type === 'remise' ? 'Remise' : 'Transfert' }} proposé à <strong>{{ m.vers ?? 'une personne' }}</strong> {{ depuisRelatif(m.depuis) }} — reste à votre nom tant qu’il n’a pas accepté.</span> }
                     </div>
                   }
                   @if (p.statut === 'reparation' && p.reparation; as r) {

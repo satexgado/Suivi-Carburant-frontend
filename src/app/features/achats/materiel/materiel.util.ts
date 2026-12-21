@@ -49,6 +49,7 @@ export const MOUVEMENT_ICONE: Record<Mouvement['type'], string> = {
   entree_parc: 'fa-plus',
   utilisation: 'fa-clipboard-check',
   perte: 'fa-exclamation-triangle',
+  recuperation: 'fa-undo',
 };
 
 /** « 3 bobines », « 5 rouleaux », « 1 paire »: the unit of a consumable agrees with its quantity. */
