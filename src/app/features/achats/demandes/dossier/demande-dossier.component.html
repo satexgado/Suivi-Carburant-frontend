@@ -173,42 +173,11 @@
       </dl>
       <p class="text-sm dossier-justif">{{ d.justification }}</p>
     </ds-card>
-@if (d.can.estimer) {
-  <ds-card class="block action">
-    <h3 class="text-base block__title">Estimation des prix</h3>
-    <p class="text-sm muted">Chaque article attend un prix unitaire de l’achat. Vous pouvez aussi demander une précision au demandeur.</p>
-    <div class="action__buttons">
-      <button type="button" class="btn btn--primary" (click)="drawer.set('estimation')">Estimer les prix</button>
-    </div>
-  </ds-card>
-}
   </div>
 
   <aside class="grid__side">
-    @if (d.can.decideBesoin) {
-      <ds-card class="block action">
-        <h3 class="text-base block__title">Décision sur le besoin</h3>
-        <p class="text-sm muted">Valider le besoin lance l’estimation des prix par l’achat ; rejeter demande un motif.</p>
-        <div class="action__buttons">
-          <button type="button" class="btn btn--primary" (click)="drawer.set('besoin')">Décider du besoin</button>
-        </div>
-      </ds-card>
-    }
 
-    @if (d.can.decidePrix) {
-      <ds-card class="block action">
-        <h3 class="text-base block__title">Décision sur le prix</h3>
-        @if (showPrices()) {
-          <p class="text-sm">Coût estimé : <strong>{{ d.totalEstime | fcfa }}</strong></p>
-        }
-        <div class="action__buttons">
-          <button type="button" class="btn btn--primary" (click)="drawer.set('prix')">Décider du prix</button>
-        </div>
-      </ds-card>
-    }
-
-
-    @if (d.can.approvisionner) {
+    @if (d.can.approvisionner && !page()) {
       <ds-card class="block">
         <h3 class="text-base block__title">Approvisionnement</h3>
         <p class="text-sm muted">Saisissez le prix réel de chaque article acheté et enregistrez ses livraisons. L’article non livré reste ouvert.</p>
@@ -228,7 +197,7 @@
     @if (d.justificatifs !== undefined && (d.commande?.numero || d.justificatifs.length > 0 || d.can.approvisionner)) {
       <ds-card class="block" aria-label="Justificatifs de la commande">
         <h3 class="text-base block__title">Justificatifs</h3>
-        <dl class="grid">
+        <dl class="just">
           <div><dt class="text-xs muted">N° de commande</dt><dd>{{ d.commande?.numero ?? '—' }}</dd></div>
           <div><dt class="text-xs muted">Fournisseur réel</dt><dd>{{ d.commande?.fournisseur ?? '—' }}</dd></div>
           <div><dt class="text-xs muted">Date de commande</dt><dd>{{ d.commande?.date ? day(d.commande!.date!) + ' ' + d.commande!.date!.slice(0, 4) : '—' }}</dd></div>
@@ -267,5 +236,29 @@
     </ds-card>
   </aside>
 </div>
+
+@if (page() && peutAgir()) {
+  <div class="actionbar" role="region" aria-label="Action à faire">
+    <p class="actionbar__texte text-sm">
+      @if (d.can.decideBesoin) { Le besoin attend votre décision. }
+      @else if (d.can.estimer) { Chaque article attend un prix unitaire. }
+      @else if (d.can.decidePrix) { Prix à valider@if (showPrices()) { : <strong>{{ d.totalEstime | fcfa }}</strong> }. }
+      @else if (d.can.approvisionner && d.can.cloturer && !canClose()) { Clôture possible quand chaque article est livré ou déclaré non livré, et la commande renseignée. }
+      @else { Saisissez les prix réels et enregistrez les livraisons. }
+    </p>
+    <div class="actionbar__boutons">
+      @if (d.can.approvisionner && d.can.cloturer) {
+        <button type="button" class="btn btn--secondary" [disabled]="!canClose()" (click)="cloturer()">Clôturer la demande</button>
+      }
+      @if (d.can.approvisionner) {
+        <button type="button" class="btn btn--secondary" (click)="drawer.set('prix-reels')">Saisir les prix réels</button>
+        <button type="button" class="btn btn--primary" (click)="drawer.set('livraison')">Enregistrer une livraison</button>
+      }
+      @if (d.can.decideBesoin) { <button type="button" class="btn btn--primary" (click)="drawer.set('besoin')">Décider du besoin</button> }
+      @if (d.can.estimer) { <button type="button" class="btn btn--primary" (click)="drawer.set('estimation')">Estimer les prix</button> }
+      @if (d.can.decidePrix) { <button type="button" class="btn btn--primary" (click)="drawer.set('prix')">Décider du prix</button> }
+    </div>
+  </div>
+}
 
 <app-demande-action-drawer [demande]="d" [action]="drawer()" (closed)="drawer.set(null)" (changed)="changed.emit($event)" (decided)="decided.emit($event)" />

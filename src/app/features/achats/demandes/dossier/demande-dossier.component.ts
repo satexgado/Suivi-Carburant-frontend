@@ -66,6 +66,12 @@ export class DemandeDossierComponent {
     this.drawer.set(action);
   }
 
+  /** The bar of the page exists only when the server lets the caller act (`can`). */
+  protected readonly peutAgir = computed(() => {
+    const can = this.demande().can;
+    return can.decideBesoin || can.estimer || can.decidePrix || can.approvisionner;
+  });
+
   protected readonly badge = computed<{ label: string; variant: DsBadgeVariant }>(() => statutBadge(this.demande()));
   protected readonly showPrices = computed(() => this.demande().totalEstime !== undefined);
 

@@ -50,3 +50,7 @@
   overflow-y: auto;
   padding: var(--space-5);
 }
+// A side panel is open: the page behind does not scroll (one scrollbar, the panel's own).
+html.scroll-locked {
+  overflow: hidden;
+}

@@ -1,6 +1,13 @@
-import { Component, DestroyRef, ElementRef, HostListener, booleanAttribute, effect, inject, input, output } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, booleanAttribute, effect, inject, input, output, untracked } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+
+/** Panels open at once: the page behind stays still (no second scrollbar) until the last one closes. */
+let panneauxOuverts = 0;
+const verrouillerPage = (verrouiller: boolean): void => {
+  panneauxOuverts = Math.max(0, panneauxOuverts + (verrouiller ? 1 : -1));
+  document.documentElement.classList.toggle('scroll-locked', panneauxOuverts > 0);
+};
 
 /**
  * Generic slide-over panel — backdrop + panel sliding in from the right,
@@ -36,10 +43,24 @@ export class PreviewDrawerComponent {
   /** Panels opened from inside this one: what is typed in them is lost with this one. */
   private readonly parent = inject(PreviewDrawerComponent, { optional: true, skipSelf: true });
   private readonly enfants = new Set<PreviewDrawerComponent>();
+  private verrouille = false;
+
+  /** Locks (or frees) the page behind once per panel, whatever the number of times it is told. */
+  private verrouillage(ouvert: boolean): boolean {
+    if (ouvert !== this.verrouille) verrouillerPage(ouvert);
+    return ouvert;
+  }
 
   constructor() {
     this.parent?.enfants.add(this);
-    inject(DestroyRef).onDestroy(() => this.parent?.enfants.delete(this));
+    inject(DestroyRef).onDestroy(() => {
+      this.parent?.enfants.delete(this);
+      this.verrouille = this.verrouillage(false);
+    });
+    effect(() => {
+      const ouvert = this.open();
+      untracked(() => (this.verrouille = this.verrouillage(ouvert)));
+    });
     // A panel that closes (or shows something else) starts again from nothing typed.
     effect(() => {
       this.open();
