@@ -108,7 +108,7 @@
     <section class="attente" [class.attente--late]="w.enRetard" aria-labelledby="attente-titre">
       <div class="attente__head">
         <h2 class="attente__titre" id="attente-titre">En attente de la réponse de {{ w.vers ?? 'son destinataire' }}</h2>
-        @if (w.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
+        @if (w.enRetard) { <ds-badge variant="warning">Sans réponse depuis {{ retardHeures }} h</ds-badge> }
       </div>
       <p class="attente__trajet">{{ w.de ?? 'Stock du projet' }} → {{ w.vers ?? 'Stock du projet' }}</p>
       @if (proposition(); as p) {

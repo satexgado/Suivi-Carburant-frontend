@@ -1,4 +1,5 @@
 import { Materiel, Mouvement } from '../../../core/models/achats/materiel.model';
+import { DsBadgeVariant } from '../../../design-system/ui/ds-badge/ds-badge.component';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -57,3 +58,11 @@ export function uniteAccordee(unite: string, quantite: number): string {
   if (quantite <= 1 || /[sx]$/.test(unite)) return unite;
   return unite.endsWith('eau') ? `${unite}x` : `${unite}s`;
 }
+
+/** The colour of a piece's state, the same on every screen: bon → vert, moyen → orange, mauvais → rouge, unknown → neutre. */
+export function etatVariant(etat: string | null | undefined): DsBadgeVariant {
+  return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : etat === 'mauvais' ? 'danger' : 'neutral';
+}
+
+/** Hours after which a hand-over without an answer is « en retard ». Mirrors `AchatMouvement::RETARD_HEURES` on the server, which decides `enRetard`. */
+export const RETARD_HEURES = 48;

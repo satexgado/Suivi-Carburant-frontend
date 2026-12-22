@@ -60,7 +60,7 @@
   cursor: pointer;
   &--on { border-color: var(--color-accent); background: var(--color-accent-tint); font-weight: var(--font-weight-semibold); }
 }
-.eq-filtres__alerte { min-width: 1.25rem; padding: 0 6px; border-radius: 999px; background: var(--color-danger); color: #fff; font-size: var(--text-xs); font-weight: var(--font-weight-semibold); text-align: center; }
+.eq-filtres__alerte { min-width: 1.25rem; padding: 0 6px; border-radius: 999px; background: var(--color-danger); color: var(--color-on-danger, #fff); font-size: var(--text-xs); font-weight: var(--font-weight-semibold); text-align: center; }
 .eq-filtres__resultat { margin-left: auto; }
 .eq-actifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .eq-actifs__chip { background: var(--color-accent-tint); border-color: var(--color-accent); color: var(--color-accent); }

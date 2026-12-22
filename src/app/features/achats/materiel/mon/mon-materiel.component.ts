@@ -1,3 +1,4 @@
+import { etatVariant, RETARD_HEURES } from '../materiel.util';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApercuService } from '../../apercu/apercu.service';
@@ -11,7 +12,7 @@ import { FichierService } from '../../../fichiers/data/fichier.service';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { Materiel, MonMateriel, Mouvement, StockLigne } from '../../../../core/models/achats/materiel.model';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/image-lightbox.component';
@@ -69,7 +70,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
 
   private note(offres: Mouvement[], sinon: string): string {
     const retard = offres.filter((m) => m.enRetard).length;
-    return retard > 0 ? `${retard} sans réponse depuis 48 h` : sinon;
+    return retard > 0 ? `${retard} sans réponse depuis ${RETARD_HEURES} h` : sinon;
   }
 
   /** « 7 pièces et 2 consommables », only when both kinds are there. */
@@ -162,9 +163,8 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
     return `il y a ${days} jours`;
   }
 
-  protected etatVariant(etat: string): DsBadgeVariant {
-    return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : 'danger';
-  }
+  protected readonly etatVariant = etatVariant;
+  protected readonly retardHeures = RETARD_HEURES;
 
   protected open(cible: TransfertCible, materiel: Materiel | null, stock: StockLigne | null): void {
     this.form.set({ cible, materiel, stock });

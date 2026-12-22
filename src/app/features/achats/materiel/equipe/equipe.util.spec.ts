@@ -17,7 +17,7 @@ function piece(id: number, over: Partial<PieceEquipe> = {}): PieceEquipe {
     statut: 'en_service',
     garantie: null,
     mouvementEnAttente: null,
-    can: { signalerEtat: true, envoyerEnReparation: false, modifierGarantie: false, reaffecter: true, recuperer: true },
+    can: { signalerEtat: true, envoyerEnReparation: false, modifierGarantie: false, reaffecter: true, recuperer: true, voirFiche: true },
     ...over,
   };
 }
@@ -105,5 +105,17 @@ describe('equipe.util', () => {
     expect(pluriel('Perceuse', 1)).toBe('Perceuse');
     expect(pluriel('Gants', 2)).toBe('Gants');
     expect(pluriel('Multimètre numérique', 2)).toBe('Multimètre numérique');
+  });
+
+  it('follows the table of cases shared with the server and the PDF (EquipeMaterielTest)', () => {
+    const attente = { id: 9, type: 'transfert', vers: 'Moussa', enRetard: false } as PieceEquipe['mouvementEnAttente'];
+    const cas: [Partial<PieceEquipe>, boolean][] = [
+      [{ etat: 'bon', statut: 'en_service' }, false],
+      [{ etat: 'moyen', statut: 'en_service' }, false],
+      [{ etat: 'mauvais', statut: 'en_service' }, true],
+      [{ etat: 'bon', statut: 'reparation' }, true],
+      [{ etat: 'bon', statut: 'en_service', mouvementEnAttente: attente }, true],
+    ];
+    for (const [over, attendu] of cas) expect(aSurveiller(piece(1, over))).toBe(attendu);
   });
 });

@@ -1,3 +1,4 @@
+import { etatVariant, RETARD_HEURES } from '../../materiel.util';
 import { Component, OnDestroy, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MaterielService } from '../../materiel.service';
@@ -5,7 +6,7 @@ import { FichierService } from '../../../../fichiers/data/fichier.service';
 import { downloadBlob } from '../../../../../core/utils/download-blob.util';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { Mouvement } from '../../../../../core/models/achats/materiel.model';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../../design-system/ui/ds-badge/ds-badge.component';
 import { ImageLightboxComponent } from '../../../../../shared/ui/image-lightbox/image-lightbox.component';
 import { initials } from '../../transfert-drawer/transfert-drawer.component';
 
@@ -78,9 +79,8 @@ export class EntrantsListComponent implements OnDestroy {
     });
   }
 
-  protected etatVariant(etat: string): DsBadgeVariant {
-    return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : 'danger';
-  }
+  protected readonly etatVariant = etatVariant;
+  protected readonly retardHeures = RETARD_HEURES;
 
   protected initialsOf(name: string | null): string {
     return initials(name ?? '?');

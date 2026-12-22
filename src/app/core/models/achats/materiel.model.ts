@@ -121,7 +121,6 @@ export interface StockLigne {
 export interface MonMateriel {
   pieces: Materiel[];
   /** Pieces I handed over and that are still with the person who got them (only for who may report a state). */
-  confies: Materiel[];
   stocks: StockLigne[];
   /** The sites offered by « Déclarer une utilisation ». */
   sites?: SiteOption[];
@@ -143,7 +142,7 @@ export interface InventaireResponse {
 
 export interface InventaireFilters {
   search?: string;
-  statut?: '' | MaterielStatut;
+  statut?: '' | 'actif' | MaterielStatut;
   /** Warranty still running, ending within 30 days, or over. */
   garantie?: '' | 'sous_garantie' | 'bientot' | 'expiree';
   etat?: '' | MaterielEtat;

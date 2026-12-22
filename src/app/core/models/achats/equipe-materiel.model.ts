@@ -43,6 +43,8 @@ export interface PieceEquipe {
     modifierGarantie: boolean;
     reaffecter: boolean;
     recuperer: boolean;
+    /** La fiche complète n'est lisible qu'avec une permission de vue générale. */
+    voirFiche: boolean;
   };
 }
 

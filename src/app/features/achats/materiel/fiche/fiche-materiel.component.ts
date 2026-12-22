@@ -17,14 +17,14 @@ import { Permission } from '../../../../core/models/auth/permission.enum';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 import { Materiel, MaterielEtat, Mouvement } from '../../../../core/models/achats/materiel.model';
 import { FcfaPipe } from '../../../../shared/pipes/fcfa.pipe';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { DsFilterPopoverComponent } from '../../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { ImageLightboxComponent } from '../../../../shared/ui/image-lightbox/image-lightbox.component';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { MouvementFormComponent, MouvementMode } from '../mouvement-form/mouvement-form.component';
 import { ReparationDrawerComponent, ReparationMode } from '../reparation-drawer/reparation-drawer.component';
-import { MOUVEMENT_ICONE, shortDate } from '../materiel.util';
+import { MOUVEMENT_ICONE, shortDate, etatVariant, RETARD_HEURES } from '../materiel.util';
 
 export const SORTIE_CAUSES = ['Perdue', 'Volée', 'Réformée'] as const;
 export type SortieCause = (typeof SORTIE_CAUSES)[number];
@@ -191,9 +191,8 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected etatVariant(etat: string | null): DsBadgeVariant {
-    return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : etat === 'mauvais' ? 'danger' : 'neutral';
-  }
+  protected readonly etatVariant = etatVariant;
+  protected readonly retardHeures = RETARD_HEURES;
 
   protected shortDate = shortDate;
 

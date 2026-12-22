@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/preview-drawer.component';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 import { Destinataire, Materiel, MonMateriel } from '../../../../core/models/achats/materiel.model';
@@ -13,7 +13,7 @@ import { MaterielService } from '../materiel.service';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { ReparationDrawerComponent, ReparationMode } from '../reparation-drawer/reparation-drawer.component';
 import { TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
-import { shortDate } from '../materiel.util';
+import { shortDate, etatVariant, RETARD_HEURES } from '../materiel.util';
 import {
   PASTILLE_LABEL,
   aSurveiller,
@@ -232,9 +232,8 @@ export class EquipeMaterielComponent implements OnInit {
     return this.data()?.projets.find((p) => p.id === this.projetId())?.nom ?? '';
   }
 
-  protected etatVariant(etat: string): DsBadgeVariant {
-    return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : 'danger';
-  }
+  protected readonly etatVariant = etatVariant;
+  protected readonly retardHeures = RETARD_HEURES;
 
   protected pastilleDe(p: PieceEquipe): Pastille {
     return pastille(p);

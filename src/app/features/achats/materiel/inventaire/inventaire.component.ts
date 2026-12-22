@@ -13,7 +13,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { Permission } from '../../../../core/models/auth/permission.enum';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
 import { Destinataire, InventaireFilters, InventaireResponse, Materiel, Mouvement, SiteOption, StockLigne, TableauMateriel } from '../../../../core/models/achats/materiel.model';
-import { DsBadgeComponent, DsBadgeVariant } from '../../../../design-system/ui/ds-badge/ds-badge.component';
+import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { DsCardComponent } from '../../../../design-system/ui/ds-card/ds-card.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { DsFilterPopoverComponent } from '../../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
@@ -22,7 +22,7 @@ import { PaginationMeta } from '../../../../core/models/common/pagination.model'
 import { MouvementFormComponent } from '../mouvement-form/mouvement-form.component';
 import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { dernierMouvementLabel, sansReponseLabel } from '../materiel.util';
+import { dernierMouvementLabel, sansReponseLabel, etatVariant, RETARD_HEURES } from '../materiel.util';
 import { uniteAccordee } from '../materiel.util';
 
 type Onglet = 'unite' | 'consommables' | 'attente';
@@ -126,7 +126,7 @@ export class InventaireComponent implements OnInit {
   private filters(): InventaireFilters {
     return {
       search: this.search().trim(),
-      statut: this.horsService() ? 'hors_service' : this.enReparation() ? 'reparation' : this.garantieBientot() ? '' : 'en_service',
+      statut: this.horsService() ? 'hors_service' : this.enReparation() ? 'reparation' : this.garantieBientot() ? '' : this.etat() === 'mauvais' ? 'actif' : 'en_service',
       garantie: this.garantieBientot() ? 'bientot' : '',
       etat: this.etat(),
       projet_id: this.projetId(),
@@ -298,9 +298,8 @@ export class InventaireComponent implements OnInit {
     this.loadTableau();
   }
 
-  protected etatVariant(etat: string): DsBadgeVariant {
-    return etat === 'bon' ? 'success' : etat === 'moyen' ? 'warning' : 'danger';
-  }
+  protected readonly etatVariant = etatVariant;
+  protected readonly retardHeures = RETARD_HEURES;
 
   protected exportXlsx(): void {
     this.exporting.set(true);

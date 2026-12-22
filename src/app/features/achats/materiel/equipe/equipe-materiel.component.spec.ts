@@ -23,7 +23,7 @@ function piece(id: number, over: Partial<PieceEquipe> = {}): PieceEquipe {
     statut: 'en_service',
     garantie: null,
     mouvementEnAttente: null,
-    can: { signalerEtat: true, envoyerEnReparation: false, modifierGarantie: false, reaffecter: true, recuperer: true },
+    can: { signalerEtat: true, envoyerEnReparation: false, modifierGarantie: false, reaffecter: true, recuperer: true, voirFiche: true },
     ...over,
   };
 }
@@ -50,8 +50,9 @@ describe('EquipeMaterielComponent', () => {
       equipePdf: vi.fn(() => of(new Blob(['%PDF']))),
       destinataires: vi.fn(() => of({ data: [{ id: 10, name: 'Awa' }, { id: 12, name: 'Fatou' }] })),
       recuperer: vi.fn(() => of({})),
+      repondre: vi.fn(() => of({})),
       reaffecter: vi.fn(() => of({})),
-      mon: vi.fn(() => of({ pieces: [], confies: [], stocks: [], entrants: [], sortants: [] })),
+      mon: vi.fn(() => of({ pieces: [], stocks: [], entrants: [], sortants: [] })),
     };
     notifications = { success: vi.fn() };
     TestBed.configureTestingModule({
@@ -176,5 +177,51 @@ describe('EquipeMaterielComponent', () => {
     const sous = { statut: 'sous_garantie', joursRestants: 30, bientot: false } as never;
     expect(c['garantieJouable'](piece(1, { garantie: sous }))).toBe(false);
     expect(c['garantieJouable'](piece(1, { garantie: sous, can: { ...piece(1).can, envoyerEnReparation: true } }))).toBe(true);
+  });
+
+  describe('answering in the place of the holder', () => {
+    const propose = (peutRepondre: boolean) => ({ id: 7, type: 'transfert' as const, libelle: 'Perceuse', quantite: null, versId: 10, depuis: '2026-12-20', enRetard: false, peutRepondre, projet: null });
+
+    it('accepts in one tap and confirms', () => {
+      const { c, fixture } = build({ ...DATA, proposes: [propose(true)] });
+      c['ouvrir'](10, 'perceuse', 'Perceuse');
+      fixture.detectChanges();
+      c['repondre'](7, true);
+      expect(service['repondre']).toHaveBeenCalledWith(7, true, null);
+      expect(notifications.success).toHaveBeenCalledWith('Accepté à sa place.');
+    });
+
+    it('refuses only with a reason', () => {
+      const { c, fixture } = build({ ...DATA, proposes: [propose(true)] });
+      c['ouvrir'](10, 'perceuse', 'Perceuse');
+      fixture.detectChanges();
+      c['ouvrirRefus'](7);
+      c['repondre'](7, false);
+      expect(service['repondre']).not.toHaveBeenCalled();
+      c['motifRefus'].set('  Déjà reparti  ');
+      c['repondre'](7, false);
+      expect(service['repondre']).toHaveBeenCalledWith(7, false, 'Déjà reparti');
+      expect(notifications.success).toHaveBeenCalledWith('Refusé à sa place.');
+    });
+
+    it('shows the buttons only to who may answer', () => {
+      for (const [peut, attendu] of [[true, true], [false, false]] as const) {
+        TestBed.resetTestingModule();
+        const { c, fixture, el } = build({ ...DATA, proposes: [propose(peut)] });
+        c['ouvrir'](10, 'perceuse', 'Perceuse');
+        fixture.detectChanges();
+        expect(el.textContent?.includes('Accepter à sa place')).toBe(attendu);
+      }
+    });
+  });
+
+  it('links a piece to its sheet only when the sheet may be opened', () => {
+    const fermee = { ...DATA, pieces: DATA.pieces.map((p) => ({ ...p, can: { ...p.can, voirFiche: false } })) };
+    const { c, fixture, el } = build(fermee);
+    c['ouvrir'](10, 'perceuse', 'Perceuse');
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.eq-piece a.code')).toHaveLength(0);
+    expect(el.querySelectorAll('.eq-piece span.code').length).toBeGreaterThan(0);
+    expect(el.textContent).not.toContain('Voir sa fiche complète');
   });
 });

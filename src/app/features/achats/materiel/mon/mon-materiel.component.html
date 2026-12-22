@@ -72,7 +72,7 @@
               <div class="in-card__muted">{{ m.type === 'remise' ? 'Remise proposée' : 'Transfert proposé' }} à <strong>{{ m.vers }}</strong>@if (m.versRole) { <span> ({{ m.versRole }})</span> } · {{ since(m.createdAt) }}</div>
               @if (m.enRetard || m.etatPiece || m.projet) {
                 <div class="in-card__facts">
-                  @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
+                  @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis {{ retardHeures }} h</ds-badge> }
                   @if (m.etatPiece) { <ds-badge [variant]="etatVariant(m.etatPiece)">{{ m.etatPieceLabel }}</ds-badge> }
                   @if (m.projet) { <span class="in-card__muted">Projet {{ m.projet }}</span> }
                 </div>

@@ -83,7 +83,7 @@
   @if (onglet() === 'unite') {
     <div class="chips" appScrollHint>
       @if (tableau(); as t) {
-        <button type="button" class="chip chip--warn" [class.chip--on]="sansReponse()" [attr.aria-pressed]="sansReponse()" (click)="toggleSansReponse()">Sans réponse 48 h · {{ t.mouvements.enRetard }}</button>
+        <button type="button" class="chip chip--warn" [class.chip--on]="sansReponse()" [attr.aria-pressed]="sansReponse()" (click)="toggleSansReponse()">Sans réponse {{ retardHeures }} h · {{ t.mouvements.enRetard }}</button>
         <button type="button" class="chip" [class.chip--on]="enReparation()" [attr.aria-pressed]="enReparation()" (click)="toggleReparation()">En réparation · {{ t.parc.enReparation ?? 0 }}</button>
         <button type="button" class="chip chip--warn" [class.chip--on]="garantieBientot()" [attr.aria-pressed]="garantieBientot()" (click)="toggleGarantie()">Garantie &lt; 30 j · {{ t.parc.garantieBientotFinie ?? 0 }}</button>
         <button type="button" class="chip" [class.chip--on]="horsService()" [attr.aria-pressed]="horsService()" (click)="toggleHorsService()">Hors service · {{ t.parc.horsService }}</button>
@@ -164,7 +164,7 @@
                 <strong>{{ m.libelle }}</strong>
                 @if (m.materielCode) { <span class="mono">{{ m.materielCode }}</span> }
                 @if (m.quantite) { <span class="text-sm">× {{ m.quantite }}</span> }
-                @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis 48 h</ds-badge> }
+                @if (m.enRetard) { <ds-badge variant="warning">Sans réponse depuis {{ retardHeures }} h</ds-badge> }
               </div>
               <div class="attente__trajet text-sm">{{ m.de ?? 'Stock du projet' }} → {{ m.vers }}</div>
               <div class="text-xs muted">@if (m.projet) { {{ m.projet }} · }proposé le {{ m.createdAt | date: 'd MMM y' }} par {{ m.auteur }}</div>

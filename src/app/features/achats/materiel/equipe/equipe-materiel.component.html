@@ -2,7 +2,7 @@
   <header class="eq-head">
     <div class="eq-head__titre">
       <h1 class="text-3xl">Matériel par équipe</h1>
-      <p class="text-sm muted">Ce que détiennent les membres des équipes que vous dirigez.</p>
+      <p class="text-sm muted">Ce que détiennent les membres de vos équipes.</p>
     </div>
     @if (data() && !aucuneEquipe()) {
       <div class="eq-head__actions">
@@ -241,7 +241,7 @@
     </p>
 
     @for (o of proposesCellule(); track o.id) {
-      <p class="eq-banniere" [class.eq-banniere--retard]="o.enRetard"><i class="fas fa-hourglass-half" aria-hidden="true"></i> « {{ o.libelle }} » proposé, sans réponse{{ o.enRetard ? ' depuis plus de 48 h' : '' }}.</p>
+      <p class="eq-banniere" [class.eq-banniere--retard]="o.enRetard"><i class="fas fa-hourglass-half" aria-hidden="true"></i> « {{ o.libelle }} » proposé, sans réponse{{ o.enRetard ? ' depuis plus de ' + retardHeures + ' h' : '' }}.</p>
       @if (o.peutRepondre) {
         <div class="eq-reponse">
           @if (refus() === o.id) {
@@ -259,14 +259,14 @@
         <li class="eq-piece">
           <div class="eq-piece__tete">
             <span class="eq-dot eq-dot--{{ pastilleDe(p) }}" aria-hidden="true"></span>
-            <a class="code" [appApercuPiece]="p.id">{{ p.code }}</a>
+            @if (p.can.voirFiche) { <a class="code" [appApercuPiece]="p.id">{{ p.code }}</a> } @else { <span class="code">{{ p.code }}</span> }
             <ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>
             @if (p.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }
           </div>
           <div class="text-xs muted">@if (p.projet) { Projet {{ p.projet.nom }} }@if (garantieTexte(p); as g) { · {{ g }} }@if (p.recuLe) { · Reçu le {{ shortDate(p.recuLe) }} }</div>
           @if (p.mouvementEnAttente; as m) {
             <p class="eq-banniere" [class.eq-banniere--retard]="m.enRetard"><i class="fas fa-hourglass-half" aria-hidden="true"></i>
-              @if (m.type === 'recuperation') { Reprise demandée, sans réponse } @else { Proposée à {{ m.vers ?? 'une personne' }}, sans réponse }{{ m.enRetard ? ' depuis plus de 48 h' : '' }}.</p>
+              @if (m.type === 'recuperation') { Reprise demandée, sans réponse } @else { Proposée à {{ m.vers ?? 'une personne' }}, sans réponse }{{ m.enRetard ? ' depuis plus de ' + retardHeures + ' h' : '' }}.</p>
           }
           <div class="eq-actions">
             @if (p.can.signalerEtat) {
@@ -275,10 +275,12 @@
             }
             @if (garantieJouable(p)) { <button type="button" class="btn btn--secondary btn--sm" (click)="faireJouerGarantie(p)">Faire jouer la garantie</button> }
             @if (p.can.recuperer) { <button type="button" class="btn btn--secondary btn--sm" (click)="demanderRecuperation(p)">Récupérer</button> }
-            <details class="eq-plus">
-              <summary class="btn btn--secondary btn--sm" aria-label="Autres actions">⋯</summary>
-              <div class="eq-plus__panneau"><a class="eq-plus__lien" [appApercuPiece]="p.id">Voir sa fiche complète</a></div>
-            </details>
+            @if (p.can.voirFiche) {
+              <details class="eq-plus">
+                <summary class="btn btn--secondary btn--sm" aria-label="Autres actions">⋯</summary>
+                <div class="eq-plus__panneau"><a class="eq-plus__lien" [appApercuPiece]="p.id">Voir sa fiche complète</a></div>
+              </details>
+            }
           </div>
           @if (recuperationPour() === p.id) {
             <div class="eq-recup">

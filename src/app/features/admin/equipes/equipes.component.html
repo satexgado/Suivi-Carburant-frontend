@@ -414,8 +414,8 @@
       </label>
 
       <fieldset class="eq-membres">
-        <legend class="text-sm eq-champ__label">Membres ({{ membreIds().size }})</legend>
-        <input type="search" class="input" name="recherche" placeholder="Chercher une personne" aria-label="Chercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+        <legend class="text-sm eq-champ__label">Membres ({{ membreIds().size }} sur 200 au plus)</legend>
+        <input type="search" class="input" name="recherche" placeholder="Rechercher une personne" aria-label="Rechercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
         <ul class="eq-membres__liste">
           @for (p of personnesVisiblesForm(); track p.id) {
             <li>
