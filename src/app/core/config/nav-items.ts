@@ -159,7 +159,7 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     section: 'achats',
   },
   {
-    label: 'Mon équipe',
+    label: 'Matériel par équipe',
     route: '/achats/mon-materiel/equipe',
     icon: 'fas fa-users',
     permissions: [Permission.MaterielEtat],

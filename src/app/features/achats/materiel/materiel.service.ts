@@ -18,7 +18,7 @@ export class MaterielService {
     return this.http.get<MonMateriel>(`${this.base}/mon`).pipe(tap((m) => this.aRepondre.set(m.entrants.length)));
   }
 
-  /** « Mon équipe »: what the members of the teams I lead hold. The same filters give the PDF. */
+  /** « Matériel par équipe »: what the members of the teams I lead hold. The same filters give the PDF. */
   equipe(filters: EquipeFilters = {}): Observable<EquipeMateriel> {
     return this.http.get<EquipeMateriel>(`${this.base}/equipe`, { params: this.equipeParams(filters) });
   }

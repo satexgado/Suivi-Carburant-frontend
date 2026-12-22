@@ -64,7 +64,7 @@ export const ACHATS_ROUTES: Routes = [
     path: 'mon-materiel/equipe',
     loadComponent: () => import('./materiel/equipe/equipe-materiel.component').then((m) => m.EquipeMaterielComponent),
     canActivate: [permissionGuard],
-    data: { title: 'Mon équipe', permissions: [Permission.MaterielEtat] },
+    data: { title: 'Matériel par équipe', permissions: [Permission.MaterielEtat] },
   },
   {
     path: 'mon-materiel',

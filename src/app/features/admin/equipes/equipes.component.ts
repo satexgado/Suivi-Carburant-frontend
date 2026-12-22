@@ -35,7 +35,7 @@ interface Depot {
 
 /**
  * Administration › Équipes. A team is a named group with a leader and members; a person may be in several. The leader follows the
- * equipment of the members (« Mon équipe »). Only holders of `equipes:gerer` land here — composing a team is what gives the leader
+ * equipment of the members (« Matériel par équipe »). Only holders of `equipes:gerer` land here — composing a team is what gives the leader
  * sight of other people's equipment, so a leader cannot do it for themselves. Three layouts of the same data: « simple » (one card
  * per team), « tableau » (one column per team, drag and drop) and « liste » (one row per person, several at once).
  */

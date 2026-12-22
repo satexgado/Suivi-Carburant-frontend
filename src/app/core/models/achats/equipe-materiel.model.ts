@@ -1,6 +1,6 @@
 import { GarantieMateriel, MouvementType } from './materiel.model';
 
-/** « Mon équipe »: what the members of the teams I lead hold. Names, states, quantities, projects — nothing internal. */
+/** « Matériel par équipe »: what the members of the teams I lead hold. Names, states, quantities, projects — nothing internal. */
 export interface EquipeFilters {
   equipeId?: number | null;
   projetId?: number | null;

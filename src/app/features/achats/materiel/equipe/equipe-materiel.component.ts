@@ -41,7 +41,7 @@ interface Cellule {
 }
 
 /**
- * « Mon équipe » — what the members of the teams I lead hold: pieces followed one by one (a dot per piece, coloured by its state) and
+ * « Matériel par équipe » — what the members of the teams I lead hold: pieces followed one by one (a dot per piece, coloured by its state) and
  * consumables (the quantity left). Desktop: a table person × article; phone: cards « Par personne / Par article ». A cell opens the
  * panel of its pieces, where the leader reports a state, asks for a repair or the warranty, gets a piece back or hands it to somebody
  * else — every move waits for the answer of the person concerned. The list is read-only about prices and notes: none are sent.
