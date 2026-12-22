@@ -6,29 +6,36 @@ import { PreviewDrawerComponent } from '../../../../shared/ui/preview-drawer/pre
 import { DsBadgeComponent } from '../../../../design-system/ui/ds-badge/ds-badge.component';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
-import { Destinataire, Materiel, MonMateriel } from '../../../../core/models/achats/materiel.model';
-import { EquipeMateriel, PieceEquipe } from '../../../../core/models/achats/equipe-materiel.model';
+import { Destinataire, Materiel, MonMateriel, StockLigne } from '../../../../core/models/achats/materiel.model';
+import { ConsommableEquipe, EquipeMateriel, PieceEquipe } from '../../../../core/models/achats/equipe-materiel.model';
 import { ApercuLinkDirective } from '../../apercu/apercu-link.directive';
 import { MaterielService } from '../materiel.service';
 import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
+import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { ReparationDrawerComponent, ReparationMode } from '../reparation-drawer/reparation-drawer.component';
 import { TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
 import { shortDate, etatVariant, RETARD_HEURES } from '../materiel.util';
 import {
   PASTILLE_LABEL,
   aSurveiller,
+  articlesDe,
+  descriptionPastilles,
   cleArticle,
   POINTS_MAX,
   Pastille,
   VueEquipe,
   consommableDe,
   filtrer,
+  nbConsommables,
   pastille,
   pastillesDe,
+  pastillesPersonne,
   piecesDe,
   pluriel,
   proposesDe,
   resumePersonne,
+  sections,
+  SectionEquipe,
   totalConsommable,
   totalPieces,
 } from './equipe.util';
@@ -36,7 +43,8 @@ import {
 /** The cell (a person × an article) whose pieces are shown in the side panel. */
 interface Cellule {
   personneId: number;
-  cle: string;
+  /** The article, or null for everything the person holds (the grouped columns). */
+  cle: string | null;
   libelle: string;
 }
 
@@ -48,7 +56,7 @@ interface Cellule {
  */
 @Component({
   selector: 'app-equipe-materiel',
-  imports: [FormsModule, DsFilterPopoverComponent, LoadErrorComponent, PreviewDrawerComponent, DsBadgeComponent, ApercuLinkDirective, EtatDrawerComponent, ReparationDrawerComponent, TransfertDrawerComponent],
+  imports: [FormsModule, DsFilterPopoverComponent, LoadErrorComponent, PreviewDrawerComponent, DsBadgeComponent, ApercuLinkDirective, EtatDrawerComponent, ReparationDrawerComponent, TransfertDrawerComponent, UtilisationDrawerComponent],
   templateUrl: './equipe-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './equipe-materiel.component.scss'],
 })
@@ -65,20 +73,44 @@ export class EquipeMaterielComponent implements OnInit {
   protected readonly projetId = signal<number | null>(null);
   protected readonly surveiller = signal(false);
   protected readonly recherche = signal('');
+  protected readonly articleCle = signal<string | null>(null);
   /** Phone cards folded or unfolded by hand; absent = the default (a short list is open, a long one is folded). */
   protected readonly depliees = signal<Record<string, boolean>>({});
   /** Phone only: the cards by person or by article. */
   protected readonly mode = signal<'personne' | 'article'>('personne');
+  /** The grouped columns « Pièces » and « Consommables » open into one column per article. An article filter opens them. */
+  protected readonly piecesDepliees = signal(false);
+  protected readonly consoDepliees = signal(false);
+  protected readonly depliePieces = computed(() => this.piecesDepliees() || this.articleCle() !== null);
+  protected readonly deplieConso = computed(() => this.consoDepliees() || this.articleCle() !== null);
+  /** Teams folded by hand (several teams led). A content filter opens them all: nothing important stays hidden. */
+  protected readonly equipesRepliees = signal<Record<number, boolean>>({});
+  protected readonly filtreContenu = computed(() => this.surveiller() || this.articleCle() !== null || this.recherche().trim() !== '');
 
   protected readonly vue = computed<VueEquipe | null>(() => {
     const d = this.data();
-    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: this.surveiller(), recherche: this.recherche() }) : null;
+    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: this.surveiller(), recherche: this.recherche(), articleCle: this.articleCle() }) : null;
   });
-  protected readonly nbFiltres = computed(() => (this.equipeId() !== null ? 1 : 0) + (this.projetId() !== null ? 1 : 0));
+  protected readonly groupes = computed<SectionEquipe[]>(() => {
+    const d = this.data();
+    const v = this.vue();
+    return d && v ? sections(d, v, d.equipes.length > 1 && this.equipeId() === null) : [];
+  });
+  protected readonly plusieursEquipes = computed(() => this.groupes().some((g) => g.equipe !== null));
+  protected readonly toutReplie = computed(() => this.groupes().every((g) => g.equipe === null || !!this.equipesRepliees()[g.equipe.id]));
+  /** Columns under the team headers: person, to watch, then one or several per group. */
+  protected readonly nbColonnes = computed(() => {
+    const v = this.vue();
+    if (!v) return 2;
+    const n = (colonnes: number, ouvert: boolean) => (colonnes === 0 ? 0 : ouvert ? colonnes : 1);
+    return 2 + n(v.colonnesPieces.length, this.depliePieces()) + n(v.colonnesConsommables.length, this.deplieConso());
+  });
+  protected readonly nbFiltres = computed(() => (this.equipeId() !== null ? 1 : 0) + (this.projetId() !== null ? 1 : 0) + (this.articleCle() !== null ? 1 : 0));
+  protected readonly articles = computed(() => (this.data() ? articlesDe(this.data()!) : []));
   /** The red figure of « À surveiller »: it follows the team, project and search, not the button itself. */
   protected readonly nbSurveiller = computed(() => {
     const d = this.data();
-    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: false, recherche: this.recherche() }).pieces.filter(aSurveiller).length : 0;
+    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: false, recherche: this.recherche(), articleCle: this.articleCle() }).pieces.filter(aSurveiller).length : 0;
   });
   protected readonly resultat = computed(() => {
     const v = this.vue();
@@ -89,11 +121,13 @@ export class EquipeMaterielComponent implements OnInit {
   });
   protected readonly filtresActifs = computed(() => {
     const d = this.data();
-    const liste: { cle: 'equipe' | 'projet' | 'surveiller' | 'recherche'; label: string }[] = [];
+    const liste: { cle: 'equipe' | 'projet' | 'article' | 'surveiller' | 'recherche'; label: string }[] = [];
     const equipe = d?.equipes.find((e) => e.id === this.equipeId());
     if (equipe) liste.push({ cle: 'equipe', label: equipe.nom });
     const projet = d?.projets.find((p) => p.id === this.projetId());
     if (projet) liste.push({ cle: 'projet', label: `Projet ${projet.nom}` });
+    const article = this.articles().find((a) => a.cle === this.articleCle());
+    if (article) liste.push({ cle: 'article', label: article.libelle });
     if (this.surveiller()) liste.push({ cle: 'surveiller', label: 'À surveiller' });
     if (this.recherche().trim()) liste.push({ cle: 'recherche', label: `« ${this.recherche().trim()} »` });
     return liste;
@@ -109,7 +143,16 @@ export class EquipeMaterielComponent implements OnInit {
   protected readonly piecesCellule = computed(() => {
     const c = this.cellule();
     const v = this.vue();
-    return c && v ? piecesDe(v, c.personneId, c.cle) : [];
+    if (!c || !v) return [];
+    const pieces = piecesDe(v, c.personneId, c.cle);
+    // Everything the person holds: grouped by article, then by code.
+    return c.cle === null ? [...pieces].sort((x, y) => x.libelle.localeCompare(y.libelle, 'fr') || x.code.localeCompare(y.code)) : pieces;
+  });
+  /** The consumables of the person, read-only, in the panel of the grouped cells. */
+  protected readonly consommablesCellule = computed(() => {
+    const c = this.cellule();
+    const v = this.vue();
+    return c && c.cle === null && v ? v.consommables.filter((q) => q.personneId === c.personneId) : [];
   });
   protected readonly personneCellule = computed(() => this.data()?.personnes.find((p) => p.id === this.cellule()?.personneId) ?? null);
   protected readonly proposesCellule = computed(() => {
@@ -120,6 +163,7 @@ export class EquipeMaterielComponent implements OnInit {
 
   // Actions on a piece.
   protected readonly etatPour = signal<Materiel | null>(null);
+  protected readonly utilisationPour = signal<StockLigne | null>(null);
   protected readonly reparation = signal<{ materiel: Materiel; mode: ReparationMode } | null>(null);
   protected readonly recuperationPour = signal<number | null>(null);
   protected readonly recuperationMotif = signal('');
@@ -157,7 +201,8 @@ export class EquipeMaterielComponent implements OnInit {
         // A filter pointing at something that no longer exists is dropped.
         if (this.equipeId() && !d.equipes.some((e) => e.id === this.equipeId())) this.equipeId.set(null);
         if (this.projetId() && !d.projets.some((p) => p.id === this.projetId())) this.projetId.set(null);
-        if (this.cellule() && this.piecesCellule().length === 0 && this.proposesCellule().length === 0) this.cellule.set(null);
+        if (this.articleCle() && !articlesDe(d).some((a) => a.cle === this.articleCle())) this.articleCle.set(null);
+        if (this.cellule() && this.piecesCellule().length === 0 && this.proposesCellule().length === 0 && this.consommablesCellule().length === 0) this.cellule.set(null);
       },
       error: () => {
         this.loadFailed.set(true);
@@ -176,6 +221,45 @@ export class EquipeMaterielComponent implements OnInit {
 
   protected piecesDe(personneId: number, cle: string): PieceEquipe[] {
     return piecesDe(this.vue()!, personneId, cle);
+  }
+
+  protected readonly descriptionPastilles = descriptionPastilles;
+
+  protected pastillesPersonne(personneId: number): Pastille[] {
+    return pastillesPersonne(this.vue()!, personneId);
+  }
+
+  protected nbConsommables(personneId: number): number {
+    return nbConsommables(this.vue()!, personneId);
+  }
+
+  // ---- teams folded or open (several teams led) ----
+  protected repliee(g: SectionEquipe): boolean {
+    return g.equipe !== null && !this.filtreContenu() && !!this.equipesRepliees()[g.equipe.id];
+  }
+
+  protected basculerEquipe(id: number): void {
+    this.equipesRepliees.update((r) => ({ ...r, [id]: !r[id] }));
+  }
+
+  protected toutBasculer(): void {
+    const replier = !this.toutReplie();
+    const r: Record<number, boolean> = {};
+    for (const g of this.groupes()) if (g.equipe) r[g.equipe.id] = replier;
+    this.equipesRepliees.set(r);
+  }
+
+  /** « aussi dans B »: the other teams of a person, when the table is split by team. */
+  protected autresEquipes(personneId: number, g: SectionEquipe): string {
+    if (!g.equipe) return '';
+    return (this.data()?.equipes ?? []).filter((e) => e.id !== g.equipe!.id && e.membreIds.includes(personneId)).map((e) => e.nom).join(', ');
+  }
+
+  /** Jumps to the consumables (far to the right of the table) or back to the first column. */
+  protected defiler(zone: HTMLElement, versConsommables: boolean): void {
+    const doux = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cible = versConsommables ? zone.querySelector<HTMLElement>('.eq-groupe--conso') : null;
+    zone.scrollTo({ left: cible ? cible.offsetLeft - 200 : 0, behavior: doux ? 'smooth' : 'auto' });
   }
 
   protected pastillesCase(personneId: number, cle: string): Pastille[] {
@@ -255,9 +339,10 @@ export class EquipeMaterielComponent implements OnInit {
     this.projetId.set(id);
   }
 
-  protected retirerFiltre(cle: 'equipe' | 'projet' | 'surveiller' | 'recherche'): void {
+  protected retirerFiltre(cle: 'equipe' | 'projet' | 'article' | 'surveiller' | 'recherche'): void {
     if (cle === 'equipe') this.equipeId.set(null);
     else if (cle === 'projet') this.projetId.set(null);
+    else if (cle === 'article') this.articleCle.set(null);
     else if (cle === 'surveiller') this.surveiller.set(false);
     else this.recherche.set('');
   }
@@ -265,12 +350,19 @@ export class EquipeMaterielComponent implements OnInit {
   protected toutEffacer(): void {
     this.equipeId.set(null);
     this.projetId.set(null);
+    this.articleCle.set(null);
     this.surveiller.set(false);
     this.recherche.set('');
   }
 
+  protected reinitialiserFiltres(): void {
+    this.equipeId.set(null);
+    this.projetId.set(null);
+    this.articleCle.set(null);
+  }
+
   // ---- panel of a cell ----
-  protected ouvrir(personneId: number, cle: string, libelle: string): void {
+  protected ouvrir(personneId: number, cle: string | null, libelle: string): void {
     this.recuperationPour.set(null);
     this.reaffecterVers.set(null);
     this.reaffecterPiece.set(null);
@@ -284,13 +376,28 @@ export class EquipeMaterielComponent implements OnInit {
   protected titrePanneau(): string {
     const c = this.cellule();
     const n = this.piecesCellule().length || this.proposesCellule().length;
-    return c ? `${pluriel(c.libelle, n)} chez ${this.personneCellule()?.name ?? '—'}` : '';
+    const nom = this.personneCellule()?.name ?? '—';
+    return !c ? '' : c.cle === null ? `Matériel chez ${nom}` : `${pluriel(c.libelle, n)} chez ${nom}`;
   }
 
   // ---- actions on a piece ----
   /** Built from the lean line of the team list: the drawers only read the code, the label, the holder, the state and the warranty. */
   protected enMateriel(p: PieceEquipe, etat?: Materiel['etat']): Materiel {
     return { ...p, etat: etat ?? p.etat } as unknown as Materiel;
+  }
+
+  /** The consumable of a member, as the drawer « Déclarer une utilisation » wants it (declared in the holder's place). */
+  protected declarer(q: ConsommableEquipe): void {
+    this.utilisationPour.set({
+      id: q.id, libelle: q.libelle, unite: q.unite, quantite: q.quantite, projet: q.projet,
+      detenteur: { id: q.personneId, name: this.data()?.personnes.find((p) => p.id === q.personneId)?.name ?? '' },
+      enStock: false, code: null,
+    });
+  }
+
+  protected utilisationEnregistree(): void {
+    this.utilisationPour.set(null);
+    this.reload();
   }
 
   protected signaler(p: PieceEquipe, etat?: Materiel['etat']): void {

@@ -6,7 +6,7 @@
     </div>
     @if (data() && !aucuneEquipe()) {
       <div class="eq-head__actions">
-        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="telecharger()"><i class="fas fa-file-pdf" aria-hidden="true"></i> Télécharger la liste (PDF)</button>
+        <button type="button" class="btn btn--secondary eq-pdf" aria-label="Télécharger la liste (PDF)" [disabled]="busy()" (click)="telecharger()"><i class="fas fa-file-pdf" aria-hidden="true"></i> <span class="eq-pdf__texte">Télécharger la liste (PDF)</span></button>
         <button type="button" class="btn btn--primary eq-confier" (click)="ouvrirConfier()"><i class="fas fa-plus" aria-hidden="true"></i> Confier une pièce</button>
       </div>
     }
@@ -32,7 +32,7 @@
             <input type="search" placeholder="Rechercher une personne" aria-label="Rechercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" name="recherche" />
           </label>
         }
-        @if (data()!.equipes.length > 1 || data()!.projets.length > 0) {
+        @if (data()!.equipes.length > 1 || data()!.projets.length > 0 || articles().length > 1) {
           <ds-filter-popover [activeCount]="nbFiltres()" align="start" panelWidth="280px">
             @if (data()!.equipes.length > 1) {
               <div class="filters__field">
@@ -56,8 +56,19 @@
                 </select>
               </div>
             }
+            @if (articles().length > 1) {
+              <div class="filters__field">
+                <label for="eq-filtre-article">Article</label>
+                <select id="eq-filtre-article" [ngModel]="articleCle()" (ngModelChange)="articleCle.set($event)" name="article">
+                  <option [ngValue]="null">Tous les articles</option>
+                  @for (a of articles(); track a.cle) {
+                    <option [ngValue]="a.cle">{{ a.libelle }}</option>
+                  }
+                </select>
+              </div>
+            }
             @if (nbFiltres() > 0) {
-              <button type="button" class="filters__clear" (click)="equipeId.set(null); projetId.set(null)">Réinitialiser</button>
+              <button type="button" class="filters__clear" (click)="reinitialiserFiltres()">Réinitialiser</button>
             }
           </ds-filter-popover>
         }
@@ -65,6 +76,7 @@
           À surveiller <span class="eq-filtres__alerte">{{ nbSurveiller() }}</span>
         </button>
         <span class="eq-filtres__resultat text-sm muted" role="status">{{ resultat() }}</span>
+        @if (plusieursEquipes() && !filtreContenu()) { <button type="button" class="eq-actifs__effacer" (click)="toutBasculer()">{{ toutReplie() ? 'Tout déplier' : 'Tout replier' }}</button> }
       </div>
       @if (filtresActifs().length > 0) {
         <div class="eq-actifs">
@@ -85,66 +97,128 @@
       }
     </ul>
 
-    @if (v.personnes.length === 0) {
+    @if (v.personnes.length === 0 && !surveiller() && !articleCle()) {
       <div class="eq-vide eq-vide--filtre">
         <h2 class="text-lg">Personne ne correspond</h2>
         <p class="text-sm muted">Aucun membre ne s’appelle « {{ recherche() }} » dans ces équipes.</p>
       </div>
     } @else if (rienDuTout()) {
       <div class="eq-vide eq-vide--filtre">
-        <h2 class="text-lg">{{ surveiller() ? 'Rien à surveiller' : 'Aucun matériel' }}</h2>
-        <p class="text-sm muted">{{ surveiller() ? 'Aucune pièce en mauvais état, en réparation ou sans réponse avec ces filtres.' : 'Les personnes de ces équipes ne détiennent rien pour le moment.' }}</p>
+        <h2 class="text-lg">{{ surveiller() ? 'Rien à surveiller' : articleCle() ? 'Aucun article correspondant' : 'Aucun matériel' }}</h2>
+        <p class="text-sm muted">{{ surveiller() ? 'Aucune pièce en mauvais état, en réparation ou sans réponse avec ces filtres.' : articleCle() ? 'Personne ne détient cet article avec ces filtres.' : 'Les personnes de ces équipes ne détiennent rien pour le moment.' }}</p>
       </div>
     } @else {
-      <!-- Desktop: person × article -->
+      <!-- Desktop: person × group (« Pièces », « Consommables »), each opening into one column per article -->
       <div class="eq-bureau">
-        <div class="eq-table-wrap">
+        <div class="eq-table-wrap" #zone>
           <table class="eq-table">
             <thead>
               <tr class="eq-table__groupes">
                 <th rowspan="2" scope="col" class="eq-table__personne">Personne</th>
-                @if (v.colonnesPieces.length > 0) { <th scope="colgroup" [attr.colspan]="v.colonnesPieces.length" class="eq-groupe"><span class="eq-groupe__texte">Pièces suivies une par une</span></th> }
-                @if (v.colonnesConsommables.length > 0) { <th scope="colgroup" [attr.colspan]="v.colonnesConsommables.length" class="eq-groupe eq-groupe--conso"><span class="eq-groupe__texte">Consommables (quantité restante)</span></th> }
+                <th rowspan="2" scope="col" class="eq-col eq-col--alerte">À surveiller</th>
+                @if (v.colonnesPieces.length > 0) {
+                  <th scope="colgroup" [attr.colspan]="depliePieces() ? v.colonnesPieces.length : null" [attr.rowspan]="depliePieces() ? null : 2" class="eq-groupe">
+                    <span class="eq-groupe__texte">
+                      <button type="button" class="eq-bascule" [attr.aria-expanded]="depliePieces()" [disabled]="articleCle() !== null" (click)="piecesDepliees.set(!piecesDepliees())"><i class="fas" [class.fa-chevron-down]="depliePieces()" [class.fa-chevron-right]="!depliePieces()" aria-hidden="true"></i> {{ depliePieces() ? 'Pièces suivies une par une' : 'Pièces' }}</button>
+                      @if (depliePieces() && v.colonnesConsommables.length > 0) { <button type="button" class="eq-aller" (click)="defiler(zone, true)">Consommables <i class="fas fa-arrow-right" aria-hidden="true"></i></button> }
+                    </span>
+                  </th>
+                }
+                @if (v.colonnesConsommables.length > 0) {
+                  <th scope="colgroup" [attr.colspan]="deplieConso() ? v.colonnesConsommables.length : null" [attr.rowspan]="deplieConso() ? null : 2" class="eq-groupe eq-groupe--conso">
+                    <span class="eq-groupe__texte">
+                      @if (depliePieces()) { <button type="button" class="eq-aller" (click)="defiler(zone, false)"><i class="fas fa-arrow-left" aria-hidden="true"></i> Pièces</button> }
+                      <button type="button" class="eq-bascule" [attr.aria-expanded]="deplieConso()" [disabled]="articleCle() !== null" (click)="consoDepliees.set(!consoDepliees())"><i class="fas" [class.fa-chevron-down]="deplieConso()" [class.fa-chevron-right]="!deplieConso()" aria-hidden="true"></i> {{ deplieConso() ? 'Consommables (quantité restante)' : 'Consommables' }}</button>
+                    </span>
+                  </th>
+                }
               </tr>
               <tr>
-                @for (c of v.colonnesPieces; track c.cle) { <th scope="col" class="eq-col">{{ c.libelle }}</th> }
-                @for (c of v.colonnesConsommables; track c.cle) { <th scope="col" class="eq-col eq-col--conso">{{ c.libelle }}<span class="eq-unite">{{ totalConsommable(c.cle).unite }}</span></th> }
+                @if (depliePieces()) { @for (c of v.colonnesPieces; track c.cle) { <th scope="col" class="eq-col">{{ c.libelle }}</th> } }
+                @if (deplieConso()) { @for (c of v.colonnesConsommables; track c.cle) { <th scope="col" class="eq-col eq-col--conso">{{ c.libelle }}<span class="eq-unite">{{ totalConsommable(c.cle).unite }}</span></th> } }
               </tr>
             </thead>
-            <tbody>
-              @for (p of v.personnes; track p.id) {
-                <tr>
-                  <th scope="row" class="eq-table__personne">
-                    <div class="eq-pers">
-                      <span class="eq-avatar" aria-hidden="true">{{ initials(p.name) }}</span>
-                      <span class="eq-nom"><strong>{{ p.name }}</strong><span class="text-xs muted">{{ p.role }}</span></span>
-                    </div>
-                  </th>
-                  @for (c of v.colonnesPieces; track c.cle) {
-                    <td class="eq-case">
-                      @if (pastillesCase(p.id, c.cle); as dots) {
-                        @if (dots.length > 0) {
-                          <button type="button" class="eq-case__btn" [class.eq-case__btn--actif]="cellule()?.personneId === p.id && cellule()?.cle === c.cle" (click)="ouvrir(p.id, c.cle, c.libelle)" [attr.aria-label]="c.libelle + ' chez ' + p.name + ' : ' + dots.length">
-                            <span class="eq-dots">@for (d of dots.slice(0, pointsMax); track $index) { <span class="eq-dot eq-dot--{{ d }}" [attr.title]="pastilleLabel[d]"></span> }</span>
-                            <span class="eq-n">{{ dots.length }}</span>
-                          </button>
-                        } @else { <span class="eq-rien" aria-label="Aucune">—</span> }
+            @for (g of groupes(); track g.cle) {
+              <tbody>
+                @if (g.equipe; as e) {
+                  <tr class="eq-equipe">
+                    <th scope="rowgroup" [attr.colspan]="nbColonnes()">
+                      <button type="button" class="eq-carte__tete" [attr.aria-expanded]="!repliee(g)" (click)="basculerEquipe(e.id)">
+                        <i class="fas fa-chevron-down eq-carte__chevron" [class.eq-carte__chevron--ouvert]="!repliee(g)" aria-hidden="true"></i>
+                        <strong>{{ e.nom }}</strong>
+                        <span class="text-xs muted">{{ g.personnes.length }} personne{{ g.personnes.length > 1 ? 's' : '' }} · {{ g.nbPieces }} pièce{{ g.nbPieces > 1 ? 's' : '' }}</span>
+                        @if (g.nbSurveiller > 0) { <span class="eq-alerte eq-alerte--case" [attr.aria-label]="g.nbSurveiller + ' à surveiller'">{{ g.nbSurveiller }}</span> }
+                      </button>
+                    </th>
+                  </tr>
+                }
+                @if (!repliee(g)) {
+                  @for (p of g.personnes; track p.id) {
+                    <tr>
+                      <th scope="row" class="eq-table__personne">
+                        <div class="eq-pers">
+                          <span class="eq-avatar" aria-hidden="true">{{ initials(p.name) }}</span>
+                          <span class="eq-nom"><strong>{{ p.name }}</strong><span class="text-xs muted" [attr.title]="autresEquipes(p.id, g) ? 'Aussi dans ' + autresEquipes(p.id, g) : null">{{ p.role }}@if (autresEquipes(p.id, g); as autres) { · aussi dans {{ autres }} }</span></span>
+                        </div>
+                      </th>
+                      <td class="eq-case">@if (aSurveillerDe(p.id, null); as n) { <span class="eq-alerte eq-alerte--case" [attr.aria-label]="n + ' à surveiller'">{{ n }}</span> } @else { <span class="eq-rien" aria-label="Aucune">—</span> }</td>
+                      @if (v.colonnesPieces.length > 0) {
+                        @if (depliePieces()) {
+                          @for (c of v.colonnesPieces; track c.cle) {
+                            <td class="eq-case">
+                              @if (pastillesCase(p.id, c.cle); as dots) {
+                                @if (dots.length > 0) {
+                                  <button type="button" class="eq-case__btn" [class.eq-case__btn--actif]="cellule()?.personneId === p.id && cellule()?.cle === c.cle" (click)="ouvrir(p.id, c.cle, c.libelle)" [attr.aria-label]="c.libelle + ' chez ' + p.name + ' : ' + descriptionPastilles(dots)">
+                                    <span class="eq-dots">@for (d of dots.slice(0, pointsMax); track $index) { <span class="eq-dot eq-dot--{{ d }}" [attr.title]="pastilleLabel[d]"></span> }</span>
+                                    <span class="eq-n">{{ dots.length }}</span>
+                                  </button>
+                                } @else { <span class="eq-rien" aria-label="Aucune">—</span> }
+                              }
+                            </td>
+                          }
+                        } @else {
+                          <td class="eq-case">
+                            @if (pastillesPersonne(p.id); as dots) {
+                              @if (dots.length > 0) {
+                                <button type="button" class="eq-case__btn" [class.eq-case__btn--actif]="cellule()?.personneId === p.id && cellule()?.cle === null" (click)="ouvrir(p.id, null, 'Matériel')" [attr.aria-label]="'Pièces chez ' + p.name + ' : ' + descriptionPastilles(dots)">
+                                  <span class="eq-dots">@for (d of dots.slice(0, pointsMax); track $index) { <span class="eq-dot eq-dot--{{ d }}" [attr.title]="pastilleLabel[d]"></span> }</span>
+                                  <span class="eq-n">{{ dots.length }}</span>
+                                </button>
+                              } @else { <span class="eq-rien" aria-label="Aucune">—</span> }
+                            }
+                          </td>
+                        }
                       }
-                    </td>
+                      @if (v.colonnesConsommables.length > 0) {
+                        @if (deplieConso()) {
+                          @for (c of v.colonnesConsommables; track c.cle) {
+                            <td class="eq-case eq-case--conso">
+                              @if (consommable(p.id, c.cle); as q) { <strong [attr.title]="q.quantite + ' ' + q.unite">{{ q.quantite }}</strong> } @else { <span class="eq-rien" aria-label="Aucun">—</span> }
+                            </td>
+                          }
+                        } @else {
+                          <td class="eq-case eq-case--conso">
+                            @if (nbConsommables(p.id); as n) {
+                              <button type="button" class="eq-case__btn" (click)="ouvrir(p.id, null, 'Matériel')" [attr.aria-label]="'Consommables chez ' + p.name + ' : ' + n + (n > 1 ? ' articles' : ' article')"><span class="eq-n">{{ n }} article{{ n > 1 ? 's' : '' }}</span></button>
+                            } @else { <span class="eq-rien" aria-label="Aucun">—</span> }
+                          </td>
+                        }
+                      }
+                    </tr>
                   }
-                  @for (c of v.colonnesConsommables; track c.cle) {
-                    <td class="eq-case eq-case--conso">
-                      @if (consommable(p.id, c.cle); as q) { <strong [attr.title]="q.quantite + ' ' + q.unite">{{ q.quantite }}</strong> } @else { <span class="eq-rien" aria-label="Aucun">—</span> }
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
+                }
+              </tbody>
+            }
             <tfoot>
               <tr>
-                <th scope="row" class="eq-table__personne eq-table__total">Toute l’équipe</th>
-                @for (c of v.colonnesPieces; track c.cle) { <td class="eq-case eq-total">{{ totalPieces(c.cle) }}</td> }
-                @for (c of v.colonnesConsommables; track c.cle) { <td class="eq-case eq-case--conso eq-total">{{ totalConsommable(c.cle).quantite }}</td> }
+                <th scope="row" class="eq-table__personne eq-table__total">{{ plusieursEquipes() ? 'Toutes mes équipes' : 'Toute l’équipe' }}</th>
+                <td class="eq-case eq-total">{{ aSurveillerDe(null, null) }}</td>
+                @if (v.colonnesPieces.length > 0) {
+                  @if (depliePieces()) { @for (c of v.colonnesPieces; track c.cle) { <td class="eq-case eq-total">{{ totalPieces(c.cle) }}</td> } } @else { <td class="eq-case eq-total">{{ v.pieces.length }}</td> }
+                }
+                @if (v.colonnesConsommables.length > 0) {
+                  @if (deplieConso()) { @for (c of v.colonnesConsommables; track c.cle) { <td class="eq-case eq-case--conso eq-total">{{ totalConsommable(c.cle).quantite }}</td> } } @else { <td class="eq-case eq-case--conso eq-total">{{ v.colonnesConsommables.length }} article{{ v.colonnesConsommables.length > 1 ? 's' : '' }}</td> }
+                }
               </tr>
             </tfoot>
           </table>
@@ -160,7 +234,21 @@
 
         @if (mode() === 'personne') {
           <ul class="eq-cartes">
-            @for (p of v.personnes; track p.id) {
+            @for (g of groupes(); track g.cle) {
+              @if (g.equipe; as e) {
+                <li class="eq-carte">
+                  <button type="button" class="eq-carte__tete" [attr.aria-expanded]="!repliee(g)" (click)="basculerEquipe(e.id)">
+                    <strong class="eq-nom">{{ e.nom }}</strong>
+                    <span class="eq-carte__total text-xs muted">
+                      @if (g.nbSurveiller > 0) { <span class="eq-alerte">{{ g.nbSurveiller }} à surveiller</span> }
+                      {{ g.personnes.length }} personne{{ g.personnes.length > 1 ? 's' : '' }} · {{ g.nbPieces }} pièce{{ g.nbPieces > 1 ? 's' : '' }}
+                    </span>
+                    <i class="fas fa-chevron-down eq-carte__chevron" [class.eq-carte__chevron--ouvert]="!repliee(g)" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+              @if (!repliee(g)) {
+              @for (p of g.personnes; track p.id) {
               <li class="eq-carte">
                 <button type="button" class="eq-carte__tete" [attr.aria-expanded]="ouverte('p' + p.id, v.personnes.length)" (click)="basculer('p' + p.id, v.personnes.length)">
                   <span class="eq-avatar" aria-hidden="true">{{ initials(p.name) }}</span>
@@ -173,7 +261,7 @@
                 </button>
                 @if (ouverte('p' + p.id, v.personnes.length)) {
                 @for (g of resume(p.id); track g.cle) {
-                  <button type="button" class="eq-ligne" (click)="ouvrir(p.id, g.cle, g.libelle)">
+                  <button type="button" class="eq-ligne" [attr.aria-label]="g.libelle + ' : ' + descriptionPastilles(pastillesCase(p.id, g.cle))" (click)="ouvrir(p.id, g.cle, g.libelle)">
                     <span class="eq-ligne__nom">{{ g.libelle }}</span>
                     <span class="eq-dots">@for (pc of g.pieces; track pc.id) { <span class="eq-dot eq-dot--{{ pastilleDe(pc) }}" [attr.title]="pastilleLabel[pastilleDe(pc)]"></span> } @for (o of g.proposes; track o.id) { <span class="eq-dot eq-dot--propose" [attr.title]="pastilleLabel['propose']"></span> }</span>
                     <span class="eq-n">{{ g.pieces.length + g.proposes.length }}</span>
@@ -186,6 +274,8 @@
                 @if (resume(p.id).length === 0 && consommablesDe(p.id).length === 0) { <p class="text-sm muted eq-carte__vide">Rien à afficher.</p> }
                 }
               </li>
+              }
+              }
             }
           </ul>
         } @else {
@@ -202,7 +292,7 @@
                 </button>
                 @if (ouverte('a' + c.cle, v.colonnesPieces.length)) {
                 @for (p of detenteursDe(c.cle); track p.id) {
-                  <button type="button" class="eq-ligne" (click)="ouvrir(p.id, c.cle, c.libelle)">
+                  <button type="button" class="eq-ligne" [attr.aria-label]="p.name + ' : ' + descriptionPastilles(pastillesCase(p.id, c.cle))" (click)="ouvrir(p.id, c.cle, c.libelle)">
                     <span class="eq-ligne__nom">{{ p.name }}</span>
                     <span class="eq-dots">@for (d of pastillesCase(p.id, c.cle); track $index) { <span class="eq-dot eq-dot--{{ d }}" [attr.title]="pastilleLabel[d]"></span> }</span>
                     <span class="eq-n">{{ pastillesCase(p.id, c.cle).length }}</span>
@@ -260,6 +350,7 @@
           <div class="eq-piece__tete">
             <span class="eq-dot eq-dot--{{ pastilleDe(p) }}" aria-hidden="true"></span>
             @if (p.can.voirFiche) { <a class="code" [appApercuPiece]="p.id">{{ p.code }}</a> } @else { <span class="code">{{ p.code }}</span> }
+            @if (c.cle === null) { <span class="text-sm">{{ p.libelle }}</span> }
             <ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>
             @if (p.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }
           </div>
@@ -276,10 +367,7 @@
             @if (garantieJouable(p)) { <button type="button" class="btn btn--secondary btn--sm" (click)="faireJouerGarantie(p)">Faire jouer la garantie</button> }
             @if (p.can.recuperer) { <button type="button" class="btn btn--secondary btn--sm" (click)="demanderRecuperation(p)">Récupérer</button> }
             @if (p.can.voirFiche) {
-              <details class="eq-plus">
-                <summary class="btn btn--secondary btn--sm" aria-label="Autres actions">⋯</summary>
-                <div class="eq-plus__panneau"><a class="eq-plus__lien" [appApercuPiece]="p.id">Voir sa fiche complète</a></div>
-              </details>
+              <a class="btn btn--secondary btn--sm" [appApercuPiece]="p.id" [attr.aria-label]="'Voir la fiche complète de ' + p.code" title="Voir sa fiche complète"><i class="fas fa-search" aria-hidden="true"></i></a>
             }
           </div>
           @if (recuperationPour() === p.id) {
@@ -296,12 +384,25 @@
       }
     </ul>
 
+    <ul class="eq-pieces">
+    @for (q of consommablesCellule(); track q.id) {
+      <li class="eq-piece">
+        <div class="eq-piece__tete"><i class="fas fa-box-open muted" aria-hidden="true"></i><strong class="text-sm">{{ q.libelle }}</strong></div>
+        <div class="text-sm">Il reste <strong>{{ q.quantite }} {{ q.unite }}</strong></div>
+        @if (q.projet) { <div class="text-xs muted">Projet {{ q.projet.nom }}</div> }
+        @if (q.can.declarer) {
+          <div class="eq-actions"><button type="button" class="btn btn--secondary btn--sm" (click)="declarer(q)">Déclarer une utilisation</button></div>
+        }
+      </li>
+    }
+    </ul>
+
     @if (reaffectables().length > 0) {
       <section class="eq-reaffecter" aria-label="Réaffecter">
-        <h3 class="text-sm eq-reaffecter__titre">Réaffecter {{ reaffectables().length > 1 ? 'une ' : 'une ' }}{{ c.libelle.toLowerCase() }} à…</h3>
+        <h3 class="text-sm eq-reaffecter__titre">Réaffecter {{ reaffectables().length > 1 ? 'une pièce' : 'cette pièce' }} à…</h3>
         @if (reaffectables().length > 1) {
           <select class="input" aria-label="Pièce à réaffecter" [ngModel]="pieceAReaffecter()?.id" (ngModelChange)="reaffecterPiece.set($event)" name="piece-reaff">
-            @for (p of reaffectables(); track p.id) { <option [ngValue]="p.id">{{ p.code }}</option> }
+            @for (p of reaffectables(); track p.id) { <option [ngValue]="p.id">{{ p.code }} · {{ p.libelle }}</option> }
           </select>
         }
         <div class="eq-reaffecter__ligne">
@@ -318,6 +419,7 @@
 </app-preview-drawer>
 
 <app-materiel-etat-drawer [open]="etatPour() !== null" [materiel]="etatPour()" (closed)="etatPour.set(null)" (saved)="etatEnregistre()" />
+<app-materiel-utilisation-drawer [open]="utilisationPour() !== null" [stock]="utilisationPour()" [sites]="data()?.sites ?? []" (closed)="utilisationPour.set(null)" (saved)="utilisationEnregistree()" />
 <app-materiel-reparation-drawer [mode]="reparation()?.mode ?? null" [materiel]="reparation()?.materiel ?? null" (closed)="reparation.set(null)" (saved)="reparationEnregistree()" />
 @if (mien(); as m) {
   <app-materiel-transfert-drawer [open]="confier()" [pieces]="m.pieces" [stocks]="m.stocks" (closed)="confier.set(false)" (done)="confierFait()" />
