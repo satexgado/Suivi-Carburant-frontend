@@ -18,6 +18,42 @@ export interface EquipePersonne {
   role: string;
 }
 
+/** What the administration screen shows: counts of pieces held and the teams each person is in (still names and counts only). */
+export interface VuePersonne {
+  id: number;
+  name: string;
+  role: string;
+  pieces: number;
+}
+
+export interface VueEquipe {
+  id: number;
+  nom: string;
+  responsable: VuePersonne;
+  membres: VuePersonne[];
+  piecesASuivre: number;
+}
+
+export interface VueAppartenance {
+  id: number;
+  nom: string;
+  responsable: boolean;
+}
+
+export interface VueSuivi extends VuePersonne {
+  equipes: VueAppartenance[];
+  /** An account that holds nothing, follows nobody and cannot hold equipment: hidden until asked for. */
+  masque: boolean;
+}
+
+export interface EquipesVue {
+  equipes: VueEquipe[];
+  personnes: VueSuivi[];
+  masques: number;
+}
+
+export type EquipesAffichage = 'simple' | 'tableau' | 'liste';
+
 export interface EquipeInput {
   nom: string;
   responsableId: number;

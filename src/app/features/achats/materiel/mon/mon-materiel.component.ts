@@ -22,7 +22,7 @@ import { EtatDrawerComponent } from '../etat-drawer/etat-drawer.component';
 import { UtilisationDrawerComponent } from '../utilisation-drawer/utilisation-drawer.component';
 import { TransfertCible, TransfertDrawerComponent, initials } from '../transfert-drawer/transfert-drawer.component';
 
-type Panneau = 'accepter' | 'attente' | 'confies';
+type Panneau = 'accepter' | 'attente';
 
 interface OpenForm {
   cible: TransfertCible;
@@ -79,15 +79,6 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
     return `${d.pieces.length} pièce${d.pieces.length > 1 ? 's' : ''} et ${d.stocks.length} consommable${d.stocks.length > 1 ? 's' : ''}`;
   });
 
-  /** One line about the folded section: who has the pieces, and whether one is in bad state. */
-  protected readonly confiesResume = computed(() => {
-    const confies = this.data()?.confies ?? [];
-    const noms = [...new Set(confies.map((p) => p.detenteur?.name).filter((n): n is string => !!n))];
-    const mauvais = confies.filter((p) => p.etat === 'mauvais').length;
-    const chez = noms.length > 1 ? `Chez ${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}` : noms.length === 1 ? `Chez ${noms[0]}` : '';
-    return [chez, mauvais > 0 ? `${mauvais} en mauvais état` : ''].filter((t) => t).join(' · ');
-  });
-
   constructor() {
     inject(ApercuService)
       .changed$.pipe(takeUntilDestroyed())
@@ -120,7 +111,6 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
         // A panel emptied by the last answer does not come back by itself with the next offer.
         if (this.panneau() === 'accepter' && d.entrants.length === 0) this.panneau.set(null);
         if (this.panneau() === 'attente' && d.sortants.length === 0) this.panneau.set(null);
-        if (this.panneau() === 'confies' && d.confies.length === 0) this.panneau.set(null);
         this.loading.set(false);
       },
       error: () => {

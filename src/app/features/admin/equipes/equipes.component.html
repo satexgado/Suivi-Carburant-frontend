@@ -1,48 +1,398 @@
 <div class="page-header">
-  <h1 class="text-3xl">Équipes</h1>
-  <button type="button" class="btn btn--primary" (click)="nouvelle()"><i class="fas fa-plus"></i> Nouvelle équipe</button>
+  <div class="eq-titre">
+    <h1 class="text-3xl">Équipes</h1>
+    <p class="text-sm muted eq-aide">
+      Un responsable suit le matériel des membres de son équipe (« Matériel de mon équipe »). Une personne peut être dans plusieurs équipes.
+    </p>
+    @if (!loading() && !loadFailed()) {
+      <p class="text-sm eq-resume">
+        {{ vue().equipes.length }} {{ vue().equipes.length > 1 ? 'équipes' : 'équipe' }}
+        @if (nbSansEquipe() > 0) {
+          · <span class="eq-resume__alerte">{{ nbSansEquipe() }} {{ nbSansEquipe() > 1 ? 'personnes' : 'personne' }} dans aucune</span>
+        }
+      </p>
+    }
+  </div>
+  <button type="button" class="btn btn--primary eq-nouvelle" (click)="nouvelle()"><i class="fas fa-plus"></i> Nouvelle équipe</button>
 </div>
-
-<p class="text-sm muted eq-aide">
-  Une équipe est un groupe de personnes avec un responsable. Le responsable suit le matériel de ses membres (« Mon équipe »).
-  Une personne peut être dans plusieurs équipes.
-</p>
 
 @if (loadFailed()) {
   <app-load-error title="Impossible de charger les équipes" (retry)="reload()" />
 } @else if (loading()) {
   <p class="text-sm" role="status">Chargement…</p>
-} @else if (equipes().length === 0) {
+} @else if (vue().equipes.length === 0) {
   <ds-card>
     <p class="eq-vide">Aucune équipe pour le moment. Créez-en une pour qu’un responsable suive le matériel de ses collègues.</p>
   </ds-card>
 } @else {
-  <ul class="eq-liste">
-    @for (equipe of equipes(); track equipe.id) {
-      <li>
-        <ds-card>
-          <div class="eq-carte">
-            <div class="eq-carte__main">
-              <h2 class="text-lg eq-carte__nom">{{ equipe.nom }}</h2>
-              <p class="text-sm eq-carte__resp"><i class="fas fa-user-tie" aria-hidden="true"></i> Responsable : <strong>{{ equipe.responsable.name }}</strong></p>
-              <p class="text-sm muted eq-carte__membres">
-                @if (equipe.membres.length === 0) {
-                  Aucun membre
-                } @else {
-                  {{ equipe.membres.length }} {{ equipe.membres.length > 1 ? 'membres' : 'membre' }} :
-                  {{ noms(equipe) }}
-                }
-              </p>
-            </div>
-            <div class="eq-carte__actions">
-              <button type="button" class="icon-btn" title="Modifier" [attr.aria-label]="'Modifier ' + equipe.nom" (click)="modifier(equipe)"><i class="fas fa-pen"></i></button>
-              <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" [attr.aria-label]="'Supprimer ' + equipe.nom" (click)="supprimer(equipe)"><i class="fas fa-trash"></i></button>
-            </div>
-          </div>
-        </ds-card>
-      </li>
+  <div class="eq-barre-outils">
+    <div class="eq-recherche">
+      <input type="search" class="input" placeholder="Rechercher une personne ou une équipe" aria-label="Rechercher une personne ou une équipe" [ngModel]="recherchePersonne()" (ngModelChange)="recherchePersonne.set($event)" />
+    </div>
+    @if (mode() === 'tableau' && !compact()) {
+      <p class="text-sm muted eq-astuce">Glissez une personne d’une colonne à l’autre (au clavier : ouvrez sa fiche, puis cochez ses équipes).</p>
+    } @else if (mode() === 'liste' && !compact()) {
+      <p class="text-sm muted eq-astuce">Cochez plusieurs personnes pour les ajouter ou les retirer d’une équipe en une fois.</p>
     }
-  </ul>
+    <div class="segmented-control eq-modes" role="group" aria-label="Mode d’affichage">
+      <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="mode() === 'simple'" [attr.aria-pressed]="mode() === 'simple'" (click)="changerMode('simple')"><i class="fas fa-th-large" aria-hidden="true"></i> <span>Simple</span></button>
+      <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="mode() === 'tableau'" [attr.aria-pressed]="mode() === 'tableau'" (click)="changerMode('tableau')"><i class="fas fa-columns" aria-hidden="true"></i> <span>Tableau</span></button>
+      <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="mode() === 'liste'" [attr.aria-pressed]="mode() === 'liste'" (click)="changerMode('liste')"><i class="fas fa-list" aria-hidden="true"></i> <span>Liste</span></button>
+    </div>
+  </div>
+
+  @if (mode() === 'simple') {
+    <!-- Simple: one card per team (the original screen) -->
+    <ul class="eq-liste">
+      @for (equipe of equipes(); track equipe.id) {
+        <li>
+          <ds-card>
+            <div class="eq-carte">
+              <div class="eq-carte__main">
+                <h2 class="text-lg eq-carte__nom">{{ equipe.nom }}</h2>
+                <p class="text-sm eq-carte__resp"><i class="fas fa-user-tie" aria-hidden="true"></i> Responsable : <strong>{{ equipe.responsable.name }}</strong></p>
+                <p class="text-sm muted eq-carte__membres">
+                  @if (equipe.membres.length === 0) {
+                    Aucun membre
+                  } @else {
+                    {{ equipe.membres.length }} {{ equipe.membres.length > 1 ? 'membres' : 'membre' }} :
+                    {{ noms(equipe) }}
+                  }
+                </p>
+                <p class="text-xs muted">{{ libellePieces(equipe.piecesASuivre) }} à suivre</p>
+              </div>
+              <div class="eq-carte__actions">
+                <button type="button" class="icon-btn" title="Modifier" [attr.aria-label]="'Modifier ' + equipe.nom" (click)="modifier(equipe)"><i class="fas fa-pen"></i></button>
+                <button type="button" class="icon-btn icon-btn--danger" title="Supprimer" [attr.aria-label]="'Supprimer ' + equipe.nom" (click)="supprimer(equipe)"><i class="fas fa-trash"></i></button>
+              </div>
+            </div>
+          </ds-card>
+        </li>
+      } @empty {
+        <li class="text-sm muted">Aucune équipe ne correspond.</li>
+      }
+    </ul>
+  } @else if (mode() === 'tableau') {
+    <!-- Tableau: one column per team; drag a person from a column to another -->
+    @if (compact()) {
+      <div class="eq-puces" role="tablist" aria-label="Équipes">
+        @for (equipe of equipes(); track equipe.id) {
+          <button type="button" role="tab" class="eq-puce" [class.eq-puce--active]="colonneAffichee() === equipe.id" [attr.aria-selected]="colonneAffichee() === equipe.id" (click)="colonne.set(equipe.id)">{{ equipe.nom }}</button>
+        }
+        <button type="button" role="tab" class="eq-puce" [class.eq-puce--active]="colonneAffichee() === 0" [attr.aria-selected]="colonneAffichee() === 0" (click)="colonne.set(0)">Aucune équipe</button>
+      </div>
+    }
+    <div class="eq-tableau">
+      @for (equipe of equipes(); track equipe.id) {
+        <section class="eq-col" [class.eq-col--cachee]="compact() && colonneAffichee() !== equipe.id" [attr.aria-label]="'Équipe ' + equipe.nom">
+          <header class="eq-col__tete">
+            <h2 class="eq-col__nom">{{ equipe.nom }}</h2>
+            <span class="eq-col__compte">{{ equipe.membres.length + 1 }}</span>
+            <div class="eq-col__menu">
+              <button type="button" class="icon-btn" aria-label="Actions de l’équipe" [attr.aria-expanded]="menuOuvert() === equipe.id" (click)="basculerMenu(equipe.id)"><i class="fas fa-ellipsis-h"></i></button>
+              @if (menuOuvert() === equipe.id) {
+                <div class="eq-menu" role="menu">
+                  <button type="button" role="menuitem" (click)="modifier(equipe)"><i class="fas fa-pen" aria-hidden="true"></i> Modifier</button>
+                  <button type="button" role="menuitem" class="eq-menu__danger" (click)="supprimer(equipe)"><i class="fas fa-trash" aria-hidden="true"></i> Supprimer</button>
+                </div>
+              }
+            </div>
+          </header>
+          <p class="eq-col__sous">{{ equipe.membres.length }} {{ equipe.membres.length > 1 ? 'membres' : 'membre' }} · {{ libellePieces(equipe.piecesASuivre) }} à suivre</p>
+
+          <div class="eq-carte-p eq-carte-p--resp">
+            <span class="eq-avatar" [attr.data-teinte]="teinte(equipe.responsable.id)" aria-hidden="true">{{ initiales(equipe.responsable.name) }}</span>
+            <span class="eq-carte-p__texte">
+              <span class="eq-carte-p__nom">{{ equipe.responsable.name }}</span>
+              <span class="eq-carte-p__meta">{{ equipe.responsable.role }} · {{ libellePieces(equipe.responsable.pieces) }}</span>
+              <span class="eq-badge">Responsable</span>
+            </span>
+          </div>
+
+          <h3 class="eq-col__titre">Membres</h3>
+          <div
+            class="eq-col__liste"
+            cdkDropList
+            cdkDropListSortingDisabled
+            [id]="'eq-' + equipe.id"
+            [cdkDropListData]="equipe.id"
+            [cdkDropListConnectedTo]="cheminsDrop()"
+            (cdkDropListDropped)="deposer($event, equipe.id)"
+          >
+            @for (m of membresDe(equipe); track m.id) {
+              <div class="eq-carte-p" cdkDrag [cdkDragData]="m" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="m.name + ' — ses équipes'" (click)="ouvrirPersonne(m)" (keydown.enter)="ouvrirPersonne(m)">
+                <span class="eq-carte-p__poignee" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
+                <span class="eq-avatar" [attr.data-teinte]="teinte(m.id)" aria-hidden="true">{{ initiales(m.name) }}</span>
+                <span class="eq-carte-p__texte">
+                  <span class="eq-carte-p__nom">{{ m.name }}</span>
+                  <span class="eq-carte-p__meta">{{ m.role }} · {{ libellePieces(m.pieces) }}</span>
+                  @if (autresEquipes(m, equipe.id).length > 0) {
+                    <span class="eq-carte-p__aussi">aussi : {{ autresEquipes(m, equipe.id).join(', ') }}</span>
+                  }
+                </span>
+                @if (compact()) {
+                  <i class="fas fa-chevron-right eq-chevron" aria-hidden="true"></i>
+                }
+                <span class="eq-depot" *cdkDragPlaceholder>Déposer ici</span>
+              </div>
+            } @empty {
+              <p class="eq-col__vide">Aucun membre</p>
+            }
+            <div class="eq-depot eq-depot--zone" aria-hidden="true">Déposer ici</div>
+          </div>
+          <button type="button" class="eq-lien" (click)="modifier(equipe)">+ Ajouter une personne</button>
+        </section>
+      }
+
+      <section class="eq-col eq-col--sans" [class.eq-col--cachee]="compact() && colonneAffichee() !== 0" aria-label="Dans aucune équipe">
+        <header class="eq-col__tete">
+          <h2 class="eq-col__nom">Dans aucune équipe</h2>
+          <span class="eq-col__compte eq-col__compte--alerte">{{ listeSansEquipe().length }}</span>
+        </header>
+        <p class="eq-col__sous">Personne ne suit leur matériel.</p>
+        <div
+          class="eq-col__liste"
+          cdkDropList
+          cdkDropListSortingDisabled
+          id="eq-0"
+          [cdkDropListData]="0"
+          [cdkDropListConnectedTo]="cheminsDrop()"
+          (cdkDropListDropped)="deposer($event, 0)"
+        >
+          @for (p of listeSansEquipe(); track p.id) {
+            <div class="eq-carte-p" cdkDrag [cdkDragData]="p" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="p.name + ' — ses équipes'" (click)="ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)">
+              <span class="eq-carte-p__poignee" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
+              <span class="eq-avatar" [attr.data-teinte]="teinte(p.id)" aria-hidden="true">{{ initiales(p.name) }}</span>
+              <span class="eq-carte-p__texte">
+                <span class="eq-carte-p__nom">{{ p.name }}</span>
+                <span class="eq-carte-p__meta">{{ p.role }} · {{ libellePieces(p.pieces) }}</span>
+              </span>
+              @if (compact()) {
+                <i class="fas fa-chevron-right eq-chevron" aria-hidden="true"></i>
+              }
+              <span class="eq-depot" *cdkDragPlaceholder>Déposer ici</span>
+            </div>
+          } @empty {
+            <p class="eq-col__vide">Tout le monde est dans une équipe.</p>
+          }
+        </div>
+        @if (masquesRestants() > 0 || avecMasques()) {
+          <label class="eq-masques">
+            <input type="checkbox" [checked]="avecMasques()" (change)="avecMasques.set($any($event.target).checked)" />
+            <span>Afficher les {{ vue().masques }} autres comptes actifs</span>
+          </label>
+        }
+      </section>
+    </div>
+  } @else {
+    <!-- Liste: one row per person -->
+    <div class="eq-puces" role="group" aria-label="Filtrer par équipe">
+      <button type="button" class="eq-puce" [class.eq-puce--active]="filtreListe() === null" [attr.aria-pressed]="filtreListe() === null" (click)="filtreListe.set(null)">Tout le monde · {{ compteurs().tous }}</button>
+      @for (equipe of vue().equipes; track equipe.id) {
+        <button type="button" class="eq-puce" [class.eq-puce--active]="filtreListe() === equipe.id" [attr.aria-pressed]="filtreListe() === equipe.id" (click)="filtreListe.set(equipe.id)">{{ equipe.nom }} · {{ equipe.membres.length + 1 }}</button>
+      }
+      <button type="button" class="eq-puce" [class.eq-puce--active]="filtreListe() === 0" [attr.aria-pressed]="filtreListe() === 0" (click)="filtreListe.set(0)">Dans aucune équipe · {{ compteurs().aucune }}</button>
+    </div>
+
+    @if (compact()) {
+      <div class="eq-liste-tete">
+        <span class="text-sm">{{ selectionActive() ? selection().size + ' sélectionnée(s)' : lignes().length + ' personnes' }}</span>
+        <button type="button" class="eq-lien" (click)="basculerSelectionActive()">{{ selectionActive() ? 'Terminé' : 'Sélectionner' }}</button>
+      </div>
+    }
+
+    @if (!compact() && selection().size > 0) {
+      <div class="eq-lot" role="region" aria-label="Actions sur la sélection">
+        <strong>{{ selection().size }} {{ selection().size > 1 ? 'personnes sélectionnées' : 'personne sélectionnée' }}</strong>
+        <label class="eq-lot__champ">
+          <span class="eq-lot__etiquette">Équipe</span>
+          <select class="input" aria-label="Équipe concernée" [ngModel]="equipeLot()" (ngModelChange)="equipeLot.set($event)">
+            <option [ngValue]="null" disabled>Choisir…</option>
+            @for (e of vue().equipes; track e.id) {
+              <option [ngValue]="e.id">{{ e.nom }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="btn btn--secondary" [disabled]="equipeLot() === null" (click)="lot('ajouter')">Ajouter</button>
+        <button type="button" class="btn btn--secondary" [disabled]="equipeLot() === null" (click)="lot('retirer')">Retirer</button>
+      </div>
+    }
+
+    @if (lignes().length === 0) {
+      <ds-card><p class="eq-vide">Personne ne correspond.</p></ds-card>
+    } @else if (compact()) {
+      <ul class="eq-cartes">
+        @for (p of lignes(); track p.id) {
+          <li>
+            <div class="eq-carte-l" [class.eq-carte-l--cochee]="selection().has(p.id)" role="button" tabindex="0" (click)="selectionActive() ? basculerSelection(p.id, !selection().has(p.id)) : ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)">
+              @if (selectionActive()) {
+                <input type="checkbox" class="eq-case" [checked]="selection().has(p.id)" [attr.aria-label]="'Sélectionner ' + p.name" (click)="$event.stopPropagation()" (change)="basculerSelection(p.id, $any($event.target).checked)" />
+              }
+              <span class="eq-avatar" [attr.data-teinte]="teinte(p.id)" aria-hidden="true">{{ initiales(p.name) }}</span>
+              <span class="eq-carte-p__texte">
+                <span class="eq-carte-p__nom">{{ p.name }}</span>
+                <span class="eq-carte-p__meta">{{ p.role }} · {{ libellePieces(p.pieces) }}</span>
+                <span class="eq-chips">
+                  @for (e of p.equipes; track e.id) {
+                    <span class="eq-chip" [class.eq-chip--resp]="e.responsable">{{ e.nom }}{{ e.responsable ? ' · resp.' : '' }}</span>
+                  } @empty {
+                    <span class="eq-chip eq-chip--aucune">Dans aucune équipe</span>
+                  }
+                </span>
+              </span>
+              @if (!selectionActive()) {
+                <i class="fas fa-chevron-right eq-chevron" aria-hidden="true"></i>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (selectionActive() && selection().size > 0) {
+        <div class="eq-barre-bas" role="region" aria-label="Actions sur la sélection">
+          <p class="text-xs muted">{{ selection().size }} {{ selection().size > 1 ? 'personnes sélectionnées' : 'personne sélectionnée' }}</p>
+          <select class="input" aria-label="Équipe concernée" [ngModel]="equipeLot()" (ngModelChange)="equipeLot.set($event)">
+            <option [ngValue]="null" disabled>Choisir une équipe…</option>
+            @for (e of vue().equipes; track e.id) {
+              <option [ngValue]="e.id">{{ e.nom }}</option>
+            }
+          </select>
+          <div class="eq-barre-bas__actions">
+            <button type="button" class="btn btn--secondary" [disabled]="equipeLot() === null" (click)="lot('retirer')">Retirer de…</button>
+            <button type="button" class="btn btn--primary" [disabled]="equipeLot() === null" (click)="lot('ajouter')">Ajouter à…</button>
+          </div>
+        </div>
+      } @else if (!selectionActive()) {
+        <div class="eq-barre-bas eq-barre-bas--simple">
+          <button type="button" class="btn btn--primary" (click)="nouvelle()">Nouvelle équipe</button>
+        </div>
+      }
+    } @else {
+      <div class="eq-table-wrap">
+        <table class="eq-table">
+          <thead>
+            <tr>
+              <th class="eq-table__case"><input type="checkbox" aria-label="Tout sélectionner" [checked]="selection().size > 0 && selection().size === lignes().length" (change)="tout($any($event.target).checked)" /></th>
+              <th>Personne</th>
+              <th>Rôle</th>
+              <th>Équipes</th>
+              <th class="eq-table__num">Pièces à son nom</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of lignes(); track p.id) {
+              <tr [class.eq-table__ligne--cochee]="selection().has(p.id)">
+                <td class="eq-table__case"><input type="checkbox" [attr.aria-label]="'Sélectionner ' + p.name" [checked]="selection().has(p.id)" (change)="basculerSelection(p.id, $any($event.target).checked)" /></td>
+                <td>
+                  <span class="eq-personne"><span class="eq-avatar" [attr.data-teinte]="teinte(p.id)" aria-hidden="true">{{ initiales(p.name) }}</span> <strong>{{ p.name }}</strong></span>
+                </td>
+                <td>{{ p.role }}</td>
+                <td>
+                  <span class="eq-chips">
+                    @for (e of p.equipes; track e.id) {
+                      <span class="eq-chip" [class.eq-chip--resp]="e.responsable">
+                        {{ e.nom }}{{ e.responsable ? ' · responsable' : '' }}
+                        @if (!e.responsable) {
+                          <button type="button" class="eq-chip__x" [attr.aria-label]="'Retirer ' + p.name + ' de ' + e.nom" (click)="retirerDe(p, e.id)"><i class="fas fa-times" aria-hidden="true"></i></button>
+                        }
+                      </span>
+                    } @empty {
+                      <span class="eq-aucune">Dans aucune équipe</span>
+                    }
+                    @if (equipesPossibles(p).length > 0) {
+                      <label class="eq-chip eq-chip--ajout">
+                        <span class="sr-only">Ajouter {{ p.name }} à une équipe</span>
+                        <select [attr.aria-label]="'Ajouter ' + p.name + ' à une équipe'" (change)="ajouterPersonneA(p, +$any($event.target).value); $any($event.target).value = ''">
+                          <option value="" selected>+ Ajouter à…</option>
+                          @for (e of equipesPossibles(p); track e.id) {
+                            <option [value]="e.id">{{ e.nom }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                  </span>
+                </td>
+                <td class="eq-table__num" [class.eq-table__zero]="p.pieces === 0">{{ p.pieces }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (masquesRestants() > 0 || avecMasques()) {
+      <label class="eq-masques eq-masques--liste">
+        <input type="checkbox" [checked]="avecMasques()" (change)="avecMasques.set($any($event.target).checked)" />
+        <span>Afficher les {{ vue().masques }} autres comptes actifs</span>
+      </label>
+    }
+  }
+
+  @if (compact() && mode() !== 'liste') {
+    <div class="eq-barre-bas eq-barre-bas--simple">
+      <button type="button" class="btn btn--primary" (click)="nouvelle()">Nouvelle équipe</button>
+    </div>
+  }
+}
+
+<!-- One person's teams (tap on a card; also the keyboard path of the drag and drop) -->
+<app-preview-drawer [open]="ouverte() !== null" [title]="ouverte()?.name ?? ''" (closed)="fermerPersonne()">
+  @if (ouverte(); as p) {
+    <div class="eq-personne-tete">
+      <span class="eq-avatar eq-avatar--grand" [attr.data-teinte]="teinte(p.id)" aria-hidden="true">{{ initiales(p.name) }}</span>
+      <span class="text-sm muted">{{ p.role }} · {{ libellePieces(p.pieces) }}</span>
+    </div>
+    <h3 class="eq-drawer-titre">Ses équipes</h3>
+    <ul class="eq-choix">
+      @for (e of vue().equipes; track e.id) {
+        <li>
+          <label class="eq-choix__ligne" [class.eq-choix__ligne--cochee]="coches().has(e.id) || estResponsableDe(p, e.id)">
+            <input type="checkbox" [checked]="coches().has(e.id) || estResponsableDe(p, e.id)" [disabled]="estResponsableDe(p, e.id)" (change)="cocher(e.id, $any($event.target).checked)" />
+            <span>
+              <strong>{{ e.nom }}</strong>
+              <span class="text-xs muted eq-choix__sous">
+                @if (estResponsableDe(p, e.id)) {
+                  Il·elle en est le/la responsable
+                } @else {
+                  Responsable : {{ e.responsable.name }}
+                }
+                @if (estAjoutee(p, e.id)) {
+                  · <span class="eq-choix__ajout">ajoutée</span>
+                }
+              </span>
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+    <p class="text-sm eq-info">Son matériel reste à son nom : seuls changent les responsables qui le suivent. Décochez une équipe pour l’en retirer.</p>
+    <div class="eq-form__actions">
+      <button type="button" class="btn btn--secondary" (click)="fermerPersonne()">Annuler</button>
+      <button type="button" class="btn btn--primary" [disabled]="!equipesChangees(p)" (click)="enregistrerPersonne()">Enregistrer</button>
+    </div>
+  }
+</app-preview-drawer>
+
+<!-- Dropped on another team: move, or keep in both -->
+@if (depot(); as d) {
+  <div class="overlay-backdrop" (click)="annulerDepot()"></div>
+  <div class="overlay-panel eq-dialogue" role="dialog" aria-modal="true" [attr.aria-label]="d.personne.name + ' dans ' + d.vers.nom" cdkTrapFocus cdkTrapFocusAutoCapture>
+    <h2 class="text-lg eq-dialogue__titre">{{ d.personne.name }} dans {{ d.vers.nom }}</h2>
+    <div class="eq-dialogue__choix" role="radiogroup">
+      <label class="eq-option" [class.eq-option--active]="d.mode === 'deplacer'">
+        <input type="radio" name="mode" value="deplacer" [checked]="d.mode === 'deplacer'" (change)="choisirMode('deplacer')" />
+        <span><strong>Déplacer</strong><span class="text-sm muted eq-option__texte">{{ phrase('deplacer', d.depuis, d.vers) }}</span></span>
+      </label>
+      <label class="eq-option" [class.eq-option--active]="d.mode === 'ajouter'">
+        <input type="radio" name="mode" value="ajouter" [checked]="d.mode === 'ajouter'" (change)="choisirMode('ajouter')" />
+        <span><strong>Ajouter aussi</strong><span class="text-sm muted eq-option__texte">{{ phrase('ajouter', d.depuis, d.vers) }}</span></span>
+      </label>
+    </div>
+    <p class="text-sm eq-info">Son matériel reste à son nom dans les deux cas : seule change la personne qui le suit.</p>
+    <div class="eq-form__actions">
+      <button type="button" class="btn btn--secondary" (click)="annulerDepot()">Annuler</button>
+      <button type="button" class="btn btn--primary" (click)="confirmerDepot()">{{ d.mode === 'deplacer' ? 'Déplacer' : 'Ajouter' }}</button>
+    </div>
+  </div>
 }
 
 <app-preview-drawer [open]="edition() !== null" [title]="titre()" [guard]="true" (closed)="fermer()">
@@ -67,10 +417,10 @@
         <legend class="text-sm eq-champ__label">Membres ({{ membreIds().size }})</legend>
         <input type="search" class="input" name="recherche" placeholder="Chercher une personne" aria-label="Chercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
         <ul class="eq-membres__liste">
-          @for (p of personnesVisibles(); track p.id) {
+          @for (p of personnesVisiblesForm(); track p.id) {
             <li>
               <label class="eq-membre">
-                <input type="checkbox" [name]="'m' + p.id" [checked]="estMembre(p.id)" (change)="basculer(p.id, $any($event.target).checked)" />
+                <input type="checkbox" [checked]="estMembre(p.id)" (change)="basculer(p.id, $any($event.target).checked)" />
                 <span>{{ p.name }} <span class="text-xs muted">· {{ p.role }}</span></span>
               </label>
             </li>

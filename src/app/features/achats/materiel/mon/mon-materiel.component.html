@@ -34,14 +34,11 @@
     }
   </section>
 
-  <!-- The bar exists only when something is waiting: offers to answer, offers awaiting an answer, equipment handed to the team. -->
-  @if (d.entrants.length > 0 || d.sortants.length > 0 || d.confies.length > 0) {
+  <!-- The bar exists only when something is waiting: offers to answer, offers awaiting an answer. -->
+  @if (d.entrants.length > 0 || d.sortants.length > 0) {
     <div class="mm-bar" role="region" aria-label="Pièces en cours">
       @if (d.entrants.length > 0) { <span class="mm-bar__note text-sm">{{ noteEntrants() }}</span> }
       <div class="mm-bar__boutons">
-        @if (d.confies.length > 0) {
-          <button type="button" class="btn btn--secondary" aria-haspopup="dialog" (click)="panneau.set('confies')">Confié par moi <span class="mm-count">{{ d.confies.length }}</span></button>
-        }
         @if (d.sortants.length > 0) {
           <button type="button" class="btn btn--secondary" aria-haspopup="dialog" (click)="panneau.set('attente')">J’attends une réponse <span class="mm-count">{{ d.sortants.length }}</span></button>
         }
@@ -51,24 +48,6 @@
       </div>
     </div>
   }
-
-  <app-preview-drawer [open]="panneau() === 'confies' && d.confies.length > 0" title="Confié par moi" (closed)="panneau.set(null)">
-    <p class="text-sm muted mm-aide">Ce que vous avez transféré et qui est toujours chez la personne qui l’a accepté. {{ confiesResume() }}</p>
-    <ul class="mm-confies">
-      @for (p of d.confies; track p.id) {
-        <li class="mm-confie">
-          <div class="mm-confie__main">
-            <div><a class="code" [appApercuPiece]="p.id">{{ p.code }}</a> <strong>{{ p.libelle }}</strong></div>
-            <div class="text-xs muted">Chez {{ p.detenteur?.name }}@if (p.projet) { · Projet {{ p.projet.nom }} }</div>
-            <div class="mm-confie__etat"><ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>@if (p.statut === 'reparation') { <ds-badge variant="warning">En réparation</ds-badge> }</div>
-          </div>
-          @if (p.can.signalerEtat) {
-            <button type="button" class="btn btn--secondary btn--sm" (click)="panneau.set(null); etatPour.set(p)">Signaler l’état</button>
-          }
-        </li>
-      }
-    </ul>
-  </app-preview-drawer>
 
   <app-preview-drawer [open]="panneau() === 'accepter' && d.entrants.length > 0" title="À accepter" [guard]="true" (closed)="panneau.set(null)">
     @if (panneau() === 'accepter') {

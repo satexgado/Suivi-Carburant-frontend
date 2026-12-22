@@ -31,6 +31,8 @@ export interface User {
     /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
     vehiclesViewMode?: 'grid' | 'table' | null;
     chauffeursViewMode?: 'grid' | 'table' | null;
+    /** Administration › Équipes layout — null/absent means the board (« tableau »). */
+    equipesViewMode?: 'simple' | 'tableau' | 'liste' | null;
     /** Validation screen layout — null/absent means the default « simple » view. */
     validationViewMode?: 'simple' | 'dossier' | 'tableau' | 'analyse' | null;
     /** Sidebar sections the user folded (keys of NavSection) — remembered per user. */

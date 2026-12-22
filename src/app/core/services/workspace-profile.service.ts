@@ -274,6 +274,7 @@ export class WorkspaceProfileService {
   /** Vehicles list grid/table layout (audit v2, T8). */
   readonly vehiclesViewMode = computed<'grid' | 'table'>(() => this.prefs()?.vehiclesViewMode ?? 'grid');
   readonly chauffeursViewMode = computed<'grid' | 'table'>(() => this.prefs()?.chauffeursViewMode ?? 'grid');
+  readonly equipesViewMode = computed<'simple' | 'tableau' | 'liste'>(() => this.prefs()?.equipesViewMode ?? 'tableau');
 
   /** Validation screen layout: the simple list (default), the dossier split view, the grouped table, or the analysis view. */
   readonly validationViewMode = computed<'simple' | 'dossier' | 'tableau' | 'analyse'>(() => this.prefs()?.validationViewMode ?? 'simple');
@@ -445,6 +446,20 @@ export class WorkspaceProfileService {
   updateVehiclesViewMode(mode: 'grid' | 'table'): Observable<User> {
     return new Observable<User>((subscriber) => {
       this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { vehiclesViewMode: mode }).subscribe({
+        next: (user) => {
+          this.authService.setCurrentUser(user);
+          subscriber.next(user);
+        },
+        error: (error) => subscriber.error(error),
+        complete: () => subscriber.complete(),
+      });
+    });
+  }
+
+  /** Same direct-PATCH shape: the layout of Administration › Équipes. */
+  updateEquipesViewMode(mode: 'simple' | 'tableau' | 'liste'): Observable<User> {
+    return new Observable<User>((subscriber) => {
+      this.http.patch<User>(`${this.apiUrl}/user/workspace-preferences`, { equipesViewMode: mode }).subscribe({
         next: (user) => {
           this.authService.setCurrentUser(user);
           subscriber.next(user);
