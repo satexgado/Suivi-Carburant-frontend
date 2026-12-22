@@ -35,8 +35,9 @@ const DATA: EquipeMateriel = {
     { id: 11, name: 'Moussa', role: 'Technicien', equipeIds: [1] },
   ],
   projets: [{ id: 1, nom: 'Expresso' }],
+  sites: [],
   pieces: [piece(1), piece(2, { etat: 'mauvais', etatLabel: 'Mauvais' })],
-  consommables: [{ id: 1, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 4, projet: null }],
+  consommables: [{ id: 1, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 4, projet: null, can: { declarer: true } }],
   proposes: [],
 };
 
@@ -70,8 +71,40 @@ describe('EquipeMaterielComponent', () => {
 
   beforeEach(() => TestBed.resetTestingModule());
 
-  it('draws a column per article and a row per person, with the team total', () => {
+  it('groups the pieces and the consumables by default, one column each', () => {
     const { el } = build();
+    const heads = [...el.querySelectorAll('.eq-table thead th')].map((th) => th.textContent?.trim());
+    expect(heads.some((h) => h?.includes('Pièces'))).toBe(true);
+    expect(heads.some((h) => h?.includes('Consommables'))).toBe(true);
+    expect(heads).not.toContain('Perceuse');
+    const awa = el.querySelector('.eq-table tbody tr')!;
+    expect(awa.querySelector('.eq-case__btn')?.getAttribute('aria-label')).toBe('Pièces chez Awa : 2 pièces dont 1 mauvaise');
+    expect(el.querySelectorAll('.eq-table tbody tr')[1].textContent).toContain('1 article');
+    expect(el.querySelector('.eq-table tfoot')?.textContent).toContain('Toute l’équipe');
+  });
+
+  it('opens the grouped cell on everything the person holds, consumables included', () => {
+    const { c, fixture } = build();
+    c['ouvrir'](11, null, 'Matériel');
+    fixture.detectChanges();
+    expect(c['titrePanneau']()).toBe('Matériel chez Moussa');
+    expect(c['consommablesCellule']()).toHaveLength(1);
+    // A consumable is a card, with the action offered by the server.
+    expect(document.querySelector('.eq-pieces .eq-piece')?.textContent).toContain('Gants');
+    c['declarer'](c['consommablesCellule']()[0]);
+    expect(c['utilisationPour']()).toMatchObject({ id: 1, libelle: 'Gants', detenteur: { id: 11, name: 'Moussa' }, enStock: false });
+    expect(document.body.textContent).toContain('Gants');
+    // Everything of Awa: each card names its article, since the panel is not about one article.
+    c['ouvrir'](10, null, 'Matériel');
+    fixture.detectChanges();
+    expect(document.querySelector('.eq-piece__tete .text-sm')?.textContent).toContain('Perceuse');
+  });
+
+  it('draws a column per article once both groups are opened, with the team total', () => {
+    const { c, el, fixture } = build();
+    c['piecesDepliees'].set(true);
+    c['consoDepliees'].set(true);
+    fixture.detectChanges();
     const heads = [...el.querySelectorAll('.eq-table thead th')].map((th) => th.textContent?.trim());
     expect(heads).toContain('Perceuse');
     expect(heads.some((h) => h?.startsWith('Gants'))).toBe(true);
@@ -223,5 +256,77 @@ describe('EquipeMaterielComponent', () => {
     expect(el.querySelectorAll('.eq-piece a.code')).toHaveLength(0);
     expect(el.querySelectorAll('.eq-piece span.code').length).toBeGreaterThan(0);
     expect(el.textContent).not.toContain('Voir sa fiche complète');
+  });
+
+  it('counts what is to be watched per person and says the states in words (DC-35, DC-37)', () => {
+    const { c, el, fixture } = build();
+    c['piecesDepliees'].set(true);
+    fixture.detectChanges();
+    // Awa holds the bad one: the column of her row says 1, Moussa's says nothing; the total of the team is 1.
+    const lignes = [...el.querySelectorAll('.eq-table tbody tr')];
+    expect(lignes[0].querySelector('.eq-alerte--case')?.textContent?.trim()).toBe('1');
+    expect(lignes[1].querySelector('.eq-alerte--case')).toBeNull();
+    expect(el.querySelector('.eq-table tfoot .eq-total')?.textContent?.trim()).toBe('1');
+    const case1 = el.querySelector('.eq-table .eq-case__btn')?.getAttribute('aria-label');
+    expect(case1).toBe('Perceuse chez Awa : 2 pièces dont 1 mauvaise');
+  });
+
+  it('filters on one article and offers the jump to the consumables (DC-36)', () => {
+    const { c, el, fixture } = build();
+    expect(el.querySelector('.eq-aller')).toBeNull();
+    c['piecesDepliees'].set(true);
+    c['consoDepliees'].set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('.eq-aller')).not.toBeNull();
+    c['piecesDepliees'].set(false);
+    c['consoDepliees'].set(false);
+    c['articleCle'].set('gants');
+    fixture.detectChanges();
+    expect(c['filtresActifs']().map((f: { label: string }) => f.label)).toEqual(['Gants']);
+    expect(el.querySelectorAll('.eq-table tbody tr')).toHaveLength(1);
+    c['reinitialiserFiltres']();
+    expect(c['articleCle']()).toBeNull();
+  });
+
+  it('keeps the PDF within reach on a phone and names the piece neutrally in « Réaffecter » (DC-38, DC-39)', () => {
+    const { c, el, fixture } = build();
+    expect(el.querySelector('.eq-pdf')?.getAttribute('aria-label')).toBe('Télécharger la liste (PDF)');
+    c['ouvrir'](10, 'perceuse', 'Perceuse');
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('Réaffecter une pièce à…');
+    expect(document.body.textContent).not.toContain('une perceuse');
+  });
+
+  it('splits the table by team when several are led, each team can be folded, and a person in two teams is counted once', () => {
+    const data: EquipeMateriel = {
+      ...DATA,
+      equipes: [
+        { id: 1, nom: 'Chantier', membreIds: [10, 11] },
+        { id: 2, nom: 'Maintenance', membreIds: [11] },
+      ],
+      personnes: [
+        { id: 10, name: 'Awa', role: 'Technicien', equipeIds: [1] },
+        { id: 11, name: 'Moussa', role: 'Technicien', equipeIds: [1, 2] },
+      ],
+      pieces: [piece(1), piece(2, { detenteurId: 11, etat: 'mauvais', etatLabel: 'Mauvais' })],
+      consommables: [],
+    };
+    const { c, el, fixture } = build(data);
+    expect(el.querySelectorAll('.eq-table .eq-equipe')).toHaveLength(2);
+    expect(el.querySelectorAll('.eq-table tbody tr:not(.eq-equipe)')).toHaveLength(3); // Awa, Moussa, Moussa again
+    expect(el.querySelector('.eq-table tfoot')?.textContent).toContain('Toutes mes équipes');
+    expect(el.querySelector('.eq-table tfoot .eq-total')?.textContent?.trim()).toBe('1'); // the bad piece, once
+    expect(el.textContent).toContain('aussi dans Maintenance');
+    c['basculerEquipe'](2);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.eq-table tbody tr:not(.eq-equipe)')).toHaveLength(2);
+    expect(el.querySelector('.eq-table .eq-equipe button[aria-expanded="false"]')).not.toBeNull();
+    c['toutBasculer']();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.eq-table tbody tr:not(.eq-equipe)')).toHaveLength(0);
+    // A content filter opens every team again: nothing important stays hidden.
+    c['surveiller'].set(true);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.eq-table tbody tr:not(.eq-equipe)').length).toBeGreaterThan(0);
   });
 });

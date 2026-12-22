@@ -1,12 +1,13 @@
-import { GarantieMateriel, MouvementType } from './materiel.model';
+import { GarantieMateriel, MouvementType, SiteOption } from './materiel.model';
 
 /** « Matériel par équipe »: what the members of the teams I lead hold. Names, states, quantities, projects — nothing internal. */
 export interface EquipeFilters {
   equipeId?: number | null;
   projetId?: number | null;
   surveiller?: boolean;
-  /** Screen only (a name typed in the search box): the PDF follows the three filters above. */
+  /** Screen only (a name typed in the search box, an article picked): the PDF follows the three filters above. */
   recherche?: string;
+  articleCle?: string | null;
 }
 
 export interface EquipeRef {
@@ -55,6 +56,7 @@ export interface ConsommableEquipe {
   unite: string;
   quantite: number;
   projet: { id: number; nom: string } | null;
+  can: { declarer: boolean };
 }
 
 export interface ProposeEquipe {
@@ -74,6 +76,8 @@ export interface EquipeMateriel {
   equipes: EquipeRef[];
   personnes: EquipePersonneMateriel[];
   projets: { id: number; nom: string }[];
+  /** The list offered by « Déclarer une utilisation ». */
+  sites: SiteOption[];
   pieces: PieceEquipe[];
   consommables: ConsommableEquipe[];
   proposes: ProposeEquipe[];

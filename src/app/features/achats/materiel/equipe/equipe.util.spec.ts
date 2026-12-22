@@ -1,5 +1,5 @@
 import { EquipeMateriel, PieceEquipe } from '../../../../core/models/achats/equipe-materiel.model';
-import { aSurveiller, cleArticle, consommableDe, filtrer, pastille, pastillesDe, piecesDe, pluriel, proposesDe, resumePersonne, totalConsommable, totalPieces } from './equipe.util';
+import { aSurveiller, articlesDe, nbConsommables, pastillesPersonne, sections, cleArticle, descriptionPastilles, consommableDe, filtrer, pastille, pastillesDe, piecesDe, pluriel, proposesDe, resumePersonne, totalConsommable, totalPieces } from './equipe.util';
 
 function piece(id: number, over: Partial<PieceEquipe> = {}): PieceEquipe {
   return {
@@ -35,6 +35,7 @@ const DATA: EquipeMateriel = {
     { id: 1, nom: 'Expresso' },
     { id: 2, nom: 'Wave' },
   ],
+  sites: [],
   pieces: [
     piece(1),
     piece(2, { etat: 'mauvais', projet: { id: 2, nom: 'Wave' } }),
@@ -42,8 +43,8 @@ const DATA: EquipeMateriel = {
     piece(4, { detenteurId: 11, libelle: 'perceuse', mouvementEnAttente: { id: 9, type: 'transfert', vers: 'Awa', enRetard: false } }),
   ],
   consommables: [
-    { id: 1, personneId: 10, libelle: 'Gants', unite: 'paire', quantite: 4, projet: { id: 1, nom: 'Expresso' } },
-    { id: 2, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 2, projet: { id: 1, nom: 'Expresso' } },
+    { id: 1, personneId: 10, libelle: 'Gants', unite: 'paire', quantite: 4, projet: { id: 1, nom: 'Expresso' }, can: { declarer: false } },
+    { id: 2, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 2, projet: { id: 1, nom: 'Expresso' }, can: { declarer: false } },
   ],
   proposes: [{ id: 5, type: 'transfert', libelle: 'Scie', quantite: null, versId: 11, depuis: '2026-03-01T10:00:00Z', enRetard: true, peutRepondre: false, projet: 'Wave' }],
 };
@@ -117,5 +118,60 @@ describe('equipe.util', () => {
       [{ etat: 'bon', statut: 'en_service', mouvementEnAttente: attente }, true],
     ];
     for (const [over, attendu] of cas) expect(aSurveiller(piece(1, over))).toBe(attendu);
+  });
+
+  it('under « À surveiller » keeps only the people concerned, the most concerned first (DC-35)', () => {
+    const data: EquipeMateriel = {
+      ...DATA,
+      personnes: [
+        { id: 9, name: 'Zéro', role: 'Technicien', equipeIds: [2] },
+        { id: 10, name: 'Awa', role: 'Technicien', equipeIds: [1, 2] },
+        { id: 11, name: 'Moussa', role: 'Technicien', equipeIds: [2] },
+      ],
+    };
+    expect(filtrer(data, {}).personnes.map((p) => p.id)).toEqual([9, 10, 11]);
+    // Moussa has two pieces to watch (repair + a proposal) and an offer, Awa one: Zéro holds nothing and drops out.
+    expect(filtrer(data, { surveiller: true }).personnes.map((p) => p.id)).toEqual([11, 10]);
+  });
+
+  it('one article keeps its holders only, and lists the articles for the filter (DC-36)', () => {
+    const vue = filtrer(DATA, { articleCle: 'gants' });
+    expect(vue.pieces).toEqual([]);
+    expect(vue.consommables.map((c) => c.id)).toEqual([1, 2]);
+    expect(vue.personnes.map((p) => p.id)).toEqual([10, 11]);
+    expect(filtrer(DATA, { articleCle: 'meuleuse' }).personnes.map((p) => p.id)).toEqual([11]);
+    expect(articlesDe(DATA).map((a) => a.cle)).toEqual(['gants', 'meuleuse', 'perceuse', 'scie']);
+  });
+
+  it('says in words what the dots of a cell say in colours (DC-37)', () => {
+    expect(descriptionPastilles(['bon'])).toBe('1 pièce');
+    expect(descriptionPastilles(['bon', 'moyen', 'bon'])).toBe('3 pièces');
+    expect(descriptionPastilles(['bon', 'mauvais', 'reparation'])).toBe('3 pièces dont 1 mauvaise, 1 en réparation');
+    expect(descriptionPastilles(['mauvais', 'mauvais', 'propose'])).toBe('3 pièces dont 2 mauvaises, 1 proposée sans réponse');
+  });
+
+  it('groups what a person holds without choosing an article, and counts her different consumables (grouped columns)', () => {
+    const vue = filtrer(DATA, {});
+    expect(piecesDe(vue, 11, null).map((p) => p.id)).toEqual([3, 4]);
+    expect(pastillesPersonne(vue, 11)).toEqual(['reparation', 'bon', 'propose']);
+    expect(nbConsommables(vue, 10)).toBe(1);
+    expect(nbConsommables(vue, 99)).toBe(0);
+  });
+
+  it('splits by team only when asked, lists a person in each of her teams and totals her pieces once', () => {
+    const vue = filtrer(DATA, {});
+    const un = sections(DATA, vue, false);
+    expect(un).toHaveLength(1);
+    expect(un[0].equipe).toBeNull();
+    const deux = sections(DATA, vue, true);
+    expect(deux.map((g) => g.equipe?.nom)).toEqual(['A', 'B']);
+    expect(deux[0].personnes.map((p) => p.id)).toEqual([10]);
+    expect(deux[1].personnes.map((p) => p.id)).toEqual([10, 11]);
+    // Awa is in both teams but her two pieces are in the table's total only once.
+    expect(deux[0].nbPieces).toBe(2);
+    expect(deux[1].nbPieces).toBe(4);
+    expect(vue.pieces).toHaveLength(4);
+    expect(deux[1].nbSurveiller).toBe(3);
+    expect(sections(DATA, filtrer(DATA, { recherche: 'zzz' }), true)).toEqual([]);
   });
 });
