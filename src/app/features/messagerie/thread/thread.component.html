@@ -128,7 +128,7 @@
           <button type="button" class="th__outil" title="Mentionner quelqu’un" aria-label="Mentionner quelqu’un" (click)="insererArobase()"><i class="fas fa-at" aria-hidden="true"></i></button>
         }
         @if (peutCiter()) {
-          <button type="button" class="th__outil" [class.th__outil--on]="choixLien()" title="Citer un élément" aria-label="Citer un élément" [attr.aria-expanded]="choixLien()" (click)="choixLien.set(!choixLien())"><i class="fas fa-link" aria-hidden="true"></i></button>
+          <button type="button" class="th__outil th__outil--lien" [class.th__outil--on]="choixLien()" title="Citer un élément" aria-label="Citer un élément" [attr.aria-expanded]="choixLien()" (click)="choixLien.set(!choixLien())"><i class="fas fa-link" aria-hidden="true"></i></button>
         }
         <span class="th__aide">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span>
         <button type="submit" class="th__envoyer" [disabled]="!peutEnvoyer()" aria-label="Envoyer"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>

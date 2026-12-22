@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -41,6 +41,18 @@ export class MessageriePageComponent implements OnInit {
   protected readonly detail = signal<ConversationDetail | null>(null);
   protected readonly nouvelle = signal(false);
   protected readonly menu = signal(false);
+
+  /** The « ⋯ » menu closes on a click anywhere else and on Escape, like the other menus of the application. */
+  @HostListener('document:click', ['$event'])
+  protected surClicDocument(event: MouseEvent): void {
+    if (this.menu() && !(event.target as Element | null)?.closest('.ms__menu-wrap')) this.menu.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected surEchap(): void {
+    this.menu.set(false);
+  }
+
   /** The side panel (members, element, common teams) is closed until asked for, like WhatsApp's « Infos du groupe ». */
   protected readonly infos = signal(false);
 

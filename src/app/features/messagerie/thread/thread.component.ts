@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, effect, inject, input, output, signal, computed, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, effect, inject, input, output, signal, computed, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -95,6 +95,17 @@ export class ThreadComponent {
 
   protected telecharger(messageId: number, f: { id: number; nom: string }): void {
     this.service.fichier(messageId, f.id).subscribe((blob) => downloadBlob(blob, f.nom));
+  }
+
+  /** The « cite an element » picker closes on a click anywhere else and on Escape, like the other pop-ups. */
+  @HostListener('document:click', ['$event'])
+  protected surClicDocument(event: MouseEvent): void {
+    if (this.choixLien() && !(event.target as Element | null)?.closest('.th__lien, .th__outil--lien')) this.choixLien.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected surEchap(): void {
+    this.choixLien.set(false);
   }
 
   constructor() {
