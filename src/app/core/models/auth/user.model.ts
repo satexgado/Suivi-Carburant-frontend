@@ -14,6 +14,8 @@ export interface User {
   permissions: string[];
   /** True only for a role with is_full_access — the sole gate for the admin module. */
   isFullAccess: boolean;
+  /** True when the person leads at least one team (shows « Mon équipe » in the menu). */
+  dirigeEquipe?: boolean;
   /** ISO timestamp, null until the user finishes or skips the onboarding tour (see OnboardingService). */
   onboardingCompletedAt: string | null;
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */
@@ -29,6 +31,8 @@ export interface User {
     /** Vehicles list layout (audit v2, T8) — null/absent means the default grid. */
     vehiclesViewMode?: 'grid' | 'table' | null;
     chauffeursViewMode?: 'grid' | 'table' | null;
+    /** Administration › Équipes layout — null/absent means the board (« tableau »). */
+    equipesViewMode?: 'simple' | 'tableau' | 'liste' | null;
     /** Validation screen layout — null/absent means the default « simple » view. */
     validationViewMode?: 'simple' | 'dossier' | 'tableau' | 'analyse' | null;
     /** Sidebar sections the user folded (keys of NavSection) — remembered per user. */

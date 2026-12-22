@@ -12,6 +12,9 @@ export function canSeeNavItem(item: NavItem, authService: AuthService): boolean 
   if (item.requiresFullAccess && !authService.isFullAccess) {
     return false;
   }
+  if (item.requiresTeamLead && !authService.currentUser?.dirigeEquipe && !authService.isFullAccess) {
+    return false;
+  }
   if (item.children?.length) {
     return item.children.some((child) => canSeeNavItem(child, authService));
   }

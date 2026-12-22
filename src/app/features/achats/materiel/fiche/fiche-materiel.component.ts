@@ -218,6 +218,11 @@ export class FicheMaterielComponent implements OnInit, OnDestroy {
         sousTitre = [`${m.de ?? '—'} → ${m.vers ?? '—'}`, m.statut === 'refuse' ? `refusé par ${m.vers ?? '—'}` : m.sansAccord ? `sans attendre son accord · ${par.charAt(0).toLowerCase()}${par.slice(1)}` : reponse].filter(Boolean).join(' · ');
         citation = m.statut === 'refuse' ? (m.motif ?? m.note) : (m.motif ?? m.note);
         break;
+      case 'recuperation':
+        titre = m.statut === 'accepte' ? `Rendu à ${m.vers ?? '—'}` : m.statut === 'en_attente' ? `Reprise demandée par ${m.vers ?? '—'}` : m.statut === 'refuse' ? 'Reprise refusée' : 'Reprise annulée';
+        sousTitre = [`${m.de ?? '—'} → ${m.vers ?? '—'}`, reponse].filter(Boolean).join(' · ');
+        citation = m.motif ?? m.note;
+        break;
       case 'retour_stock':
         titre = 'Remis au stock';
         sousTitre = par || `Par ${m.de ?? '—'}`;

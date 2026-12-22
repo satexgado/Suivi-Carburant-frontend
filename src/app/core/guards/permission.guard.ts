@@ -38,6 +38,7 @@ const LANDING_BY_PERMISSION: readonly { permission: Permission; route: string }[
   { permission: Permission.MaterielConsulter, route: '/achats/demandes' },
   { permission: Permission.MaterielEtat, route: '/achats/mon-materiel' },
   { permission: Permission.MaterielPrix, route: '/accueil' },
+  { permission: Permission.EquipesGerer, route: '/admin/equipes' },
 ];
 
 /** Permissions that give a landing page on their own. */

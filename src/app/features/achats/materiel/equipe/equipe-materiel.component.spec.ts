@@ -1,0 +1,180 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { EquipeMaterielComponent } from './equipe-materiel.component';
+import { MaterielService } from '../materiel.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { EquipeMateriel, PieceEquipe } from '../../../../core/models/achats/equipe-materiel.model';
+
+function piece(id: number, over: Partial<PieceEquipe> = {}): PieceEquipe {
+  return {
+    id,
+    code: `MAT-${id}`,
+    libelle: 'Perceuse',
+    articleCode: null,
+    projet: { id: 1, nom: 'Expresso' },
+    detenteurId: 10,
+    detenteur: { id: 10, name: 'Awa' },
+    recuLe: '2026-03-01',
+    garantieJusquAu: null,
+    etat: 'bon',
+    etatLabel: 'Bon',
+    statut: 'en_service',
+    garantie: null,
+    mouvementEnAttente: null,
+    can: { signalerEtat: true, envoyerEnReparation: false, modifierGarantie: false, reaffecter: true, recuperer: true },
+    ...over,
+  };
+}
+
+const DATA: EquipeMateriel = {
+  equipes: [{ id: 1, nom: 'Chantier', membreIds: [10, 11] }],
+  personnes: [
+    { id: 10, name: 'Awa', role: 'Technicien', equipeIds: [1] },
+    { id: 11, name: 'Moussa', role: 'Technicien', equipeIds: [1] },
+  ],
+  projets: [{ id: 1, nom: 'Expresso' }],
+  pieces: [piece(1), piece(2, { etat: 'mauvais', etatLabel: 'Mauvais' })],
+  consommables: [{ id: 1, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 4, projet: null }],
+  proposes: [],
+};
+
+describe('EquipeMaterielComponent', () => {
+  let service: Record<string, ReturnType<typeof vi.fn>>;
+  let notifications: { success: ReturnType<typeof vi.fn> };
+
+  function build(data: EquipeMateriel = DATA) {
+    service = {
+      equipe: vi.fn(() => of(data)),
+      equipePdf: vi.fn(() => of(new Blob(['%PDF']))),
+      destinataires: vi.fn(() => of({ data: [{ id: 10, name: 'Awa' }, { id: 12, name: 'Fatou' }] })),
+      recuperer: vi.fn(() => of({})),
+      reaffecter: vi.fn(() => of({})),
+      mon: vi.fn(() => of({ pieces: [], confies: [], stocks: [], entrants: [], sortants: [] })),
+    };
+    notifications = { success: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: MaterielService, useValue: service },
+        { provide: NotificationService, useValue: notifications },
+        { provide: AuthService, useValue: { hasPermission: () => true, hasAnyPermission: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(EquipeMaterielComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement, c: fixture.componentInstance as unknown as Record<string, any> };
+  }
+
+  beforeEach(() => TestBed.resetTestingModule());
+
+  it('draws a column per article and a row per person, with the team total', () => {
+    const { el } = build();
+    const heads = [...el.querySelectorAll('.eq-table thead th')].map((th) => th.textContent?.trim());
+    expect(heads).toContain('Perceuse');
+    expect(heads.some((h) => h?.startsWith('Gants'))).toBe(true);
+    expect(el.querySelector('.eq-table tfoot')?.textContent).toContain('Toute l’équipe');
+    expect(el.querySelectorAll('.eq-table tbody tr')).toHaveLength(2);
+    expect(el.querySelectorAll('.eq-dot--bon').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('.eq-table .eq-dot--mauvais').length).toBe(1);
+  });
+
+  it('explains when the person leads no team and offers no export', () => {
+    const { el } = build({ ...DATA, equipes: [], personnes: [], pieces: [], consommables: [], proposes: [] });
+    expect(el.textContent).toContain('Vous ne dirigez aucune équipe');
+    expect(el.querySelector('.eq-confier')).toBeNull();
+  });
+
+  it('keeps only what is to be watched when the box is ticked, and says so when nothing is', () => {
+    const { c, el, fixture } = build();
+    c['surveiller'].set(true);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.eq-table .eq-dot--bon').length).toBe(0);
+    expect(el.querySelectorAll('.eq-table .eq-dot--mauvais').length).toBe(1);
+    c['projetId'].set(null);
+    c['data'].set({ ...DATA, pieces: [piece(1)], consommables: [] });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Rien à surveiller');
+  });
+
+  it('opens the panel of a cell and asks the holder to give a piece back', () => {
+    const { c, fixture } = build();
+    c['ouvrir'](10, 'perceuse', 'Perceuse');
+    fixture.detectChanges();
+    expect(c['piecesCellule']()).toHaveLength(2);
+    expect(c['titrePanneau']()).toBe('Perceuses chez Awa');
+    c['demanderRecuperation'](DATA.pieces[0]);
+    c['recuperationMotif'].set('  Besoin sur site  ');
+    c['envoyerRecuperation'](DATA.pieces[0]);
+    expect(service['recuperer']).toHaveBeenCalledWith(1, 'Besoin sur site');
+    expect(notifications.success).toHaveBeenCalled();
+  });
+
+  it('proposes a re-assignment only once somebody is chosen', () => {
+    const { c, fixture } = build();
+    c['ouvrir'](10, 'perceuse', 'Perceuse');
+    fixture.detectChanges();
+    c['proposerReaffectation']();
+    expect(service['reaffecter']).not.toHaveBeenCalled();
+    c['reaffecterVers'].set(12);
+    c['proposerReaffectation']();
+    expect(service['reaffecter']).toHaveBeenCalledWith(1, 12, null);
+    // The holder is never offered as the new holder.
+    expect(c['cibles']().map((d: { id: number }) => d.id)).toEqual([12]);
+  });
+
+  it('folds the phone cards of a long list by default and unfolds one on a tap', () => {
+    const { c } = build();
+    expect(c['ouverte']('p10', 3)).toBe(true);
+    expect(c['ouverte']('p10', 30)).toBe(false);
+    c['basculer']('p10', 30);
+    expect(c['ouverte']('p10', 30)).toBe(true);
+    c['basculer']('p10', 3);
+    expect(c['ouverte']('p10', 3)).toBe(false);
+  });
+
+  it('counts what is to be watched per person and per article, and caps the dots of a cell', () => {
+    const { c } = build();
+    expect(c['aSurveillerDe'](10, null)).toBe(1);
+    expect(c['aSurveillerDe'](null, 'perceuse')).toBe(1);
+    expect(c['aSurveillerDe'](11, null)).toBe(0);
+    expect(c['pointsMax']).toBe(4);
+  });
+
+  it('downloads the list with the filters on screen', () => {
+    const { c } = build();
+    c['projetId'].set(1);
+    c['surveiller'].set(true);
+    c['telecharger']();
+    expect(service['equipePdf']).toHaveBeenCalledWith({ equipeId: null, projetId: 1, surveiller: true });
+  });
+
+  it('shows the active filters, removes one at a time and clears them all', () => {
+    const { c } = build();
+    c['projetId'].set(1);
+    c['surveiller'].set(true);
+    c['recherche'].set(' awa ');
+    expect(c['filtresActifs']().map((f: { cle: string }) => f.cle)).toEqual(['projet', 'surveiller', 'recherche']);
+    expect(c['nbFiltres']()).toBe(1);
+    c['retirerFiltre']('surveiller');
+    expect(c['surveiller']()).toBe(false);
+    c['toutEffacer']();
+    expect(c['filtresActifs']()).toEqual([]);
+  });
+
+  it('gives the red « à surveiller » figure whether or not the button is on, and the result line', () => {
+    const { c } = build();
+    const avant = c['nbSurveiller']();
+    c['surveiller'].set(true);
+    expect(c['nbSurveiller']()).toBe(avant);
+    expect(c['resultat']()).toMatch(/^\d+ personnes? · \d+ pièces?$/);
+  });
+
+  it('only offers the warranty claim to who may send a piece to repair, under warranty', () => {
+    const { c } = build();
+    const sous = { statut: 'sous_garantie', joursRestants: 30, bientot: false } as never;
+    expect(c['garantieJouable'](piece(1, { garantie: sous }))).toBe(false);
+    expect(c['garantieJouable'](piece(1, { garantie: sous, can: { ...piece(1).can, envoyerEnReparation: true } }))).toBe(true);
+  });
+});

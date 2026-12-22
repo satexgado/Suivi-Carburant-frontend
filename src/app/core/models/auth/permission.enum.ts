@@ -21,4 +21,5 @@ export enum Permission {
   MaterielPrix = 'materiel:prix',
   MaterielEtat = 'materiel:etat',
   MaterielCatalogue = 'materiel:catalogue',
+  EquipesGerer = 'equipes:gerer',
 }

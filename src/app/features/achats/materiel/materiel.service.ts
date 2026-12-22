@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { EquipeFilters, EquipeMateriel } from '../../../core/models/achats/equipe-materiel.model';
 import { DashboardAchats, Destinataire, InventaireFilters, InventaireResponse, AjoutDuJour, LigneParcEnvoi, Materiel, MaterielEtat, MaterielParArticle, OptionsParc, ResultatParc, VerificationParc, MaterielParProjet, Mouvement, ProjetsCategories, MonMateriel, TableauMateriel } from '../../../core/models/achats/materiel.model';
 
 /** API of the equipment once delivered (« Mon matériel », inventory, file of a piece, movements). */
@@ -15,6 +16,33 @@ export class MaterielService {
 
   mon(): Observable<MonMateriel> {
     return this.http.get<MonMateriel>(`${this.base}/mon`).pipe(tap((m) => this.aRepondre.set(m.entrants.length)));
+  }
+
+  /** « Mon équipe »: what the members of the teams I lead hold. The same filters give the PDF. */
+  equipe(filters: EquipeFilters = {}): Observable<EquipeMateriel> {
+    return this.http.get<EquipeMateriel>(`${this.base}/equipe`, { params: this.equipeParams(filters) });
+  }
+
+  equipePdf(filters: EquipeFilters = {}): Observable<Blob> {
+    return this.http.get(`${this.base}/equipe/pdf`, { params: this.equipeParams(filters), responseType: 'blob' });
+  }
+
+  private equipeParams(f: EquipeFilters): Record<string, string> {
+    const params: Record<string, string> = {};
+    if (f.equipeId) params['equipe_id'] = String(f.equipeId);
+    if (f.projetId) params['projet_id'] = String(f.projetId);
+    if (f.surveiller) params['surveiller'] = '1';
+    return params;
+  }
+
+  /** Propose a piece held by someone I follow to another person (only the new holder answers). */
+  reaffecter(materielId: number, versUserId: number, motif: string | null): Observable<Mouvement> {
+    return this.http.post<Mouvement>(`${this.base}/${materielId}/reaffecter`, { vers_user_id: versUserId, motif });
+  }
+
+  /** Ask the holder, someone I follow, to give the piece back to me. */
+  recuperer(materielId: number, motif: string | null): Observable<Mouvement> {
+    return this.http.post<Mouvement>(`${this.base}/${materielId}/recuperer`, { motif });
   }
 
   inventaire(filters: InventaireFilters): Observable<InventaireResponse> {
