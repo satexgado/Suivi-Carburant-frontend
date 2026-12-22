@@ -6,6 +6,10 @@
 .th__pin-text { flex: 1; min-width: 0; color: var(--color-text-primary); }
 .th__pin-link { color: var(--color-accent); font-weight: var(--font-weight-semibold); white-space: nowrap; text-decoration: none; }
 
+.th__precedents { align-self: center; flex: none; min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-accent); font: inherit; font-size: var(--text-xs); font-weight: var(--font-weight-semibold); cursor: pointer; &:disabled { color: var(--color-text-secondary); cursor: default; } }
+// Floats over the bottom of the messages (zero height so the thread does not shift).
+.th__nouveaux-zone { position: relative; height: 0; z-index: 1; }
+.th__nouveaux { position: absolute; bottom: var(--space-2); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font: inherit; font-size: var(--text-xs); font-weight: var(--font-weight-semibold); box-shadow: var(--shadow-lg); cursor: pointer; white-space: nowrap; }
 .th__zone { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
 .th__vide { margin: auto; color: var(--color-text-secondary); font-size: var(--text-sm); text-align: center; }
 
@@ -66,4 +70,5 @@ a.th__cite:hover { border-color: var(--color-accent); }
   .th__zone { padding: var(--space-3); }
   .th__composer { padding: var(--space-2) var(--space-3); }
   .th__outil { width: 44px; height: 44px; }
+  .th__envoyer { width: 44px; height: 44px; }
 }

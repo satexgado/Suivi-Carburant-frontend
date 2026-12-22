@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FilItem } from '../../core/models/messagerie.model';
-import { heureListe, libelleJour, lignesDuFil, segmenter } from './messagerie.util';
+import { fusionnerFil, heureListe, libelleJour, lignesDuFil, segmenter } from './messagerie.util';
 
 const NOW = new Date(2026, 11, 22, 15, 0, 0);
 
@@ -40,5 +40,14 @@ describe('messagerie.util', () => {
     expect(lignes.filter((l) => l.type === 'jour').map((l) => (l as { texte: string }).texte)).toEqual(['Hier', 'Aujourd’hui']);
     const groupes = lignes.filter((l) => l.type === 'item').map((l) => (l as { groupe: boolean }).groupe);
     expect(groupes).toEqual([false, false, true, false]);
+  });
+
+  it('merges older pages with the latest one without duplicates, oldest first', () => {
+    const m = (id: number, at: string): FilItem => ({ kind: 'message', id, auteur: null, estMoi: false, corps: 'x', mentions: [], cite: null, fichiers: [], at, lu: null });
+    const e = (id: number, at: string): FilItem => ({ kind: 'evenement', id, texte: 'étape', at });
+    const anciens = [m(1, '2026-12-01T08:00:00Z'), e(1, '2026-12-01T09:00:00Z'), m(2, '2026-12-02T08:00:00Z')];
+    const recents = [e(1, '2026-12-01T09:00:00Z'), m(2, '2026-12-02T08:00:00Z'), m(3, '2026-12-03T08:00:00Z')];
+    expect(fusionnerFil(anciens, recents).map((i) => i.kind[0] + i.id)).toEqual(['m1', 'e1', 'm2', 'm3']);
+    expect(fusionnerFil([], recents)).toBe(recents);
   });
 });

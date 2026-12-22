@@ -64,6 +64,9 @@
 .ms__side-head { display: flex; align-items: center; gap: var(--space-2); margin: calc(var(--space-2) * -1) 0 var(--space-1) calc(var(--space-2) * -1); }
 .ms__head-open { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
 .ms__icon--on { background: var(--color-accent-tint); color: var(--color-accent); }
+// « ⋯ » only exists on a computer when it holds more than the header buttons; the mute item is for the phone, where the bell leaves the header.
+.ms__menu-wrap--phone { display: none; }
+.ms__menu-phone { display: none; }
 
 @media (max-width: 1200px) {
   .ms { grid-template-columns: 320px minmax(0, 1fr); }
@@ -83,6 +86,11 @@
   .ms__fab { display: inline-flex; align-items: center; justify-content: center; position: absolute; right: var(--space-4); bottom: var(--space-4); width: 52px; height: 52px; border: 0; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font-size: var(--text-lg); box-shadow: var(--shadow-lg); cursor: pointer; }
   .ms__list-head { padding: var(--space-3); }
   .ms__item { min-height: 64px; }
+  .ms__tab { min-height: 44px; }
+  .ms__icon, .ms__back { width: 44px; height: 44px; }
+  .ms__icon--sourdine { display: none; }
+  .ms__menu-wrap--phone { display: block; }
+  .ms__menu-phone { display: block; }
 }
 
 a.ms__card:hover { border-color: var(--color-accent); }

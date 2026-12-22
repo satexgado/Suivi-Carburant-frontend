@@ -82,6 +82,11 @@ export class MessageriePageComponent implements OnInit {
     const p = this.detail()?.panneau;
     return p?.genre === 'personne' ? p : null;
   });
+  /** Whether « ⋯ » holds something the header does not already offer (the element's sheet, the team's equipment). */
+  protected readonly aDesExtras = computed(() => {
+    const d = this.detail();
+    return !!d && (d.epingle?.type === 'materiel' || !!d.epingle?.route || !!this.pEquipe()?.peutVoirMateriel || !!this.pPersonne()?.peutVoirMateriel);
+  });
   protected readonly equipes = computed(() => this.liste().filter((c) => c.type === 'equipe'));
 
   protected readonly heureListe = heureListe;

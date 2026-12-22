@@ -1,17 +1,17 @@
-import { Component, DestroyRef, ElementRef, HostListener, effect, inject, input, output, signal, computed, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Injector, afterNextRender, effect, inject, input, output, signal, computed, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { DsBadgeComponent } from '../../../design-system/ui/ds-badge/ds-badge.component';
-import { Carte, ConversationDetail, FilMessage, Personne } from '../../../core/models/messagerie.model';
+import { Carte, ConversationDetail, FilItem, FilMessage, Personne } from '../../../core/models/messagerie.model';
 import { MessagerieService } from '../../../core/services/messagerie.service';
 import { ImageLightboxComponent } from '../../../shared/ui/image-lightbox/image-lightbox.component';
 import { downloadBlob } from '../../../core/utils/download-blob.util';
 import { ApercuLinkDirective } from '../../achats/apercu/apercu-link.directive';
 import { ElementPickerComponent } from '../element-picker/element-picker.component';
-import { couleurAvatar, heure, Ligne, lignesDuFil, segmenter, tailleLisible } from '../messagerie.util';
+import { couleurAvatar, fusionnerFil, heure, Ligne, lignesDuFil, segmenter, tailleLisible } from '../messagerie.util';
 
 /**
  * The thread of one discussion: the pinned line (about an element), the messages and the composer.
@@ -28,6 +28,7 @@ export class ThreadComponent {
 
   private readonly service = inject(MessagerieService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   readonly conversationId = input<number | null>(null);
   /** In a drawer: no pinned line (the element's own page is behind it). */
@@ -50,8 +51,20 @@ export class ThreadComponent {
   private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
   private readonly saisie = viewChild<ElementRef<HTMLTextAreaElement>>('saisie');
 
-  protected readonly lignes = computed<Ligne[]>(() => lignesDuFil(this.detail()?.fil ?? []));
-  protected readonly noms = computed(() => this.detail()?.fil.flatMap((i) => (i.kind === 'message' ? i.mentions.map((m) => m.name) : [])) ?? []);
+  /** Older pages loaded on request; the 8-second refresh only brings the latest page, so they are kept apart and merged. */
+  private readonly anciens = signal<FilItem[]>([]);
+  private readonly plusAncien = signal<boolean | null>(null);
+  protected readonly chargementAnciens = signal(false);
+  /** Messages from others that arrived while the reader was away from the bottom (they are not marked read until seen). */
+  protected readonly nouveaux = signal(0);
+  private nonVu = false;
+
+  protected readonly fil = computed<FilItem[]>(() => {
+    return fusionnerFil(this.anciens(), this.detail()?.fil ?? []);
+  });
+  protected readonly precedents = computed(() => this.plusAncien() ?? this.detail()?.aPrecedents ?? false);
+  protected readonly lignes = computed<Ligne[]>(() => lignesDuFil(this.fil()));
+  protected readonly noms = computed(() => this.fil().flatMap((i) => (i.kind === 'message' ? i.mentions.map((m) => m.name) : [])));
   /** Whom one may mention here: everybody who reads the discussion except oneself. */
   protected readonly candidats = computed<Personne[]>(() => {
     const p = this.detail()?.panneau;
@@ -88,9 +101,14 @@ export class ThreadComponent {
     }
   }
 
-  protected agrandir(f: { id: number; nom: string }): void {
+  /** What a screen reader says for an attached picture: who sent it — a generated file name says nothing. */
+  protected texteImage(m: FilMessage): string {
+    return m.estMoi ? 'Image jointe par vous' : m.auteur ? `Image jointe par ${m.auteur.name}` : 'Image jointe';
+  }
+
+  protected agrandir(f: { id: number }, m: FilMessage): void {
     const src = this.apercus()[f.id];
-    if (src) this.agrandi.set({ src, alt: f.nom });
+    if (src) this.agrandi.set({ src, alt: this.texteImage(m) });
   }
 
   protected telecharger(messageId: number, f: { id: number; nom: string }): void {
@@ -115,6 +133,10 @@ export class ThreadComponent {
       const id = this.conversationId();
       untracked(() => {
         this.detail.set(null);
+        this.anciens.set([]);
+        this.plusAncien.set(null);
+        this.nouveaux.set(0);
+        this.nonVu = false;
         this.erreur.set(false);
         this.texte.set('');
         this.fichiers.set([]);
@@ -133,21 +155,89 @@ export class ThreadComponent {
       .subscribe(() => this.charger(this.conversationId()!, false));
   }
 
-  private charger(id: number, premier: boolean): void {
+  /** Whether the reader is at (or within a few lines of) the bottom of the thread. */
+  private procheDuBas(): boolean {
+    const el = this.zone()?.nativeElement;
+    return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }
+
+  private marquerLu(id: number): void {
+    this.service.marquerLu(id).subscribe({ next: () => this.service.refreshNonLus(), error: () => {} });
+  }
+
+  /** `forcer`: the reader just sent a message, so the thread follows it whatever the scroll position. */
+  private charger(id: number, premier: boolean, forcer = false): void {
     this.service.detail(id).subscribe({
       next: (d) => {
         if (this.conversationId() !== id) return;
-        const ancien = this.detail()?.fil.length ?? 0;
+        const avant = this.fil();
+        const dernierConnu = avant.reduce((m, i) => (i.kind === 'message' && i.id > m ? i.id : m), 0);
+        const suivre = premier || forcer || this.procheDuBas();
         this.detail.set(d);
         this.chargerApercus(d);
         this.loaded.emit(d);
-        if (premier || d.fil.length !== ancien) setTimeout(() => this.versLeBas(premier ? 'auto' : 'smooth'));
-        this.service.marquerLu(id).subscribe({ next: () => this.service.refreshNonLus(), error: () => {} });
+        if (suivre) {
+          this.nouveaux.set(0);
+          this.nonVu = false;
+          // The window is capped (one in, one out): compare the end of the thread, not its length.
+          const fin = (f: FilItem[]) => (f.length ? f[f.length - 1].kind + f[f.length - 1].id : '');
+          if (premier || fin(avant) !== fin(this.fil())) this.versLeBas();
+        } else {
+          // Reading higher up: do not move the thread, say what arrived, and leave it unread until it is seen.
+          const arrives = d.fil.filter((i) => i.kind === 'message' && !i.estMoi && i.id > dernierConnu).length;
+          if (arrives > 0) {
+            this.nouveaux.update((n) => n + arrives);
+            this.nonVu = true;
+          }
+        }
+        if (!this.nonVu) this.marquerLu(id);
       },
       error: () => {
         if (premier) this.erreur.set(true);
       },
     });
+  }
+
+  /** Loads the page of messages older than the oldest one shown, and keeps the reader on the line they were reading. */
+  protected afficherPrecedents(): void {
+    const id = this.conversationId();
+    const plusAnciens = this.fil().find((i) => i.kind === 'message');
+    if (id === null || !plusAnciens || this.chargementAnciens()) return;
+    this.chargementAnciens.set(true);
+    this.service.detail(id, plusAnciens.id).subscribe({
+      next: (d) => {
+        if (this.conversationId() !== id) return;
+        const el = this.zone()?.nativeElement;
+        // The line being read stays where it is on screen once the older ones are inserted above it.
+        const ancre = el?.querySelector('.th__msg');
+        const haut = ancre?.getBoundingClientRect().top ?? 0;
+        this.anciens.update((a) => [...d.fil, ...a]);
+        this.plusAncien.set(d.aPrecedents);
+        this.chargerApercus(d);
+        this.chargementAnciens.set(false);
+        setTimeout(() => {
+          if (el && ancre) el.scrollTop += ancre.getBoundingClientRect().top - haut;
+        });
+      },
+      error: () => this.chargementAnciens.set(false),
+    });
+  }
+
+  /** Reaching the bottom reads what arrived meanwhile. */
+  protected surDefilement(): void {
+    if (this.nonVu && this.procheDuBas()) this.aToutVu();
+  }
+
+  protected allerAuxNouveaux(): void {
+    this.versLeBas();
+    this.aToutVu();
+  }
+
+  private aToutVu(): void {
+    const id = this.conversationId();
+    this.nouveaux.set(0);
+    this.nonVu = false;
+    if (id !== null) this.marquerLu(id);
   }
 
   protected recharger(): void {
@@ -158,9 +248,15 @@ export class ThreadComponent {
     }
   }
 
-  private versLeBas(comportement: ScrollBehavior): void {
-    const el = this.zone()?.nativeElement;
-    el?.scrollTo({ top: el.scrollHeight, behavior: comportement });
+  /** After the next render, so the message that just arrived is counted in the height; instant, as a smooth scroll aims at a stale height. */
+  private versLeBas(): void {
+    afterNextRender(
+      () => {
+        const el = this.zone()?.nativeElement;
+        if (el) el.scrollTop = el.scrollHeight;
+      },
+      { injector: this.injector },
+    );
   }
 
   protected segments(m: FilMessage) {
@@ -249,8 +345,8 @@ export class ThreadComponent {
           this.mentionsChoisies.set([]);
           this.envoi.set(false);
           this.sent.emit();
-          this.charger(id, false);
-          setTimeout(() => this.versLeBas('smooth'), 150);
+          this.charger(id, false, true);
+          setTimeout(() => this.versLeBas(), 150);
         },
         error: () => {
           this.envoi.set(false);

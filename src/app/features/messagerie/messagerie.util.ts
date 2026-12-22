@@ -1,5 +1,13 @@
 import { FilItem, SujetType } from '../../core/models/messagerie.model';
 
+/** The latest page of a thread plus the older pages loaded on request, once each, oldest first (a refresh brings the latest page again). */
+export function fusionnerFil(anciens: FilItem[], recents: FilItem[]): FilItem[] {
+  if (!anciens.length) return recents;
+  const parCle = new Map<string, FilItem>();
+  for (const i of [...anciens, ...recents]) parCle.set(i.kind + i.id, i);
+  return [...parCle.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id - b.id));
+}
+
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 function memeJour(a: Date, b: Date): boolean {

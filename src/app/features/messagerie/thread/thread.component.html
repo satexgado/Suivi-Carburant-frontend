@@ -13,7 +13,12 @@
     </div>
   }
 
-  <div class="th__zone" #zone role="log" aria-live="polite" aria-label="Messages de la discussion">
+  <div class="th__zone" #zone role="log" aria-live="polite" aria-label="Messages de la discussion" (scroll)="surDefilement()">
+    @if (precedents()) {
+      <button type="button" class="th__precedents" [disabled]="chargementAnciens()" (click)="afficherPrecedents()">
+        {{ chargementAnciens() ? 'Chargement…' : 'Voir les messages précédents' }}
+      </button>
+    }
     @if (d.fil.length === 0) {
       <p class="th__vide">Aucun message pour l’instant. Écrivez le premier ci-dessous.</p>
     }
@@ -62,9 +67,9 @@
               }
               @for (f of m.fichiers; track f.id) {
                 @if (f.image) {
-                  <button type="button" class="th__vignette" (click)="agrandir(f)" [attr.aria-label]="'Agrandir ' + f.nom">
+                  <button type="button" class="th__vignette" (click)="agrandir(f, m)" [attr.aria-label]="'Agrandir : ' + texteImage(m)">
                     @if (apercus()[f.id]; as src) {
-                      <img [src]="src" [alt]="f.nom" />
+                      <img [src]="src" [alt]="texteImage(m)" />
                     } @else {
                       <span class="th__vignette-attente"><i class="fas fa-image" aria-hidden="true"></i></span>
                     }
@@ -83,6 +88,13 @@
       }
     }
   </div>
+  @if (nouveaux() > 0) {
+    <div class="th__nouveaux-zone">
+      <button type="button" class="th__nouveaux" (click)="allerAuxNouveaux()">
+        {{ nouveaux() === 1 ? '1 nouveau message' : nouveaux() + ' nouveaux messages' }} <i class="fas fa-arrow-down" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
 
   <form class="th__composer" (submit)="$event.preventDefault(); envoyer()">
     @if (cite() || fichiers().length) {

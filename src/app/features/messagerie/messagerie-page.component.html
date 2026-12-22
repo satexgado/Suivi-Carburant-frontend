@@ -3,7 +3,7 @@
     <header class="ms__list-head">
       <h1 class="ms__title">Messages</h1>
       <button type="button" class="ms__new" (click)="nouvelle.set(true)"><i class="fas fa-plus" aria-hidden="true"></i> Nouvelle discussion</button>
-      <input type="search" class="input ms__search" placeholder="Rechercher une personne, une demande…" aria-label="Rechercher dans les discussions" [ngModel]="q()" (ngModelChange)="surRecherche($event)" />
+      <input type="search" class="input ms__search" placeholder="Rechercher…" aria-label="Rechercher dans les discussions" [ngModel]="q()" (ngModelChange)="surRecherche($event)" />
       <div class="ms__tabs" role="tablist" aria-label="Type de discussion">
         @for (o of onglets; track o.id) {
           <button type="button" role="tab" class="ms__tab" [class.ms__tab--on]="onglet() === o.id" [attr.aria-selected]="onglet() === o.id" (click)="choisirOnglet(o.id)">{{ o.label }}</button>
@@ -30,8 +30,8 @@
               <span class="ms__item-sub">{{ c.sousTitre }}</span>
               <span class="ms__item-line">
                 <span class="ms__item-preview">@if (c.apercu; as a) { {{ a.auteur ? a.auteur + ' : ' : '' }}{{ a.texte }} } @else { <em>Aucun message</em> }</span>
-                @if (c.muet) { <i class="fas fa-bell-slash ms__muet" aria-label="En sourdine"></i> }
-                @if (c.nonLus > 0) { <span class="ms__badge" [attr.aria-label]="c.nonLus + ' non lus'">{{ c.nonLus }}</span> }
+                @if (c.muet) { <i class="fas fa-bell-slash ms__muet" aria-hidden="true"></i><span class="sr-only">En sourdine</span> }
+                @if (c.nonLus > 0) { <span class="ms__badge" aria-hidden="true">{{ c.nonLus }}</span><span class="sr-only">{{ c.nonLus }} {{ c.nonLus === 1 ? 'non lu' : 'non lus' }}</span> }
               </span>
             </span>
           </button>
@@ -57,22 +57,21 @@
             <h2>{{ d.conversation.titre }}</h2>
             <p>{{ d.conversation.sousTitreEntete }}</p>
           </button>
-          <button type="button" class="ms__icon" [attr.aria-pressed]="d.conversation.muet" [title]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" [attr.aria-label]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" (click)="basculerSourdine()">
+          <button type="button" class="ms__icon ms__icon--sourdine" [attr.aria-pressed]="d.conversation.muet" [title]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" [attr.aria-label]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" (click)="basculerSourdine()">
             <i class="fas" [class.fa-bell]="!d.conversation.muet" [class.fa-bell-slash]="d.conversation.muet" aria-hidden="true"></i>
           </button>
           <button type="button" class="ms__icon" [class.ms__icon--on]="infos()" [attr.aria-pressed]="infos()" [title]="titreInfos(d)" [attr.aria-label]="titreInfos(d)" (click)="basculerInfos()">
             <i class="fas fa-info-circle" aria-hidden="true"></i>
           </button>
-          <div class="ms__menu-wrap">
+          <div class="ms__menu-wrap" [class.ms__menu-wrap--phone]="!aDesExtras()">
             <button type="button" class="ms__icon" aria-label="Autres actions" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
             @if (menu()) {
               <div class="ms__menu" role="menu">
-                <button type="button" role="menuitem" (click)="basculerInfos(); menu.set(false)">{{ infos() ? 'Masquer' : 'Afficher' }} les infos</button>
                 @if (d.epingle?.type === 'materiel') { <a role="menuitem" [appApercuPiece]="d.epingle!.id" (click)="menu.set(false)">Ouvrir la fiche</a> }
                 @else if (d.epingle?.route; as r) { <a role="menuitem" [routerLink]="r" (click)="menu.set(false)">Ouvrir {{ d.epingle?.type === 'demande_achat' ? 'la demande' : 'la fiche' }}</a> }
                 @if (pEquipe()?.peutVoirMateriel) { <a role="menuitem" routerLink="/achats/mon-materiel/equipe" (click)="menu.set(false)">Voir le matériel de l’équipe</a> }
                 @if (pPersonne()?.peutVoirMateriel) { <a role="menuitem" routerLink="/achats/mon-materiel/equipe" (click)="menu.set(false)">Voir son matériel</a> }
-                <button type="button" role="menuitem" (click)="basculerSourdine(); menu.set(false)">{{ d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine' }}</button>
+                <button type="button" role="menuitem" class="ms__menu-phone" (click)="basculerSourdine(); menu.set(false)">{{ d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine' }}</button>
               </div>
             }
           </div>
