@@ -45,7 +45,7 @@ const DATA: EquipeMateriel = {
     { id: 1, personneId: 10, libelle: 'Gants', unite: 'paire', quantite: 4, projet: { id: 1, nom: 'Expresso' } },
     { id: 2, personneId: 11, libelle: 'Gants', unite: 'paire', quantite: 2, projet: { id: 1, nom: 'Expresso' } },
   ],
-  proposes: [{ id: 5, type: 'transfert', libelle: 'Scie', quantite: null, versId: 11, depuis: '2026-03-01T10:00:00Z', enRetard: true, projet: 'Wave' }],
+  proposes: [{ id: 5, type: 'transfert', libelle: 'Scie', quantite: null, versId: 11, depuis: '2026-03-01T10:00:00Z', enRetard: true, peutRepondre: false, projet: 'Wave' }],
 };
 
 describe('equipe.util', () => {

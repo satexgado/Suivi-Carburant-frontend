@@ -150,6 +150,27 @@ describe('EquipeMaterielComponent', () => {
     expect(service['equipePdf']).toHaveBeenCalledWith({ equipeId: null, projetId: 1, surveiller: true });
   });
 
+  it('shows the active filters, removes one at a time and clears them all', () => {
+    const { c } = build();
+    c['projetId'].set(1);
+    c['surveiller'].set(true);
+    c['recherche'].set(' awa ');
+    expect(c['filtresActifs']().map((f: { cle: string }) => f.cle)).toEqual(['projet', 'surveiller', 'recherche']);
+    expect(c['nbFiltres']()).toBe(1);
+    c['retirerFiltre']('surveiller');
+    expect(c['surveiller']()).toBe(false);
+    c['toutEffacer']();
+    expect(c['filtresActifs']()).toEqual([]);
+  });
+
+  it('gives the red « à surveiller » figure whether or not the button is on, and the result line', () => {
+    const { c } = build();
+    const avant = c['nbSurveiller']();
+    c['surveiller'].set(true);
+    expect(c['nbSurveiller']()).toBe(avant);
+    expect(c['resultat']()).toMatch(/^\d+ personnes? · \d+ pièces?$/);
+  });
+
   it('only offers the warranty claim to who may send a piece to repair, under warranty', () => {
     const { c } = build();
     const sous = { statut: 'sous_garantie', joursRestants: 30, bientot: false } as never;

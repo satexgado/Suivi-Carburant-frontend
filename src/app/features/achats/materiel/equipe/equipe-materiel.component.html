@@ -23,31 +23,60 @@
       <p class="text-sm muted">Une équipe regroupe des personnes avec un responsable. L’administration les crée : une fois désigné responsable, vous verrez ici ce que détiennent vos collègues.</p>
     </div>
   } @else if (vue(); as v) {
-    <!-- Filters -->
+    <!-- Filters: one line (search, team, project, « à surveiller »), then what is active. -->
     <section class="eq-filtres" aria-label="Filtres">
-      @if (data()!.equipes.length > 1) {
-        <div class="eq-pastilles" role="group" aria-label="Équipe">
-          <button type="button" class="chip" [class.chip--active]="equipeId() === null" [attr.aria-pressed]="equipeId() === null" (click)="choisirEquipe(null)">Toutes mes équipes</button>
-          @for (e of data()!.equipes; track e.id) {
-            <button type="button" class="chip" [class.chip--active]="equipeId() === e.id" [attr.aria-pressed]="equipeId() === e.id" (click)="choisirEquipe(e.id)">{{ e.nom }}</button>
+      <div class="eq-filtres__ligne">
+        @if (data()!.personnes.length > 8) {
+          <label class="eq-recherche">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Rechercher une personne" aria-label="Rechercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" name="recherche" />
+          </label>
+        }
+        @if (data()!.equipes.length > 1 || data()!.projets.length > 0) {
+          <ds-filter-popover [activeCount]="nbFiltres()" align="start" panelWidth="280px">
+            @if (data()!.equipes.length > 1) {
+              <div class="filters__field">
+                <label for="eq-filtre-equipe">Équipe</label>
+                <select id="eq-filtre-equipe" [ngModel]="equipeId()" (ngModelChange)="choisirEquipe($event)" name="equipe">
+                  <option [ngValue]="null">Toutes mes équipes</option>
+                  @for (e of data()!.equipes; track e.id) {
+                    <option [ngValue]="e.id">{{ e.nom }}</option>
+                  }
+                </select>
+              </div>
+            }
+            @if (data()!.projets.length > 0) {
+              <div class="filters__field">
+                <label for="eq-filtre-projet">Projet</label>
+                <select id="eq-filtre-projet" [ngModel]="projetId()" (ngModelChange)="choisirProjet($event)" name="projet">
+                  <option [ngValue]="null">Tous les projets</option>
+                  @for (p of data()!.projets; track p.id) {
+                    <option [ngValue]="p.id">{{ p.nom }}</option>
+                  }
+                </select>
+              </div>
+            }
+            @if (nbFiltres() > 0) {
+              <button type="button" class="filters__clear" (click)="equipeId.set(null); projetId.set(null)">Réinitialiser</button>
+            }
+          </ds-filter-popover>
+        }
+        <button type="button" class="eq-filtres__surveiller" [class.eq-filtres__surveiller--on]="surveiller()" [attr.aria-pressed]="surveiller()" (click)="surveiller.set(!surveiller())">
+          À surveiller <span class="eq-filtres__alerte">{{ nbSurveiller() }}</span>
+        </button>
+        <span class="eq-filtres__resultat text-sm muted" role="status">{{ resultat() }}</span>
+      </div>
+      @if (filtresActifs().length > 0) {
+        <div class="eq-actifs">
+          <span class="text-sm muted">Filtré sur</span>
+          @for (f of filtresActifs(); track f.cle) {
+            <span class="chip eq-actifs__chip">{{ f.label }}
+              <button type="button" class="chip__x" [attr.aria-label]="'Retirer le filtre ' + f.label" (click)="retirerFiltre(f.cle)"><i class="fas fa-times" aria-hidden="true"></i></button>
+            </span>
           }
+          <button type="button" class="eq-actifs__effacer" (click)="toutEffacer()">Tout effacer</button>
         </div>
       }
-      @if (data()!.projets.length > 0) {
-        <div class="eq-pastilles" role="group" aria-label="Projet">
-          <button type="button" class="chip" [class.chip--active]="projetId() === null" [attr.aria-pressed]="projetId() === null" (click)="choisirProjet(null)">Tous les projets</button>
-          @for (p of data()!.projets; track p.id) {
-            <button type="button" class="chip" [class.chip--active]="projetId() === p.id" [attr.aria-pressed]="projetId() === p.id" (click)="choisirProjet(p.id)">{{ p.nom }}</button>
-          }
-        </div>
-      }
-      @if (data()!.personnes.length > 8) {
-        <input class="input eq-recherche" type="search" placeholder="Rechercher une personne" aria-label="Rechercher une personne" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" name="recherche" />
-      }
-      <label class="eq-bascule">
-        <input type="checkbox" [ngModel]="surveiller()" (ngModelChange)="surveiller.set($event)" name="surveiller" />
-        <span>Seulement ce qui est à surveiller</span>
-      </label>
     </section>
 
     <ul class="eq-legende" aria-label="Légende des pastilles">
@@ -213,6 +242,16 @@
 
     @for (o of proposesCellule(); track o.id) {
       <p class="eq-banniere" [class.eq-banniere--retard]="o.enRetard"><i class="fas fa-hourglass-half" aria-hidden="true"></i> « {{ o.libelle }} » proposé, sans réponse{{ o.enRetard ? ' depuis plus de 48 h' : '' }}.</p>
+      @if (o.peutRepondre) {
+        <div class="eq-reponse">
+          @if (refus() === o.id) {
+            <input class="input" type="text" maxlength="1000" aria-label="Motif du refus" placeholder="Pourquoi ce refus ?" [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event)" name="motif-o" />
+            <button type="button" class="btn btn--danger btn--sm" [disabled]="busy() || !motifRefus().trim()" (click)="repondre(o.id, false)">Confirmer le refus</button>
+          }
+          <button type="button" class="btn btn--success btn--sm" [disabled]="busy()" (click)="repondre(o.id, true)"><i class="fas fa-check" aria-hidden="true"></i> Accepter à sa place</button>
+          <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" [attr.aria-expanded]="refus() === o.id" (click)="ouvrirRefus(o.id)"><i class="fas fa-times" aria-hidden="true"></i> Refuser</button>
+        </div>
+      }
     }
 
     <ul class="eq-pieces">

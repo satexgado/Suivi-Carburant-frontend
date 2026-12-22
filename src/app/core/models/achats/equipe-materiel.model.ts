@@ -63,6 +63,8 @@ export interface ProposeEquipe {
   versId: number;
   depuis: string;
   enRetard: boolean;
+  /** `materiel:gerer` (or full access) may answer in the place of the person. */
+  peutRepondre: boolean;
   projet: string | null;
 }
 

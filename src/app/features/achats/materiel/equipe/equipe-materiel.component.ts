@@ -1,3 +1,4 @@
+import { DsFilterPopoverComponent } from '../../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
@@ -47,7 +48,7 @@ interface Cellule {
  */
 @Component({
   selector: 'app-equipe-materiel',
-  imports: [FormsModule, LoadErrorComponent, PreviewDrawerComponent, DsBadgeComponent, ApercuLinkDirective, EtatDrawerComponent, ReparationDrawerComponent, TransfertDrawerComponent],
+  imports: [FormsModule, DsFilterPopoverComponent, LoadErrorComponent, PreviewDrawerComponent, DsBadgeComponent, ApercuLinkDirective, EtatDrawerComponent, ReparationDrawerComponent, TransfertDrawerComponent],
   templateUrl: './equipe-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './equipe-materiel.component.scss'],
 })
@@ -72,6 +73,30 @@ export class EquipeMaterielComponent implements OnInit {
   protected readonly vue = computed<VueEquipe | null>(() => {
     const d = this.data();
     return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: this.surveiller(), recherche: this.recherche() }) : null;
+  });
+  protected readonly nbFiltres = computed(() => (this.equipeId() !== null ? 1 : 0) + (this.projetId() !== null ? 1 : 0));
+  /** The red figure of « À surveiller »: it follows the team, project and search, not the button itself. */
+  protected readonly nbSurveiller = computed(() => {
+    const d = this.data();
+    return d ? filtrer(d, { equipeId: this.equipeId(), projetId: this.projetId(), surveiller: false, recherche: this.recherche() }).pieces.filter(aSurveiller).length : 0;
+  });
+  protected readonly resultat = computed(() => {
+    const v = this.vue();
+    if (!v) return '';
+    const n = v.personnes.length;
+    const p = v.pieces.length;
+    return `${n} ${n > 1 ? 'personnes' : 'personne'} · ${p} ${p > 1 ? 'pièces' : 'pièce'}`;
+  });
+  protected readonly filtresActifs = computed(() => {
+    const d = this.data();
+    const liste: { cle: 'equipe' | 'projet' | 'surveiller' | 'recherche'; label: string }[] = [];
+    const equipe = d?.equipes.find((e) => e.id === this.equipeId());
+    if (equipe) liste.push({ cle: 'equipe', label: equipe.nom });
+    const projet = d?.projets.find((p) => p.id === this.projetId());
+    if (projet) liste.push({ cle: 'projet', label: `Projet ${projet.nom}` });
+    if (this.surveiller()) liste.push({ cle: 'surveiller', label: 'À surveiller' });
+    if (this.recherche().trim()) liste.push({ cle: 'recherche', label: `« ${this.recherche().trim()} »` });
+    return liste;
   });
   protected readonly aucuneEquipe = computed(() => (this.data()?.equipes.length ?? 0) === 0);
   protected readonly rienDuTout = computed(() => {
@@ -99,6 +124,9 @@ export class EquipeMaterielComponent implements OnInit {
   protected readonly recuperationPour = signal<number | null>(null);
   protected readonly recuperationMotif = signal('');
   protected readonly busy = signal(false);
+  /** The waiting movement being refused in somebody's place: its reason is asked on the spot. */
+  protected readonly refus = signal<number | null>(null);
+  protected readonly motifRefus = signal('');
 
   // « Réaffecter … à ».
   protected readonly destinataires = signal<Destinataire[]>([]);
@@ -228,6 +256,20 @@ export class EquipeMaterielComponent implements OnInit {
     this.projetId.set(id);
   }
 
+  protected retirerFiltre(cle: 'equipe' | 'projet' | 'surveiller' | 'recherche'): void {
+    if (cle === 'equipe') this.equipeId.set(null);
+    else if (cle === 'projet') this.projetId.set(null);
+    else if (cle === 'surveiller') this.surveiller.set(false);
+    else this.recherche.set('');
+  }
+
+  protected toutEffacer(): void {
+    this.equipeId.set(null);
+    this.projetId.set(null);
+    this.surveiller.set(false);
+    this.recherche.set('');
+  }
+
   // ---- panel of a cell ----
   protected ouvrir(personneId: number, cle: string, libelle: string): void {
     this.recuperationPour.set(null);
@@ -277,6 +319,26 @@ export class EquipeMaterielComponent implements OnInit {
   protected demanderRecuperation(p: PieceEquipe): void {
     this.recuperationMotif.set('');
     this.recuperationPour.set(p.id);
+  }
+
+  protected ouvrirRefus(id: number): void {
+    this.motifRefus.set('');
+    this.refus.set(this.refus() === id ? null : id);
+  }
+
+  /** `materiel:gerer` answers a proposal in the place of the person it was addressed to (the server checks it again). */
+  protected repondre(mouvementId: number, accepter: boolean): void {
+    if (this.busy() || (!accepter && !this.motifRefus().trim())) return;
+    this.busy.set(true);
+    this.service.repondre(mouvementId, accepter, accepter ? null : this.motifRefus().trim()).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.refus.set(null);
+        this.notifications.success(accepter ? 'Accepté à sa place.' : 'Refusé à sa place.');
+        this.reload();
+      },
+      error: () => this.busy.set(false),
+    });
   }
 
   protected envoyerRecuperation(p: PieceEquipe): void {
