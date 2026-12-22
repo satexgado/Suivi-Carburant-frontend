@@ -1,0 +1,54 @@
+<div class="messagerie-bell">
+  <button
+    type="button"
+    class="icon-btn messagerie-bell__trigger"
+    [attr.aria-label]="service.nonLus() > 0 ? 'Messages (' + service.nonLus() + ' non lus)' : 'Messages'"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <i class="fas fa-comment-dots"></i>
+    @if (service.nonLus() > 0) {
+      <span class="messagerie-bell__badge">{{ service.nonLus() > 9 ? '9+' : service.nonLus() }}</span>
+    }
+  </button>
+
+  @if (open()) {
+    <div class="ds-dropdown-menu-panel messagerie-bell__panel">
+      <div class="messagerie-bell__header">
+        <span class="text-sm messagerie-bell__title">Messages</span>
+      </div>
+
+      @if (chargement() && items().length === 0) {
+        <p class="text-sm messagerie-bell__empty">Chargement…</p>
+      } @else if (items().length === 0) {
+        <p class="text-sm messagerie-bell__empty">Aucun nouveau message.</p>
+      } @else {
+        <ul class="messagerie-bell__list">
+          @for (c of items(); track c.id) {
+            <li>
+              <button type="button" class="messagerie-bell__item" (click)="ouvrir(c)">
+                @if (c.type === 'direct') {
+                  <span class="messagerie-bell__avatar" [style.background]="couleur(c.titre).background" [style.color]="couleur(c.titre).color" aria-hidden="true">{{ c.initiales }}</span>
+                } @else {
+                  <span class="messagerie-bell__avatar messagerie-bell__avatar--icone" aria-hidden="true"><i class="fas" [class.fa-users]="c.type === 'equipe'" [class.fa-file-alt]="c.type !== 'equipe'"></i></span>
+                }
+                <span class="messagerie-bell__body">
+                  <span class="messagerie-bell__line">
+                    <strong class="text-sm messagerie-bell__nom">{{ c.titre }}</strong>
+                    <span class="text-xs messagerie-bell__heure">{{ heure(c.at) }}</span>
+                  </span>
+                  <span class="messagerie-bell__line">
+                    <span class="text-xs messagerie-bell__apercu">@if (c.apercu; as a) { {{ a.auteur ? a.auteur + ' : ' : '' }}{{ a.texte }} }</span>
+                    <span class="messagerie-bell__nb" [attr.aria-label]="c.nonLus + ' non lus'">{{ c.nonLus }}</span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <a routerLink="/messages" class="messagerie-bell__view-all" (click)="fermer()">Ouvrir les messages</a>
+    </div>
+  }
+</div>

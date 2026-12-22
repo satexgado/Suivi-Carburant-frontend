@@ -1,0 +1,143 @@
+@if (detail(); as d) {
+  @if (d.epingle && !compact()) {
+    <div class="th__pin">
+      <span class="th__pin-text">{{ d.epingle.texte }}</span>
+      @if (d.epingle.statut) {
+        <ds-badge [variant]="d.epingle.statut.variant">{{ d.epingle.statut.label }}</ds-badge>
+      }
+      @if (d.epingle.type === 'materiel') {
+        <a class="th__pin-link" [appApercuPiece]="d.epingle.id">Ouvrir<span class="th__pin-long"> la fiche</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+      } @else if (d.epingle.route) {
+        <a class="th__pin-link" [routerLink]="d.epingle.route">Ouvrir<span class="th__pin-long"> {{ d.epingle.type === 'demande_achat' ? 'la demande' : 'la fiche' }}</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+      }
+    </div>
+  }
+
+  <div class="th__zone" #zone role="log" aria-live="polite" aria-label="Messages de la discussion">
+    @if (d.fil.length === 0) {
+      <p class="th__vide">Aucun message pour l’instant. Écrivez le premier ci-dessous.</p>
+    }
+    @for (l of lignes(); track l.type === 'jour' ? l.cle : l.item.kind + l.item.id) {
+      @if (l.type === 'jour') {
+        <div class="th__jour"><span>{{ l.texte }}</span></div>
+      } @else if (l.item.kind === 'evenement') {
+        <div class="th__evt"><span><i class="fas" [class.fa-check]="l.item.icone === 'ok'" [class.fa-times]="l.item.icone === 'non'" [class.fa-paper-plane]="l.item.icone === 'envoi'" aria-hidden="true"></i>{{ l.item.texte }}</span></div>
+      } @else {
+        @let m = l.item;
+        <div class="th__msg" [class.th__msg--moi]="m.estMoi" [class.th__msg--groupe]="l.groupe">
+          @if (!m.estMoi) {
+            @if (!l.groupe && m.auteur) {
+              <span class="th__avatar" [style.background]="couleur(m.auteur.name).background" [style.color]="couleur(m.auteur.name).color" aria-hidden="true">{{ m.auteur.initiales }}</span>
+            } @else {
+              <span class="th__avatar th__avatar--vide" aria-hidden="true"></span>
+            }
+          }
+          <div class="th__col">
+            @if (!l.groupe && !m.estMoi) {
+              <div class="th__meta"><strong>{{ m.auteur?.name ?? 'Compte supprimé' }}</strong><span>{{ heure(m.at) }}</span></div>
+            }
+            <div class="th__bulle">
+              <p class="th__corps">@for (s of segments(m); track $index) { @if (s.mention) { <span class="th__mention">{{ s.texte }}</span> } @else { {{ s.texte }} } }</p>
+              @if (m.cite; as c) {
+                @if (c.accessible) {
+                  @if (c.type === 'materiel') {
+                    <a class="th__cite" [appApercuPiece]="c.id">
+                      <span class="th__cite-text"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span></span>
+                      @if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }
+                    </a>
+                  } @else if (c.route) {
+                    <a class="th__cite" [routerLink]="c.route">
+                      <span class="th__cite-text"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span></span>
+                      @if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }
+                    </a>
+                  } @else {
+                    <div class="th__cite">
+                      <span class="th__cite-text"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span></span>
+                      @if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }
+                    </div>
+                  }
+                } @else {
+                  <div class="th__cite th__cite--ferme"><i class="fas fa-lock" aria-hidden="true"></i> Élément auquel vous n’avez pas accès</div>
+                }
+              }
+              @for (f of m.fichiers; track f.id) {
+                @if (f.image) {
+                  <button type="button" class="th__vignette" (click)="agrandir(f)" [attr.aria-label]="'Agrandir ' + f.nom">
+                    @if (apercus()[f.id]; as src) {
+                      <img [src]="src" [alt]="f.nom" />
+                    } @else {
+                      <span class="th__vignette-attente"><i class="fas fa-image" aria-hidden="true"></i></span>
+                    }
+                    <span class="th__vignette-nom">{{ f.nom }} · {{ taille(f.taille) }}</span>
+                  </button>
+                } @else {
+                  <button type="button" class="th__fichier" (click)="telecharger(m.id, f)"><i class="fas fa-paperclip" aria-hidden="true"></i>{{ f.nom }} <span>{{ taille(f.taille) }}</span></button>
+                }
+              }
+            </div>
+            @if (m.estMoi) {
+              <span class="th__lu">{{ heure(m.at) }}@if (m.lu !== null) { · {{ m.lu ? 'Lu' : 'Envoyé' }} }</span>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <form class="th__composer" (submit)="$event.preventDefault(); envoyer()">
+    @if (cite() || fichiers().length) {
+      <div class="th__joints">
+        @if (cite(); as c) {
+          <span class="th__chip"><i class="fas fa-link" aria-hidden="true"></i>{{ c.titre }}<button type="button" aria-label="Retirer l’élément cité" (click)="cite.set(null)"><i class="fas fa-times"></i></button></span>
+        }
+        @for (f of fichiers(); track $index) {
+          <span class="th__chip"><i class="fas fa-paperclip" aria-hidden="true"></i>{{ f.name }}<button type="button" [attr.aria-label]="'Retirer ' + f.name" (click)="retirerFichier($index)"><i class="fas fa-times"></i></button></span>
+        }
+      </div>
+    }
+    @if (suggestions().length) {
+      <ul class="th__sugg" role="listbox" aria-label="Personnes à mentionner">
+        @for (p of suggestions(); track p.id) {
+          <li><button type="button" role="option" (click)="choisirMention(p)"><span class="th__avatar th__avatar--s" [style.background]="couleur(p.name).background" [style.color]="couleur(p.name).color">{{ p.initiales }}</span>{{ p.name }}<span class="th__sugg-role">{{ p.role }}</span></button></li>
+        }
+      </ul>
+    }
+    @if (choixLien()) {
+      <div class="th__lien"><app-element-picker (chosen)="citer($event)" /></div>
+    }
+    @if (erreurEnvoi(); as e) { <p class="th__erreur" role="alert">{{ e }}</p> }
+    <div class="th__champ">
+      <textarea
+        #saisie
+        class="th__texte"
+        rows="1"
+        [placeholder]="placeholder()"
+        [attr.aria-label]="placeholder()"
+        [ngModel]="texte()"
+        (ngModelChange)="surSaisie($event)"
+        (keydown)="touche($event)"
+        name="message"
+        maxlength="4000"
+      ></textarea>
+      <div class="th__outils">
+        <label class="th__outil" title="Joindre un fichier" aria-label="Joindre un fichier">
+          <i class="fas fa-paperclip" aria-hidden="true"></i>
+          <input type="file" class="th__fichier-input" multiple (change)="ajouterFichiers($event)" />
+        </label>
+        @if (candidats().length) {
+          <button type="button" class="th__outil" title="Mentionner quelqu’un" aria-label="Mentionner quelqu’un" (click)="insererArobase()"><i class="fas fa-at" aria-hidden="true"></i></button>
+        }
+        @if (peutCiter()) {
+          <button type="button" class="th__outil" [class.th__outil--on]="choixLien()" title="Citer un élément" aria-label="Citer un élément" [attr.aria-expanded]="choixLien()" (click)="choixLien.set(!choixLien())"><i class="fas fa-link" aria-hidden="true"></i></button>
+        }
+        <span class="th__aide">Entrée pour envoyer · Maj + Entrée pour aller à la ligne</span>
+        <button type="submit" class="th__envoyer" [disabled]="!peutEnvoyer()" aria-label="Envoyer"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+      </div>
+    </div>
+  </form>
+} @else if (erreur()) {
+  <div class="th__etat"><p>La discussion n’a pas pu être chargée.</p><button type="button" class="btn btn--secondary" (click)="recharger()">Réessayer</button></div>
+} @else if (conversationId() !== null) {
+  <div class="th__etat"><p>Chargement de la discussion…</p></div>
+}
+<app-image-lightbox [open]="agrandi() !== null" [src]="agrandi()?.src ?? null" [alt]="agrandi()?.alt ?? ''" (closed)="agrandi.set(null)" />

@@ -2,6 +2,7 @@
   <div class="overlay-backdrop" (click)="close()"></div>
   <div
     class="overlay-panel modal-shell__panel"
+    [class.modal-shell__panel--compact]="compact()"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title()"

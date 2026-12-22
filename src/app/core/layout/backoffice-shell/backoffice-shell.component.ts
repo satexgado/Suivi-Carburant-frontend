@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -15,6 +15,8 @@ import { BACKOFFICE_NAV_ITEMS, NAV_SECTION_ICONS, NAV_SECTION_LABELS, NavItem, N
 import { canSeeNavItem } from '../../utils/nav-visibility.util';
 import { GlobalSearchComponent } from '../global-search/global-search.component';
 import { OnboardingTourComponent } from '../../../shared/ui/onboarding-tour/onboarding-tour.component';
+import { MessagerieService } from '../../services/messagerie.service';
+import { MessagerieBellComponent } from '../messagerie-bell/messagerie-bell.component';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 import { OnlineUsersComponent } from '../online-users/online-users.component';
 import { ApercuHostComponent } from '../../../features/achats/apercu/apercu-host.component';
@@ -45,6 +47,7 @@ export interface NavModule {
     OnboardingTourComponent,
     DsConnectivityStatusComponent,
     NotificationBellComponent,
+    MessagerieBellComponent,
     OnlineUsersComponent,
     ApercuHostComponent,
   ],
@@ -53,6 +56,7 @@ export interface NavModule {
 })
 export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);
+  protected readonly messagerie = inject(MessagerieService);
   protected readonly themeService = inject(ThemeService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly badges = inject(RavitaillementBadgeService);
@@ -149,6 +153,9 @@ export class BackofficeShellComponent {
   protected readonly panelVisible = computed(() => !this.railOnly() && this.panelModule() !== null);
 
   constructor() {
+    // The Messages entry of the rail shows the unread count (polled like the notification bell).
+    this.messagerie.refreshNonLus();
+    this.messagerie.startPolling(inject(DestroyRef));
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.mobileOpen.set(false);
       this.picked.set(null);

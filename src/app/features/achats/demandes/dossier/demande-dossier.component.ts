@@ -1,3 +1,4 @@
+import { DiscussionDrawerComponent } from '../../../messagerie/discussion-drawer/discussion-drawer.component';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DecimalPipe, LowerCasePipe } from '@angular/common';
 import { DemandesService } from '../demandes.service';
@@ -38,7 +39,7 @@ const dayTime = (iso: string): string => `${day(iso)} · ${new Date(iso).toLocal
  */
 @Component({
   selector: 'app-demande-dossier',
-  imports: [DecimalPipe, LowerCasePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DemandeActionDrawerComponent],
+  imports: [DecimalPipe, LowerCasePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DemandeActionDrawerComponent, DiscussionDrawerComponent],
   templateUrl: './demande-dossier.component.html',
   styleUrl: './demande-dossier.component.scss',
 })

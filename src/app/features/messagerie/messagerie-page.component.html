@@ -1,0 +1,167 @@
+<div class="ms" [class.ms--thread]="selectionId() !== null" [class.ms--infos]="infos() && selectionId() !== null">
+  <section class="ms__list" aria-label="Discussions">
+    <header class="ms__list-head">
+      <h1 class="ms__title">Messages</h1>
+      <button type="button" class="ms__new" (click)="nouvelle.set(true)"><i class="fas fa-plus" aria-hidden="true"></i> Nouvelle discussion</button>
+      <input type="search" class="input ms__search" placeholder="Rechercher une personne, une demande…" aria-label="Rechercher dans les discussions" [ngModel]="q()" (ngModelChange)="surRecherche($event)" />
+      <div class="ms__tabs" role="tablist" aria-label="Type de discussion">
+        @for (o of onglets; track o.id) {
+          <button type="button" role="tab" class="ms__tab" [class.ms__tab--on]="onglet() === o.id" [attr.aria-selected]="onglet() === o.id" (click)="choisirOnglet(o.id)">{{ o.label }}</button>
+        }
+      </div>
+    </header>
+
+    <ul class="ms__items">
+      @for (c of liste(); track c.id) {
+        <li>
+          <button type="button" class="ms__item" [class.ms__item--on]="selectionId() === c.id" [attr.aria-current]="selectionId() === c.id ? 'true' : null" (click)="ouvrir(c.id)">
+            @if (c.type === 'direct') {
+              <span class="ms__avatar" [style.background]="couleur(c.titre).background" [style.color]="couleur(c.titre).color" aria-hidden="true">{{ c.initiales }}</span>
+            } @else if (c.type === 'equipe') {
+              <span class="ms__avatar ms__avatar--icone" aria-hidden="true"><i class="fas fa-users"></i></span>
+            } @else {
+              <span class="ms__avatar ms__avatar--icone ms__avatar--sujet" aria-hidden="true"><i class="fas" [class]="icones[c.sujetType ?? 'demande_achat']"></i></span>
+            }
+            <span class="ms__item-body">
+              <span class="ms__item-line">
+                <strong class="ms__item-title">{{ c.titre }}</strong>
+                <span class="ms__item-time">{{ heureListe(c.at) }}</span>
+              </span>
+              <span class="ms__item-sub">{{ c.sousTitre }}</span>
+              <span class="ms__item-line">
+                <span class="ms__item-preview">@if (c.apercu; as a) { {{ a.auteur ? a.auteur + ' : ' : '' }}{{ a.texte }} } @else { <em>Aucun message</em> }</span>
+                @if (c.muet) { <i class="fas fa-bell-slash ms__muet" aria-label="En sourdine"></i> }
+                @if (c.nonLus > 0) { <span class="ms__badge" [attr.aria-label]="c.nonLus + ' non lus'">{{ c.nonLus }}</span> }
+              </span>
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="ms__vide">
+          @if (chargement()) { Chargement… }
+          @else if (erreurListe()) { Les discussions n’ont pas pu être chargées. <button type="button" class="btn btn--secondary" (click)="charger(true)">Réessayer</button> }
+          @else if (q()) { Aucune discussion ne correspond à « {{ q() }} ». }
+          @else { Aucune discussion pour l’instant. Démarrez-en une avec « Nouvelle discussion ». }
+        </li>
+      }
+    </ul>
+    <button type="button" class="ms__fab" aria-label="Nouvelle discussion" (click)="nouvelle.set(true)"><i class="fas fa-plus" aria-hidden="true"></i></button>
+  </section>
+
+  <section class="ms__main" aria-label="Discussion ouverte">
+    @if (selectionId() !== null) {
+      <header class="ms__head">
+        <button type="button" class="ms__back" aria-label="Retour aux discussions" (click)="retour()"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+        @if (detail(); as d) {
+          <button type="button" class="ms__head-text ms__head-open" [attr.aria-expanded]="infos()" [attr.aria-label]="'Infos : ' + d.conversation.titre" (click)="basculerInfos()">
+            <h2>{{ d.conversation.titre }}</h2>
+            <p>{{ d.conversation.sousTitreEntete }}</p>
+          </button>
+          <button type="button" class="ms__icon" [attr.aria-pressed]="d.conversation.muet" [title]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" [attr.aria-label]="d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine'" (click)="basculerSourdine()">
+            <i class="fas" [class.fa-bell]="!d.conversation.muet" [class.fa-bell-slash]="d.conversation.muet" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="ms__icon" [class.ms__icon--on]="infos()" [attr.aria-pressed]="infos()" [title]="titreInfos(d)" [attr.aria-label]="titreInfos(d)" (click)="basculerInfos()">
+            <i class="fas fa-info-circle" aria-hidden="true"></i>
+          </button>
+          <div class="ms__menu-wrap">
+            <button type="button" class="ms__icon" aria-label="Autres actions" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+            @if (menu()) {
+              <div class="ms__menu" role="menu">
+                <button type="button" role="menuitem" (click)="basculerInfos(); menu.set(false)">{{ infos() ? 'Masquer' : 'Afficher' }} les infos</button>
+                @if (d.epingle?.type === 'materiel') { <a role="menuitem" [appApercuPiece]="d.epingle!.id" (click)="menu.set(false)">Ouvrir la fiche</a> }
+                @else if (d.epingle?.route; as r) { <a role="menuitem" [routerLink]="r" (click)="menu.set(false)">Ouvrir {{ d.epingle?.type === 'demande_achat' ? 'la demande' : 'la fiche' }}</a> }
+                @if (pEquipe()?.peutVoirMateriel) { <a role="menuitem" routerLink="/achats/mon-materiel/equipe" (click)="menu.set(false)">Voir le matériel de l’équipe</a> }
+                @if (pPersonne()?.peutVoirMateriel) { <a role="menuitem" routerLink="/achats/mon-materiel/equipe" (click)="menu.set(false)">Voir son matériel</a> }
+                <button type="button" role="menuitem" (click)="basculerSourdine(); menu.set(false)">{{ d.conversation.muet ? 'Réactiver les notifications' : 'Mettre en sourdine' }}</button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="ms__head-text"><h2>Chargement…</h2></div>
+        }
+      </header>
+      <app-thread [conversationId]="selectionId()" (loaded)="surChargement($event)" />
+    } @else {
+      <div class="ms__aucune">
+        <i class="fas fa-comments" aria-hidden="true"></i>
+        <p>Choisissez une discussion, ou démarrez-en une nouvelle.</p>
+        <button type="button" class="btn btn--primary" (click)="nouvelle.set(true)">Nouvelle discussion</button>
+      </div>
+    }
+  </section>
+
+  @if (infos() && selectionId() !== null) {
+  <aside class="ms__side" aria-label="Informations sur la discussion">
+    @if (detail(); as d) {
+      <header class="ms__side-head">
+        <button type="button" class="ms__icon" aria-label="Fermer les infos" (click)="infos.set(false)"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <strong>{{ titreInfos(d) }}</strong>
+      </header>
+      @if (pEquipe(); as p) {
+          <h3 class="ms__side-title">Membres</h3>
+          <ul class="ms__people">
+            @for (m of p.membres; track m.id) {
+              <li>
+                <span class="ms__avatar ms__avatar--s" [style.background]="couleur(m.name).background" [style.color]="couleur(m.name).color" aria-hidden="true">{{ m.initiales }}</span>
+                <span class="ms__people-text"><strong>{{ m.name }}@if (m.estMoi) { (vous) }</strong><span>{{ m.role }}</span></span>
+                <span class="ms__tag" [class.ms__tag--lead]="m.responsable">{{ m.responsable ? 'Responsable' : 'Membre' }}</span>
+              </li>
+            }
+          </ul>
+          @if (p.peutVoirMateriel) { <a class="ms__side-link" routerLink="/achats/mon-materiel/equipe">Voir le matériel de l’équipe <i class="fas fa-arrow-right" aria-hidden="true"></i></a> }
+          @if (p.cites.length) {
+            <h3 class="ms__side-title">Éléments cités</h3>
+            @for (c of p.cites; track c.type + c.id) {
+              @if (c.type === 'materiel') {
+                <a class="ms__card" [appApercuPiece]="c.id"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span>@if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }</a>
+              } @else if (c.route) {
+                <a class="ms__card" [routerLink]="c.route"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span>@if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }</a>
+              } @else {
+                <div class="ms__card"><strong>{{ c.titre }}</strong><span>{{ c.detail }}</span>@if (c.statut) { <ds-badge [variant]="c.statut.variant">{{ c.statut.label }}</ds-badge> }</div>
+              }
+            }
+          }
+          <p class="ms__note">La discussion suit la composition de l’équipe (Administration › Équipes) : une personne ajoutée la rejoint, une personne retirée ne la voit plus.</p>
+      } @else if (pSujet(); as p) {
+          @if (p.element; as e) {
+            <h3 class="ms__side-title">{{ d.conversation.sujetType === 'demande_achat' ? 'La demande' : d.conversation.sujetType === 'materiel' ? 'La pièce' : d.conversation.sujetType === 'vehicule' ? 'Le véhicule' : 'La demande' }}</h3>
+            <dl class="ms__dl">
+              @for (l of e.lignes ?? []; track l.label) {
+                <div><dt>{{ l.label }}</dt><dd>@if (l.label === 'Statut' && e.statut) { <ds-badge [variant]="e.statut.variant">{{ e.statut.label }}</ds-badge> } @else { {{ l.valeur }} }</dd></div>
+              }
+            </dl>
+            @if (d.conversation.sujetType === 'materiel') { <a class="btn btn--secondary ms__open" [appApercuPiece]="e.id">Ouvrir la fiche</a> }
+            @else if (e.route) { <a class="btn btn--secondary ms__open" [routerLink]="e.route">Ouvrir {{ d.conversation.sujetType === 'demande_achat' ? 'la demande' : 'la fiche' }}</a> }
+          }
+          <h3 class="ms__side-title">Qui voit cette discussion</h3>
+          <ul class="ms__people">
+            @for (m of p.participants; track m.id) {
+              <li>
+                <span class="ms__avatar ms__avatar--s" [style.background]="couleur(m.name).background" [style.color]="couleur(m.name).color" aria-hidden="true">{{ m.initiales }}</span>
+                <span class="ms__people-text"><strong>{{ m.name }}@if (m.estMoi) { (vous) }</strong><span>{{ m.role }}</span></span>
+                <span class="ms__tag">{{ m.mention }}</span>
+              </li>
+            }
+          </ul>
+          <p class="ms__note">Les étapes de la demande s’insèrent dans le fil. Aucun prix n’y apparaît : les montants restent sur la demande, pour ceux qui ont le droit de les voir.</p>
+      } @else if (pPersonne(); as p) {
+          @if (p.personne; as m) {
+            <div class="ms__who">
+              <span class="ms__avatar ms__avatar--l" [style.background]="couleur(m.name).background" [style.color]="couleur(m.name).color" aria-hidden="true">{{ m.initiales }}</span>
+              <strong>{{ m.name }}</strong>
+              <span>{{ m.role }}</span>
+            </div>
+            @if (p.equipesCommun.length) {
+              <h3 class="ms__side-title">Équipes en commun</h3>
+              <div class="ms__chips">@for (e of p.equipesCommun; track e.id) { <span class="ms__chip">{{ e.nom }}</span> }</div>
+            }
+            @if (p.peutVoirMateriel) { <a class="ms__side-link" routerLink="/achats/mon-materiel/equipe">Voir son matériel <i class="fas fa-arrow-right" aria-hidden="true"></i></a> }
+            <p class="ms__note">« Voir son matériel » n’apparaît que pour son responsable d’équipe. Aucun e-mail ni téléphone n’est affiché ici.</p>
+          }
+      }
+    }
+  </aside>
+  }
+</div>
+
+<app-nouvelle-discussion [open]="nouvelle()" [equipes]="equipes()" (closed)="nouvelle.set(false)" (opened)="ouverte($event)" />

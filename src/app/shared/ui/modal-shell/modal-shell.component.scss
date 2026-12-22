@@ -4,3 +4,9 @@
   height: min(92vh, 1000px);
   overflow: hidden;
 }
+.modal-shell__panel--compact {
+  width: min(680px, 96vw);
+  height: auto;
+  max-height: 92vh;
+  overflow-y: auto;
+}

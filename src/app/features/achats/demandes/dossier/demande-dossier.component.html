@@ -10,6 +10,9 @@
     } @else {
       <h2 class="dossier-title">{{ d.objet }}</h2>
     }
+    @if (page()) {
+      <app-discussion-drawer class="dossier-head__discussion" sujetType="demande_achat" [sujetId]="d.id" />
+    }
   </div>
   <div class="dossier-head__badges">
     <ds-badge [variant]="badge().variant">{{ badge().label }}</ds-badge>

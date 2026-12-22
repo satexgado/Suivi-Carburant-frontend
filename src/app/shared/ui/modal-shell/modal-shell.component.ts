@@ -1,4 +1,4 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, HostListener, booleanAttribute, input, output } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 
 /** Generic large centered modal — same backdrop/panel/CdkTrapFocus/Escape pattern already used by
@@ -15,6 +15,8 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 export class ModalShellComponent {
   readonly open = input(false);
   readonly title = input('');
+  /** A compact dialog sized to its content (a short form) instead of the wide work area. */
+  readonly compact = input(false, { transform: booleanAttribute });
 
   readonly closed = output<void>();
 

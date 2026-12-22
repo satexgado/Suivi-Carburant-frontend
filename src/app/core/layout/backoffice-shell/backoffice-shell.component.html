@@ -18,6 +18,20 @@
         </a>
       }
 
+      <a
+        class="rail__btn"
+        routerLink="/messages"
+        routerLinkActive="rail__btn--active"
+        title="Messages"
+        [attr.aria-label]="messagerie.nonLus() > 0 ? 'Messages (' + messagerie.nonLus() + ' non lus)' : 'Messages'"
+        (click)="closeMobileMenu()"
+      >
+        <i class="fas fa-comment-dots"></i>
+        @if (messagerie.nonLus() > 0) {
+          <span class="rail__dot" aria-hidden="true"></span>
+        }
+      </a>
+
       @for (module of railModules(); track module.key) {
         <button
           type="button"
@@ -167,6 +181,7 @@
         @if (authService.isFullAccess) {
           <app-online-users />
         }
+        <app-messagerie-bell />
         @if (authService.hasAnyPermission(notificationPermissions)) {
           <app-notification-bell />
         }

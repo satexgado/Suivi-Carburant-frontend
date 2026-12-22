@@ -1,0 +1,65 @@
+<app-modal-shell [open]="open()" [compact]="true" title="Nouvelle discussion" (closed)="fermer()">
+  <div class="nd">
+    <div class="nd__modes" role="radiogroup" aria-label="Avec qui, ou à propos de quoi ?">
+      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'personne'" [attr.aria-checked]="mode() === 'personne'" (click)="choisirMode('personne')">
+        <i class="fas fa-user" aria-hidden="true"></i><strong>Une personne</strong><span>Un échange entre vous deux</span>
+      </button>
+      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'equipe'" [attr.aria-checked]="mode() === 'equipe'" (click)="choisirMode('equipe')">
+        <i class="fas fa-users" aria-hidden="true"></i><strong>Une équipe</strong><span>Les équipes dont vous faites partie</span>
+      </button>
+      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'sujet'" [attr.aria-checked]="mode() === 'sujet'" [disabled]="!sujetPossible()" (click)="choisirMode('sujet')">
+        <i class="fas fa-link" aria-hidden="true"></i><strong>À propos d’un élément</strong><span>{{ sujetPossible() ? 'Une demande, une pièce, un véhicule. Le fil reste attaché à l’élément' : 'Aucun module concerné n’est ouvert à votre compte' }}</span>
+      </button>
+    </div>
+
+    @switch (mode()) {
+      @case ('personne') {
+        <label class="nd__label" for="nd-q">Avec qui ?</label>
+        <input id="nd-q" type="search" class="input" placeholder="Rechercher une personne…" [ngModel]="q()" (ngModelChange)="q.set($event); recherche$.next($event)" />
+        <ul class="nd__list" aria-label="Personnes">
+          @for (p of personnes(); track p.id) {
+            <li>
+              <button type="button" class="nd__row" [class.nd__row--on]="personne()?.id === p.id" (click)="personne.set(p)">
+                <span class="nd__avatar" [style.background]="couleur(p.name).background" [style.color]="couleur(p.name).color" aria-hidden="true">{{ p.initiales }}</span>
+                <span class="nd__row-text"><strong>{{ p.name }}</strong><span>{{ p.role }}</span></span>
+              </button>
+            </li>
+          } @empty {
+            <li class="nd__vide">Aucune personne ne correspond.</li>
+          }
+        </ul>
+      }
+      @case ('equipe') {
+        <p class="nd__label">Quelle équipe ?</p>
+        <ul class="nd__list" aria-label="Vos équipes">
+          @for (e of equipes(); track e.id) {
+            <li>
+              <button type="button" class="nd__row" [class.nd__row--on]="equipe() === e.id" (click)="equipe.set(e.id)">
+                <span class="nd__avatar nd__avatar--eq" aria-hidden="true"><i class="fas fa-users"></i></span>
+                <span class="nd__row-text"><strong>{{ e.titre }}</strong><span>{{ e.sousTitre }}</span></span>
+              </button>
+            </li>
+          } @empty {
+            <li class="nd__vide">Vous ne faites partie d’aucune équipe. Elles se composent dans Administration › Équipes.</li>
+          }
+        </ul>
+      }
+      @case ('sujet') {
+        <p class="nd__label">Quel élément ?</p>
+        <app-element-picker [selectionType]="element()?.type ?? null" [selectionId]="element()?.id ?? null" (chosen)="element.set($event)" />
+        <p class="nd__note">Seuls les éléments que vous pouvez ouvrir sont proposés. S’il a déjà une discussion, vous la rejoignez.</p>
+      }
+    }
+
+    @if (mode() !== 'equipe') {
+      <label class="nd__label" for="nd-msg">Premier message <span>(facultatif)</span></label>
+      <textarea id="nd-msg" class="input nd__msg" rows="3" maxlength="4000" placeholder="Écrivez votre message…" [ngModel]="corps()" (ngModelChange)="corps.set($event)"></textarea>
+    }
+    @if (erreur(); as e) { <p class="nd__erreur" role="alert">{{ e }}</p> }
+
+    <div class="nd__actions">
+      <button type="button" class="btn btn--secondary" (click)="fermer()">Annuler</button>
+      <button type="button" class="btn btn--primary" [disabled]="!pret()" (click)="demarrer()">{{ mode() === 'equipe' ? 'Ouvrir la discussion' : 'Démarrer la discussion' }}</button>
+    </div>
+  </div>
+</app-modal-shell>

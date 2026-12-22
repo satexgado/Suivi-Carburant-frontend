@@ -74,6 +74,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/help-center/help-center.routes').then((m) => m.HELP_CENTER_ROUTES),
       },
       {
+        path: 'messages',
+        loadComponent: () => import('./features/messagerie/messagerie-page.component').then((m) => m.MessageriePageComponent),
+        data: { title: 'Messages' },
+      },
+      {
         path: 'notifications',
         loadChildren: () => import('./features/notifications/notifications.routes').then((m) => m.NOTIFICATIONS_ROUTES),
       },
