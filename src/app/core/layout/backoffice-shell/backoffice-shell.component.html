@@ -18,6 +18,7 @@
         </a>
       }
 
+      <ng-template #messagesLink>
       <a
         class="rail__btn"
         routerLink="/messages"
@@ -31,8 +32,12 @@
           <span class="rail__dot" aria-hidden="true"></span>
         }
       </a>
+      </ng-template>
 
       @for (module of railModules(); track module.key) {
+        @if (module.key === 'analyse') {
+          <ng-container [ngTemplateOutlet]="messagesLink" />
+        }
         <button
           type="button"
           class="rail__btn"
@@ -52,6 +57,10 @@
             <span class="sr-only">{{ badge.count }} en attente</span>
           }
         </button>
+      }
+
+      @if (!hasAnalyse()) {
+        <ng-container [ngTemplateOutlet]="messagesLink" />
       }
 
       <span class="rail__spacer"></span>

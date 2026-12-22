@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -40,6 +41,7 @@ export interface NavModule {
   selector: 'app-backoffice-shell',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -91,6 +93,9 @@ export class BackofficeShellComponent {
       .filter((module) => module.items.length > 0);
   });
 
+  /** Messages sit just before « Analyse » in the rail (at the end of the modules when the account has no Analyse). */
+  protected readonly hasAnalyse = computed(() => this.railModules().some((m) => m.key === 'analyse'));
+
   /** Administration: its sub-pages are the items of the panel (each one keeps its own permission gate). */
   protected readonly adminModule = computed<NavModule | null>(() => {
     const admin = this.navItems().find((item) => item.route === '/admin');
@@ -122,7 +127,7 @@ export class BackofficeShellComponent {
       }
     }
     // On the Accueil (it opens no module) or a page of no module the rail keeps no module lit.
-    return best?.key ?? (path === '/accueil' ? null : (modules[0]?.key ?? null));
+    return best?.key ?? (path === '/accueil' || path === '/messages' ? null : (modules[0]?.key ?? null));
   });
 
   /** The entry of the menu lit for the current page: the most specific route that matches (« Saisie » of Achats is a sub-route of « Demandes »). */
@@ -144,8 +149,8 @@ export class BackofficeShellComponent {
     return modules.find((m) => m.key === this.panelKey()) ?? modules[0] ?? null;
   });
 
-  /** The Accueil opens no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
-  protected readonly onAccueil = computed(() => this.url().split(/[?#]/)[0] === '/accueil');
+  /** The Accueil and the Messages open no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
+  protected readonly onAccueil = computed(() => ['/accueil', '/messages'].includes(this.url().split(/[?#]/)[0]));
 
   /** The rail alone, without the panel of pages: folded away by the user, or on the Accueil. */
   protected readonly railOnly = computed(() => (this.collapsed() || this.onAccueil()) && !this.isMobile());

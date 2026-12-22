@@ -64,14 +64,6 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     section: 'mon-travail',
   },
   {
-    label: 'Scanner de documents',
-    route: '/scanner',
-    icon: 'fas fa-camera',
-    // Outil transverse, pas rattaché à une ressource précise — aucune permission gate,
-    // volontairement visible par tout agent authentifié (voir canSeeNavItem).
-    section: 'mon-travail',
-  },
-  {
     label: 'Validation',
     route: '/validation',
     icon: 'fas fa-check-circle',
@@ -250,6 +242,14 @@ export const BACKOFFICE_NAV_ITEMS: NavItem[] = [
     icon: 'fas fa-coins',
     // Held by no seeded role: the administrator (full access) has it implicitly, a custom role can be given it.
     permissions: [Permission.FinancesRead],
+    section: 'analyse',
+  },
+  {
+    label: 'Scanner de documents',
+    route: '/scanner',
+    icon: 'fas fa-camera',
+    // Outil transverse, pas rattaché à une ressource précise — aucune permission gate,
+    // volontairement visible par tout agent authentifié (voir canSeeNavItem).
     section: 'analyse',
   },
   {
