@@ -30,6 +30,19 @@
 }
 
 // ---- Projects ----
+// The projects stay in view while the blocks beside them scroll; a long list scrolls inside the column.
+@media (min-width: 761px) {
+  .pp-rail {
+    position: sticky;
+    top: calc(64px + var(--space-4)); // under the sticky top bar
+    max-height: calc(100dvh - 64px - var(--space-8));
+    overflow-y: auto;
+    // Room for the focus ring and the selected card's border, which overflow would otherwise clip.
+    padding: 2px;
+    margin: -2px;
+  }
+}
+
 .pp-rail__title {
   margin: 0 0 var(--space-2);
   color: var(--color-text-tertiary);
