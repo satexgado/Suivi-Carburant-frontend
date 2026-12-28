@@ -57,7 +57,7 @@
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-rows: minmax(0, 1fr);
   min-height: 420px;
-  max-height: calc(100dvh - 20rem);
+  max-height: calc(100dvh - 15rem);
 }
 
 .list {
@@ -458,7 +458,7 @@
   border-radius: 50%;
   background: var(--color-surface);
   color: transparent;
-  font-size: 9px;
+  font-size: var(--text-2xs);
 
   .stepper__item--done & {
     border-color: var(--color-brand);
