@@ -280,7 +280,7 @@
   &--aucune { background: transparent; color: var(--color-warning-text); border-style: dashed; font-weight: 400; }
   &--ajout { background: transparent; border-style: dashed; padding: 0; font-weight: 400; select { border: 0; background: none; font: inherit; color: var(--color-text-secondary); min-height: 1.75rem; padding: 0 var(--space-2); cursor: pointer; } }
 }
-.eq-chip__x { background: none; border: 0; padding: 0 2px; cursor: pointer; color: inherit; opacity: 0.7; min-width: 1.25rem; min-height: 1.25rem; &:hover { opacity: 1; } }
+.eq-chip__x { background: none; border: 0; padding: 0 2px; cursor: pointer; color: inherit; opacity: 0.7; min-width: 1.75rem; min-height: 1.75rem; &:hover { opacity: 1; } }
 
 // ---- Person drawer and move dialog ----
 .eq-personne-tete { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }

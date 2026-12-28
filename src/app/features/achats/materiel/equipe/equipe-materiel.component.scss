@@ -72,9 +72,30 @@
   border-radius: 50%;
   background: var(--color-text-tertiary);
 
-  &--bon { background: var(--color-success); }
-  &--moyen { background: var(--color-warning); }
-  &--mauvais { background: var(--color-danger); }
+  // Colour is never the only clue (WCAG 1.4.1): each state has its own shape AND its own sign.
+  // good = disc ✓ · average = square – · bad = triangle !
+  &--bon,
+  &--moyen,
+  &--mauvais {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    color: var(--color-on-accent);
+    font-size: 0.625rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  &--bon { background: var(--color-success); &::after { content: '✓'; } }
+  &--moyen { background: var(--color-warning); border-radius: 0.2rem; &::after { content: '–'; } }
+  &--mauvais {
+    background: var(--color-danger);
+    border-radius: 0;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    align-items: flex-end;
+    &::after { content: '!'; padding-bottom: 0.05rem; }
+  }
   // Being repaired: a ring, so it does not read as a state (colour is never the only clue).
   &--reparation { background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-info); }
   // Offer nobody answered: dashed ring.
@@ -292,6 +313,8 @@
 
   &--retard { background: var(--color-warning-tint); color: var(--color-warning-text); }
 }
+
+.eq-recup__label { font-weight: var(--font-semibold, 600); }
 
 .eq-recup {
   padding-top: var(--space-2);

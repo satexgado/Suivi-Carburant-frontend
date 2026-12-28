@@ -4,19 +4,32 @@
       <i class="fas fa-search" aria-hidden="true"></i>
       <input type="search" class="sr-focus" placeholder="Nom, code ou n° de série" aria-label="Rechercher dans ce que je détiens" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
     </label>
-    @if (compteurs().mauvais + compteurs().reparation + compteurs().attente > 0 || filtre() !== 'toutes') {
-      <select class="input dl-select" aria-label="Situation" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
-        <option value="toutes">Tous les états</option>
-        <option value="mauvais">En mauvais état ({{ compteurs().mauvais }})</option>
-        <option value="reparation">En réparation ({{ compteurs().reparation }})</option>
-        <option value="attente">Transfert en attente ({{ compteurs().attente }})</option>
-      </select>
-    }
-    @if (projets().length > 1) {
-      <select class="input dl-select" aria-label="Projet" [ngModel]="projet()" (ngModelChange)="projet.set($event)">
-        <option value="">Tous les projets</option>
-        @for (n of projets(); track n) { <option [value]="n">{{ n }}</option> }
-      </select>
+    @if (afficheSituation() || projets().length > 1) {
+      <ds-filter-popover [activeCount]="nbFiltres()" align="end" panelWidth="280px">
+        @if (afficheSituation()) {
+          <div class="filters__field">
+            <label for="dl-filtre-situation">Situation</label>
+            <select id="dl-filtre-situation" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)" name="situation">
+              <option value="toutes">Tous les états</option>
+              <option value="mauvais">En mauvais état ({{ compteurs().mauvais }})</option>
+              <option value="reparation">En réparation ({{ compteurs().reparation }})</option>
+              <option value="attente">Transfert en attente ({{ compteurs().attente }})</option>
+            </select>
+          </div>
+        }
+        @if (projets().length > 1) {
+          <div class="filters__field">
+            <label for="dl-filtre-projet">Projet</label>
+            <select id="dl-filtre-projet" [ngModel]="projet()" (ngModelChange)="projet.set($event)" name="projet">
+              <option value="">Tous les projets</option>
+              @for (n of projets(); track n) { <option [value]="n">{{ n }}</option> }
+            </select>
+          </div>
+        }
+        @if (nbFiltres() > 0) {
+          <button type="button" class="filters__clear" (click)="reinitialiserFiltres()">Réinitialiser</button>
+        }
+      </ds-filter-popover>
     }
   </div>
 

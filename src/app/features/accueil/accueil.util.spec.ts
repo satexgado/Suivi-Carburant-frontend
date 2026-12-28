@@ -95,6 +95,22 @@ describe('accueil util', () => {
     expect(ligneDepart(vue)).toBe('pieces_a_accepter');
   });
 
+  it('gives the two « answer » rows two different buttons (DC-48)', () => {
+    const vue = construireVue(
+      accueil({
+        pourVous: [
+          { key: 'pieces_a_accepter', count: 2, depuis: '2026-12-12T08:00:00Z', ageJours: 5, enRetard: false, premiere: 'Échelle', de: ['Achat'] },
+          { key: 'question_achat', count: 1, id: 9, numero: 'DM-2026-0049', message: 'Quelle taille ?', depuis: '2026-12-16T08:00:00Z', ageJours: 1, enRetard: false },
+        ],
+      }),
+      null,
+      NOW,
+    );
+    expect(vue.pourVous.map((l) => l.action.label)).toEqual(['Voir les 2 pièces', 'Répondre à l’achat']);
+    const une = construireVue(accueil({ pourVous: [{ key: 'pieces_a_accepter', count: 1, depuis: '2026-12-12T08:00:00Z', ageJours: 5, enRetard: false, premiere: 'Échelle', de: ['Achat'] }] }), null, NOW);
+    expect(une.pourVous[0].action.label).toBe('Voir la pièce');
+  });
+
   it('says « vous attendent » to a requester (no shared queue) and « à jour » when nothing waits', () => {
     const solo = construireVue(accueil({ pourVous: [{ key: 'question_achat', count: 1, id: 9, numero: 'DM-2026-0049', message: 'Quelle taille ?', depuis: '2026-12-16T08:00:00Z', ageJours: 1, enRetard: false }] }), null, NOW);
     expect(phraseResume(solo)).toMatchObject({ nombre: 1, debut: '1 tâche', suite: 'vous attend.' });

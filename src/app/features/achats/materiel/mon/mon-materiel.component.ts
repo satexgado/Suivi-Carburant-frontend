@@ -65,7 +65,7 @@ export class MonMaterielComponent implements OnInit, OnDestroy {
   /** A notification named an offer: its panel opens once the data is read. */
   private aOuvrir = false;
 
-  protected readonly noteEntrants = computed(() => this.note(this.data()?.entrants ?? [], 'En attente de votre réponse'));
+  protected readonly noteEntrants = computed(() => this.note(this.data()?.entrants ?? [], 'Acceptez ou refusez les pièces qu’on vous remet'));
   protected readonly noteSortants = computed(() => this.note(this.data()?.sortants ?? [], 'En attente du destinataire'));
 
   private note(offres: Mouvement[], sinon: string): string {
