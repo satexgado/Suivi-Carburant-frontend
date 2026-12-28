@@ -331,6 +331,7 @@
     </p>
 
     @for (o of proposesCellule(); track o.id) {
+      @if (!$first) { <hr class="eq-sep" /> }
       <p class="eq-banniere" [class.eq-banniere--retard]="o.enRetard"><i class="fas fa-hourglass-half" aria-hidden="true"></i> « {{ o.libelle }} » proposé, sans réponse{{ o.enRetard ? ' depuis plus de ' + retardHeures + ' h' : '' }}.</p>
       @if (o.peutRepondre) {
         <div class="eq-reponse">
@@ -344,6 +345,7 @@
       }
     }
 
+    @if (piecesCellule().length > 0 && proposesCellule().length > 0) { <hr class="eq-sep" /> }
     <ul class="eq-pieces">
       @for (p of piecesCellule(); track p.id) {
         <li class="eq-piece">
@@ -366,6 +368,13 @@
             }
             @if (garantieJouable(p)) { <button type="button" class="btn btn--secondary btn--sm" (click)="faireJouerGarantie(p)">Faire jouer la garantie</button> }
             @if (p.can.recuperer) { <button type="button" class="btn btn--secondary btn--sm" (click)="demanderRecuperation(p)">Récupérer</button> }
+            @if (p.can.reaffecter) {
+              <ds-filter-popover #pRea label="Réaffecter" icon="" align="start" panelWidth="240px" (openChange)="$event && montrer(liste)">
+                <ul class="eq-cibles" #liste>
+                  @for (d of cibles(); track d.id) { <li><button type="button" class="eq-cible" [disabled]="busy()" (click)="reaffecterA(p, d.id); pRea.close()">{{ d.name }}</button></li> } @empty { <li class="text-sm muted">Personne d’autre à qui la proposer.</li> }
+                </ul>
+              </ds-filter-popover>
+            }
             @if (p.can.voirFiche) {
               <a class="btn btn--secondary btn--sm" [appApercuPiece]="p.id" [attr.aria-label]="'Voir la fiche complète de ' + p.code" title="Voir sa fiche complète"><i class="fas fa-search" aria-hidden="true"></i></a>
             }
@@ -385,6 +394,7 @@
       }
     </ul>
 
+    @if (consommablesCellule().length > 0 && (piecesCellule().length > 0 || proposesCellule().length > 0)) { <hr class="eq-sep" /> }
     <ul class="eq-pieces">
     @for (q of consommablesCellule(); track q.id) {
       <li class="eq-piece">
@@ -397,25 +407,6 @@
       </li>
     }
     </ul>
-
-    @if (reaffectables().length > 0) {
-      <section class="eq-reaffecter" aria-label="Réaffecter">
-        <h3 class="text-sm eq-reaffecter__titre">Réaffecter {{ reaffectables().length > 1 ? 'une pièce' : 'cette pièce' }} à…</h3>
-        @if (reaffectables().length > 1) {
-          <select class="input" aria-label="Pièce à réaffecter" [ngModel]="pieceAReaffecter()?.id" (ngModelChange)="reaffecterPiece.set($event)" name="piece-reaff">
-            @for (p of reaffectables(); track p.id) { <option [ngValue]="p.id">{{ p.code }} · {{ p.libelle }}</option> }
-          </select>
-        }
-        <div class="eq-reaffecter__ligne">
-          <select class="input" aria-label="Nouvelle personne" [ngModel]="reaffecterVers()" (ngModelChange)="reaffecterVers.set($event)" name="vers-reaff">
-            <option [ngValue]="null" disabled>Choisir une personne</option>
-            @for (d of cibles(); track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
-          </select>
-          <button type="button" class="btn btn--primary" [disabled]="!reaffecterVers() || busy()" (click)="proposerReaffectation()">Proposer</button>
-        </div>
-        <p class="text-xs muted">Seule la personne choisie doit accepter ; {{ personneCellule()?.name }} garde la pièce jusque-là.</p>
-      </section>
-    }
   }
 </app-preview-drawer>
 

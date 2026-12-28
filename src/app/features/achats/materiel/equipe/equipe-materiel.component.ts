@@ -466,6 +466,18 @@ export class EquipeMaterielComponent implements OnInit {
     return liste.find((p) => p.id === this.reaffecterPiece()) ?? liste[0] ?? null;
   }
 
+  /** The panel of a piece opens below its button, inside a scrolling drawer: bring it into view. */
+  protected montrer(liste: HTMLElement): void {
+    setTimeout(() => liste.closest('.filters__panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+
+  /** Chosen in the « Réaffecter » dropdown of a piece: proposes it to that person at once. */
+  protected reaffecterA(piece: PieceEquipe, versId: number): void {
+    this.reaffecterPiece.set(piece.id);
+    this.reaffecterVers.set(versId);
+    this.proposerReaffectation();
+  }
+
   protected proposerReaffectation(): void {
     const piece = this.pieceAReaffecter();
     const vers = this.reaffecterVers();
