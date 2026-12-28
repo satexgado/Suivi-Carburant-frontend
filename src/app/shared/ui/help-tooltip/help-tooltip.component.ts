@@ -22,7 +22,7 @@ export class HelpTooltipComponent {
   protected readonly panelId = `help-tooltip-panel-${HelpTooltipComponent.nextId++}`;
 
   readonly text = input.required<string>();
-  /** Help-center chapter id (see help-chapters.ts) for an optional "En savoir plus" link. */
+  /** Help-centre article id (see help-articles.ts) for an optional "En savoir plus" link. */
   readonly chapterId = input<string>();
   readonly label = input('Aide');
 

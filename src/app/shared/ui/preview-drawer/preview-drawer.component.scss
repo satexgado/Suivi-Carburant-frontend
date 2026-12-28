@@ -1,3 +1,5 @@
+@use '../../../../styles/breakpoints' as bp;
+
 // .icon-btn, .text-lg live in styles/_primitives.scss.
 
 // Backdrop, header and body chrome are the shared .overlay-* classes (styles/_overlay.scss); the drawer sits above the nav.
@@ -37,4 +39,39 @@
 @keyframes preview-drawer-slide-in {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }
+}
+
+.preview-drawer__eyebrow {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+@include bp.until(sm) {
+  .preview-drawer__panel--sheet {
+    top: auto;
+    width: 100vw;
+    height: 85dvh;
+    padding-top: var(--space-3);
+    border-radius: 20px 20px 0 0;
+    animation-name: preview-drawer-rise;
+
+    // Only a sign that the panel came from the bottom: it closes with ×, Escape or a touch above it.
+    &::before {
+      content: '';
+      position: absolute;
+      top: var(--space-2);
+      left: calc(50% - 20px);
+      width: 40px;
+      height: 4px;
+      border-radius: var(--radius-full);
+      background: var(--color-border-strong);
+    }
+  }
+}
+
+@keyframes preview-drawer-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }

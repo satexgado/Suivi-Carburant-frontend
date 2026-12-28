@@ -1,0 +1,106 @@
+<div class="ha">
+  <nav class="ha__menu" aria-label="Articles de l’aide">
+    <a routerLink="/aide" class="ha__retour"><i class="fas fa-arrow-left" aria-hidden="true"></i> Centre d’aide</a>
+    <form role="search" class="toolbar toolbar--bordered ha__recherche" (submit)="$event.preventDefault(); chercher(champ.value)">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input #champ type="search" class="toolbar__input" placeholder="Rechercher" aria-label="Rechercher dans l’aide" />
+    </form>
+    @for (m of modules(); track m.key) {
+      <details [open]="m.key === article()?.module">
+        <summary>
+          <span class="ha__icone" [attr.data-module]="m.key" aria-hidden="true"><i [class]="m.icon"></i></span>
+          {{ m.label }}
+          <i class="fas fa-chevron-right ha__chevron" aria-hidden="true"></i>
+        </summary>
+        <ul>
+          @for (a of m.articles; track a.id) {
+            <li><a [routerLink]="['/aide', a.id]" [class.actif]="a.id === article()?.id" [attr.aria-current]="a.id === article()?.id ? 'page' : null">{{ a.court ?? a.titre }}</a></li>
+          }
+        </ul>
+      </details>
+    }
+  </nav>
+
+  @if (article(); as a) {
+    <article class="ha__article">
+      <app-crumbs [trail]="trail()">{{ module()?.label }}</app-crumbs>
+      <h1 class="text-3xl">{{ a.titre }}</h1>
+      @if (a.resume) { <p class="ha__resume">{{ a.resume }}</p> }
+      <div class="ha__actions">
+        @if (a.ecran; as e) { <a class="btn btn--primary" [routerLink]="e.route">{{ e.label }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a> }
+        @if (sections()) { <span class="ha__lecture">Lecture : {{ minutes() }} min</span> }
+      </div>
+
+      @if (erreur()) {
+        <p class="ha__info" role="alert">Cet article n’a pas pu être chargé. <button type="button" class="btn btn--secondary btn--sm" (click)="lire(a)">Réessayer</button></p>
+      } @else if (sections() === null) {
+        <p class="ha__info" role="status">Chargement…</p>
+      }
+
+      @if (sommaire().length > 1) {
+        <div class="ha__sommaire-tel">
+          <button type="button" [attr.aria-expanded]="sommaireOuvert()" (click)="sommaireOuvert.set(!sommaireOuvert())">
+            Sur cette page · {{ sommaire().length }} parties <i class="fas" [class.fa-chevron-down]="!sommaireOuvert()" [class.fa-chevron-up]="sommaireOuvert()" aria-hidden="true"></i>
+          </button>
+          @if (sommaireOuvert()) {
+            <ul>
+              @for (s of sommaire(); track s.id) { <li><a [routerLink]="[]" [fragment]="s.id" (click)="sommaireOuvert.set(false); revenir(s.id)">{{ s.titre }}</a></li> }
+            </ul>
+          }
+        </div>
+      }
+
+      @for (s of sections() ?? []; track s.id) {
+        @if (s.blocs.length || s.titre) {
+          <section [class.ha__avant]="s.id === 'avant-de-commencer'" [attr.aria-labelledby]="s.titre ? s.id : null">
+            @if (s.titre) { <h2 [id]="s.id" tabindex="-1">{{ s.titre }}</h2> }
+            <app-help-blocks [blocs]="s.blocs" [coches]="s.id === 'avant-de-commencer'" />
+          </section>
+        }
+      }
+
+      @if (sections()) {
+        <footer class="ha__avis">
+          @if (merci()) {
+            <p role="status">Merci pour votre réponse.</p>
+          } @else {
+            <strong id="ha-avis">Cet article vous a-t-il aidé ?</strong>
+            <div role="group" aria-labelledby="ha-avis">
+              <button type="button" class="btn btn--secondary" (click)="merci.set(true)"><i class="fas fa-thumbs-up" aria-hidden="true"></i> Oui</button>
+              <button type="button" class="btn btn--secondary" (click)="panneau.demander(a.titre)">Non, poser une question</button>
+            </div>
+          }
+        </footer>
+      }
+    </article>
+
+    <aside class="ha__cote" aria-label="Repères de l’article">
+      @if (sommaire().length > 1) {
+        <nav class="ha__sommaire" aria-label="Sur cette page">
+          <h2>Sur cette page</h2>
+          <ul>
+            @for (s of sommaire(); track s.id) {
+              <li><a [routerLink]="[]" [fragment]="s.id" (click)="revenir(s.id)" [class.actif]="active() === s.id" [attr.aria-current]="active() === s.id ? 'location' : null">{{ s.titre }}</a></li>
+            }
+          </ul>
+        </nav>
+      }
+      @if (voirAussi().length) {
+        <nav aria-label="Voir aussi">
+          <h2>Voir aussi</h2>
+          <ul class="ha__aussi">
+            @for (v of voirAussi(); track v.id) {
+              <li><a [routerLink]="['/aide', v.id]"><span class="ha__icone" [attr.data-module]="v.module" aria-hidden="true"><i [class]="icone(v.module)"></i></span> {{ v.titre }}</a></li>
+            }
+          </ul>
+        </nav>
+      }
+    </aside>
+  } @else {
+    <div class="ha__article">
+      <h1 class="text-3xl">Article introuvable</h1>
+      <p class="ha__resume">Il n’existe pas, ou il parle d’un écran auquel vous n’avez pas accès.</p>
+      <div class="ha__actions"><a class="btn btn--primary" routerLink="/aide">Ouvrir le centre d’aide</a></div>
+    </div>
+  }
+</div>

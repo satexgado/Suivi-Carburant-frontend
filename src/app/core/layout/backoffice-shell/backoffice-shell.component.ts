@@ -22,6 +22,8 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
 import { OnlineUsersComponent } from '../online-users/online-users.component';
 import { ApercuHostComponent } from '../../../features/achats/apercu/apercu-host.component';
 import { BACKOFFICE_ONBOARDING_STEPS } from '../../config/onboarding-steps';
+import { HelpPanelService } from '../../services/help-panel.service';
+import { HelpPanelComponent } from '../../../features/help-center/panel/help-panel.component';
 import { environment } from '../../../../environments/environment';
 
 /**
@@ -37,10 +39,16 @@ export interface NavModule {
   items: NavItem[];
 }
 
+/** The pages that belong to no module of the rail. */
+function sansModule(path: string): boolean {
+  return path === '/accueil' || path === '/messages' || path === '/aide' || path.startsWith('/aide/');
+}
+
 @Component({
   selector: 'app-backoffice-shell',
   standalone: true,
   imports: [
+    HelpPanelComponent,
     NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
@@ -60,6 +68,7 @@ export class BackofficeShellComponent {
   protected readonly authService = inject(AuthService);
   protected readonly messagerie = inject(MessagerieService);
   protected readonly themeService = inject(ThemeService);
+  protected readonly helpPanel = inject(HelpPanelService);
   protected readonly onboardingService = inject(OnboardingService);
   protected readonly badges = inject(RavitaillementBadgeService);
   protected readonly notificationPermissions = NOTIFICATION_PERMISSIONS;
@@ -127,7 +136,7 @@ export class BackofficeShellComponent {
       }
     }
     // On the Accueil (it opens no module) or a page of no module the rail keeps no module lit.
-    return best?.key ?? (path === '/accueil' || path === '/messages' ? null : (modules[0]?.key ?? null));
+    return best?.key ?? (sansModule(path) ? null : (modules[0]?.key ?? null));
   });
 
   /** The entry of the menu lit for the current page: the most specific route that matches (« Saisie » of Achats is a sub-route of « Demandes »). */
@@ -149,8 +158,8 @@ export class BackofficeShellComponent {
     return modules.find((m) => m.key === this.panelKey()) ?? modules[0] ?? null;
   });
 
-  /** The Accueil and the Messages open no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
-  protected readonly onAccueil = computed(() => ['/accueil', '/messages'].includes(this.url().split(/[?#]/)[0]));
+  /** The Accueil, the Messages and the help centre open no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
+  protected readonly onAccueil = computed(() => sansModule(this.url().split(/[?#]/)[0]));
 
   /** The rail alone, without the panel of pages: folded away by the user, or on the Accueil. */
   protected readonly railOnly = computed(() => (this.collapsed() || this.onAccueil()) && !this.isMobile());

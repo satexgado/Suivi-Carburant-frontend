@@ -1,0 +1,73 @@
+<app-preview-drawer [open]="panneau.ouvert()" eyebrow="Aide sur cet écran" [title]="titre()" [fill]="true" sheet (closed)="panneau.fermer()">
+  <div class="hp__corps">
+    <label class="toolbar toolbar--bordered hp__recherche">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input #champ type="search" class="toolbar__input" placeholder="Rechercher dans l’aide" aria-label="Rechercher dans l’aide" [value]="q()" (input)="q.set(champ.value)" />
+    </label>
+
+    @if (q().trim()) {
+      @if (resultats(); as r) {
+        @if (r.echec) {
+          <p class="hp__muet" role="alert">L’aide n’a pas pu être chargée. Vérifiez votre connexion.</p>
+        } @else if (r.passages.length === 0) {
+          <p class="hp__muet" role="status">Rien ne correspond à « {{ q() }} ». Essayez un autre mot, ou posez votre question.</p>
+        } @else {
+          <ul class="hp__liens" aria-label="Résultats">
+            @for (p of r.passages; track p.article.id) {
+              <li>
+                <button type="button" class="hp__lien" (click)="ouvrir(p.article)">
+                  <span>
+                    {{ p.article.titre }}
+                    <small>@for (f of p.extrait; track $index) { @if (f.marque) {<mark>{{ f.texte }}</mark>} @else {{{ f.texte }}} }</small>
+                  </span>
+                  <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    } @else {
+      @if (choisi()) {
+        <button type="button" class="hp__retour" (click)="ouvrir(null)"><i class="fas fa-arrow-left" aria-hidden="true"></i> Aide sur cet écran</button>
+      }
+      @if (article(); as a) {
+        @if (a.resume) { <p class="hp__resume">{{ a.resume }}</p> }
+        @if (erreur()) {
+          <p class="hp__muet" role="alert">Cette aide n’a pas pu être chargée. <button type="button" class="btn btn--secondary btn--sm" (click)="lire(a)">Réessayer</button></p>
+        } @else if (sections() === null) {
+          <p class="hp__muet" role="status">Chargement…</p>
+        }
+        @for (s of montrees(); track s.id) {
+          <section class="hp__section">
+            @if (s.titre) { <h3>{{ s.titre }}</h3> }
+            <app-help-blocks [blocs]="s.blocs" [coches]="s.id === 'avant-de-commencer'" />
+          </section>
+        }
+      }
+      @if (!choisi() && autres().length) {
+        <section class="hp__section">
+          <h3 class="hp__surtitre">{{ article() ? 'Autres questions sur cet écran' : 'Questions fréquentes' }}</h3>
+          <ul class="hp__liens">
+            @for (a of autres(); track a.id) {
+              <li>
+                <button type="button" class="hp__lien" (click)="ouvrir(a)"><span>{{ a.titre }}</span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+
+  <footer class="hp__pied">
+    @if (article(); as a) {
+      <a class="btn btn--secondary" [routerLink]="['/aide', a.id]">Lire l’article complet</a>
+    } @else {
+      <a class="btn btn--secondary" routerLink="/aide">Ouvrir le centre d’aide</a>
+    }
+    <button type="button" class="btn btn--ghost" (click)="demander()"><i class="fas fa-comment-dots" aria-hidden="true"></i> Poser une question</button>
+  </footer>
+</app-preview-drawer>
+
+<app-help-question />

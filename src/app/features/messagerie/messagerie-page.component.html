@@ -19,6 +19,8 @@
               <span class="ms__avatar" [style.background]="couleur(c.titre).background" [style.color]="couleur(c.titre).color" aria-hidden="true">{{ c.initiales }}</span>
             } @else if (c.type === 'equipe') {
               <span class="ms__avatar ms__avatar--icone" aria-hidden="true"><i class="fas fa-users"></i></span>
+            } @else if (c.type === 'aide') {
+              <span class="ms__avatar ms__avatar--icone" aria-hidden="true"><i class="fas fa-question-circle"></i></span>
             } @else {
               <span class="ms__avatar ms__avatar--icone ms__avatar--sujet" aria-hidden="true"><i class="fas" [class]="icones[c.sujetType ?? 'demande_achat']"></i></span>
             }
@@ -142,7 +144,11 @@
               </li>
             }
           </ul>
-          <p class="ms__note">Les étapes de la demande s’insèrent dans le fil. Aucun prix n’y apparaît : les montants restent sur la demande, pour ceux qui ont le droit de les voir.</p>
+          @if (d.conversation.type === 'aide') {
+            <p class="ms__note">Cette discussion vient du centre d’aide. Tout compte à accès complet la voit et peut répondre.</p>
+          } @else {
+            <p class="ms__note">Les étapes de la demande s’insèrent dans le fil. Aucun prix n’y apparaît : les montants restent sur la demande, pour ceux qui ont le droit de les voir.</p>
+          }
       } @else if (pPersonne(); as p) {
           @if (p.personne; as m) {
             <div class="ms__who">

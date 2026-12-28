@@ -2,11 +2,12 @@ import { AuthService } from '../services/auth.service';
 import { Permission } from '../models/auth/permission.enum';
 import { UserRole } from '../models/auth/user-role.enum';
 
-/** Anything gated the same way as NavItem (roles/permissions/requiresFullAccess) — HelpChapter, onboarding steps, etc. */
+/** Anything gated the same way as NavItem (roles/permissions/requiresFullAccess) — HelpArticle, onboarding steps, etc. */
 export interface VisibilityGated {
   roles?: UserRole[];
   permissions?: Permission[];
   requiresFullAccess?: boolean;
+  requiresTeamLead?: boolean;
 }
 
 /**
@@ -22,6 +23,9 @@ export function canSeeGatedItem(item: VisibilityGated, authService: AuthService)
     return false;
   }
   if (item.requiresFullAccess && !authService.isFullAccess) {
+    return false;
+  }
+  if (item.requiresTeamLead && !authService.currentUser?.dirigeEquipe && !authService.isFullAccess) {
     return false;
   }
   return true;

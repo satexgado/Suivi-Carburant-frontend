@@ -5,9 +5,9 @@
 ## Le cycle d'une demande
 
 1. **Demande** — un chef de projet décrit son besoin (projet, site, date souhaitée, urgence, justification, articles, photos, pièces jointes). Il ne saisit **aucun prix**.
-2. **Besoin à valider** — le directeur général valide ou rejette le besoin (commentaire obligatoire pour rejeter).
-3. **Prix à estimer** — le responsable achat saisit un prix par article (et, s'il le souhaite, un fournisseur pressenti), rattache un article libre au catalogue, puis envoie au directeur général. Il peut aussi **demander une précision** au demandeur : c'est une mention et une notification, pas un nouveau statut.
-4. **Prix à valider** — le directeur général valide le coût, le rejette, ou **renvoie la demande à l'achat** (commentaire obligatoire) pour une nouvelle estimation.
+2. **Besoin à valider** — la direction valide ou rejette le besoin (commentaire obligatoire pour rejeter).
+3. **Prix à estimer** — le responsable achat saisit un prix par article (et, s'il le souhaite, un fournisseur pressenti), rattache un article libre au catalogue, puis envoie à la direction. Il peut aussi **demander une précision** au demandeur : c'est une mention et une notification, pas un nouveau statut.
+4. **Prix à valider** — la direction valide le coût, le rejette, ou **renvoie la demande à l'achat** (commentaire obligatoire) pour une nouvelle estimation.
 5. **Validée**, puis **en cours d'approvisionnement** — l'achat saisit les **prix réels** (la commande) et enregistre la **livraison de chaque article** : « livré » (date) ou « non livré » (motif, avec « livraison attendue » si elle est encore espérée).
 6. **Clôturée** — possible quand chaque article est livré (avec son prix réel) ou déclaré non livré avec un motif.
 
