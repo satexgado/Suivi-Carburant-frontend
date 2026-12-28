@@ -1408,7 +1408,8 @@ th:has(> .sr-only) {
 // ---- Touch targets (audit R5): on a touch screen, the small text links and icon buttons get a 44px tap area. ----
 // Inline links keep their look: an invisible ::after grows the zone around them. Full-width or icon buttons simply get a taller box.
 @media (pointer: coarse) {
-  :where(.dashboard__section-link, .entity-link, .inv__code, .inv__name, .crumbs__link, .empty-state__help-link, .toggle-switch, .acc__mine-link) {
+  :where(.dashboard__section-link, .entity-link, .inv__code, .inv__name, .crumbs__link, .empty-state__help-link, .toggle-switch, .acc__mine-link,
+    .dl-code, .pa-code, .pa-link, .pa-already__link, .ad-late__num, .four__nom, .four__edit, .link-btn, a.code) {
     position: relative;
 
     &::after {
@@ -1520,5 +1521,16 @@ th:has(> .sr-only) {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+// ---- Reduced motion (audit UX-06): people who ask the system for less motion get no transitions or smooth scrolling.
+// Animations are left alone on purpose: a spinner that stops moving would hide that something is loading. ----
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

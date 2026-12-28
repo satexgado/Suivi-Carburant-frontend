@@ -35,7 +35,7 @@
 .th__lu { font-size: var(--text-xs); color: var(--color-text-tertiary); }
 
 .th__cite { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); text-decoration: none; font-size: var(--text-xs); }
-a.th__cite:hover { border-color: var(--color-accent); }
+@media (hover: hover) { a.th__cite:hover { border-color: var(--color-accent); } }
 .th__cite-text { display: flex; flex-direction: column; min-width: 0; strong { font-size: var(--text-sm); } span { color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; } }
 .th__cite--ferme { color: var(--color-text-secondary); justify-content: flex-start; gap: var(--space-2); }
 .th__fichier { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: none; font: inherit; color: inherit; font-size: var(--text-xs); text-align: left; text-decoration: underline; cursor: pointer; span { opacity: 0.7; } }
@@ -48,14 +48,14 @@ a.th__cite:hover { border-color: var(--color-accent); }
 .th__champ { display: flex; flex-direction: column; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); &:focus-within { box-shadow: var(--shadow-focus-thin); border-color: var(--color-accent); } }
 .th__texte { width: 100%; resize: none; border: 0; background: none; padding: var(--space-3); min-height: 44px; max-height: 140px; field-sizing: content; font: inherit; font-size: var(--text-sm); color: var(--color-text-primary); outline: none; }
 .th__outils { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2) var(--space-2); }
-.th__outil { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text-secondary); cursor: pointer; &:hover, &--on { background: var(--color-sunken); color: var(--color-text-primary); } }
+.th__outil { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-text-secondary); cursor: pointer; &--on { background: var(--color-sunken); color: var(--color-text-primary); } @media (hover: hover) { &:hover { background: var(--color-sunken); color: var(--color-text-primary); } } }
 .th__fichier-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .th__aide { margin-left: auto; margin-right: var(--space-2); color: var(--color-text-tertiary); font-size: var(--text-xs); }
 .th__envoyer { width: 40px; height: 40px; border: 0; border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); cursor: pointer; &:disabled { opacity: 0.4; cursor: not-allowed; } }
 .th__joints { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
 .th__chip { display: inline-flex; align-items: center; gap: var(--space-1-5); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-sunken); font-size: var(--text-xs); button { border: 0; background: none; cursor: pointer; color: var(--color-text-secondary); min-width: 24px; min-height: 24px; } }
 .th__sugg { position: absolute; left: var(--space-4); bottom: 100%; margin: 0 0 var(--space-1); padding: var(--space-1); list-style: none; min-width: 240px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); z-index: var(--z-popover);
-  button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; font-size: var(--text-sm); color: var(--color-text-primary); text-align: left; &:hover { background: var(--color-sunken); } } }
+  button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; font-size: var(--text-sm); color: var(--color-text-primary); text-align: left; @media (hover: hover) { &:hover { background: var(--color-sunken); } } } }
 .th__sugg-role { margin-left: auto; color: var(--color-text-tertiary); font-size: var(--text-xs); }
 .th__lien { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
 .th__erreur { margin: 0; color: var(--color-danger-text); font-size: var(--text-xs); }
