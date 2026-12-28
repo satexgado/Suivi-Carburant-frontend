@@ -114,21 +114,12 @@
   font-size: var(--text-sm);
 }
 
-.bar__title,
-.bar__add {
-  display: none;
-}
-
 // ---- 760px and under: a phone-sized layout (compact toolbar, cards, the request or the form full screen) ----
 @include bp.until(phone) {
   // The card runs edge to edge: the page padding goes.
   :host {
     margin-inline: calc(-1 * var(--space-4));
     margin-top: calc(-1 * var(--space-4));
-  }
-
-  .historique-header {
-    display: none;
   }
 
   // No clipping on a phone: the action bar of the form sticks to the bottom of the screen.
@@ -146,26 +137,6 @@
   .bar {
     gap: var(--space-3);
     padding: var(--space-4);
-  }
-
-  .bar__title {
-    display: inline;
-    font-size: var(--text-lg);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .bar__add {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    margin-left: auto;
-    border-radius: var(--radius-md);
-    background: var(--color-brand);
-    color: #fff;
-    font-size: var(--text-lg);
-    text-decoration: none;
   }
 
   .seg {
