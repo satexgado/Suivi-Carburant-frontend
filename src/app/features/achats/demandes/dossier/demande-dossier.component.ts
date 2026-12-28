@@ -188,10 +188,6 @@ export class DemandeDossierComponent {
     const missingEstime = missing.reduce((t, l) => t + (l.prixEstime ?? 0) * l.quantite, 0);
     return { estime, reel, ecart: reel - estime, pourcent: estime ? ((reel - estime) / estime) * 100 : null, missing: missing.length, missingEstime };
   });
-  protected readonly needFrozen = computed(() => {
-    const d = this.demande();
-    return d.statut !== 'rejetee' && !(d.statut === 'en_attente' && d.etape === 'besoin_a_valider');
-  });
   /** The same rule the server enforces at closing, shown in advance so the button is not a trap. */
   protected readonly canClose = computed(() => {
     const d = this.demande();

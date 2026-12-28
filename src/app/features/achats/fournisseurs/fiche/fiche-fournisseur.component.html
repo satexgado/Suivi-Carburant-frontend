@@ -1,10 +1,6 @@
 @if (fiche(); as f) {
   @let four = f.fournisseur;
-  <nav class="crumbs" aria-label="Fil d’Ariane">
-    <a routerLink="/achats/fournisseurs">Fournisseurs</a>
-    <span aria-hidden="true">›</span>
-    <span aria-current="page">{{ four.nom }}</span>
-  </nav>
+  <app-crumbs [trail]="[{ label: 'Fournisseurs', link: '/achats/fournisseurs' }]">{{ four.nom }}</app-crumbs>
 
   <div class="tete">
     <div>

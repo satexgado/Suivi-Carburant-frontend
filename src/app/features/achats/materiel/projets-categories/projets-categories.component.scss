@@ -201,12 +201,6 @@
   }
 }
 
-.pc-note {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--text-xs);
-}
-
 // ---- Cards (narrow) ----
 .pc-cards {
   display: none;
@@ -354,6 +348,7 @@
 }
 
 .pc-article {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto 80px;
   align-items: center;
@@ -361,6 +356,9 @@
   padding: var(--space-3) 0;
   border-top: 1px solid var(--color-border);
   font-size: var(--text-sm);
+
+  // The whole line opens the pieces: an empty button stretched over it (content and tab order stay as they were).
+  &__open { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; &:hover { background: color-mix(in srgb, var(--color-accent) 6%, transparent); } &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; } }
 
   &__name {
     font-weight: var(--font-weight-semibold);

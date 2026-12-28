@@ -155,6 +155,7 @@ export interface InventaireFilters {
   /** Only the pieces whose hand-over has been unanswered for 48 hours. */
   sans_reponse?: boolean | '';
   page?: number;
+  per_page?: number;
 }
 
 export interface TableauMateriel {
@@ -234,6 +235,7 @@ export interface ArticleStock {
 }
 
 export interface RepartitionProjet {
+  projetId: number | null;
   projet: string | null;
   total: number;
   bon: number;
@@ -294,6 +296,8 @@ export interface MaterielParArticle {
 
 /** « Projets × catégories »: the heat map of the pieces followed one by one. */
 export interface ArticleCellule {
+  /** The catalogue article; null for a piece typed freely (then listed by its name). */
+  id: number | null;
   nom: string;
   total: number;
   bon: number;

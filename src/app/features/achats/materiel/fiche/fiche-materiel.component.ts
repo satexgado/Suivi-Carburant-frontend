@@ -1,3 +1,4 @@
+import { CrumbsComponent } from '../../../../shared/ui/crumbs/crumbs.component';
 import { ConfirmDialogService } from '../../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
@@ -52,7 +53,7 @@ export interface Periode {
 /** The file of a piece of equipment: where it is, its state, what can be done with it, and its whole history (the journal). */
 @Component({
   selector: 'app-fiche-materiel',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, RouterLink, DatePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPopoverComponent, EtatDrawerComponent, ReparationDrawerComponent, MouvementFormComponent, ImageLightboxComponent],
+  imports: [CrumbsComponent, LoadErrorComponent, ApercuLinkDirective, FormsModule, DatePipe, FcfaPipe, DsBadgeComponent, DsCardComponent, DsFilterPopoverComponent, EtatDrawerComponent, ReparationDrawerComponent, MouvementFormComponent, ImageLightboxComponent],
   templateUrl: './fiche-materiel.component.html',
   styleUrls: ['../materiel.shared.scss', './fiche-materiel.component.scss'],
 })

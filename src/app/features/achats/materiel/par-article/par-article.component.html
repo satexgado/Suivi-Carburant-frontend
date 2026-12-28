@@ -75,6 +75,7 @@
               <ul class="pa-bars">
                 @for (r of a.repartition; track r.projet) {
                   <li class="pa-bar-row">
+                    @if (a.modeSuivi === 'unite' && r.projetId) { <button type="button" class="pa-bar-row__open" [attr.aria-label]="'Voir les pièces : ' + (r.projet ?? 'Sans projet')" (click)="voirPieces(a, r)"></button> }
                     <span class="pa-bar-row__name">{{ r.projet }}</span>
                     <span class="pa-track" aria-hidden="true">
                       <span class="pa-fill" [style.width.%]="scale(r)">
@@ -176,3 +177,5 @@
     </div>
   }
 }
+
+<app-pieces-drawer [filtres]="piecesDe()?.filtres ?? null" [titre]="piecesDe()?.titre ?? ''" [lienParams]="piecesDe()?.lien ?? {}" (closed)="piecesDe.set(null)" />

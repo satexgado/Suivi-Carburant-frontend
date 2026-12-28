@@ -4,9 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MaterielService } from '../materiel.service';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
-import { Cellule, LigneProjetCategorie, ProjetsCategories } from '../../../../core/models/achats/materiel.model';
+import { ArticleCellule, Cellule, InventaireFilters, LigneProjetCategorie, ProjetsCategories } from '../../../../core/models/achats/materiel.model';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { montantCourt } from '../par-projet/par-projet.util';
+import { PiecesDrawerComponent } from '../pieces-drawer/pieces-drawer.component';
 
 type Mesure = 'pieces' | 'valeur' | 'mauvais';
 
@@ -17,7 +18,7 @@ type Mesure = 'pieces' | 'valeur' | 'mauvais';
  */
 @Component({
   selector: 'app-projets-categories',
-  imports: [LoadErrorComponent, FormsModule, RouterLink, EmptyStateComponent],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, EmptyStateComponent, PiecesDrawerComponent],
   templateUrl: './projets-categories.component.html',
   styleUrl: './projets-categories.component.scss',
 })
@@ -50,6 +51,22 @@ export class ProjetsCategoriesComponent implements OnInit {
     const categorie = d.categories.find((x) => x.nom === c.categorie);
     return projet && cellule && categorie ? { projet, cellule, categorie } : null;
   });
+
+  /** The pieces behind a line of the chosen cell, listed in a side panel (null = closed). */
+  protected readonly piecesDe = signal<{ titre: string; filtres: InventaireFilters; lien: Record<string, string | number> } | null>(null);
+
+  protected voirPieces(a: ArticleCellule): void {
+    const s = this.selection();
+    if (!s) return;
+    const region = this.region() ? { region_id: Number(this.region()) } : {};
+    // A piece typed freely has no catalogue article: it is found by its name.
+    const cible = a.id ? { article_id: a.id } : { search: a.nom };
+    this.piecesDe.set({
+      titre: `${a.nom} · ${s.projet.nom}`,
+      filtres: { statut: 'en_service', projet_id: s.projet.id, ...cible, ...region },
+      lien: { projet_id: s.projet.id, ...(a.id ? { article_id: a.id } : { search: a.nom }) },
+    });
+  }
 
   ngOnInit(): void {
     this.load();

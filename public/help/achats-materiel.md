@@ -35,6 +35,7 @@ Chaque article **livré** est reçu automatiquement dans le **stock du projet** 
 - **Sortir du parc** — l'achat retire une pièce perdue, volée ou irréparable, avec un motif. La fiche et l'historique restent.
 - **Inventaire** — toutes les pièces (détenteur, état, statut), les fournitures en stock, les chiffres du parc, la valeur d'achat (avec la permission « montants ») et l'**export CSV** des filtres affichés.
 - **Fiche d'une pièce** — son historique complet : réception, remises, transferts, états signalés, sortie.
+- **Matériel par projet** — le parc en service de chaque projet. Une pièce compte dans le projet qui l'a achetée ; elle reste attribuée à la personne qui la détient. La valeur est celle du parc en service, pas celle des achats commandés sur une période.
 
 ## Gérer à la place des agents
 
@@ -44,6 +45,16 @@ La permission « Matériel — gérer à la place des détenteurs » (rôle **Ge
 - **Depuis la fiche d'une pièce** — transférer, remettre au stock, signaler l'état, réparation, sortie, et répondre à une proposition en attente.
 - **Depuis l'Inventaire › Consommables** — le bouton « Actions » d'une ligne : remettre ou transférer, remettre au stock, déclarer une utilisation ou une perte.
 - **Depuis l'Inventaire › En attente** — toutes les propositions sans réponse, à accepter, refuser ou annuler.
+
+## Ce que disent les écrans sans le dire
+
+- **Tableau de bord achats** — « Achats commandés » = ce qui a été commandé pendant la période, au prix réel ; « Valeur du parc en service » = le prix d'achat du matériel utilisé aujourd'hui, quelle que soit sa date.
+- **Projets × catégories** — pièces suivies à l'unité, comptées dans le projet qui les a achetées, stock du projet compris ; les consommables sont dans « Matériel par article ».
+- **Mon matériel** — tant que vous n'avez pas répondu à une proposition, la pièce reste au nom de la personne qui la remet ; et vous restez responsable de ce que vous remettez tant que l'autre n'a pas accepté.
+- **Matériel par équipe** — une équipe regroupe des personnes avec un chef d'équipe ; l'administration la crée. Sans équipe dirigée, l'écran est vide.
+- **Dossier d'une demande** — les articles et quantités sont figés dès la validation du besoin (pour les changer : rejeter et refaire la demande). Le bouton « Clôturer » s'active quand chaque article est livré, ou déclaré non livré avec un motif, et que le numéro de commande est renseigné.
+- **Ajouter du matériel existant** — une pièce ajoutée par erreur se retire depuis sa fiche tant qu'elle n'a eu aucun mouvement.
+- **Catalogue, Catégories, Fournisseurs** — le catalogue liste les articles que l'on peut demander (catégorie, unité, mode de suivi) ; les catégories rangent le catalogue et une catégorie qui contient des articles ne peut pas être supprimée ; les fournisseurs sont ceux choisis à l'estimation et à la commande, avec ce qu'ils ont livré.
 
 ## Les montants
 

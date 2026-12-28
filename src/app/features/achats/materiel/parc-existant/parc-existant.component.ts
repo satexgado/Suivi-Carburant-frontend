@@ -1,3 +1,4 @@
+import { CrumbsComponent } from '../../../../shared/ui/crumbs/crumbs.component';
 import { UnsavedChangesService } from '../../../../core/unsaved/unsaved-changes.service';
 import { UnsavedGuardDirective } from '../../../../core/unsaved/unsaved-guard.directive';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -25,7 +26,7 @@ const ETATS: Record<MaterielEtat, string> = { bon: 'Bon', moyen: 'Moyen', mauvai
  */
 @Component({
   selector: 'app-parc-existant',
-  imports: [UnsavedGuardDirective, FormsModule, RouterLink, DecimalPipe, DsBadgeComponent, DsCardComponent],
+  imports: [CrumbsComponent, UnsavedGuardDirective, FormsModule, RouterLink, DecimalPipe, DsBadgeComponent, DsCardComponent],
   templateUrl: './parc-existant.component.html',
   styleUrls: ['../materiel.shared.scss', './parc-existant.component.scss'],
 })

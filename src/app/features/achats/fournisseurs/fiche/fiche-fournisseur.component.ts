@@ -1,3 +1,4 @@
+import { CrumbsComponent } from '../../../../shared/ui/crumbs/crumbs.component';
 import { LoadErrorComponent } from '../../../../shared/ui/load-error/load-error.component';
 import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
@@ -24,7 +25,7 @@ const APERCU = 5;
  */
 @Component({
   selector: 'app-fiche-fournisseur',
-  imports: [LoadErrorComponent, DecimalPipe, RouterLink, DsAvatarComponent, DsBadgeComponent, DsCardComponent, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
+  imports: [CrumbsComponent, LoadErrorComponent, DecimalPipe, RouterLink, DsAvatarComponent, DsBadgeComponent, DsCardComponent, FournisseurFormDrawerComponent, FournisseurPanneauxComponent],
   templateUrl: './fiche-fournisseur.component.html',
   styleUrl: './fiche-fournisseur.component.scss',
 })

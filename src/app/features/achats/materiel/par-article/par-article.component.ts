@@ -10,10 +10,11 @@ import { DsSearchableSelectComponent, SearchableSelectOption, SearchableSelectSu
 import { MaterielService } from '../materiel.service';
 import { relativeDate } from '../materiel.util';
 import { downloadBlob } from '../../../../core/utils/download-blob.util';
-import { ArticleStock, MaterielParArticle, PieceArticle, RepartitionProjet } from '../../../../core/models/achats/materiel.model';
+import { ArticleStock, DetailArticle, InventaireFilters, MaterielParArticle, PieceArticle, RepartitionProjet } from '../../../../core/models/achats/materiel.model';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { FcfaPipe } from '../../../../shared/pipes/fcfa.pipe';
 import { montantCourt } from '../par-projet/par-projet.util';
+import { PiecesDrawerComponent } from '../pieces-drawer/pieces-drawer.component';
 
 /** The articles looked at lately, newest first: a comfort of this browser only. */
 const RECENTS_KEY = 'achats.par-article.recents';
@@ -26,7 +27,7 @@ const RECENTS_MAX = 5;
  */
 @Component({
   selector: 'app-par-article',
-  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsSearchableSelectComponent, EmptyStateComponent, FcfaPipe],
+  imports: [LoadErrorComponent, ApercuLinkDirective, FormsModule, DsSearchableSelectComponent, EmptyStateComponent, FcfaPipe, PiecesDrawerComponent],
   templateUrl: './par-article.component.html',
   styleUrl: './par-article.component.scss',
 })
@@ -108,6 +109,18 @@ export class ParArticleComponent implements OnInit {
     inject(ApercuService)
       .changed$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load(this.detail()?.id ?? null));
+  }
+
+  /** The pieces of one project, listed in a side panel from « Répartition par projet » (null = closed). */
+  protected readonly piecesDe = signal<{ titre: string; filtres: InventaireFilters; lien: Record<string, string | number> } | null>(null);
+
+  protected voirPieces(a: DetailArticle, r: RepartitionProjet): void {
+    if (!r.projetId) return;
+    this.piecesDe.set({
+      titre: `${a.nom} · ${r.projet ?? 'Sans projet'}`,
+      filtres: { statut: 'en_service', projet_id: r.projetId, article_id: a.id },
+      lien: { projet_id: r.projetId, article_id: a.id },
+    });
   }
 
   ngOnInit(): void {

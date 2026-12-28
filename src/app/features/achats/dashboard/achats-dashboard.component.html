@@ -51,7 +51,6 @@
         <span class="ad-kpi__sub">{{ d.kpis.valeurParc.pieces }} pièce{{ d.kpis.valeurParc.pieces > 1 ? 's' : '' }} en service</span>
       </div>
     </div>
-    <p class="text-xs ad-sub">« Achats commandés » : ce qui a été commandé pendant la période, au prix réel. « Valeur du parc en service » : le prix d’achat du matériel utilisé aujourd’hui, quelle que soit sa date.</p>
 
     <div class="ad-row ad-row--top">
       <section class="ad-card">
@@ -147,7 +146,7 @@
             <thead><tr><th>Demande</th><th>Commandée le</th><th>Projet</th><th>Article</th><th class="ad-num">Quantité</th><th class="ad-num">Prix unitaire</th><th class="ad-num">Total</th></tr></thead>
             <tbody>
               @for (l of d.detail.lignes; track l.ligneId) {
-                <tr>
+                <tr class="ad-clic" (click)="ouvrirDemande($event, l.demandeId)">
                   <td><a class="ad-late__num" [appApercuDemande]="l.demandeId">{{ l.numero }}</a></td>
                   <td>{{ l.date }}</td><td>{{ l.projet }}</td><td>{{ l.article }}</td>
                   <td class="ad-num">{{ nb(l.quantite) }} {{ l.unite }}</td>

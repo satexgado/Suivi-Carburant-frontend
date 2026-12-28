@@ -51,13 +51,11 @@
 
   <app-preview-drawer [open]="panneau() === 'accepter' && d.entrants.length > 0" title="À accepter" [guard]="true" (closed)="panneau.set(null)">
     @if (panneau() === 'accepter') {
-      <p class="text-sm muted mm-aide">Tant que vous n’avez pas répondu, la pièce reste au nom de la personne qui la remet.</p>
       <app-entrants-list [entrants]="d.entrants" [focusId]="focusOffre()" (answered)="reload()" />
     }
   </app-preview-drawer>
 
   <app-preview-drawer [open]="panneau() === 'attente' && d.sortants.length > 0" title="J’attends une réponse" (closed)="panneau.set(null)">
-    <p class="text-sm muted mm-aide">Vous restez responsable tant que la personne n’a pas accepté.</p>
     <ul class="in-list">
       @for (m of d.sortants; track m.id) {
         <li class="in-card" [class.in-card--late]="m.enRetard">
