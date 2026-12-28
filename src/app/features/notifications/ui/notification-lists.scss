@@ -1,0 +1,113 @@
+@use '../../../../styles/breakpoints' as bp;
+
+// The two lists of the notifications (« À faire », « À savoir »), in the bell panel and on the page.
+:host { display: block; }
+
+.nl { list-style: none; margin: 0; padding: 0; }
+
+.nl__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.nl__row--info {
+  cursor: pointer;
+
+  @media (hover: hover) { &:hover { background: var(--color-sunken); } }
+  &:focus-visible { outline: none; box-shadow: var(--shadow-focus-inset); }
+}
+
+.nl__item--nonlue { background: color-mix(in srgb, var(--color-accent-tint) 45%, transparent); }
+
+.nl__dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-full); }
+.nl__item--nonlue .nl__dot { background: var(--color-accent); }
+
+.nl__tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-sunken);
+  color: var(--color-text-secondary);
+}
+.nl__tile--carburant { background: var(--color-info-tint); color: var(--color-info-text); }
+.nl__tile--achats { background: var(--color-success-tint); color: var(--color-success-text); }
+
+.nl__body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.nl__titre { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.nl__titre--fort, .nl__item--nonlue .nl__titre { font-weight: var(--font-weight-semibold); }
+.nl__detail { margin: 0; color: var(--color-text-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.nl__quand { flex: none; color: var(--color-text-secondary); font-size: var(--text-xs); }
+
+.nl__attente { flex: none; color: var(--color-text-secondary); font-size: var(--text-xs); white-space: nowrap; }
+.nl__attente--retard {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-tint);
+  color: var(--color-danger-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nl__chevron { flex: none; color: var(--color-text-secondary); font-size: var(--text-xs); transition: transform var(--duration-fast) var(--ease-standard); }
+.nl__chevron--ouvert { transform: rotate(180deg); }
+
+.nl__kids { list-style: none; margin: 0; padding: 0 var(--space-4) var(--space-2) 80px; }
+.nl__kid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  @media (hover: hover) { &:hover { color: var(--color-accent); } }
+  &:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+}
+
+// The bell panel: the age goes under the text, long details stay on one line.
+.nl__row--compact {
+  .nl__detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.nl__row--tache.nl__row--compact {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+
+  .nl__attente { grid-column: 2; grid-row: 2; justify-self: start; }
+  .nl__action { grid-column: 3; grid-row: 1 / span 2; }
+  .nl__tile { grid-row: 1 / span 2; }
+}
+
+@include bp.until(md) {
+  .nl__row--tache {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    row-gap: var(--space-2);
+
+    .nl__tile { align-self: start; }
+    .nl__attente { grid-column: 2; justify-self: start; }
+    .nl__action { grid-column: 1 / -1; min-height: 44px; }
+  }
+}

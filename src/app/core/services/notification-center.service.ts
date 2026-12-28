@@ -1,20 +1,24 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
-import { filter, switchMap } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { AppNotification } from '../models/notification.model';
+import { AppNotification, NotificationModule } from '../models/notification.model';
 import { PaginatedResponse } from '../models/common/pagination.model';
 import { Permission } from '../models/auth/permission.enum';
 import { AuthService } from './auth.service';
 
+export interface NotificationFilters {
+  unread?: boolean;
+  module?: NotificationModule | null;
+}
+
 /**
- * Per-user notification bell (see plan §C) — unread count polled every ~30s
- * (paused while the tab is backgrounded), same pattern as
- * RemoteUpdateWatcherService. The list itself is only fetched on demand
- * (dropdown opened), not polled.
+ * Per-user notifications (see plan §C) — two numbers polled every ~30s (paused while the tab is backgrounded): what waits for an
+ * action (`aFaire`, the same tasks as the Accueil) and the unread information (`unreadCount`). The list itself holds the
+ * information only and is fetched on demand.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationCenterService {
@@ -26,35 +30,30 @@ export class NotificationCenterService {
   private readonly authService = inject(AuthService);
 
   readonly unreadCount = signal(0);
-  readonly items = signal<AppNotification[]>([]);
+  readonly aFaire = signal(0);
 
-  refreshUnreadCount(): void {
-    this.http.get<{ count: number }>(`${this.apiUrl}/notifications/unread-count`).subscribe({
-      next: (response) => this.unreadCount.set(response.count),
-      error: () => {},
-    });
-  }
-
-  loadList(): void {
-    this.http.get<PaginatedResponse<AppNotification>>(`${this.apiUrl}/notifications`).subscribe({
-      next: (response) => this.items.set(response.data),
-      error: () => {},
-    });
-  }
-
-  /** Full "/notifications" page — paginated, unlike the dropdown's loadList(). */
-  list(page: number, perPage: number) {
-    return this.http.get<PaginatedResponse<AppNotification>>(`${this.apiUrl}/notifications`, {
-      params: { page, per_page: perPage },
-    });
-  }
-
-  markRead(id: string): void {
-    this.http.post<AppNotification>(`${this.apiUrl}/notifications/${id}/read`, {}).subscribe({
-      next: (updated) => {
-        this.items.update((items) => items.map((n) => (n.id === id ? updated : n)));
-        this.refreshUnreadCount();
+  refreshCounts(): void {
+    this.http.get<{ count: number; aFaire: number }>(`${this.apiUrl}/notifications/unread-count`).subscribe({
+      next: (response) => {
+        this.unreadCount.set(response.count);
+        this.aFaire.set(response.aFaire);
       },
+      error: () => {},
+    });
+  }
+
+  list(page: number, perPage: number, filters: NotificationFilters = {}) {
+    let params = new HttpParams().set('page', page).set('per_page', perPage);
+    if (filters.unread) params = params.set('unread', 1);
+    if (filters.module) params = params.set('module', filters.module);
+    return this.http.get<PaginatedResponse<AppNotification>>(`${this.apiUrl}/notifications`, { params });
+  }
+
+  /** Marks these notifications read; without `ids`, every one of them (what waits for an action is not concerned). */
+  markRead(ids?: string[]): void {
+    if (ids?.length === 0) return;
+    this.http.post(`${this.apiUrl}/notifications/read-all`, ids ? { ids } : {}).subscribe({
+      next: () => this.refreshCounts(),
       error: () => {},
     });
   }
@@ -72,23 +71,12 @@ export class NotificationCenterService {
     }
   }
 
-  markAllRead(): void {
-    this.http.post(`${this.apiUrl}/notifications/read-all`, {}).subscribe({
-      next: () => {
-        this.items.update((items) => items.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() })));
-        this.unreadCount.set(0);
-      },
-      error: () => {},
-    });
-  }
-
   startPolling(destroyRef: DestroyRef): void {
     interval(NotificationCenterService.POLL_INTERVAL_MS)
       .pipe(
         filter(() => !document.hidden),
-        switchMap(() => this.http.get<{ count: number }>(`${this.apiUrl}/notifications/unread-count`)),
-        takeUntilDestroyed(destroyRef)
+        takeUntilDestroyed(destroyRef),
       )
-      .subscribe({ next: (response) => this.unreadCount.set(response.count), error: () => {} });
+      .subscribe(() => this.refreshCounts());
   }
 }
