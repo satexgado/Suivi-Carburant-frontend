@@ -191,6 +191,13 @@ abbr {
     min-width: 80px;
   }
 
+  // A fixed unit (article from the catalogue) is text: centre it on the 38px line of the quantity field.
+  .col-unit > span {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+  }
+
   td:nth-child(2) {
     min-width: 150px;
   }
