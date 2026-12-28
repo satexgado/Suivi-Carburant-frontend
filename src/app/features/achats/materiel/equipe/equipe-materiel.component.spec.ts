@@ -288,13 +288,22 @@ describe('EquipeMaterielComponent', () => {
     expect(c['articleCle']()).toBeNull();
   });
 
-  it('keeps the PDF within reach on a phone and names the piece neutrally in « Réaffecter » (DC-38, DC-39)', () => {
+  it('keeps the PDF within reach on a phone, and puts « Réaffecter » on each piece instead of a separate card', () => {
     const { c, el, fixture } = build();
     expect(el.querySelector('.eq-pdf')?.getAttribute('aria-label')).toBe('Télécharger la liste (PDF)');
     c['ouvrir'](10, 'perceuse', 'Perceuse');
     fixture.detectChanges();
-    expect(document.body.textContent).toContain('Réaffecter une pièce à…');
-    expect(document.body.textContent).not.toContain('une perceuse');
+    expect(document.body.querySelector('.eq-reaffecter')).toBeNull();
+    const boutons = [...document.body.querySelectorAll('.eq-piece .eq-actions ds-filter-popover button')].map((b) => b.textContent?.trim());
+    expect(boutons).toContain('Réaffecter');
+  });
+
+  it('proposes the piece to the person picked in its « Réaffecter » dropdown', () => {
+    const { c, fixture } = build();
+    c['ouvrir'](10, 'perceuse', 'Perceuse');
+    fixture.detectChanges();
+    c['reaffecterA'](DATA.pieces[0], 12);
+    expect(service['reaffecter']).toHaveBeenCalledWith(1, 12, null);
   });
 
   it('splits the table by team when several are led, each team can be folded, and a person in two teams is counted once', () => {

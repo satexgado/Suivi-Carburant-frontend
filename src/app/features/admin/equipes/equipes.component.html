@@ -1,9 +1,6 @@
 <div class="page-header">
   <div class="eq-titre">
     <h1 class="text-3xl">Équipes</h1>
-    <p class="text-sm muted eq-aide">
-      Un chef d’équipe suit le matériel des membres de son équipe (« Matériel par équipe »). Une personne peut être dans plusieurs équipes.
-    </p>
     @if (!loading() && !loadFailed()) {
       <p class="text-sm eq-resume">
         {{ vue().equipes.length }} {{ vue().equipes.length > 1 ? 'équipes' : 'équipe' }}
@@ -29,11 +26,6 @@
     <div class="eq-recherche">
       <input type="search" class="input" placeholder="Rechercher une personne ou une équipe" aria-label="Rechercher une personne ou une équipe" [ngModel]="recherchePersonne()" (ngModelChange)="recherchePersonne.set($event)" />
     </div>
-    @if (mode() === 'tableau' && !compact()) {
-      <p class="text-sm muted eq-astuce">Glissez une personne d’une colonne à l’autre (au clavier : ouvrez sa fiche, puis cochez ses équipes).</p>
-    } @else if (mode() === 'liste' && !compact()) {
-      <p class="text-sm muted eq-astuce">Cochez plusieurs personnes pour les ajouter ou les retirer d’une équipe en une fois.</p>
-    }
     <div class="segmented-control eq-modes" role="group" aria-label="Mode d’affichage">
       <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="mode() === 'simple'" [attr.aria-pressed]="mode() === 'simple'" (click)="changerMode('simple')"><i class="fas fa-th-large" aria-hidden="true"></i> <span>Simple</span></button>
       <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="mode() === 'tableau'" [attr.aria-pressed]="mode() === 'tableau'" (click)="changerMode('tableau')"><i class="fas fa-columns" aria-hidden="true"></i> <span>Tableau</span></button>
