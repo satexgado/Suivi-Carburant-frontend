@@ -2,12 +2,8 @@
 
 <section class="shell" [class.shell--detail]="detailOpen()">
   <header class="bar">
-    <span class="bar__title">Traitement</span>
     @if (counts().total > 0) {
       <span class="bar__count" aria-live="polite">{{ counts().total }} à traiter</span>
-    }
-    @if (canCreate) {
-      <a class="bar__add" routerLink="/achats/demandes/nouvelle" aria-label="Nouvelle demande" title="Nouvelle demande"><i class="fas fa-plus" aria-hidden="true"></i></a>
     }
     <div class="seg" role="group" aria-label="Mode d’affichage">
       <button type="button" class="seg__btn" [class.seg__btn--on]="mode() === 'file'" [attr.aria-pressed]="mode() === 'file'" (click)="setMode('file')">

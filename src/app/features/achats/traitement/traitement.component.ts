@@ -1,7 +1,6 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { DemandesService } from '../demandes/demandes.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -39,7 +38,7 @@ const MODE_KEY = 'achats.traitement.mode';
  */
 @Component({
   selector: 'app-achats-traitement',
-  imports: [FormsModule, RouterLink, DsFilterPopoverComponent, EmptyStateComponent, ParDemandeComponent, ParFileComponent],
+  imports: [FormsModule, DsFilterPopoverComponent, EmptyStateComponent, ParDemandeComponent, ParFileComponent],
   templateUrl: './traitement.component.html',
   styleUrl: './traitement.component.scss',
 })
@@ -49,7 +48,6 @@ export class TraitementComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly queues = QUEUES.filter((q) => this.auth.hasPermission(q.permission));
-  protected readonly canCreate = this.auth.hasPermission(Permission.MaterielDemander);
   protected readonly urgences: Urgence[] = ['normale', 'urgente', 'bloquant'];
   protected readonly urgenceLabels = URGENCE_LABELS;
 
