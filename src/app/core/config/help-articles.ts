@@ -398,7 +398,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     resume: 'L’application vous prévient quand quelque chose vous concerne.',
     ecran: { route: '/notifications', label: 'Ouvrir les notifications' },
     ecrans: ['/notifications'],
-    motsCles: 'cloche alerte prévenu',
+    motsCles: 'cloche alerte prévenu à faire à savoir tâche non lue',
     voirAussi: ['messages', 'accueil'],
   },
   {

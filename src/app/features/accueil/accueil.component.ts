@@ -1,10 +1,12 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BACKOFFICE_NAV_ITEMS } from '../../core/config/nav-items';
 import { Permission } from '../../core/models/auth/permission.enum';
 import { ActivityLog } from '../../core/models/admin/activity-log.model';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationCenterService } from '../../core/services/notification-center.service';
 import { FormDraftService } from '../../core/services/form-draft.service';
 import { canSeeNavItem } from '../../core/utils/nav-visibility.util';
 import { DsCardComponent } from '../../design-system/ui/ds-card/ds-card.component';
@@ -53,6 +55,8 @@ export class AccueilComponent {
   private readonly service = inject(AccueilService);
   private readonly drafts = inject(FormDraftService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly notifications = inject(NotificationCenterService);
   private readonly demandeService = inject(DemandeCarburantService);
   private readonly demandeActions = inject(DemandeActionsService);
   private readonly activityLog = inject(ActivityLogService);
@@ -119,7 +123,14 @@ export class AccueilComponent {
   /** The draft of the Saisie left on this device (read once: it does not change while this page is on screen). */
   private readonly brouillon = signal<BrouillonSaisie | null>(this.lireBrouillon());
 
+  /** `?faire=<line>` (the « À faire » of the notifications): that line opens as if its button had been pressed, once the page is loaded. */
+  private aFaire: string | null = null;
+
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.aFaire = params.get('faire');
+      if (this.data()) this.faireDemandee();
+    });
     this.charger();
     if (this.authService.isFullAccess) {
       this.activityLog.list({ per_page: 4 }).subscribe({ next: (r) => this.activite.set(r.data), error: () => this.activite.set([]) });
@@ -131,13 +142,28 @@ export class AccueilComponent {
     this.failed.set(false);
     this.service.load().subscribe({
       next: (data) => {
+        // Reloaded because something was just done here: the number on the bell follows.
+        if (this.data()) this.notifications.refreshCounts();
         this.data.set(data);
         this.loading.set(false);
+        this.faireDemandee();
       },
       error: () => {
         this.failed.set(true);
         this.loading.set(false);
       },
+    });
+  }
+
+  private faireDemandee(): void {
+    const id = this.aFaire;
+    if (!id) return;
+    this.aFaire = null;
+    // Taken off the address: a reload or « back » must not open the panel again.
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true }).then(() => {
+      const v = this.vue();
+      const ligne = v ? [...v.pourVous, ...v.files].find((l) => l.id === id) : undefined;
+      if (ligne) this.agir(ligne);
     });
   }
 

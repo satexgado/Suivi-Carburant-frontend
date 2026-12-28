@@ -41,7 +41,7 @@ export interface NavModule {
 
 /** The pages that belong to no module of the rail. */
 function sansModule(path: string): boolean {
-  return path === '/accueil' || path === '/messages' || path === '/aide' || path.startsWith('/aide/');
+  return path === '/accueil' || path === '/messages' || path === '/notifications' || path === '/aide' || path.startsWith('/aide/');
 }
 
 @Component({

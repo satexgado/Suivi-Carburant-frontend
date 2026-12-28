@@ -1,58 +1,73 @@
-<div class="page-header">
-  <h1 class="text-3xl">Notifications</h1>
-  @if (center.unreadCount() > 0) {
-    <button type="button" class="btn btn--secondary" (click)="markAllRead()">Tout marquer comme lu</button>
-  }
-</div>
+<div class="np">
+  <header>
+    <h1 class="text-3xl np__title">Notifications</h1>
+    <p class="text-sm np__resume" aria-live="polite">{{ resume() }}</p>
+  </header>
 
-<ds-card class="list-card">
-  @if (loading()) {
-    <ul class="rule-list">
-      @for (i of [1, 2, 3, 4, 5]; track i) {
-        <li class="rule-row">
-          <span class="skeleton skeleton--icon-lg"></span>
-          <span class="rule-row__body">
-            <span class="skeleton skeleton--text skeleton--dd"></span>
-            <span class="skeleton skeleton--text skeleton--dt"></span>
-          </span>
-        </li>
+  <ds-card class="np__card">
+    @if (tachesEchec()) {
+      <app-load-error title="Vos tâches n’ont pas pu être chargées" (retry)="chargerTaches()" />
+    } @else if (toutesTaches(); as toutes) {
+      @if (toutes.length > 0) {
+        <div class="np__head">
+          <div>
+            <h2 class="np__h">À faire <span>{{ toutes.length }}</span></h2>
+            <p class="text-xs np__hint">Chaque ligne disparaît quand c’est fait, par vous ou par un collègue.</p>
+          </div>
+        </div>
+        <app-taches-list [taches]="taches()" />
+        @if (tachesCachees() > 0) {
+          <button type="button" class="np__more" (click)="tachesDepliees.set(true)">{{ tachesCachees() > 1 ? 'Voir les ' + tachesCachees() + ' autres' : 'Voir la dernière' }}</button>
+        }
+      } @else {
+        <div class="np__ok">
+          <span class="np__ok-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+          <div>
+            <h2 class="np__h">Rien ne vous attend</h2>
+            <p class="text-xs np__hint">Les pièces, demandes et questions à traiter s’afficheront ici.</p>
+          </div>
+        </div>
       }
-    </ul>
-  } @else if (loadError()) {
-    <app-empty-state
-      icon="fas fa-exclamation-triangle"
-      title="Impossible de charger les notifications"
-      message="Une erreur est survenue. Réessayez."
-      actionLabel="Réessayer"
-      (action)="onPageChange(1)"
-    />
-  } @else if (rows().length === 0) {
-    <app-empty-state icon="fas fa-bell" title="Aucune notification" message="Vous n'avez reçu aucune notification pour le moment." />
-  } @else {
-    <ul class="rule-list">
-      @for (notif of rows(); track notif.id) {
-        <li
-          class="rule-row notification-row"
-          [class.notification-row--unread]="!notif.readAt"
-          role="button"
-          tabindex="0"
-          (click)="selectNotification(notif)"
-          (keydown.enter)="selectNotification(notif)"
-          (keydown.space)="$event.preventDefault(); selectNotification(notif)"
-        >
-          <span class="rule-row__icon">
-            <i class="fas fa-bell"></i>
-          </span>
-          <span class="rule-row__body">
-            <span class="rule-row__label">{{ notif.data.message }}</span>
-            <span class="text-xs rule-row__meta">{{ notif.createdAt | date: 'd MMM y, HH:mm' }}</span>
-          </span>
-        </li>
-      }
-    </ul>
-
-    @if (meta(); as m) {
-      <ds-pagination [meta]="m" itemLabel="notifications" (pageChange)="onPageChange($event)" />
+    } @else {
+      <p class="text-sm np__vide" aria-busy="true">Chargement…</p>
     }
-  }
-</ds-card>
+  </ds-card>
+
+  <ds-card class="np__card">
+    <div class="np__head">
+      <h2 class="np__h">À savoir</h2>
+      <div class="np__outils">
+        @if (center.unreadCount() > 0) {
+          <button type="button" class="btn btn--ghost np__lire" (click)="toutLire()">Tout marquer comme lu</button>
+        }
+        <div class="segmented-control" role="group" aria-label="Afficher">
+          <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="!nonLues()" [attr.aria-pressed]="!nonLues()" (click)="filtrer({ nonLues: false })">Toutes</button>
+          <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="nonLues()" [attr.aria-pressed]="nonLues()" (click)="filtrer({ nonLues: true })">Non lues@if (center.unreadCount() > 0) { · {{ center.unreadCount() }} }</button>
+        </div>
+        @if (modules.length > 1) {
+          <select class="input np__module" aria-label="Module" name="module" [ngModel]="module()" (ngModelChange)="filtrer({ module: $event })">
+            <option value="">Tous les modules</option>
+            @for (m of modules; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+          </select>
+        }
+      </div>
+    </div>
+
+    @for (j of jours(); track j.label) {
+      <h3 class="np__jour">{{ j.label }}</h3>
+      <app-infos-list [lignes]="j.lignes" (ouvrir)="ouvrir($event)" (groupe)="groupe($event)" />
+    }
+
+    @if (loadError()) {
+      <app-load-error title="Impossible de charger les notifications" (retry)="recharger()" />
+    } @else if (loading()) {
+      <p class="text-sm np__vide" aria-busy="true">Chargement…</p>
+    } @else if (items().length === 0) {
+      <p class="text-sm np__vide">{{ nonLues() ? 'Aucune information non lue.' : module() ? 'Aucune information pour ce module.' : 'Aucune information pour le moment.' }}</p>
+    } @else if (aSuivre()) {
+      <button type="button" class="np__more" (click)="suite()">Afficher les plus anciennes</button>
+    } @else {
+      <p class="text-xs np__fin">Les notifications sont gardées 90 jours.</p>
+    }
+  </ds-card>
+</div>
