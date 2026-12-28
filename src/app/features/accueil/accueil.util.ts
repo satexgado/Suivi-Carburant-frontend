@@ -198,7 +198,7 @@ function lignePourVous(item: AccueilPourVous): TacheLigne {
         icon: 'fas fa-hand-holding',
         titre: `Accepter ${item.count} ${pluriel(item.count, 'pièce qu’on vous remet', 'pièces qu’on vous remet')}`,
         detail: `${item.premiere ?? 'Une pièce'}${autres > 0 ? ` et ${autres} ${pluriel(autres, 'autre', 'autres')}` : ''} · remises par ${item.de.join(', ') || 'un collègue'}`,
-        action: { label: 'Répondre', route: '/achats/mon-materiel', kind: 'pieces' },
+        action: { label: `Voir ${pluriel(item.count, 'la pièce', `les ${item.count} pièces`)}`, route: '/achats/mon-materiel', kind: 'pieces' },
         court: 'les pièces qu’on vous remet',
       };
     }
@@ -208,7 +208,7 @@ function lignePourVous(item: AccueilPourVous): TacheLigne {
         icon: 'fas fa-question',
         titre: 'Répondre à la question de l’achat',
         detail: `${item.numero} — « ${item.message} »`,
-        action: { label: 'Répondre', route: `/achats/demandes/${item.id}`, kind: 'lien' },
+        action: { label: 'Répondre à l’achat', route: `/achats/demandes/${item.id}`, kind: 'lien' },
         court: 'la question de l’achat',
       };
     case 'demande_rejetee': {

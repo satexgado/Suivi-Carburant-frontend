@@ -1,4 +1,5 @@
 import { ApercuLinkDirective } from '../../../apercu/apercu-link.directive';
+import { DsFilterPopoverComponent } from '../../../../../design-system/ui/ds-filter-popover/ds-filter-popover.component';
 import { Component, HostListener, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Materiel, StockLigne } from '../../../../../core/models/achats/materiel.model';
@@ -27,7 +28,7 @@ const ICONES: { re: RegExp; icone: string }[] = [
  */
 @Component({
   selector: 'app-materiel-detiens-list',
-  imports: [ApercuLinkDirective, FormsModule],
+  imports: [ApercuLinkDirective, DsFilterPopoverComponent, FormsModule],
   templateUrl: './detiens-list.component.html',
   styleUrl: './detiens-list.component.scss',
 })
@@ -73,6 +74,16 @@ export class DetiensListComponent {
       attente: l.filter((p) => !!p.mouvementEnAttente).length,
     };
   });
+
+  /** The situation filter only shows when something is worth filtering (or while one is on, so it can be switched off). */
+  protected readonly afficheSituation = computed(() => this.compteurs().mauvais + this.compteurs().reparation + this.compteurs().attente > 0 || this.filtre() !== 'toutes');
+
+  protected readonly nbFiltres = computed(() => (this.filtre() !== 'toutes' ? 1 : 0) + (this.projet() ? 1 : 0));
+
+  protected reinitialiserFiltres(): void {
+    this.filtre.set('toutes');
+    this.projet.set('');
+  }
 
   protected readonly projets = computed(() => [...new Set([...this.pieces(), ...this.stocks()].map((p) => p.projet?.nom).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b, 'fr')));
 

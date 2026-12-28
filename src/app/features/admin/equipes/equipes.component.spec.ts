@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { EquipesComponent } from './equipes.component';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { EquipeService } from './equipe.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { WorkspaceProfileService } from '../../../core/services/workspace-profile.service';
@@ -74,7 +75,7 @@ describe('EquipesComponent', () => {
     const { fixture } = build('simple');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Chantier Dakar');
-    expect(text).toContain('Responsable : Chef');
+    expect(text).toContain('Chef d’équipe : Chef');
     expect(text).toContain('2 membres');
     expect(text).toContain('Awa, Moussa');
     expect(text).toContain('aucune pièce à suivre');
@@ -133,6 +134,20 @@ describe('EquipesComponent', () => {
     expect(service['equipesDe']).toHaveBeenCalledWith(12, []);
   });
 
+  it('offers to put someone back right after removing them from a team (DC-55)', () => {
+    const { c } = build('tableau');
+    const undo = TestBed.inject(UndoToastService);
+    const showUndo = vi.spyOn(undo, 'showUndo');
+    c['retirerDe'](VUE.personnes[2], 3);
+    // The removal is applied at once…
+    expect(service['equipesDe']).toHaveBeenCalledWith(12, []);
+    expect(showUndo).toHaveBeenCalledTimes(1);
+    expect(showUndo.mock.calls[0][0].message).toContain('Chantier Dakar');
+    // …and « Annuler » restores exactly the teams the person was in.
+    showUndo.mock.calls[0][0].onUndo!();
+    expect(service['equipesDe']).toHaveBeenLastCalledWith(12, [3]);
+  });
+
   it('sets a person’s teams from « Ses équipes »', () => {
     const { c } = build('tableau');
     c['ouvrirPersonne'](VUE.personnes[2]);
@@ -160,7 +175,7 @@ describe('EquipesComponent', () => {
     const { fixture } = build('liste');
     const host = fixture.nativeElement as HTMLElement;
     const ligneChef = [...host.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes('Chef'))!;
-    expect(ligneChef.textContent).toContain('responsable');
+    expect(ligneChef.textContent).toContain('chef d’équipe');
     expect(ligneChef.querySelector('.eq-chip__x')).toBeNull();
   });
 

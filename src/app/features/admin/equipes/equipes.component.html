@@ -2,7 +2,7 @@
   <div class="eq-titre">
     <h1 class="text-3xl">Équipes</h1>
     <p class="text-sm muted eq-aide">
-      Un responsable suit le matériel des membres de son équipe (« Matériel par équipe »). Une personne peut être dans plusieurs équipes.
+      Un chef d’équipe suit le matériel des membres de son équipe (« Matériel par équipe »). Une personne peut être dans plusieurs équipes.
     </p>
     @if (!loading() && !loadFailed()) {
       <p class="text-sm eq-resume">
@@ -22,7 +22,7 @@
   <p class="text-sm" role="status">Chargement…</p>
 } @else if (vue().equipes.length === 0) {
   <ds-card>
-    <p class="eq-vide">Aucune équipe pour le moment. Créez-en une pour qu’un responsable suive le matériel de ses collègues.</p>
+    <p class="eq-vide">Aucune équipe pour le moment. Créez-en une pour qu’un chef d’équipe suive le matériel de ses collègues.</p>
   </ds-card>
 } @else {
   <div class="eq-barre-outils">
@@ -50,7 +50,7 @@
             <div class="eq-carte">
               <div class="eq-carte__main">
                 <h2 class="text-lg eq-carte__nom">{{ equipe.nom }}</h2>
-                <p class="text-sm eq-carte__resp"><i class="fas fa-user-tie" aria-hidden="true"></i> Responsable : <strong>{{ equipe.responsable.name }}</strong></p>
+                <p class="text-sm eq-carte__resp"><i class="fas fa-user-tie" aria-hidden="true"></i> Chef d’équipe : <strong>{{ equipe.responsable.name }}</strong></p>
                 <p class="text-sm muted eq-carte__membres">
                   @if (equipe.membres.length === 0) {
                     Aucun membre
@@ -105,7 +105,7 @@
             <span class="eq-carte-p__texte">
               <span class="eq-carte-p__nom">{{ equipe.responsable.name }}</span>
               <span class="eq-carte-p__meta">{{ equipe.responsable.role }} · {{ libellePieces(equipe.responsable.pieces) }}</span>
-              <span class="eq-badge">Responsable</span>
+              <span class="eq-badge">Chef d’équipe</span>
             </span>
           </div>
 
@@ -234,7 +234,7 @@
                 <span class="eq-carte-p__meta">{{ p.role }} · {{ libellePieces(p.pieces) }}</span>
                 <span class="eq-chips">
                   @for (e of p.equipes; track e.id) {
-                    <span class="eq-chip" [class.eq-chip--resp]="e.responsable">{{ e.nom }}{{ e.responsable ? ' · resp.' : '' }}</span>
+                    <span class="eq-chip" [class.eq-chip--resp]="e.responsable">{{ e.nom }}{{ e.responsable ? ' · chef' : '' }}</span>
                   } @empty {
                     <span class="eq-chip eq-chip--aucune">Dans aucune équipe</span>
                   }
@@ -290,7 +290,7 @@
                   <span class="eq-chips">
                     @for (e of p.equipes; track e.id) {
                       <span class="eq-chip" [class.eq-chip--resp]="e.responsable">
-                        {{ e.nom }}{{ e.responsable ? ' · responsable' : '' }}
+                        {{ e.nom }}{{ e.responsable ? ' · chef d’équipe' : '' }}
                         @if (!e.responsable) {
                           <button type="button" class="eq-chip__x" [attr.aria-label]="'Retirer ' + p.name + ' de ' + e.nom" (click)="retirerDe(p, e.id)"><i class="fas fa-times" aria-hidden="true"></i></button>
                         }
@@ -351,9 +351,9 @@
               <strong>{{ e.nom }}</strong>
               <span class="text-xs muted eq-choix__sous">
                 @if (estResponsableDe(p, e.id)) {
-                  Il·elle en est le/la responsable
+                  Il·elle dirige déjà cette équipe
                 } @else {
-                  Responsable : {{ e.responsable.name }}
+                  Chef d’équipe : {{ e.responsable.name }}
                 }
                 @if (estAjoutee(p, e.id)) {
                   · <span class="eq-choix__ajout">ajoutée</span>
@@ -364,7 +364,7 @@
         </li>
       }
     </ul>
-    <p class="text-sm eq-info">Son matériel reste à son nom : seuls changent les responsables qui le suivent. Décochez une équipe pour l’en retirer.</p>
+    <p class="text-sm eq-info">Son matériel reste à son nom : seuls changent les chefs d’équipe qui le suivent. Décochez une équipe pour l’en retirer.</p>
     <div class="eq-form__actions">
       <button type="button" class="btn btn--secondary" (click)="fermerPersonne()">Annuler</button>
       <button type="button" class="btn btn--primary" [disabled]="!equipesChangees(p)" (click)="enregistrerPersonne()">Enregistrer</button>
@@ -404,7 +404,7 @@
       </label>
 
       <label class="eq-champ">
-        <span class="text-sm eq-champ__label">Responsable</span>
+        <span class="text-sm eq-champ__label">Chef d’équipe</span>
         <select class="input" name="responsable" required [ngModel]="responsableId()" (ngModelChange)="responsableId.set($event)">
           <option [ngValue]="null" disabled>Choisir une personne</option>
           @for (p of personnes(); track p.id) {

@@ -155,7 +155,7 @@
               <div class="ms__chips">@for (e of p.equipesCommun; track e.id) { <span class="ms__chip">{{ e.nom }}</span> }</div>
             }
             @if (p.peutVoirMateriel) { <a class="ms__side-link" routerLink="/achats/mon-materiel/equipe">Voir son matériel <i class="fas fa-arrow-right" aria-hidden="true"></i></a> }
-            <p class="ms__note">« Voir son matériel » n’apparaît que pour son responsable d’équipe. Aucun e-mail ni téléphone n’est affiché ici.</p>
+            <p class="ms__note">« Voir son matériel » n’apparaît que pour son chef d’équipe. Aucun e-mail ni téléphone n’est affiché ici.</p>
           }
       }
     }

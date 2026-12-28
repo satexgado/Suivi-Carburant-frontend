@@ -8,6 +8,7 @@ import { WorkspaceProfileService } from '../../../core/services/workspace-profil
 import { ApiError } from '../../../core/models/common/api-response.model';
 import { ConfirmDialogService } from '../../../shared/ui/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../../shared/ui/load-error/load-error.component';
+import { UndoToastService } from '../../../shared/ui/undo-toast/undo-toast.service';
 import { PreviewDrawerComponent } from '../../../shared/ui/preview-drawer/preview-drawer.component';
 import { DsCardComponent } from '../../../design-system/ui/ds-card/ds-card.component';
 import { EquipeService } from './equipe.service';
@@ -49,6 +50,7 @@ export class EquipesComponent implements OnInit {
   private readonly service = inject(EquipeService);
   private readonly notifications = inject(NotificationService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly undoToast = inject(UndoToastService);
   private readonly workspaceProfile = inject(WorkspaceProfileService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -234,7 +236,7 @@ export class EquipesComponent implements OnInit {
     this.confirmDialog
       .confirm({
         title: 'Supprimer l’équipe',
-        message: `Supprimer l’équipe « ${equipe.nom} » ? Le matériel ne bouge pas : le responsable ne verra simplement plus ces personnes.`,
+        message: `Supprimer l’équipe « ${equipe.nom} » ? Le matériel ne bouge pas : le chef d’équipe ne verra simplement plus ces personnes.`,
         confirmLabel: 'Supprimer',
         danger: true,
       })
@@ -298,8 +300,31 @@ export class EquipesComponent implements OnInit {
     this.enregistrerEquipesDe(p, [...this.coches()], `Équipes de ${p.name} enregistrées.`);
   }
 
+  /**
+   * Removing someone from a team cuts them off from its discussion and from the team's equipment follow-up, so it is
+   * offered back for a few seconds (undo rather than a confirmation): the removal is applied at once, « Annuler » puts the person back.
+   */
   protected retirerDe(p: VueSuivi, equipeId: number): void {
-    this.enregistrerEquipesDe(p, equipesMembre(p).filter((id) => id !== equipeId), `${p.name} retiré(e) de l’équipe.`);
+    const avant = equipesMembre(p);
+    const nom = p.equipes.find((e) => e.id === equipeId)?.nom;
+    this.service.equipesDe(p.id, avant.filter((id) => id !== equipeId)).subscribe({
+      next: () => {
+        this.reload();
+        this.undoToast.showUndo({
+          message: `${p.name} retiré(e)${nom ? ` de « ${nom} »` : ' de l’équipe'}.`,
+          onExpire: () => undefined,
+          onUndo: () =>
+            this.service.equipesDe(p.id, avant).subscribe({
+              next: () => {
+                this.notifications.success(`${p.name} est de retour${nom ? ` dans « ${nom} »` : ' dans l’équipe'}.`);
+                this.reload();
+              },
+              error: (e: ApiError) => this.notifications.error(e.message || 'Impossible de remettre cette personne dans l’équipe.'),
+            }),
+        });
+      },
+      error: (e: ApiError) => this.notifications.error(e.message || 'Impossible de modifier les équipes de cette personne.'),
+    });
   }
 
   protected ajouterPersonneA(p: VueSuivi, equipeId: number | null): void {
@@ -333,7 +358,7 @@ export class EquipesComponent implements OnInit {
     }
     if (!vers) return;
     if (estResponsableDe(personne, vers.id)) {
-      this.notifications.error(`${personne.name} est déjà responsable de cette équipe.`);
+      this.notifications.error(`${personne.name} est déjà chef d’équipe de cette équipe.`);
       return;
     }
     if (!depuis) {
@@ -384,7 +409,7 @@ export class EquipesComponent implements OnInit {
       next: (r) => {
         const nom = this.vue().equipes.find((e) => e.id === equipeId)?.nom ?? '';
         const base = action === 'ajouter' ? `${ids.length - r.ignores} personne(s) ajoutée(s) à « ${nom} ».` : `${ids.length} personne(s) retirée(s) de « ${nom} ».`;
-        this.notifications.success(r.ignores > 0 ? `${base} Le responsable n’est pas ajouté à sa propre équipe.` : base);
+        this.notifications.success(r.ignores > 0 ? `${base} Le chef d’équipe n’est pas ajouté à sa propre équipe.` : base);
         this.selection.set(new Set());
         this.reload();
       },

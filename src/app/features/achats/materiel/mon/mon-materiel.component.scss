@@ -55,7 +55,8 @@ app-materiel-transfert-drawer {
 // ---- the bar stuck to the bottom: only when something is waiting ----
 .mm-bar {
   position: sticky;
-  bottom: 0;
+  // A little air under the bar: flush with the edge of the window it looked cut off.
+  bottom: var(--space-3);
   z-index: 2;
   display: flex;
   align-items: center;

@@ -20,7 +20,7 @@
     <div class="eq-vide">
       <i class="fas fa-users" aria-hidden="true"></i>
       <h2 class="text-lg">Vous ne dirigez aucune équipe</h2>
-      <p class="text-sm muted">Une équipe regroupe des personnes avec un responsable. L’administration les crée : une fois désigné responsable, vous verrez ici ce que détiennent vos collègues.</p>
+      <p class="text-sm muted">Une équipe regroupe des personnes avec un chef d’équipe. L’administration les crée : une fois désigné chef d’équipe, vous verrez ici ce que détiennent vos collègues.</p>
     </div>
   } @else if (vue(); as v) {
     <!-- Filters: one line (search, team, project, « à surveiller »), then what is active. -->
@@ -373,7 +373,8 @@
           @if (recuperationPour() === p.id) {
             <div class="eq-recup">
               <p class="text-sm">{{ p.detenteur?.name }} devra accepter de vous la rendre ; la pièce reste à son nom d’ici là.</p>
-              <input class="input" type="text" maxlength="500" placeholder="Pourquoi ? (facultatif)" aria-label="Motif de la reprise" [ngModel]="recuperationMotif()" (ngModelChange)="recuperationMotif.set($event)" name="motif-recup" />
+              <label class="text-sm eq-recup__label" for="motif-recup">Motif de la reprise <span class="muted">(facultatif)</span></label>
+              <input id="motif-recup" class="input" type="text" maxlength="500" placeholder="Ex. : pièce nécessaire sur un autre chantier" [ngModel]="recuperationMotif()" (ngModelChange)="recuperationMotif.set($event)" name="motif-recup" />
               <div class="eq-actions">
                 <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="envoyerRecuperation(p)">Envoyer la demande</button>
                 <button type="button" class="btn btn--secondary btn--sm" (click)="recuperationPour.set(null)">Annuler</button>

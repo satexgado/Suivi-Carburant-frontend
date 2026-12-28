@@ -10,6 +10,8 @@
 
 /* Search, situation, project */
 .dl__tools {
+  // Anchor of the filter panel on narrow screens (see ds-filter-popover).
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -42,11 +44,6 @@
   &:focus-within {
     box-shadow: var(--shadow-focus-thin);
   }
-}
-
-.dl-select {
-  width: auto;
-  min-width: 180px;
 }
 
 .dl-none {
