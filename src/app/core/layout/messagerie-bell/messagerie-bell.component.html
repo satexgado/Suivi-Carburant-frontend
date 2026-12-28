@@ -30,7 +30,7 @@
                 @if (c.type === 'direct') {
                   <span class="messagerie-bell__avatar" [style.background]="couleur(c.titre).background" [style.color]="couleur(c.titre).color" aria-hidden="true">{{ c.initiales }}</span>
                 } @else {
-                  <span class="messagerie-bell__avatar messagerie-bell__avatar--icone" aria-hidden="true"><i class="fas" [class.fa-users]="c.type === 'equipe'" [class.fa-file-alt]="c.type !== 'equipe'"></i></span>
+                  <span class="messagerie-bell__avatar messagerie-bell__avatar--icone" aria-hidden="true"><i class="fas" [class.fa-users]="c.type === 'equipe'" [class.fa-question-circle]="c.type === 'aide'" [class.fa-file-alt]="c.type === 'sujet'"></i></span>
                 }
                 <span class="messagerie-bell__body">
                   <span class="messagerie-bell__line">

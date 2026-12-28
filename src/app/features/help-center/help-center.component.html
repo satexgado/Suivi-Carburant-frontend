@@ -1,98 +1,158 @@
-<div class="page-header help-center__page-header">
-  <h1 class="text-3xl">Centre d'aide</h1>
-  <div class="help-center__header-actions">
-    @if (authService.isFullAccess) {
-      <button type="button" class="btn btn--secondary" (click)="onReopenChecklist()">
-        <i class="fas fa-tasks"></i> Rouvrir la checklist de démarrage
-      </button>
-    }
-    <button type="button" class="btn btn--secondary" (click)="onRestartTour()">
-      <i class="fas fa-map-signs"></i> Revoir la visite guidée
-    </button>
-    <a href="/guide/Guide Suivi Carburant (standalone).pdf" target="_blank" rel="noopener" class="btn btn--secondary">
-      <i class="fas fa-file-pdf"></i> Télécharger le guide complet (PDF)
-    </a>
-    <a href="/guide/Guide Suivi Carburant (standalone).html" target="_blank" rel="noopener" class="btn btn--secondary">
-      <i class="fas fa-book-open"></i> Consulter le guide complet
-    </a>
-  </div>
-</div>
+<div class="hc" [class.hc--liste]="enListe()">
+  <header class="hc__tete">
+    @if (enListe()) { <a routerLink="/aide" class="hc__retour"><i class="fas fa-arrow-left" aria-hidden="true"></i> Centre d’aide</a> }
+    <h1 class="text-3xl">{{ cherche() ? 'Résultats' : module() ? info(module()!).label : 'Centre d’aide' }}</h1>
+    @if (!enListe()) { <p>Trouvez comment faire, étape par étape. Vous ne voyez que l’aide des écrans auxquels vous avez accès.</p> }
+  </header>
 
-<form class="toolbar help-center__search" (ngSubmit)="$event.preventDefault()">
-  <i class="fas fa-search"></i>
-  <input
-    #searchInput
-    type="search"
-    class="toolbar__input"
-    placeholder="Rechercher dans le centre d'aide…"
-    aria-label="Rechercher dans le centre d'aide"
-    [value]="searchTerm()"
-    (input)="onSearchInput(searchInput.value)"
-  />
-</form>
+  <div class="hc__corps">
+    <div class="hc__principal">
+      <form role="search" class="hc__recherche" (submit)="$event.preventDefault()">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input #champ type="search" [value]="q()" (input)="taper(champ.value)" placeholder="Comment faire… ? Ex. : corriger une demande" aria-label="Rechercher dans l’aide" autocomplete="off" />
+        @if (!q()) { <kbd aria-hidden="true">/</kbd> }
+      </form>
 
-<p class="text-xs help-center__shortcut-hint">
-  <i class="fas fa-keyboard" aria-hidden="true"></i>
-  Astuce : depuis n'importe quel écran, <kbd>Ctrl</kbd> + <kbd>K</kbd> ouvre la recherche rapide d'un véhicule ou d'une demande.
-</p>
-
-<div class="help-center-layout">
-  <ds-card class="help-center__sommaire">
-    <h2 class="text-lg help-center__sommaire-title">Sommaire</h2>
-    <nav>
-      <ul>
-        @for (chapter of chapters(); track chapter.id) {
-          <li>
-            <button
-              type="button"
-              class="help-center__chapter-btn"
-              [class.help-center__chapter-btn--active]="activeChapterId() === chapter.id"
-              (click)="selectChapter(chapter)"
-            >
-              <i [class]="chapter.icon"></i>
-              <span>{{ chapter.title }}</span>
-            </button>
-          </li>
+      @if (!enListe()) {
+        @if (recherches().length) {
+          <p class="hc__souvent">
+            <span>Souvent cherché :</span>
+            @for (r of recherches(); track r.mot) { <a class="chip" routerLink="/aide" [queryParams]="{ q: r.mot }">{{ r.mot }}</a> }
+          </p>
         }
-      </ul>
-    </nav>
-  </ds-card>
 
-  <ds-card class="help-center__content">
-    @if (searchTerm().trim()) {
-      <h2 class="text-lg">Résultats pour « {{ searchTerm() }} »</h2>
-      @if (searching()) {
-        <p class="text-sm help-center__hint">Recherche…</p>
-      } @else if (searchResults()?.length === 0) {
-        <p class="text-sm help-center__hint">Aucun résultat. Essayez un autre mot-clé.</p>
+        <section aria-labelledby="hc-frequentes">
+          <h2 id="hc-frequentes">Questions fréquentes pour vous</h2>
+          <ul class="hc__questions">
+            @for (a of frequents(); track a.id) {
+              <li>
+                <a class="hc__carte hc__question" [routerLink]="['/aide', a.id]">
+                  <span class="hc__icone" [attr.data-module]="a.module" aria-hidden="true"><i [class]="info(a.module).icon"></i></span>
+                  <span class="hc__texte"><strong>{{ a.titre }}</strong><small>{{ a.ou }}</small></span>
+                  <i class="fas fa-chevron-right hc__chevron" aria-hidden="true"></i>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section aria-labelledby="hc-modules">
+          <h2 id="hc-modules">Par module</h2>
+          <ul class="hc__modules">
+            @for (m of modules(); track m.key) {
+              <li class="hc__carte hc__module">
+                <h3>
+                  <span class="hc__icone" [attr.data-module]="m.key" aria-hidden="true"><i [class]="m.icon"></i></span>
+                  <a class="hc__module-lien" routerLink="/aide" [queryParams]="{ module: m.key }">{{ m.label }}</a>
+                  <span class="hc__nombre">{{ m.articles.length }}<span class="sr-only"> {{ m.articles.length > 1 ? 'articles' : 'article' }}</span></span>
+                </h3>
+                <ul>
+                  @for (a of m.premiers; track a.id) { <li><a [routerLink]="['/aide', a.id]">{{ a.court ?? a.titre }}</a></li> }
+                </ul>
+                @if (m.articles.length > m.premiers.length) {
+                  <a class="hc__tout" routerLink="/aide" [queryParams]="{ module: m.key }" [attr.aria-label]="'Tout le module ' + m.label">Tout le module</a>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      } @else if (cherche()) {
+        @switch (recherche().etat) {
+          @case ('echec') {
+            <p class="hc__info" role="alert">L’aide n’a pas pu être chargée. <button type="button" class="btn btn--secondary btn--sm" (click)="reessayer()">Réessayer</button></p>
+          }
+          @case ('charge') { <p class="hc__info" role="status">Recherche…</p> }
+          @default {
+            <p class="hc__info" role="status">
+              @if (passages().length) {
+                <strong>{{ passages().length }} {{ passages().length > 1 ? 'passages' : 'passage' }}</strong> dans {{ nbArticles() }} {{ nbArticles() > 1 ? 'articles' : 'article' }}
+              } @else {
+                Rien ne correspond à « {{ q().trim() }} »{{ module() ? ' dans ' + info(module()!).label : '' }}. Essayez un autre mot, ou posez votre question.
+              }
+            </p>
+            <ol class="hc__passages">
+              @for (p of passages(); track p.article.id + p.section.id) {
+                <li>
+                  <a class="hc__carte hc__passage" [routerLink]="['/aide', p.article.id]" [fragment]="p.section.id || undefined">
+                    <span class="hc__origine"><span class="hc__pastille" [attr.data-module]="p.article.module"><i [class]="info(p.article.module).icon" aria-hidden="true"></i> {{ info(p.article.module).label }}</span> {{ p.article.titre }}</span>
+                    <strong>{{ p.section.titre || p.article.titre }}</strong>
+                    <span class="hc__extrait">@for (f of p.extrait; track $index) { @if (f.marque) {<mark>{{ f.texte }}</mark>} @else {{{ f.texte }}} }</span>
+                  </a>
+                </li>
+              }
+            </ol>
+          }
+        }
       } @else {
-        <ul class="help-center__results">
-          @for (result of searchResults(); track result.chapter.id) {
+        <ul class="hc__questions hc__questions--une">
+          @for (a of articlesDuModule(); track a.id) {
             <li>
-              <button type="button" class="help-center__result-btn" (click)="selectSearchResult(result)">
-                <span class="help-center__result-title"><i [class]="result.chapter.icon"></i> {{ result.chapter.title }}</span>
-                <span class="help-center__result-excerpt">{{ result.excerpt }}</span>
-              </button>
+              <a class="hc__carte hc__question" [routerLink]="['/aide', a.id]">
+                <span class="hc__icone" [attr.data-module]="a.module" aria-hidden="true"><i [class]="info(a.module).icon"></i></span>
+                <span class="hc__texte"><strong>{{ a.titre }}</strong><small>{{ a.ou }}</small></span>
+                <i class="fas fa-chevron-right hc__chevron" aria-hidden="true"></i>
+              </a>
             </li>
           }
         </ul>
       }
-    } @else if (loading()) {
-      <p class="text-sm help-center__hint" role="status">Chargement…</p>
-    } @else if (contentError()) {
-      <p class="text-sm help-center__hint"><i class="fas fa-exclamation-triangle"></i> Impossible de charger ce chapitre. Réessayez.</p>
-    } @else if (activeContent(); as content) {
-      <div class="help-center__content-header">
-        <h2 class="text-xl"><i [class]="content.chapter.icon"></i> {{ content.chapter.title }}</h2>
-        @if (content.chapter.route) {
-          <a [routerLink]="content.chapter.route" class="btn btn--secondary">
-            <i class="fas fa-arrow-right"></i> Aller à cet écran
+
+      @if (enListe()) {
+        <div class="hc__pas-trouve">
+          <span>Pas trouvé ce que vous cherchiez ?</span>
+          <button type="button" class="btn btn--secondary" (click)="panneau.demander(q().trim())"><i class="fas fa-comment-dots" aria-hidden="true"></i> Poser une question</button>
+        </div>
+      }
+    </div>
+
+    <aside class="hc__cote" [attr.aria-label]="enListe() ? 'Filtrer par module' : 'Apprendre et demander'">
+      @if (enListe()) {
+        <nav class="hc__filtres" aria-label="Module">
+          <a routerLink="/aide" [queryParams]="{ module: null }" queryParamsHandling="merge" [class.actif]="module() === null" [attr.aria-current]="module() === null ? 'true' : null">
+            Tout @if (cherche()) { <span>{{ recherche().passages.length }}</span> }
           </a>
-        }
-      </div>
-      <div class="help-center__body" [innerHTML]="content.html"></div>
-    } @else {
-      <p class="text-sm help-center__hint">Aucun chapitre disponible pour votre profil.</p>
-    }
-  </ds-card>
+          @for (m of filtres(); track m.key) {
+            <a routerLink="/aide" [queryParams]="{ module: m.key }" queryParamsHandling="merge" [class.actif]="module() === m.key" [attr.aria-current]="module() === m.key ? 'true' : null">
+              {{ m.label }} <span>{{ cherche() ? comptes().get(m.key) : m.articles.length }}</span>
+            </a>
+          }
+        </nav>
+      } @else {
+        <section class="hc__carte hc__bloc">
+          <h2>Apprendre l’application</h2>
+          <button type="button" class="hc__ressource" (click)="visiteGuidee()">
+            <span class="hc__icone" aria-hidden="true"><i class="fas fa-map-signs"></i></span>
+            <span class="hc__texte"><strong>Revoir la visite guidée</strong><small>Le tour des écrans principaux</small></span>
+          </button>
+          <a class="hc__ressource" href="/guide/Guide Suivi Carburant (standalone).html" target="_blank" rel="noopener">
+            <span class="hc__icone" aria-hidden="true"><i class="fas fa-book-open"></i></span>
+            <span class="hc__texte"><strong>Lire le guide complet</strong><small>Toute l’application, en une page</small></span>
+          </a>
+          <a class="hc__ressource" href="/guide/Guide Suivi Carburant (standalone).pdf" target="_blank" rel="noopener">
+            <span class="hc__icone" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
+            <span class="hc__texte"><strong>Télécharger le guide (PDF)</strong><small>Pour l’imprimer ou le garder</small></span>
+          </a>
+        </section>
+
+        <section class="hc__carte hc__bloc">
+          <h2>Nouveautés</h2>
+          <ul class="hc__nouveautes">
+            @for (n of nouveautes(); track n.titre) {
+              <li>
+                <small>{{ n.date | date: 'd MMM' }}</small>
+                <a [routerLink]="['/aide', n.article]">{{ n.titre }}</a>
+                <span>{{ n.texte }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="hc__carte hc__bloc">
+          <h2>Toujours bloqué ?</h2>
+          <p>Posez votre question : elle arrive dans Messages, chez les administrateurs de l’application.</p>
+          <button type="button" class="btn btn--secondary" (click)="panneau.demander()"><i class="fas fa-comment-dots" aria-hidden="true"></i> Poser une question</button>
+        </section>
+      }
+    </aside>
+  </div>
 </div>

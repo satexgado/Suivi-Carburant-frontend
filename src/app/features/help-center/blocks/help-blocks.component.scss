@@ -1,0 +1,127 @@
+@use '../../../../styles/breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hb__p {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--color-text-secondary);
+}
+
+.hb__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+
+  li {
+    position: relative;
+    max-width: 72ch;
+    padding-left: var(--space-5);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: var(--space-1-5);
+      top: 0.65em;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--color-text-tertiary);
+    }
+  }
+}
+
+.hb__liste--coches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-5);
+
+  @include bp.until(sm) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  li::before {
+    left: 0;
+    top: 0.45em;
+    width: 10px;
+    height: 5px;
+    border: solid var(--color-success-text);
+    border-width: 0 0 2px 2px;
+    border-radius: 0;
+    background: none;
+    transform: rotate(-45deg);
+  }
+}
+
+.hb__etapes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: var(--space-3);
+  }
+}
+
+.hb__num {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.hb__etape {
+  display: block;
+  padding-top: 3px;
+}
+
+.hb__note {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+
+  i,
+  strong {
+    color: var(--color-success-text);
+  }
+
+  i {
+    margin-top: 4px;
+  }
+}
+
+.hb__note--attention {
+  border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface));
+
+  i,
+  strong {
+    color: var(--color-warning-text);
+  }
+}

@@ -46,7 +46,7 @@
       "urls": ["/help/*.md"],
       "cacheConfig": {
         "strategy": "freshness",
-        "maxSize": 20,
+        "maxSize": 60,
         "maxAge": "7d",
         "timeout": "3s"
       }

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, interval } from 'rxjs';
 import { filter } from 'rxjs/operators';
+import { SKIP_ERROR_HANDLING } from './http/api-error.util';
 import { environment } from '../../../environments/environment';
 import {
   Carte,
@@ -55,6 +56,11 @@ export class MessagerieService {
 
   ouvrir(payload: NouvelleDiscussion) {
     return this.http.post<{ id: number }>(`${this.base}/conversations`, payload);
+  }
+
+  /** « Poser une question » of the help centre: goes to the accounts with full access. The dialog shows a refusal itself. */
+  demanderDeLAide(corps: string) {
+    return this.http.post<{ id: number }>(`${this.base}/conversations`, { type: 'aide', corps } satisfies NouvelleDiscussion, { headers: { [SKIP_ERROR_HANDLING]: 'true' } });
   }
 
   envoyer(id: number, corps: string, mentions: number[], cite: { type: SujetType; id: number } | null, fichiers: File[]) {

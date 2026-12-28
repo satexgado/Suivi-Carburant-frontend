@@ -32,6 +32,11 @@ export class PreviewDrawerComponent {
   /** The body neither pads nor scrolls: the content lays out its own regions (a list that scrolls, a form and a footer that stay in view). */
   readonly fill = input(false);
 
+  /** A small line above the title. */
+  readonly eyebrow = input('');
+  /** On a phone the panel rises from the bottom and leaves the screen it is about visible above it. */
+  readonly sheet = input(false, { transform: booleanAttribute });
+
   /** For a form: what was typed is not thrown away by a click beside the panel, and × or Escape ask first. */
   readonly guard = input(false, { transform: booleanAttribute });
 

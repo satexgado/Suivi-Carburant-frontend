@@ -97,9 +97,9 @@ export const BACKOFFICE_ONBOARDING_STEPS: OnboardingStep[] = [
   {
     id: 'help',
     route: '/accueil',
-    targetSelector: '[title="Centre d\'aide"]',
+    targetSelector: '[data-tour="help"]',
     title: "Besoin d'aide ?",
-    body: "Le centre d'aide explique chaque écran en détail, avec les pièges les plus courants — accessible à tout moment ici.",
+    body: "Ce bouton explique l'écran où vous êtes, étape par étape. Il mène aussi au centre d'aide, où vous pouvez poser une question.",
     placement: 'bottom',
   },
 ];

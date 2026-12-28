@@ -61,7 +61,7 @@ export class MessageriePageComponent implements OnInit {
   }
 
   protected titreInfos(d: ConversationDetail): string {
-    return d.conversation.type === 'equipe' ? 'Infos du groupe' : d.conversation.type === 'sujet' ? 'Infos de la discussion' : 'Infos du contact';
+    return d.conversation.type === 'equipe' ? 'Infos du groupe' : d.conversation.type === 'sujet' || d.conversation.type === 'aide' ? 'Infos de la discussion' : 'Infos du contact';
   }
   private readonly recherche$ = new Subject<void>();
 

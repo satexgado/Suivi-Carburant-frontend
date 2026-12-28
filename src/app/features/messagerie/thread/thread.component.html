@@ -42,7 +42,7 @@
               <div class="th__meta"><strong>{{ m.auteur?.name ?? 'Compte supprimé' }}</strong><span>{{ heure(m.at) }}</span></div>
             }
             <div class="th__bulle">
-              <p class="th__corps">@for (s of segments(m); track $index) { @if (s.mention) { <span class="th__mention">{{ s.texte }}</span> } @else { {{ s.texte }} } }</p>
+              <p class="th__corps">@for (s of segments(m); track $index) {@if (s.mention) {<span class="th__mention">{{ s.texte }}</span>} @else {{{ s.texte }}}}</p>
               @if (m.cite; as c) {
                 @if (c.accessible) {
                   @if (c.type === 'materiel') {

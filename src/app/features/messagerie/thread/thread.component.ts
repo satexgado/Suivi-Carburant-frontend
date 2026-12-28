@@ -73,7 +73,8 @@ export class ThreadComponent {
     return liste.filter((x) => !x.estMoi);
   });
   protected readonly placeholder = computed(() => {
-    const t = this.detail()?.conversation.titre;
+    const c = this.detail()?.conversation;
+    const t = c?.type === 'aide' ? null : c?.titre;
     return t ? `Écrire à ${t}…` : 'Écrire un message…';
   });
   protected readonly peutCiter = computed(() => (this.service.typesElements()?.length ?? 1) > 0);

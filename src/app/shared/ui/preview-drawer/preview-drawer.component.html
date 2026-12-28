@@ -3,6 +3,7 @@
   <aside
     class="preview-drawer__panel"
     [class.preview-drawer__panel--wide]="wide()"
+    [class.preview-drawer__panel--sheet]="sheet()"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title()"
@@ -12,7 +13,10 @@
     (change)="noter($event)"
   >
     <div class="overlay-header">
-      <h2 class="text-lg">{{ title() }}</h2>
+      <h2 class="text-lg">
+        @if (eyebrow()) { <span class="preview-drawer__eyebrow">{{ eyebrow() }}</span> }
+        {{ title() }}
+      </h2>
       <ng-content select="[drawerHeader]"></ng-content>
       <button type="button" class="icon-btn" (click)="close()" aria-label="Fermer l'aperçu">
         <i class="fas fa-times"></i>

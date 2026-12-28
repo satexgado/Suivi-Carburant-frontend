@@ -1,4 +1,5 @@
-export type ConversationType = 'direct' | 'equipe' | 'sujet';
+/** `aide` = a person's questions to the administrators, asked from the help centre. */
+export type ConversationType = 'direct' | 'equipe' | 'sujet' | 'aide';
 export type OngletMessagerie = 'tout' | 'personnes' | 'equipes' | 'sujets';
 export type SujetType = 'demande_carburant' | 'demande_achat' | 'materiel' | 'vehicule';
 export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -110,7 +111,7 @@ export interface EtatSujet {
 }
 
 export interface NouvelleDiscussion {
-  type: 'personne' | 'equipe' | 'sujet';
+  type: 'personne' | 'equipe' | 'sujet' | 'aide';
   userId?: number;
   equipeId?: number;
   sujetType?: SujetType;

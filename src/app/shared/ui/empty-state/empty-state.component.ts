@@ -12,7 +12,7 @@ export class EmptyStateComponent {
   readonly title = input('Aucun élément');
   readonly message = input('Il n’y a rien à afficher pour le moment.');
   readonly actionLabel = input<string>();
-  /** Help-center chapter id (help-chapters.ts) — renders an additional "En savoir plus" link. Purely additive, existing callers unaffected. */
+  /** Help-centre article id (help-articles.ts) — renders an additional "En savoir plus" link. Purely additive, existing callers unaffected. */
   readonly helpChapter = input<string>();
   /** F3 — reduced padding/icon size for use inside a dashboard widget card, where the
    * full-size treatment (built for a whole list screen) reads oversized. */
