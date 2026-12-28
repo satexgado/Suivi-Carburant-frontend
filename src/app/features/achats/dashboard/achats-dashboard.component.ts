@@ -26,6 +26,7 @@ const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 })
 export class AchatsDashboardComponent {
   private readonly service = inject(MaterielService);
+  private readonly apercuPanneau = inject(ApercuService);
 
   protected readonly period = signal<PeriodSelection>({ key: 'ym', year: new Date().getFullYear(), month: null });
   protected readonly projetId = signal<number | ''>('');
@@ -58,8 +59,14 @@ export class AchatsDashboardComponent {
     return etapes.reduce<string | null>((best, e) => ((e.jours ?? 0) > (etapes.find((x) => x.cle === best)?.jours ?? 0) ? e.cle : best), null);
   });
 
+  /** A click anywhere on a line of the order detail opens its request (the number keeps its own link, for the keyboard). */
+  protected ouvrirDemande(event: MouseEvent, demandeId: number): void {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    this.apercuPanneau.ouvrir({ type: 'demande', id: demandeId });
+  }
+
   constructor() {
-    inject(ApercuService)
+    this.apercuPanneau
       .changed$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load(this.resolved().from, this.resolved().to, this.projetId() || null));
     // The first run loads; a change of period or project reloads.

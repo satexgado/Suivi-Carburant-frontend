@@ -90,7 +90,6 @@
         <p class="pc-cards__total"><strong>Total du parc</strong><strong>{{ texte(d.total) }}</strong></p>
       </div>
 
-      <p class="pc-note">Pièces suivies à l’unité, comptées dans le projet qui les a achetées, stock du projet compris. Les consommables sont sur la page « Matériel par article ».</p>
     </div>
 
     <div class="pc-below">
@@ -111,6 +110,7 @@
           <ul class="pc-articles">
             @for (a of s.cellule.articles; track a.nom) {
               <li class="pc-article">
+                <button type="button" class="pc-article__open" [attr.aria-label]="'Voir les pièces : ' + a.nom" (click)="voirPieces(a)"></button>
                 <strong class="pc-article__name">{{ a.nom }}</strong>
                 <span class="pc-tags">
                   @if (a.bon) { <span class="pc-tag pc-tag--bon">{{ a.bon }} bon</span> }
@@ -140,3 +140,5 @@
     </div>
   }
 }
+
+<app-pieces-drawer [filtres]="piecesDe()?.filtres ?? null" [titre]="piecesDe()?.titre ?? ''" [lienParams]="piecesDe()?.lien ?? {}" (closed)="piecesDe.set(null)" />

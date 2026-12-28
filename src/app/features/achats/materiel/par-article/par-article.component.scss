@@ -216,10 +216,14 @@
 }
 
 .pa-bar-row {
+  position: relative;
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr) 80px;
   align-items: center;
   gap: var(--space-3);
+
+  // The whole line opens the pieces of that project: an empty button stretched over it.
+  &__open { position: absolute; inset: -4px -6px; border: 0; border-radius: var(--radius-md); background: transparent; cursor: pointer; &:hover { background: color-mix(in srgb, var(--color-accent) 6%, transparent); } &:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; } }
 
   &__name {
     font-size: var(--text-sm);

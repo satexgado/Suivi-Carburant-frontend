@@ -36,16 +36,9 @@
   cursor: pointer;
 }
 
-.crumbs {
-  display: flex;
-  gap: var(--space-1);
-  color: var(--color-text-tertiary);
+app-crumbs {
+  display: block;
   margin-bottom: calc(-1 * var(--space-2));
-
-  a {
-    color: var(--color-accent);
-    text-decoration: underline;
-  }
 }
 
 .tete {

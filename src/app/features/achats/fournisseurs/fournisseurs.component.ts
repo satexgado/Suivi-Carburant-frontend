@@ -116,6 +116,12 @@ export class FournisseursComponent implements OnInit {
   }
 
   /** A figure of the table opens the matching panel of the supplier, without leaving the directory. */
+  /** A click anywhere on a supplier's line opens its orders (the name, the figures and « Modifier » keep their own action). */
+  protected ouvrirLigne(event: MouseEvent, f: Fournisseur): void {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    this.apercu(f, 'commandes');
+  }
+
   protected apercu(f: Fournisseur, panneau: 'commandes' | 'articles' | 'documents'): void {
     // A slower answer for the previously clicked supplier must not replace this one.
     this.apercuDemande?.unsubscribe();

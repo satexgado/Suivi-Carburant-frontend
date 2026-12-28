@@ -241,14 +241,6 @@
   margin: var(--space-3) 0 0;
 }
 
-.frozen {
-  margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-sunken);
-  color: var(--color-text-secondary);
-}
-
 .table-wrap {
   overflow-x: auto;
 }
@@ -387,8 +379,6 @@
   border-left: 3px solid var(--color-accent);
 }
 
-
-
 .action__buttons {
   display: flex;
   justify-content: flex-end;
@@ -406,7 +396,6 @@
   }
 }
 
-
 .side-actions {
   display: flex;
   flex-direction: column;
@@ -418,11 +407,6 @@
     justify-content: center;
   }
 }
-
-
-
-
-
 
 // ---- history ----
 .history {

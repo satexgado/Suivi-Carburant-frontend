@@ -68,9 +68,6 @@
           <p class="text-xs muted block__note">@if (priceStory()) { {{ priceStory() }} · }montants en FCFA</p>
         }
       </div>
-      @if (needFrozen()) {
-        <p class="text-xs frozen">Articles et quantités figés depuis la validation du besoin. Pour les changer : rejeter et refaire la demande.</p>
-      }
       <div class="table-wrap">
         <table class="lines">
           <thead>
@@ -183,7 +180,6 @@
     @if (d.can.approvisionner && !page()) {
       <ds-card class="block">
         <h3 class="text-base block__title">Approvisionnement</h3>
-        <p class="text-sm muted">Saisissez le prix réel de chaque article acheté et enregistrez ses livraisons. L’article non livré reste ouvert.</p>
         <div class="side-actions">
           <button type="button" class="btn btn--secondary" (click)="drawer.set('prix-reels')">Saisir les prix réels</button>
           <button type="button" class="btn btn--primary" (click)="drawer.set('livraison')">Enregistrer une livraison</button>
@@ -191,9 +187,6 @@
             <button type="button" class="btn btn--secondary" [disabled]="!canClose()" (click)="cloturer()">Clôturer la demande</button>
           }
         </div>
-        @if (d.can.cloturer && !canClose()) {
-          <p class="text-xs muted">Clôture possible quand chaque article est livré, ou déclaré non livré avec un motif, et que le numéro de commande est renseigné.</p>
-        }
       </ds-card>
     }
 

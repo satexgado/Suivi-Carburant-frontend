@@ -1,10 +1,6 @@
 <header class="pe-head">
   <div>
-    <nav class="crumbs" aria-label="Fil d’Ariane">
-      <a routerLink="/achats/inventaire">Inventaire du matériel</a>
-      <span aria-hidden="true">›</span>
-      <span aria-current="page">Ajouter du matériel existant</span>
-    </nav>
+    <app-crumbs [trail]="[{ label: 'Inventaire du matériel', link: '/achats/inventaire' }]">Ajouter du matériel existant</app-crumbs>
     <h1 class="text-3xl">Ajouter du matériel existant</h1>
     <p class="text-sm liste-sub">Le matériel déjà en service avant le module : il entre dans l’inventaire sans passer par une demande d’achat.</p>
   </div>
@@ -249,7 +245,6 @@
       } @empty {
         <p class="text-sm muted">Rien n’a encore été ajouté aujourd’hui.</p>
       }
-      <p class="text-xs muted aside-note">Une erreur ? Une pièce ajoutée par erreur se retire depuis sa fiche tant qu’elle n’a eu aucun mouvement.</p>
     </ds-card>
   </div>
 }

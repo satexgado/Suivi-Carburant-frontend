@@ -1,0 +1,28 @@
+<app-preview-drawer [open]="filtres() !== null" [title]="titre()" (closed)="closed.emit()">
+  @if (loading()) {
+    <p class="text-sm muted" role="status">Chargement…</p>
+  } @else if (failed()) {
+    <p class="text-sm" role="alert">Impossible de charger les pièces.
+      @if (filtres(); as f) { <button type="button" class="btn btn--secondary btn--sm" (click)="charger(f)">Réessayer</button> }
+    </p>
+  } @else if (pieces().length === 0) {
+    <app-empty-state icon="fas fa-box-open" title="Aucune pièce" message="Rien ne correspond à cette ligne pour le moment." />
+  } @else {
+    <p class="text-sm muted pd-count">{{ total() }} {{ total() > 1 ? 'pièces' : 'pièce' }}</p>
+    <ul class="pd-list">
+      @for (p of pieces(); track p.id) {
+        <li>
+          <a class="pd-piece" [appApercuPiece]="p.id">
+            <span class="pd-piece__main">
+              <span class="pd-piece__code">{{ p.code }}</span>
+              <span class="pd-piece__who text-sm">{{ p.detenteur ? p.detenteur.name : 'En stock du projet' }}</span>
+            </span>
+            <ds-badge [variant]="etatVariant(p.etat)">{{ p.etatLabel }}</ds-badge>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (tronque()) { <p class="text-sm muted">Les {{ pieces().length }} premières pièces sont affichées.</p> }
+    <a class="btn btn--secondary pd-all" routerLink="/achats/inventaire" [queryParams]="lienParams()">Ouvrir dans l’inventaire</a>
+  }
+</app-preview-drawer>

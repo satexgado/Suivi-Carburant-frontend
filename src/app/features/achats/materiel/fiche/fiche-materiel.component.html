@@ -4,11 +4,7 @@
   <p class="text-sm" role="status">Chargement…</p>
 } @else if (materiel(); as m) {
   @if (!pieceId()) {
-    <nav class="crumbs" aria-label="Fil d’Ariane">
-      <a routerLink="/achats/inventaire">Inventaire du matériel</a>
-      <span aria-hidden="true">›</span>
-      <span class="mono" aria-current="page">{{ m.code }}</span>
-    </nav>
+    <app-crumbs [trail]="[{ label: 'Inventaire du matériel', link: '/achats/inventaire' }]" [mono]="true">{{ m.code }}</app-crumbs>
   }
 
   <header class="head">

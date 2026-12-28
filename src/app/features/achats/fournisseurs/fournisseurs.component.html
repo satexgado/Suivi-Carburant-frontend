@@ -1,7 +1,6 @@
 <div class="page-header four-header">
   <div>
     <h1 class="text-3xl">Fournisseurs</h1>
-    <p class="text-xs four-sub">Les fournisseurs choisis à l’estimation et à la commande, avec ce qu’ils ont livré.</p>
   </div>
   <div class="four-header__actions">
     <button type="button" class="btn btn--secondary btn--sm" [disabled]="exporting()" (click)="exportXlsx()">Exporter en Excel</button>
@@ -57,7 +56,7 @@
         </thead>
         <tbody>
           @for (f of fournisseurs(); track f.id) {
-            <tr>
+            <tr class="four__ligne" (click)="ouvrirLigne($event, f)">
               <td class="c-nom">
                 <a class="four__nom" [routerLink]="[f.id]">{{ f.nom }}</a>
                 <span class="four__contact">{{ sousTitre(f) }}</span>

@@ -22,9 +22,6 @@ app-materiel-transfert-drawer {
 }
 
 /* The two queues: a line each, the detail opens in a side panel. */
-.mm-aide {
-  margin: 0 0 var(--space-3);
-}
 
 .mm-section {
   display: flex;
@@ -50,7 +47,6 @@ app-materiel-transfert-drawer {
     font-size: var(--text-xs);
   }
 }
-
 
 // ---- the bar stuck to the bottom: only when something is waiting ----
 .mm-bar {
