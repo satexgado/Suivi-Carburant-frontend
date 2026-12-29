@@ -66,9 +66,10 @@ export class AuthService {
     return request$;
   }
 
+  /** The caller shows the refusal under the field it is about (no global toast). */
   updateProfile(payload: ProfileUpdatePayload): Observable<User> {
     return this.http
-      .patch<User>(`${this.apiUrl}/user`, payload)
+      .patch<User>(`${this.apiUrl}/user`, payload, { headers: { [SKIP_ERROR_HANDLING]: '1' } })
       .pipe(tap((user) => this.currentUserSubject.next(user)));
   }
 

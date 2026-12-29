@@ -16,6 +16,10 @@ export interface User {
   isFullAccess: boolean;
   /** True when the person leads at least one team (shows « Matériel par équipe » in the menu). */
   dirigeEquipe?: boolean;
+  /** The role as the administrator named it (« Mon profil »). */
+  roleLabel?: string;
+  /** The teams the person leads or belongs to, names only. */
+  equipes?: { nom: string; chef: string | null; estChef: boolean }[];
   /** ISO timestamp, null until the user finishes or skips the onboarding tour (see OnboardingService). */
   onboardingCompletedAt: string | null;
   /** Per-user dashboard widget layout (see WorkspaceProfileService). Null until the user customizes it at least once. */

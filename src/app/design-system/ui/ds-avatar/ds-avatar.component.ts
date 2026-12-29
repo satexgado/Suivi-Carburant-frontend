@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-export type DsAvatarSize = 'sm' | 'md' | 'lg';
+export type DsAvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 export type DsAvatarVariant = 'accent' | 'auto' | 'danger';
 
 /** Fixed palette reusing existing semantic color pairs — avoids inventing new tokens. */

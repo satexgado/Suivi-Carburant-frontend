@@ -1,57 +1,147 @@
-<div class="page-container">
-  <div class="page-header">
-    <h1 class="text-3xl">Mon profil</h1>
+@if (user(); as u) {
+  <div class="profil">
+    <header class="profil__tete">
+      <ds-avatar [name]="u.name" size="xl" [twoLetters]="true" aria-hidden="true" />
+      <div class="profil__qui">
+        <h1 class="text-3xl">{{ u.name }}</h1>
+        <p class="profil__sous">
+          @if (u.roleLabel) { <span class="profil__role">{{ u.roleLabel }}</span> }
+          @if (nomsEquipes(); as n) { <span>{{ n }}</span> }
+        </p>
+      </div>
+    </header>
+
+    <section class="bloc" aria-labelledby="profil-compte">
+      <div class="bloc__tete"><h2 id="profil-compte">Mon compte</h2></div>
+
+      @if (editionNom()) {
+        <form class="ligne ligne--edition" appUnsavedGuard (ngSubmit)="enregistrerNom()" (keydown.escape)="fermerNom()">
+          <label class="ligne__nom" for="profil-nom">Nom affiché</label>
+          <div class="ligne__valeur">
+            <input
+              id="profil-nom"
+              name="nom"
+              class="input"
+              maxlength="255"
+              autocomplete="name"
+              [ngModel]="nom()"
+              (ngModelChange)="nom.set($event); erreurNom.set(null)"
+              [attr.aria-invalid]="erreurNom() ? true : null"
+              [attr.aria-describedby]="erreurNom() ? 'profil-nom-erreur' : null"
+            />
+            @if (erreurNom(); as e) { <span id="profil-nom-erreur" class="field-error" role="alert">{{ e }}</span> }
+          </div>
+          <div class="ligne__actions">
+            <button type="button" class="btn btn--secondary" (click)="fermerNom()">Annuler</button>
+            <button type="submit" class="btn btn--primary" [disabled]="envoiNom()">{{ envoiNom() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+          </div>
+        </form>
+      } @else {
+        <div class="ligne">
+          <span class="ligne__nom">Nom affiché</span>
+          <span class="ligne__valeur">{{ u.name }}</span>
+          <button type="button" id="profil-nom-modifier" class="btn btn--secondary" aria-label="Modifier le nom affiché" (click)="modifierNom()">Modifier</button>
+        </div>
+      }
+
+      <div class="ligne">
+        <span class="ligne__nom">Mot de passe</span>
+        <span class="ligne__valeur" aria-hidden="true">••••••••</span>
+        <button type="button" class="btn btn--secondary" aria-label="Changer le mot de passe" (click)="tiroir.set('mdp')">Changer</button>
+      </div>
+      <div class="ligne">
+        <span class="ligne__nom">Identifiant</span>
+        <span class="ligne__valeur mono">{{ u.username }}</span>
+      </div>
+      <div class="ligne">
+        <span class="ligne__nom">E-mail</span>
+        <span class="ligne__valeur">{{ u.email }}</span>
+      </div>
+      <div class="ligne">
+        <span class="ligne__nom">Téléphone</span>
+        @if (u.telephone) { <span class="ligne__valeur">{{ u.telephone }}</span> } @else { <span class="ligne__valeur ligne__valeur--vide">Non renseigné</span> }
+      </div>
+
+      <div class="bloc__pied">
+        @if (u.isFullAccess) {
+          <p>Connectez-vous avec l’identifiant, l’e-mail ou le téléphone. Ils se corrigent dans Administration.</p>
+          <a class="btn btn--secondary" routerLink="/admin/users"><i class="fas fa-users-cog" aria-hidden="true"></i> Ouvrir les utilisateurs</a>
+        } @else {
+          <p>Connectez-vous avec l’identifiant, l’e-mail ou le téléphone. Un administrateur peut les corriger.</p>
+          <button type="button" class="btn btn--secondary" (click)="demander('Mes informations de connexion')"><i class="fas fa-comment-dots" aria-hidden="true"></i> Demander une correction</button>
+        }
+      </div>
+    </section>
+
+    <section class="bloc" aria-labelledby="profil-prefs">
+      <div class="bloc__tete"><h2 id="profil-prefs">Préférences</h2><span>Enregistré automatiquement</span></div>
+      <div class="ligne ligne--reglage">
+        <span class="ligne__nom" id="theme-label">Thème</span>
+        <span class="ligne__aide">Sur cet appareil seulement</span>
+        <div class="segmented-control" role="group" aria-labelledby="theme-label">
+          <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="themeService.theme() === 'light'" [attr.aria-pressed]="themeService.theme() === 'light'" (click)="setTheme('light')">
+            <i class="fas fa-sun" aria-hidden="true"></i> Clair
+          </button>
+          <button type="button" class="segmented-control__btn" [class.segmented-control__btn--active]="themeService.theme() === 'dark'" [attr.aria-pressed]="themeService.theme() === 'dark'" (click)="setTheme('dark')">
+            <i class="fas fa-moon" aria-hidden="true"></i> Sombre
+          </button>
+        </div>
+      </div>
+      <div class="ligne ligne--reglage">
+        <label class="ligne__nom" for="homeRoute">Page d’ouverture</label>
+        <span class="ligne__aide">Affichée après la connexion</span>
+        <select id="homeRoute" class="select" [ngModel]="homeRoute() ?? ''" [disabled]="savingHomeRoute()" (ngModelChange)="onHomeRouteChange($event)">
+          <option value="">Par défaut</option>
+          @for (option of homeRouteOptions; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+        </select>
+      </div>
+    </section>
+
+    <section class="bloc" aria-labelledby="profil-role">
+      <div class="bloc__tete"><h2 id="profil-role">{{ equipes().length ? 'Mon rôle et mes équipes' : 'Mon rôle' }}</h2></div>
+      <div class="ligne">
+        <span class="ligne__nom">Rôle</span>
+        <span class="ligne__valeur">{{ u.roleLabel || '—' }}</span>
+        <button type="button" class="btn btn--secondary" (click)="tiroir.set('acces')">Voir mes accès</button>
+      </div>
+      @for (e of equipes(); track $index) {
+        <div class="ligne">
+          <span class="ligne__nom">Équipe</span>
+          <span class="ligne__valeur">{{ e.nom }}<small>{{ e.estChef ? 'Vous êtes chef d’équipe' : e.chef ? 'Chef d’équipe : ' + e.chef : '' }}</small></span>
+        </div>
+      }
+    </section>
+
+    <div class="profil__fin">
+      <button type="button" class="btn btn--secondary" (click)="revoirVisite()"><i class="fas fa-map-signs" aria-hidden="true"></i> Revoir la visite guidée</button>
+      <button type="button" class="btn btn--secondary profil__sortir" (click)="deconnecter()"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> Se déconnecter</button>
+    </div>
   </div>
 
-  <ds-card class="form-section">
-    <div class="form-section__header">
-      <i class="fas fa-sliders-h"></i>
-      <h2>Préférences</h2>
-    </div>
+  <app-preview-drawer [open]="tiroir() === 'mdp'" title="Changer le mot de passe" sheet [fill]="true" guard (closed)="tiroir.set(null)">
+    <!-- Projected content outlives a closed panel: a new form at each opening, so nothing typed stays behind. -->
+    @if (tiroir() === 'mdp') { <app-password-form (annule)="tiroir.set(null)" (change)="motDePasseChange()" /> }
+  </app-preview-drawer>
 
-    <div class="field">
-      <label id="theme-label">Thème</label>
-      <div class="segmented-control" role="group" aria-labelledby="theme-label">
-        <button
-          type="button"
-          class="segmented-control__btn"
-          [class.segmented-control__btn--active]="themeService.theme() === 'light'"
-          [attr.aria-pressed]="themeService.theme() === 'light'"
-          (click)="setTheme('light')"
-        >
-          <i class="fas fa-sun"></i> Clair
-        </button>
-        <button
-          type="button"
-          class="segmented-control__btn"
-          [class.segmented-control__btn--active]="themeService.theme() === 'dark'"
-          [attr.aria-pressed]="themeService.theme() === 'dark'"
-          (click)="setTheme('dark')"
-        >
-          <i class="fas fa-moon"></i> Sombre
-        </button>
-      </div>
-    </div>
-
-    <div class="field">
-      <label for="homeRoute">Écran d'accueil</label>
-      <select
-        id="homeRoute"
-        class="select"
-        [value]="homeRoute() ?? ''"
-        [disabled]="savingHomeRoute()"
-        (change)="onHomeRouteChange($any($event.target).value)"
-      >
-        <option value="">Par défaut</option>
-        @for (option of homeRouteOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
+  <app-preview-drawer [open]="tiroir() === 'acces'" title="Mes accès" sheet (closed)="tiroir.set(null)">
+    <div class="acces">
+      @if (u.isFullAccess) {
+        <p>Votre rôle « {{ u.roleLabel }} » donne accès à toute l’application, administration comprise.</p>
+      } @else {
+        @if (acces().length) { <p>Votre rôle « {{ u.roleLabel }} » vous permet de :</p> } @else { <p>Votre rôle « {{ u.roleLabel }} » ne donne encore aucun accès.</p> }
+        @for (g of acces(); track g.titre) {
+          <section>
+            <h3><i class="fas" [class]="g.icone" aria-hidden="true"></i>{{ g.titre }}</h3>
+            <ul>
+              @for (p of g.phrases; track p) { <li><i class="fas fa-check" aria-hidden="true"></i>{{ p }}</li> }
+            </ul>
+          </section>
         }
-      </select>
-      <span class="hint">Page affichée après connexion.</span>
+        <div class="acces__manque">
+          <p>Il vous manque un accès ? Un administrateur peut modifier votre rôle.</p>
+          <button type="button" class="btn btn--secondary" (click)="demander('Mes accès')"><i class="fas fa-comment-dots" aria-hidden="true"></i> Demander un accès</button>
+        </div>
+      }
     </div>
-  </ds-card>
-  
-  <app-profile-info-form />
-
-  
-</div>
+  </app-preview-drawer>
+}
