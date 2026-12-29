@@ -160,9 +160,9 @@
         type="button"
         class="topbar__icon-btn topbar__menu-toggle"
         (click)="isMobile() ? toggleMobileMenu() : toggleCollapsed()"
-        [title]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (collapsed() ? 'Déplier la navigation' : 'Replier la navigation')"
-        [attr.aria-label]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (collapsed() ? 'Déplier la navigation' : 'Replier la navigation')"
-        [attr.aria-expanded]="isMobile() ? mobileOpen() : !collapsed()"
+        [title]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (railOnly() ? 'Déplier la navigation' : 'Replier la navigation')"
+        [attr.aria-label]="isMobile() ? (mobileOpen() ? 'Fermer le menu' : 'Ouvrir le menu') : (railOnly() ? 'Déplier la navigation' : 'Replier la navigation')"
+        [attr.aria-expanded]="isMobile() ? mobileOpen() : !railOnly()"
       >
         <i class="fas fa-bars"></i>
       </button>
