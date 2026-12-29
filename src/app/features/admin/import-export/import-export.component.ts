@@ -291,10 +291,8 @@ export class ImportExportComponent implements OnInit {
         this.activeLog.set({ id: importLogId, entityType: p.entity, originalFilename: p.originalFilename, status: 'processing', totalRows: this.committedRows().length, processedRows: 0, successCount: 0, errorCount: 0, errors: [], actorId: null, actorName: '', createdAt: '' });
         this.runImport(importLogId);
       },
-      error: (err) => {
-        this.committing.set(false);
-        this.notifications.error(err?.error?.message ?? "Impossible de lancer l'import.");
-      },
+      // The HTTP interceptor has already shown the server's own message.
+      error: () => this.committing.set(false),
     });
   }
 
