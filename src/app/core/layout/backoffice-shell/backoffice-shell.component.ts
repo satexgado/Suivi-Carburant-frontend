@@ -41,7 +41,7 @@ export interface NavModule {
 
 /** The pages that belong to no module of the rail. */
 function sansModule(path: string): boolean {
-  return path === '/accueil' || path === '/messages' || path === '/notifications' || path === '/aide' || path.startsWith('/aide/');
+  return path === '/accueil' || path === '/messages' || path === '/notifications' || path === '/profile' || path === '/aide' || path.startsWith('/aide/');
 }
 
 @Component({
@@ -85,6 +85,8 @@ export class BackofficeShellComponent {
   protected readonly currentUser = toSignal(this.authService.currentUser$);
 
   protected readonly collapsed = signal(false);
+  /** The user unfolded the panel on the Accueil (which shows the rail alone by default). */
+  protected readonly accueilUnfolded = signal(false);
   protected readonly isMobile = signal(this.computeIsMobile());
   protected readonly mobileOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
@@ -158,11 +160,11 @@ export class BackofficeShellComponent {
     return modules.find((m) => m.key === this.panelKey()) ?? modules[0] ?? null;
   });
 
-  /** The Accueil, the Messages and the help centre open no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
+  /** The Accueil, the Messages, the profile and the help centre open no module: on a computer it has no side panel, the rail alone stays (a card opens on a module's button). */
   protected readonly onAccueil = computed(() => sansModule(this.url().split(/[?#]/)[0]));
 
   /** The rail alone, without the panel of pages: folded away by the user, or on the Accueil. */
-  protected readonly railOnly = computed(() => (this.collapsed() || this.onAccueil()) && !this.isMobile());
+  protected readonly railOnly = computed(() => (this.collapsed() || (this.onAccueil() && !this.accueilUnfolded())) && !this.isMobile());
 
   protected readonly panelVisible = computed(() => !this.railOnly() && this.panelModule() !== null);
 
@@ -250,7 +252,12 @@ export class BackofficeShellComponent {
   }
 
   protected toggleCollapsed(): void {
-    this.collapsed.update((v) => !v);
+    if (this.onAccueil()) {
+      this.accueilUnfolded.update((v) => !v);
+      this.collapsed.set(false);
+    } else {
+      this.collapsed.update((v) => !v);
+    }
     this.closeFlyout();
   }
 
