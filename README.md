@@ -4,7 +4,7 @@
 
 **Demandes de carburant, contrôle automatique des anomalies et pilotage des dépenses d'une flotte de véhicules.**
 
-*Ce dépôt contient l'application web (Angular). L'API (Laravel) est maintenue dans un dépôt privé.*
+*Ce dépôt contient l'application web (Angular). L'API (Laravel) est maintenue dans le dépôt `Suivi-Carburant-backend`.*
 
 Un technicien saisit sa demande depuis le terrain, l'application la contrôle seule (kilométrage, consommation, plafond, justificatifs),
 un responsable la valide ou la rejette, et la direction suit la dépense validée en temps réel.
@@ -41,6 +41,10 @@ qu'on ne connaît qu'en fin de mois.
 
 ## Fonctionnalités
 
+### Accueil et notifications
+- **Accueil** : écran d'arrivée de chacun, « ce que j'ai à faire » (pièces à accepter, demandes à valider, files partagées triées par retard) selon ses permissions.
+- **Notifications** : « À faire » (les tâches de l'Accueil) séparées de « À savoir » (informations), regroupées par acte et par jour.
+
 ### Saisie terrain
 - Formulaire mobile en 3 étapes (véhicule et mission → relevés et montant → justificatifs), brouillon sauvegardé automatiquement.
 - **Pré-remplissage intelligent** : à partir du matricule, l'historique propose le chauffeur, le site, le projet et le motif habituels.
@@ -68,19 +72,26 @@ Les anomalies sont **recalculées** à chaque écriture (création, modification
 - **Finances** : dépense validée, litres, coût au kilomètre, montant en attente, répartition par projet, site, véhicule, chauffeur.
 - **Statistiques et Analyse** : graphiques configurables (séries, filtres, période), rapports par défaut, rapports enregistrés, épinglage au tableau de bord, export CSV / Excel / PDF.
 - **Export ravitaillement** : canevas FUEL et Team, ou export personnalisé avec **colonnes calculées par formule** (traduites en vraies formules Excel).
-- Tableau de bord personnalisable par utilisateur.
+- **Tableau de bord carburant** personnalisable par utilisateur.
 
 ### Achats et matériel
 - Demandes de matériel : estimation, décision, commande, réceptions (partielles comprises), bon de commande et facture.
 - Catalogue d’articles, catégories et fournisseurs ; tableau de bord des achats.
 - **Matériel suivi pièce par pièce** (code, état, garantie, réparations) et stocks de consommables : remise, transfert avec acceptation, retour, utilisation déclarée.
-- « Mon matériel » pour le détenteur, inventaire et vues par projet ou par article pour les responsables.
+- « Mon matériel » (une seule page : pièces à accepter, en attente de réponse, détenues), inventaire et vues par projet ou par article.
+- **Équipes** : un chef d'équipe et des membres ; « Matériel par équipe » montre tout le matériel des membres, avec récupération et réaffectation par proposition acceptée.
+- Un gestionnaire du matériel peut remettre ou transférer à la place des détenteurs (sans accord préalable, les personnes concernées sont prévenues).
+
+### Messagerie
+- Discussions directes, d'équipe, ou à propos d'une demande, d'une pièce ou d'un véhicule (lisibles par qui peut ouvrir l'élément), avec pièces jointes.
+- Jamais de prix, de numéro de série, de note du personnel, d'e-mail ni de téléphone dans un fil.
 
 ### Administration
 - Véhicules et chauffeurs (actifs / inactifs), import Excel par lots avec aperçu et reprise.
 - Données de référence (régions, sites, projets, motifs, marques, modèles, types de documents).
-- Rôles et permissions configurables, journal d'activité, utilisateurs connectés en temps réel.
-- Centre d'aide intégré, visite guidée, thème clair / sombre.
+- Rôles et permissions configurables, équipes (trois vues, glisser-déposer), journal d'activité, utilisateurs connectés en temps réel.
+- **Mon profil** : nom modifiable, mot de passe, « Mes accès » déduits des permissions du compte.
+- **Centre d'aide** intégré (34 articles par tâche ou par écran, aide sur l'écran en cours, « Poser une question »), visite guidée, thème clair / sombre.
 
 ## Captures
 
@@ -169,6 +180,7 @@ qui renvoie toutes les routes vers `index.html`.
 npx tsc -b tsconfig.app.json --noEmit   # vérification des types
 npx ng test --watch=false               # tests unitaires (Vitest)
 npx ng build --configuration development
+npx ng build                            # production (signale ce que le build de développement ne voit pas)
 ```
 
 ## Règles métier
@@ -186,7 +198,7 @@ Quelques décisions structurantes, appliquées partout dans le code :
 ```
 .
 ├── public/
-│   ├── help/             Centre d'aide (Markdown, un chapitre par écran)
+│   ├── help/             Centre d'aide (Markdown, un article par tâche ou par écran)
 │   └── vendor/           Font Awesome Pro — à fournir, non versionné
 └── src/
     ├── app/
