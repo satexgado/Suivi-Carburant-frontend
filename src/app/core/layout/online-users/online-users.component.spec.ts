@@ -50,7 +50,7 @@ describe('OnlineUsersComponent', () => {
     await settle();
 
     expect(root.querySelector('.online-users__count')!.textContent).toBe('2');
-    expect(trigger().getAttribute('aria-label')).toBe('2 utilisateurs en ligne');
+    expect(trigger().getAttribute('aria-label')).toBe('2 en ligne (utilisateurs connectés)');
     expect(root.querySelector('.online-users__dot--off')).toBeNull();
   });
 
@@ -58,7 +58,7 @@ describe('OnlineUsersComponent', () => {
     listRequests()[0].flush({ ...ANSWER, count: 1, users: [ANSWER.users[0]] });
     await settle();
 
-    expect(trigger().getAttribute('aria-label')).toBe('1 utilisateur en ligne');
+    expect(trigger().getAttribute('aria-label')).toBe('1 en ligne (utilisateurs connectés)');
   });
 
   it('opens the list with name, role and how long ago, marks the viewer, and refreshes on opening', async () => {

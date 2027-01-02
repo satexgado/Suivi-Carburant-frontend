@@ -49,7 +49,8 @@ export class NotificationBellComponent implements OnInit {
       this.center.aFaire() > 0 ? `${this.center.aFaire()} à faire` : '',
       this.center.unreadCount() > 0 ? `${this.center.unreadCount()} non lue${this.center.unreadCount() > 1 ? 's' : ''}` : '',
     ].filter(Boolean);
-    return parts.length ? `Notifications (${parts.join(', ')})` : 'Notifications';
+    // Commas, not brackets: the figure of the badge (« 9 ») must appear as a word of the name (WCAG 2.5.3).
+    return parts.length ? `Notifications, ${parts.join(', ')}` : 'Notifications';
   });
 
   ngOnInit(): void {

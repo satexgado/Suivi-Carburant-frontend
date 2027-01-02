@@ -82,7 +82,7 @@ describe('notifications screens', () => {
     repondre(f);
     const cloche = f.nativeElement.querySelector('.notification-bell__trigger') as HTMLButtonElement;
     expect(f.nativeElement.querySelector('.notification-bell__badge').textContent).toBe('6');
-    expect(cloche.getAttribute('aria-label')).toBe('Notifications (6 à faire, 2 non lues)');
+    expect(cloche.getAttribute('aria-label')).toBe('Notifications, 6 à faire, 2 non lues');
     vi.stubGlobal('innerWidth', 1280);
     cloche.click();
     f.detectChanges();

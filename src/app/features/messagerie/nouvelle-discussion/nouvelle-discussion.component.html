@@ -1,13 +1,13 @@
 <app-modal-shell [open]="open()" [compact]="true" title="Nouvelle discussion" (closed)="fermer()">
   <div class="nd">
-    <div class="nd__modes" role="radiogroup" aria-label="Avec qui, ou à propos de quoi ?">
-      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'personne'" [attr.aria-checked]="mode() === 'personne'" (click)="choisirMode('personne')">
+    <div class="nd__modes" role="group" aria-label="Avec qui, ou à propos de quoi ?">
+      <button type="button" class="nd__mode" [class.nd__mode--on]="mode() === 'personne'" [attr.aria-pressed]="mode() === 'personne'" (click)="choisirMode('personne')">
         <i class="fas fa-user" aria-hidden="true"></i><strong>Une personne</strong><span>Un échange entre vous deux</span>
       </button>
-      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'equipe'" [attr.aria-checked]="mode() === 'equipe'" (click)="choisirMode('equipe')">
+      <button type="button" class="nd__mode" [class.nd__mode--on]="mode() === 'equipe'" [attr.aria-pressed]="mode() === 'equipe'" (click)="choisirMode('equipe')">
         <i class="fas fa-users" aria-hidden="true"></i><strong>Une équipe</strong><span>Les équipes dont vous faites partie</span>
       </button>
-      <button type="button" role="radio" class="nd__mode" [class.nd__mode--on]="mode() === 'sujet'" [attr.aria-checked]="mode() === 'sujet'" [disabled]="!sujetPossible()" (click)="choisirMode('sujet')">
+      <button type="button" class="nd__mode" [class.nd__mode--on]="mode() === 'sujet'" [attr.aria-pressed]="mode() === 'sujet'" [disabled]="!sujetPossible()" (click)="choisirMode('sujet')">
         <i class="fas fa-link" aria-hidden="true"></i><strong>À propos d’un élément</strong><span>{{ sujetPossible() ? 'Une demande, une pièce, un véhicule. Le fil reste attaché à l’élément' : 'Aucun module concerné n’est ouvert à votre compte' }}</span>
       </button>
     </div>
@@ -19,7 +19,7 @@
         <ul class="nd__list" aria-label="Personnes">
           @for (p of personnes(); track p.id) {
             <li>
-              <button type="button" class="nd__row" [class.nd__row--on]="personne()?.id === p.id" (click)="personne.set(p)">
+              <button type="button" class="nd__row" [class.nd__row--on]="personne()?.id === p.id" [attr.aria-pressed]="personne()?.id === p.id" (click)="personne.set(p)">
                 <span class="nd__avatar" [style.background]="couleur(p.name).background" [style.color]="couleur(p.name).color" aria-hidden="true">{{ p.initiales }}</span>
                 <span class="nd__row-text"><strong>{{ p.name }}</strong><span>{{ p.role }}</span></span>
               </button>
@@ -34,7 +34,7 @@
         <ul class="nd__list" aria-label="Vos équipes">
           @for (e of equipes(); track e.id) {
             <li>
-              <button type="button" class="nd__row" [class.nd__row--on]="equipe() === e.id" (click)="equipe.set(e.id)">
+              <button type="button" class="nd__row" [class.nd__row--on]="equipe() === e.id" [attr.aria-pressed]="equipe() === e.id" (click)="equipe.set(e.id)">
                 <span class="nd__avatar nd__avatar--eq" aria-hidden="true"><i class="fas fa-users"></i></span>
                 <span class="nd__row-text"><strong>{{ e.titre }}</strong><span>{{ e.sousTitre }}</span></span>
               </button>

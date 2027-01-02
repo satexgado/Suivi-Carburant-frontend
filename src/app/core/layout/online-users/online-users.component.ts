@@ -32,7 +32,8 @@ export class OnlineUsersComponent implements OnInit {
       return 'Utilisateurs en ligne';
     }
     const count = this.online.count();
-    return `${count} utilisateur${count > 1 ? 's' : ''} en ligne`;
+    // Starts with the text the button shows (« 1 en ligne »): a voice command says what it reads (WCAG 2.5.3).
+    return `${count} en ligne (utilisateurs connectés)`;
   });
 
   ngOnInit(): void {
