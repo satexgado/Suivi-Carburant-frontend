@@ -313,6 +313,9 @@
 }
 
 .acc__mine-link {
+  display: flex;
+  align-items: center;
+  min-height: 24px; // target size, WCAG 2.5.8
   color: var(--color-text-primary);
   text-decoration: none;
 
@@ -339,6 +342,9 @@
 }
 
 .acc__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px; // target size, WCAG 2.5.8
   padding: 0;
   border: 0;
   background: none;

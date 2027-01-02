@@ -3,14 +3,14 @@
     type="button"
     class="online-users__trigger"
     aria-haspopup="true"
-    aria-controls="online-users-panel"
+    [attr.aria-controls]="open() ? 'online-users-panel' : null"
     [attr.aria-expanded]="open()"
     [attr.aria-label]="triggerLabel()"
     [title]="triggerLabel()"
     (click)="toggle()"
   >
     <span class="online-users__dot" [class.online-users__dot--off]="online.failed() || !online.loaded()" aria-hidden="true"></span>
-    <span class="online-users__count">{{ online.loaded() ? online.count() : '–' }}</span>
+    <span class="online-users__count">{{ online.loaded() ? online.count() : '–' }}</span>&ngsp;
     <span class="online-users__label">en ligne</span>
   </button>
 

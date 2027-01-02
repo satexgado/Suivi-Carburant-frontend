@@ -267,6 +267,14 @@ export class EquipesComponent implements OnInit {
     });
   }
 
+  /** Space activates a card that plays a button (as Enter does), but only when it is the card itself that has the focus:
+   * from the checkbox inside, Space belongs to the checkbox. */
+  protected surEspace(event: Event, p: VueSuivi): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.ouvrirPersonne(p);
+  }
+
   protected ouvrirPersonne(p: VueSuivi): void {
     this.ouverte.set(p);
     this.coches.set(new Set(equipesMembre(p)));

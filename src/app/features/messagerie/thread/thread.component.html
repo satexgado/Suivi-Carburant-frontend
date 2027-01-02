@@ -132,8 +132,9 @@
         maxlength="4000"
       ></textarea>
       <div class="th__outils">
-        <label class="th__outil" title="Joindre un fichier" aria-label="Joindre un fichier">
+        <label class="th__outil" title="Joindre un fichier">
           <i class="fas fa-paperclip" aria-hidden="true"></i>
+          <span class="sr-only">Joindre un fichier</span>
           <input type="file" class="th__fichier-input" multiple (change)="ajouterFichiers($event)" />
         </label>
         @if (candidats().length) {

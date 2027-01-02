@@ -1534,3 +1534,9 @@ th:has(> .sr-only) {
     scroll-behavior: auto !important;
   }
 }
+
+// A file input hidden inside its label (paperclip, photo tiles, drop zones) still takes the keyboard focus: the label, which is
+// what people see, wears the focus ring (WCAG 2.4.7). One rule for every such label.
+label:has(input[type='file']:focus-visible) {
+  box-shadow: var(--shadow-focus);
+}

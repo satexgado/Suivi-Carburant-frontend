@@ -112,7 +112,7 @@
             (cdkDropListDropped)="deposer($event, equipe.id)"
           >
             @for (m of membresDe(equipe); track m.id) {
-              <div class="eq-carte-p" cdkDrag [cdkDragData]="m" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="m.name + ' — ses équipes'" (click)="ouvrirPersonne(m)" (keydown.enter)="ouvrirPersonne(m)">
+              <div class="eq-carte-p" cdkDrag [cdkDragData]="m" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="m.name + ' — ses équipes'" (click)="ouvrirPersonne(m)" (keydown.enter)="ouvrirPersonne(m)" (keydown.space)="surEspace($event, m)">
                 <span class="eq-carte-p__poignee" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
                 <span class="eq-avatar" [attr.data-teinte]="teinte(m.id)" aria-hidden="true">{{ initiales(m.name) }}</span>
                 <span class="eq-carte-p__texte">
@@ -152,7 +152,7 @@
           (cdkDropListDropped)="deposer($event, 0)"
         >
           @for (p of listeSansEquipe(); track p.id) {
-            <div class="eq-carte-p" cdkDrag [cdkDragData]="p" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="p.name + ' — ses équipes'" (click)="ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)">
+            <div class="eq-carte-p" cdkDrag [cdkDragData]="p" [cdkDragDisabled]="compact()" role="button" tabindex="0" [attr.aria-label]="p.name + ' — ses équipes'" (click)="ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)" (keydown.space)="surEspace($event, p)">
               <span class="eq-carte-p__poignee" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
               <span class="eq-avatar" [attr.data-teinte]="teinte(p.id)" aria-hidden="true">{{ initiales(p.name) }}</span>
               <span class="eq-carte-p__texte">
@@ -216,7 +216,7 @@
       <ul class="eq-cartes">
         @for (p of lignes(); track p.id) {
           <li>
-            <div class="eq-carte-l" [class.eq-carte-l--cochee]="selection().has(p.id)" role="button" tabindex="0" (click)="selectionActive() ? basculerSelection(p.id, !selection().has(p.id)) : ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)">
+            <div class="eq-carte-l" [class.eq-carte-l--cochee]="selection().has(p.id)" role="button" tabindex="0" (click)="selectionActive() ? basculerSelection(p.id, !selection().has(p.id)) : ouvrirPersonne(p)" (keydown.enter)="ouvrirPersonne(p)" (keydown.space)="surEspace($event, p)">
               @if (selectionActive()) {
                 <input type="checkbox" class="eq-case" [checked]="selection().has(p.id)" [attr.aria-label]="'Sélectionner ' + p.name" (click)="$event.stopPropagation()" (change)="basculerSelection(p.id, $any($event.target).checked)" />
               }

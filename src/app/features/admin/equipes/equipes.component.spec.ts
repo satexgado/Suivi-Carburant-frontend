@@ -71,6 +71,25 @@ describe('EquipesComponent', () => {
     TestBed.resetTestingModule();
   });
 
+  it('opens a person card with Space only when the card itself has the focus (not from its checkbox)', () => {
+    const { c } = build('tableau');
+    const ouvrir = vi.spyOn(c as any, 'ouvrirPersonne').mockImplementation(() => undefined);
+    const carte = document.createElement('div');
+    const case_ = document.createElement('input');
+    carte.appendChild(case_);
+    const depuisCarte = new KeyboardEvent('keydown', { key: ' ' });
+    Object.defineProperty(depuisCarte, 'target', { value: carte });
+    Object.defineProperty(depuisCarte, 'currentTarget', { value: carte });
+    c['surEspace'](depuisCarte, VUE.personnes[1]);
+    expect(ouvrir).toHaveBeenCalledTimes(1);
+    const depuisCase = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    Object.defineProperty(depuisCase, 'target', { value: case_ });
+    Object.defineProperty(depuisCase, 'currentTarget', { value: carte });
+    c['surEspace'](depuisCase, VUE.personnes[1]);
+    expect(ouvrir).toHaveBeenCalledTimes(1);
+    expect(depuisCase.defaultPrevented).toBe(false);
+  });
+
   it('keeps the original card screen as the « simple » view', () => {
     const { fixture } = build('simple');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
